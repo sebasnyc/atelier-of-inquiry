@@ -1,0 +1,280 @@
+{
+  "status": "success",
+  "results_count": 15,
+  "papers": [
+    {
+      "id": "1308.2628v1",
+      "title": "Laser-plasma interactions for fast ignition",
+      "pdf_url": "https://arxiv.org/pdf/1308.2628v1",
+      "summary": "In the electron-driven fast-ignition approach to inertial confinement fusion, petawatt laser pulses are required to generate MeV electrons that deposit several tens of kilojoules in the compressed core of an imploded DT shell. We review recent progress in the understanding of intense laser plasma interactions (LPI) relevant to fast ignition. Increases in computational and modeling capabilities, as well as algorithmic developments have led to enhancement in our ability to perform multi-dimensional particle-in-cell (PIC) simulations of LPI at relevant scales. We discuss the physics of the interaction in terms of laser absorption fraction, the laser-generated electron spectra, divergence, and their temporal evolution. Scaling with irradiation conditions such as laser intensity are considered, as well as the dependence on plasma parameters. Different numerical modeling approaches and configurations are addressed, providing an overview of the modeling capabilities and limitations. In addition, we discuss the comparison of simulation results with experimental observables. In particular, we address the question of surrogacy of today's experiments for the full-scale fast ignition problem.",
+      "published": "2013-08-12T17:21:14Z",
+      "comment": "48 pages, 13 figures, submitted to Nuclear Fusion",
+      "primary_category": "physics.plasm-ph",
+      "doi": "10.1088/0029-5515/54/5/054002",
+      "authors": [
+        "A. J. Kemp",
+        "F. Fiuza",
+        "A. Debayle",
+        "T. Johzaki",
+        "W. B. Mori",
+        "P. K. Patel",
+        "Y. Sentoku",
+        "L. O. Silva"
+      ]
+    },
+    {
+      "id": "2611.27760v1",
+      "title": "Hot-Layer Ignition in High-Gain Inertial Confinement Fusion",
+      "pdf_url": "https://arxiv.org/pdf/2611.27760v1",
+      "summary": "Ignition of the shocked deuterium tritium shell is identified during the thermonuclear combustion of very high-gain targets in inertial confinement fusion (ICF). This mechanism is due to the local energy deposition of the fusion alphas created in this shocked shell, independently of hot-spot ignition, and generates sufficient energy to fully recompress the hot spot. A new analytical criterion for the ignition of the hot layer is presented. A simple three zone model, based on the thick layer hot-spot model, reproduces this mechanism, which breaks down into successive stages: ignition of the hot spot, compression of the shocked shell, ignition of the shocked shell, and subsequent recompression of the hot spot. 1D numerical simulations highlight the onset of this hot layer ignition thereby satisfying the analytical ignition criterion. It is shown that this mechanism amplifies the energy released by the combustion of the target by approximately 50 %.",
+      "published": "2026-11-20T15:47:14Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "M. Lourmande",
+        "B. Canaud"
+      ]
+    },
+    {
+      "id": "2512.04982v2",
+      "title": "Operator Formalism for Laser-Plasma Wakefield Acceleration",
+      "pdf_url": "https://arxiv.org/pdf/2512.04982v2",
+      "summary": "In this paper, we develop an operator-based framework for laser--plasma wakefield acceleration (LPWA) in capillary discharges, providing a compact and systematic description of the coupled dynamics of laser fields and plasma response. The formalism employs key operators: the transverse modal operator $\\hat{K}$, the nonlinear plasma operator $\\hat{N}[Ψ]$, the plasma oscillation operator $\\hatΩ_p^{\\,2}$, and the ponderomotive source operator $\\hatα$, which together describe mode coupling, plasma oscillations, and nonlinear feedback induced by the ponderomotive force. In the linear regime, the system is characterized by invariant subspaces associated with stable modal structures, while nonlinear interactions break these invariances, leading to mode mixing and complex dynamics. The approach establishes a direct connection between LPWA and Hilbert-space operator theory, including the invariant subspace, providing a formal mathematical interpretation of energy transfer and wakefield formation. Furthermore, the operator formalism integrates with neural operator methods, allowing efficient approximation of $\\hat{N}$ and $\\hatα$ for reduced-order modeling and predictive control. This hybrid physics--AI framework offers a robust foundation for modeling, analysis, and optimization of high-intensity laser--plasma interactions in next-generation accelerator experiments.",
+      "published": "2025-12-04T16:54:15Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Mostafa Behtouei",
+        "Carlos Salgado Lopez",
+        "Giancarlo Gatti"
+      ]
+    },
+    {
+      "id": "2504.12500v3",
+      "title": "Axion generation and detection in laser-plasma wakefields",
+      "pdf_url": "https://arxiv.org/pdf/2504.12500v3",
+      "summary": "The axions are compelling candidates for cold dark matter, but their extremely weak interaction with photons makes laboratory searches challenging.   We show that the quasi-static electromagnetic fields of a laser-plasma wakefield, which can exceed $10^{11}$\\,V/m, enable axion generation without an external production magnet and enhance the conversion rate by two orders of magnitude over a conventional magnetic production region.   Self-consistent particle-in-cell simulations reveal two complementary routes to detection.   In the first route, axions are reconverted into photons within the wakefield and laser fields, eliminating the need for a separate regeneration magnet but requiring to suppress the intense laser-plasma background. The regenerated photons have polarization, harmonic-frequency, and Laguerre-Gaussian transverse-mode signatures that are largely absent from the driving fields, allowing successive filters to isolate the signal.   In the second route, axions traverse a wall and undergo reconversion in a downstream magnet, providing a much lower background at the cost of requiring both the magnet and a seed pulse for coherent amplification.   For axion masses below $0.1$\\,meV, meter-scale wakefield guiding under our stated assumptions yields a projected coupling sensitivity down to $3.9\\times10^{-12}\\,\\mathrm{GeV}^{-1}$, surpassing the projected constraint of next-generation laboratory searches.   These results establish ultra-strong plasma wakefields as a magnet-free axion source with two experimentally distinct and complementary detection strategies.",
+      "published": "2025-04-16T21:32:31Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Xiangyan An",
+        "Min Chen",
+        "Jianglai Liu",
+        "Zhan Bai",
+        "Liangliang Ji",
+        "Zhengming Sheng",
+        "Jie Zhang"
+      ]
+    },
+    {
+      "id": "1606.00934v1",
+      "title": "A new ignition hohlraum design for indirect-drive inertial confinement fusion",
+      "pdf_url": "https://arxiv.org/pdf/1606.00934v1",
+      "summary": "In this paper, a six-cylinder-port hohlraum is proposed to provide high symmetry flux on capsule. It is designed to ignite a capsule with 1.2 mm radius in indirect-drive inertial confinement fusion (ICF) . Flux symmetry and laser energy are calculated by using three dimensional view factor method and laser energy balance in hohlraums. Plasma conditions are analyzed based on the two dimensional radiation-hydrodynamic simulations. There is no Ylm (l<=4) asymmetry in the six-cylinder-port hohlraum when the influences of laser entrance holes (LEHs) and laser spots cancel each other out with suitable target parameters. A radiation drive with 300 eV and good flux symmetry can be achieved with use of laser energy of 2.3 MJ and 500 TW peak power. According to the simulations, the electron temperature and the electron density on the wall of laser cone are high and low, respectively, which are similar to those of outer cones in the hohlraums on National Ignition Facility (NIF). And the laser intensity is also as low as those of NIF outer cones. So the backscattering due to laser plasma interaction (LPI) is considered to be negligible. The six-cyliner-port hohlraum could be superior to the traditional cylindrical hohlraum and the octahedral hohlraum in both higher symmetry and lower backscattering without supplementary technology at acceptable laser energy. It is undoubted that the hohlraum will add to the diversity of ICF approaches.",
+      "published": "2016-06-02T23:56:59Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Li Xin",
+        "Wu Changshu",
+        "Dai Zhensheng",
+        "Zheng Wudi",
+        "Gu Jianfa",
+        "Gu Peijun",
+        "Zou Shiyang",
+        "Liu Jie",
+        "Zhu Shaoping"
+      ]
+    },
+    {
+      "id": "1207.0532v1",
+      "title": "Bayesian Analysis of Inertial Confinement Fusion Experiments at the National Ignition Facility",
+      "pdf_url": "https://arxiv.org/pdf/1207.0532v1",
+      "summary": "We develop a Bayesian inference method that allows the efficient determination of several interesting parameters from complicated high-energy-density experiments performed on the National Ignition Facility (NIF). The model is based on an exploration of phase space using the hydrodynamic code HYDRA. A linear model is used to describe the effect of nuisance parameters on the analysis, allowing an analytic likelihood to be derived that can be determined from a small number of HYDRA runs and then used in existing advanced statistical analysis methods. This approach is applied to a recent experiment in order to determine the carbon opacity and X-ray drive; it is found that the inclusion of prior expert knowledge and fluctuations in capsule dimensions and chemical composition significantly improve the agreement between experiment and theoretical opacity calculations. A parameterisation of HYDRA results is used to test the application of both Markov chain Monte Carlo (MCMC) and genetic algorithm (GA) techniques to explore the posterior. These approaches have distinct advantages and we show that both can allow the efficient analysis of high energy density experiments.",
+      "published": "2012-07-02T22:09:56Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "J. A. Gaffney",
+        "D. Clark",
+        "V. Sonnad",
+        "S. B. Libby"
+      ]
+    },
+    {
+      "id": "1605.03787v1",
+      "title": "A novel three-axis cylindrical hohlraum designed for inertial confinement fusion ignition",
+      "pdf_url": "https://arxiv.org/pdf/1605.03787v1",
+      "summary": "A novel ignition hohlraum for indirect-drive inertial confinement fusion is proposed, which is named as three-axis cylindrical hohlraum (TACH). TACH is a kind of 6 laser entrance holes (LEHs) hohlraum, which is made of three cylindrical hohlraums orthogonally jointed. Laser beams are injected through every entrance hole with the same incident angle of 55°. The view-factor simulation result shows that the time-varying drive asymmetry of TACH is no more than 1.0% in the whole drive pulse period without any supplementary technology such as beam phasing etc. Its coupling efficiency of TACH is close to that of 6 LEHs spherical hohlraum with corresponding size. Its plasma-filling time is close to typical cylindrical ignition hohlraum. Its laser plasma interaction has as low backscattering as the outer cone of the cylindrical ignition hohlraum. Therefore, the proposed hohlraum provides a competitive candidate for ignition hohlraum.",
+      "published": "2016-05-12T12:51:02Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Longyu Kuang",
+        "Hang Li",
+        "Longfei Jing",
+        "Zhiwei Lin",
+        "Lu Zhang",
+        "Lilin Li",
+        "Yongkun Ding",
+        "Shaoen Jiang",
+        "Jie Liu",
+        "Jian Zheng"
+      ]
+    },
+    {
+      "id": "1503.08979v1",
+      "title": "Indirect-direct hybrid-drive work-dominated hotspot ignition for inertial confinement fusion",
+      "pdf_url": "https://arxiv.org/pdf/1503.08979v1",
+      "summary": "An indirect-direct hybrid-drive work-dominated hotspot ignition scheme for inertial confinement fusion is proposed: a layered fuel capsule inside a spherical hohlraum with an octahedral symmetry is compressed first by indirect-drive soft-x rays (radiation) and then by direct-drive lasers in last pulse duration. In this scheme, an enhanced shock and a follow-up compression wave for ignition with pressure far greater than the radiation ablation pressure are driven by the direct-drive lasers, and provide large pdV work to the hotspot to perform the work-dominated ignition. The numerical simulations show that the enhanced shock stops the reflections of indirect-drive shock at the main fuel-hotspot interface, and therefore significantly suppresses the hydrodynamic instabilities and asymmetry. Based on the indirect-drive implosion dynamics the hotspot is further compressed and heated by the enhanced shock and follow-up compression wave, resulting in the work-dominated hotspot ignition and burn with a maximal implosion velocity of ~400 km/s and a lower convergence ratio of ~25. The fusion yield of 15 MJ using total laser energy of 1.32 MJ is achieved.",
+      "published": "2015-03-31T09:28:15Z",
+      "comment": "14 pages, 5 figures",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "X. T. He",
+        "Z. F. Fan",
+        "J. W. Li",
+        "J. Liu",
+        "K. Lan",
+        "J. F. Wu",
+        "L. F. Wang",
+        "W. H. Ye"
+      ]
+    },
+    {
+      "id": "1303.1252v1",
+      "title": "A new ignition scheme using hybrid indirect-direct drive for inertial confinement fusion",
+      "pdf_url": "https://arxiv.org/pdf/1303.1252v1",
+      "summary": "A new hybrid indirect-direct-drive ignition scheme is proposed for inertial confinement fusion: a cryogenic capsule encased in a hohlraum is first compressed symmetrically by indirect-drive x-rays, and then accelerated and ignited by both direct-drive lasers and x-rays. A steady high-density plateau newly formed between the radiation and electron ablation fronts suppresses the rarefaction at the radiation ablation front and greatly enhances the drive pressure. Meanwhile, multiple shock reflections at the fuel/hot-spot interface are prevented during capsule deceleration. Thus rapid ignition and burn are realized. In comparison with the conventional indirect drive, the hybrid drive implodes the capsule with a higher velocity ($\\sim4.3\\times10^7$ cm/s) and a much lower convergence ratio ($\\sim$25), and the growth of hydrodynamic instabilities is significantly reduced, especially at the fuel/hot-spot interface.",
+      "published": "2013-03-06T05:30:44Z",
+      "comment": "International Conference on High Energy Density Physics, International Workshop on Fast Ignition of Fusion Targets",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Zhengfeng Fan",
+        "Mo Chen",
+        "Zhensheng Dai",
+        "Hong-bo Cai",
+        "Shao-ping Zhu",
+        "W. Y. Zhang",
+        "X. T. He"
+      ]
+    },
+    {
+      "id": "1702.05587v1",
+      "title": "Improving hot-spot pressure for ignition in high-adiabat Inertial Confinement Fusion implosion",
+      "pdf_url": "https://arxiv.org/pdf/1702.05587v1",
+      "summary": "A novel capsule target design to improve the hot-spot pressure in the high-adiabat implosion for inertial confinement fusion is proposed, where a layer of comparatively high-density material is used as a pusher between the fuel and the ablator. This design is based on our theoretical finding of the stagnation scaling laws, which indicates that the hot spot pressure can be improved by increasing the kinetic energy density $ρ_d V_{imp}^2/2$ ($ρ_d$ is the shell density when the maximum shell velocity is reached, $V_{imp}$ is the implosion velocity.) of the shell. The proposed design uses the high density pusher to enhance the shell density $ρ_d$ so that the hot spot pressure is improved. Radio-hydrodynamic simulations show that the hot spot pressure of the design reaches the requirement for ignition even driven by a very high-adiabat short-duration two-shock pulse. The design is hopeful to simultaneously overcome the two major obstacles to achieving ignition--ablative instability and laser-plasma instability.",
+      "published": "2017-02-18T08:33:04Z",
+      "comment": "5 pages, 5 figures, 24 conferences",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Dongguo Kang",
+        "Shaoping Zhu",
+        "Wenbing Pei",
+        "Shiyang Zou",
+        "Wudi Zheng",
+        "Jianfa Gu",
+        "Zhensheng Dai"
+      ]
+    },
+    {
+      "id": "2602.22841v1",
+      "title": "Experimental Demonstration of Beam-Driven Wakefield Acceleration in Laser-Plasma Filament",
+      "pdf_url": "https://arxiv.org/pdf/2602.22841v1",
+      "summary": "Self-guided femtosecond laser pulses propagating in low-pressure gas can generate plasma filaments, establishing a new framework for plasma wakefield acceleration. Unlike conventional schemes relying on mechanically confined or preformed plasma channels, this method exploits the intrinsic non-linear light-matter interaction, greatly reducing the energy required to generate plasma. This, in turn, allows to realise tunable stages, potentially operating above kHz repetition rate and with meter-scale interaction lengths and transverse sizes down to a few tens of micrometres. Moreover, the laser-plasma filament reproducibility is intrinsically higher than state-of-the-art discharge-plasmas, where the breakdown process is initiated in a stochastic and uncontrolled manner. As a result, laser-based plasma formation offers improved reliability and control over plasma parameters. Here we report a proof-of-principle experimental demonstration of beam-driven wakefield acceleration of electron bunches with an accelerating field exceeding 250 MV/m in a laser-generated plasma filament. The results are cross-checked with numerical simulation, showing an excellent agreement and providing a complete picture of the physical process. Beyond particle acceleration, the concept bridges laser filamentation physics, advanced plasma photonics and compact accelerator technologies, offering a promising route towards sustainable, high-repetition-rate plasma-based facilities.",
+      "published": "2026-02-26T10:28:54Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "M. Galletti",
+        "L. Verra",
+        "A. Biagioni",
+        "M. Carillo",
+        "L. Crincoli",
+        "R. Demitra",
+        "G. Parise",
+        "G. Di Pirro",
+        "R. Pompili",
+        "F. Stocchi",
+        "F. Villa",
+        "A. Zigler",
+        "M. Ferrario"
+      ]
+    },
+    {
+      "id": "2207.14749v1",
+      "title": "Tail-wave-assisted Positron Acceleration in Nonlinear Laser Plasma Wakefields",
+      "pdf_url": "https://arxiv.org/pdf/2207.14749v1",
+      "summary": "Relativistic laser wakefield acceleration is characterized by an unsurpassed accelerating gradient, which is very suitable for electron acceleration over short distances and could be a promising candidate for next-generation compact accelerators. However, using this technique for positron acceleration is still challenging because positively charged particles are naturally defocused in nonlinear wakefields. Here we propose and numerically demonstrate a scheme to accelerate an externally injected positron beam in a nonlinear laser wakefield in a regime where a tail wave is formed behind density cusps of the wakefield. This tail wave can provide a focusing force in addition to longitudinal acceleration for the positrons. Three-dimensional particle-in-cell simulations demonstrate that a trapping efficiency of positrons of nearly 100% in the nonlinear wakefield is possible. This scheme may open a simple way for compact positron acceleration to multi-100 MeV with terawatt-class laser systems at high repetition rates without the need for special laser modes and plasma structures.",
+      "published": "2022-07-29T15:44:48Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Wei-Yuan Liu",
+        "Xing-Long Zhu",
+        "Min Chen",
+        "Su-Ming Weng",
+        "Feng He",
+        "Zheng-Ming Sheng",
+        "Jie Zhang"
+      ]
+    },
+    {
+      "id": "2208.08126v2",
+      "title": "Mechanisms to control laser-plasma coupling in laser wakefield electron acceleration",
+      "pdf_url": "https://arxiv.org/pdf/2208.08126v2",
+      "summary": "Experimental results, supported by precise modelling, demonstrate optimisation of a plasma-based injector with intermediate laser pulse energy ($<1$ J), corresponding to a normalised vector potential $a_0 = 2.15$, using ionisation injection in a tailored plasma density profile. An increase in electron bunch quality and energy is achieved experimentally with the extension of the density downramp at the plasma exit. Optimisation of the focal position of the laser pulse in the tailored plasma density profile is shown to efficiently reduce electron bunch angular deviation, leading to a better alignment of the electron bunch with the laser axis. Single peak electron spectra are produced in a previously unexplored regime by combining an early focal position and adaptive optic control of the laser wavefront through optimising the symmetry of the pre-focal laser energy distribution. Experimental results have been validated through particle-in-cell simulations using realistic laser energy, phase distribution, and temporal envelope, allowing for accurate predictions of difficult to model parameters, such as total charge and spatial properties of the electron bunches, opening the way for more accurate modelling for the design of plasma-based accelerators.",
+      "published": "2022-08-17T07:43:33Z",
+      "comment": "13 pages, 9 figures",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "L. T. Dickson",
+        "C. I. D. Underwood",
+        "F. Filippi",
+        "R. J. Shalloo",
+        "J. Björklund Svensson",
+        "D. Guénot",
+        "K. Svendsen",
+        "I. Moulanier",
+        "S. Dobosz Dufrénoy",
+        "C. D. Murphy",
+        "N. C. Lopes",
+        "P. P. Rajeev",
+        "Z. Najmudin",
+        "G. Cantono",
+        "A. Persson",
+        "O. Lundh",
+        "G. Maynard",
+        "M. J. V. Streeter",
+        "B. Cros"
+      ]
+    },
+    {
+      "id": "1704.00178v1",
+      "title": "Foam Au driven by 4$ω$ - 2$ω$ ignition laser pulse for inertial confinement fusion",
+      "pdf_url": "https://arxiv.org/pdf/1704.00178v1",
+      "summary": "Green light (2$ω$) has the potential to drive ignition target for laser fusion with significantly more energy than blue light (3$ω$) and a relatively higher damage threshold for the optic components in the final optic assembly, but it has issues of a relatively low laser to x-ray conversion efficiency and a hard x-ray spectrum as compared to 3$ω$. In this paper, we propose to drive a foam hohlraum wall with an ignition laser pulse by taking a 4$ω$ laser at the pre-pulse and a 2$ω$ laser at the main-pulse, called as 4$ω$ - 2$ω$ ignition pulse. This novel design has the following advantages: (1) benefiting from 2$ω$ of its relatively high energy output and low damage threshold during main-pulse, (2) benefiting from foam in its relatively high laser to x-ray conversion efficiency and relatively low M-band fraction in re-emission, (3) benefiting from 4$ω$ of its low LPI during pre-pulse. From our 1D simulations with Au material, the laser to x-ray conversion in a foam driven by 4$ω$ - 2$ω$ pulse has an increase of $28\\%$ as compared to a solid target driven by 3$ω$ with the same pulse shape. The relatively thin optical depth of foam is one of the main reasons for the increase of laser to x-ray conversion efficiency inside a foam target.",
+      "published": "2017-04-01T14:57:58Z",
+      "comment": "7 pages, 8 figures",
+      "primary_category": "physics.plasm-ph",
+      "doi": "10.1063/1.4983329",
+      "authors": [
+        "Ke Lan",
+        "Peng Song"
+      ]
+    },
+    {
+      "id": "1909.05458v1",
+      "title": "Optical Control of transverse Motion of Ionization injected Electrons in Laser Plasma Wakefield",
+      "pdf_url": "https://arxiv.org/pdf/1909.05458v1",
+      "summary": "We demonstrate an all-optical method for controlling the transverse motion of ionization injected electron beam, by utilizing the transversely asymmetrical wakefield via adjusting the shape of the laser focal spot. When the laser spot shape is changed from the circular to the obliquely elliptic in experiment, the electron beam shape becomes from elliptic to three different shapes. The 3D-PIC simulation results agree well with experiment, and it shows the trajectories of the accelerated electrons change from undulation to helix. Such an all-optical method could be useful for convenient control of the transverse motion of an electron beam which results in synchrotron radiation with orbit angular momentum.",
+      "published": "2019-09-12T05:20:49Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Jie Feng",
+        "Yifei Li",
+        "Jinguang Wang",
+        "Dazhang Li",
+        "Changqing Zhu",
+        "Junhao Tan",
+        "Xiaotao Geng",
+        "Feng Liu",
+        "Weimin Wang",
+        "Liming Chen"
+      ]
+    }
+  ]
+}

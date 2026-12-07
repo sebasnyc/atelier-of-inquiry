@@ -1,0 +1,206 @@
+{
+  "status": "success",
+  "results_count": 12,
+  "papers": [
+    {
+      "id": "2612.01832v1",
+      "title": "A versatile laser-wakefield-accelerator beamline driven by a PW-class laser system",
+      "pdf_url": "https://arxiv.org/pdf/2612.01832v1",
+      "summary": "Advances in the development of compact terawatt and petawatt laser systems have led to significant results in the area of laser wakefield accelerators (LWFAs) and their potential applications. We present the design and commissioning experimental results of the ePW, a new LWFA beamline operating as an international user facility at the ELI ALPS Research Institute in Szeged, Hungary. Driven by the high-power HF-PW laser system, the ePW has demonstrated its capability of generating highly relativistic electron beams having a maximum energy, beam charge and divergence angle of $\\approx$ 350 mega-electron volt (MeV), 7 pico-Coulomb (pC) and 5 milliradian (mrad), respectively, during its first commissioning phase. Housed within a two-meter thick radiation-shielded target area, the facility is engineered for future 10 Hz operation, a capability that will enable high-throughput applications. The ePW instrument is designed for versatile experimental configurations having two separate vacuum chambers for focusing-optic and gas target for supporting complex experiments, and is equipped with a comprehensive suite of electron beam monitors and plasma diagnostics. Complementary to the experimental effort, we have developed a new particle-in-cell simulation framework, called EXP-PIC which can incorporate Gaussian and Laguerre-Gaussian laser profiles fitted to the experimental measurements. This article details the instrument architecture, theoretical basis, simulation methodology, and presents the first electron beam acceleration results obtained from the ePW beamline.",
+      "published": "2026-12-01T13:56:30Z",
+      "primary_category": "physics.acc-ph",
+      "authors": [
+        "Ahmed Ali Jasim Ajam",
+        "Sk Rakeeb",
+        "Zsolt Lécz",
+        "Szilárd Majorosi",
+        "Adam Hughes",
+        "Dániel Papp",
+        "Tamás Lucza",
+        "Mikhail Kalashnikov",
+        "Nóra Csernus-Lukács",
+        "Viktor Pajer",
+        "Levente Lehotai",
+        "János Bohus",
+        "Árpád Mohácsi",
+        "Arnold P. Farkas",
+        "Balázs Erdőhelyi",
+        "Szabolcs Horváth",
+        "Kristóf Nacsa",
+        "Zulfikar Najmudin",
+        "Roland S. Nagymihály",
+        "Christos Kamperidis",
+        "Nasr A. M. Hafz"
+      ]
+    },
+    {
+      "id": "2612.01243v1",
+      "title": "Charge-conserving and implicit X-dispersionless Maxwell solvers for particle-in-cell simulations of laser--plasma interaction",
+      "pdf_url": "https://arxiv.org/pdf/2612.01243v1",
+      "summary": "The rhombi-in-plane (RIP) Maxwell solver for particle-in-cell simulations propagates electromagnetic waves along one selected axis without numerical dispersion. We show that the RIP step can be written as a set of discrete Maxwell equations in which only the longitudinal fields that couple the transverse field components remain to be chosen, and that every such choice, used consistently by both propagation directions, conserves the discrete Gauss law exactly. This yields two new variants of the solver. An explicit variant makes the original solver charge-conserving with standard charge-conserving current deposition. An implicit variant conserves a discrete field energy exactly, is unconditionally stable and keeps the dispersion-free axis; it removes the time-step restriction of the explicit solver on fine transverse grids at the cost of one linear solve per step, which reduces to tridiagonal systems. Both variants extend to quasi-cylindrical geometry with any number of azimuthal modes and a charge-conserving deposition per mode. We further show that a charge-conserving current filter must smooth all current components in the same way as the charge density to keep relativistically drifting plasmas stable. With this filter, the implicit variant shows no numerical Cherenkov growth in streaming-plasma tests on fine transverse grids. In laser-wakefield benchmarks the solvers agree with the quasi-cylindrical pseudo-spectral code FBPIC, and the implicit variant remains stable with up to 16 azimuthal modes. The dispersion-free axis also makes the method attractive for high-harmonic generation at overdense targets.",
+      "published": "2026-12-01T08:13:40Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Alexander Pukhov",
+        "Thomas C. Wilson"
+      ]
+    },
+    {
+      "id": "2612.00400v1",
+      "title": "High-yield design options for a next-generation indirect-drive inertial confinement fusion facility",
+      "pdf_url": "https://arxiv.org/pdf/2612.00400v1",
+      "summary": "Indirect drive on a future 10 MJ, 351 nm laser facility would deliver high fusion yields well above those demonstrated on the National Ignition Facility (NIF). The predictions for performance depend on the available fuel mass, and also on how much risk is acceptable in the extrapolation. Starting from current NIF ignition-class implosions, we compare two design paths: hydro-scaling the three-shock 1.05 mm inner radius high-density carbon (HDC) ignition platform to 1.9 mm, and a larger (3.0 mm) plastic (CH) capsule freed from the hydro-scale constraint. The hydro-scaled HDC branch preserves NIF-like implosion dynamics, produces 144 MJ of yield, and increases the generalized Lawson margin by about a factor of 2.0 over the 2.2 MJ NIF experiment that produced 5.2 MJ of fusion energy and target gain near 2.4. Thickening the deuterium--tritium ice above the strict hydro-scale value raises the predicted yield further, but sacrifices hot-spot margin for yield. This path can reach 320 MJ of yield before its no-alpha $\\mathrm{EP}^2$ falls below the NIF reference conditions. The CH branch uses a larger, cooler hohlraum and assembles up to $4.4\\times$ the fuel mass of the hydro-scaled HDC point. A representative design gives 600 MJ in 1D simulations at 2.8 MJ absorbed energy, 353 km\\,s$^{-1}$ implosion velocity, and fuel adiabat 2.2. Larger capsules beyond hydro-scaling depart from tested physics, igniting at lower velocities and with longer scaled coast times. This work shows how picket strength, peak power, capsule scale, and fuel thickness can push the physics into a more conservative space.",
+      "published": "2026-11-30T21:32:37Z",
+      "comment": "To be submitted to Physics of Plasmas",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "C. R. Weber",
+        "D. S. Clark",
+        "S. Davidovits",
+        "B. Z. Djordjevic",
+        "D. E. Hinkel",
+        "T. M. Johnson",
+        "A. L. Kritcher",
+        "O. L. Landen"
+      ]
+    },
+    {
+      "id": "2612.02494v1",
+      "title": "Coherent tunable microwave emission from a laser plasma channel driven by beats of two CO2 laser beams",
+      "pdf_url": "https://arxiv.org/pdf/2612.02494v1",
+      "summary": "A phase-locked, tunable source of coherent microwave radiation based on optical mixing of two CO2 laser beams in a plasma produced by a femtosecond laser pulse is considered. It is shown that in a small plasma the field of polarization charges strongly suppresses the response. In a long plasma channel oriented along the bisector of the beams the driven current is a traveling wave with a phase velocity close to the speed of light, its self-fields almost cancel, and the channel radiates as a traveling-wave antenna into a forward cone whose angle can be controlled by the crossing angle of the beams. Tilting the channel relative to the bisector by a fraction of a milliradian noticeably changes the phase velocity of the beat (ponderomotive) force along the channel and the radiated power. If the tilt makes the beat force move along the channel slower than light, the power decreases; if it makes it move faster than light, a tilt of a few milliradians increases the power owing to Cherenkov phase matching along the channel. Refraction of the CO2 laser beams on the channel itself limits the effective linear electron density and, together with the kinetics of air plasma in the laser field, determines the achievable microwave power. A hollow plasma channel, frequency tuning and the use of the detected signal for plasma diagnostics are discussed. Although the conversion efficiency is very low, the emission, unlike that of conventional broadband THz sources based on femtosecond filaments, is a single narrow spectral line in the 1-300 GHz range whose frequency and phase are set externally by the lasers or by an RF synthesizer, so that it can be tuned and chirped electronically and detected coherently; it is generated at a remote location in air defined by the beams, without antennas or electrodes.",
+      "published": "2026-11-29T14:47:31Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "M. N. Shneider"
+      ]
+    },
+    {
+      "id": "2611.27760v1",
+      "title": "Hot-Layer Ignition in High-Gain Inertial Confinement Fusion",
+      "pdf_url": "https://arxiv.org/pdf/2611.27760v1",
+      "summary": "Ignition of the shocked deuterium tritium shell is identified during the thermonuclear combustion of very high-gain targets in inertial confinement fusion (ICF). This mechanism is due to the local energy deposition of the fusion alphas created in this shocked shell, independently of hot-spot ignition, and generates sufficient energy to fully recompress the hot spot. A new analytical criterion for the ignition of the hot layer is presented. A simple three zone model, based on the thick layer hot-spot model, reproduces this mechanism, which breaks down into successive stages: ignition of the hot spot, compression of the shocked shell, ignition of the shocked shell, and subsequent recompression of the hot spot. 1D numerical simulations highlight the onset of this hot layer ignition thereby satisfying the analytical ignition criterion. It is shown that this mechanism amplifies the energy released by the combustion of the target by approximately 50 %.",
+      "published": "2026-11-20T15:47:14Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "M. Lourmande",
+        "B. Canaud"
+      ]
+    },
+    {
+      "id": "2611.15248v1",
+      "title": "Multi-dimensional kinetic modeling of laser-plasma instabilities by a Vlasov-Maxwell system",
+      "pdf_url": "https://arxiv.org/pdf/2611.15248v1",
+      "summary": "We present PLAW-EM2d (Two-Dimensional PLAsmaWave ElectroMagnetic Simulation), a two-dimensional Vlasov-Maxwell code for kinetic studies of laser-plasma interactions. The code combines a hybrid electrostatic- TEz field decomposition with an Eulerian 2d2v Vlasov solver for the electron distribution function and a cold closure for the out-of-plane response. Vacuum propagation, Landau damping, and a homogeneousplasma comparison with PIC simulations benchmark the coupled solver. We then consider two representative SRS problems. In an inhomogeneous plasma, the code reproduces convective SRS backscatter with a reflectivity consistent with the Rosenbluth estimate. In a transversely extended target, it captures SRS side scattering in a self-consistent two-dimensional Vlasov simulation, resolving oblique electromagnetic and Langmuir waves that satisfy the resonance conditions. These calculations show that PLAW-EM2d can describe both conventional SRS backscatter and a two-dimensional side-scattering channel relevant to laser-plasma interactions in ICF.",
+      "published": "2026-11-11T09:38:38Z",
+      "comment": "22 pages, 14 figures",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Y. Chen",
+        "D. J. Liu",
+        "X. D. Cao",
+        "C. Y. Zheng",
+        "Z. J. Liu",
+        "L. H. Cao",
+        "C. Z. Xiao"
+      ]
+    },
+    {
+      "id": "2611.06420v1",
+      "title": "Influence of Laguerre-Gaussian pulse mode purity on positron acceleration in nonlinear wakefields",
+      "pdf_url": "https://arxiv.org/pdf/2611.06420v1",
+      "summary": "The acceleration of positrons in wakefields remains a crucial challenge. One proposal has been to use Laguerre-Gaussian laser pulses as drivers, which provide corresponding accelerating and focusing regions due to their inherent field structure. Here, we study the effect of mode order and mode purity on the acceleration process by means of particle-in-cell simulations. We find that some mode impurities can be mitigated during the propagation of the wake through the plasma, but also that phase difference between the modes that the total pulse is composed of can strongly affect the acceleration process.",
+      "published": "2026-11-04T12:21:33Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Lars Reichwein"
+      ]
+    },
+    {
+      "id": "2611.04261v1",
+      "title": "High-Efficiency Wakefield Acceleration of Positrons via a Slit Plasma Channel",
+      "pdf_url": "https://arxiv.org/pdf/2611.04261v1",
+      "summary": "Although plasma-based wakefield acceleration has achieved remarkable success for electrons, efficient positron acceleration remains a long standing challenge, as positrons suffer severe defocusing in the accelerating phases of such structures. Here, we propose a slit plasma wakefield acceleration (SPWA) scheme, in which a relativistic electron beam propagating through a slit channel formed by two parallel plasma slabs excites crossing plasma-electron filamentary structures within the slit, generating intense wakefields tailored to simultaneously provide longitudinal acceleration and transverse focusing for a trailing positron bunch. A theoretical model is developed to characterize the wakefield structure responsible for positron acceleration and focusing. Three-dimensional particle-in-cell simulations validate the model, and demonstrate that the SPWA scheme achieves a positron trapping efficiency of nearly 100%, while maintaining low emittance growth and narrow energy spread for an injected positron beam. These findings establish a new and robust approach to high-efficiency positron acceleration, with promising implications for future compact electron-positron colliders and high-energy positron applications.",
+      "published": "2026-11-03T03:52:24Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Yu-Jie Wang",
+        "Xing-Long Zhu",
+        "Hong-Kang Zuo",
+        "Zheng-Ming Sheng"
+      ]
+    },
+    {
+      "id": "2610.38810v2",
+      "title": "Bayesian optimization of longitudinally aligned CNT targets for 800 nm laser wakefield acceleration in the bubble regime",
+      "pdf_url": "https://arxiv.org/pdf/2610.38810v2",
+      "summary": "Laser wakefield acceleration (LWFA) in solid-density plasmas can reach accelerating gradients in the TeV/m range, well above those of gaseous media, provided the driver is matched to the plasma. In nanostructured solids, this matching can be achieved by controlling the spacing between the nanostructures to reduce the effective density, enabling infrared pulses to excite wakefields in the bubble regime. Following numerical demonstrations with carbon nanotube (CNT) bundles on concentric cylindrical shells, a simpler, experimentally more accessible longitudinally aligned CNT (LA-CNT) target is investigated here, with the bundles on a triangular lattice within a square cross section and an optional central aperture. Three-dimensional particle-in-cell simulations are coupled with Bayesian optimization to vary the effective density, target length, bundle radius and aperture radius for a fixed 100 mJ, few-cycle, 800 nm laser pulse, maximizing the laser-to-beam energy conversion efficiency for electrons above 20 MeV. With the aperture radius constrained to at least 0.5 $μ$m, the best target operates in the bubble regime and reaches an efficiency of 24.6%, delivering a 673 pC bunch with a mean energy of 36.6 MeV and a quasi-monoenergetic peak near 46 MeV, against 19% for the concentric-shell target under identical conditions. When the aperture is allowed to vanish, the optimization converges to denser and shorter targets, the efficiency peaks at 25.8%, and the best configurations deliver a higher charge at the cost of a lower peak energy and about 50% larger divergence; aperture-free targets among them retain a mean efficiency of 24.1%. The optimized targets are robust to random bundle displacements that preserve the effective density. By eliminating the need to pattern a micrometre-scale opening, aperture-free targets may facilitate proof-of-principle experiments on solid-state LWFA.",
+      "published": "2026-10-28T20:09:36Z",
+      "comment": "16 pages, 12 figures, 4 tables. v2: added a table comparing the beam properties of the optimized targets with the concentric-shell target, revised figure captions and standardized the reference list",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "B. S. Nunes",
+        "P. Martín-Luna",
+        "J. Rodríguez-Pérez",
+        "A. Sytov",
+        "B. Lei",
+        "G. Xia",
+        "J. Resta-López",
+        "M. S. Alva-Sánchez",
+        "N. D. Vieira",
+        "R. E. Samad",
+        "A. Bonatto"
+      ]
+    },
+    {
+      "id": "2611.00108v1",
+      "title": "Inverse modelling of a laser-plasma accelerator",
+      "pdf_url": "https://arxiv.org/pdf/2611.00108v1",
+      "summary": "The electron beams of a laser-plasma accelerator depend non-linearly on the laser and gas settings. This dependence is explored using particle-in-cell (PIC) simulations, and machine-learning models trained on these simulations predict the beam from the settings. Here we address the reverse problem: given a measured beam, which settings produced it? We infer three of them: the gas pressure $p\\_1$, the normalised vector potential $a\\_0$ and the nitrogen concentration $c\\_{N\\_2}$. The solution is not guaranteed to be unique. We train an ensemble of mixture density networks that, for each beam, output several possible sets of settings with their probabilities and uncertainties, and test them on simulated beams with realistic measurement noise. On average, the predictions are accurate ($R^2 = 0.91$), yet for about two-thirds of the beams the inferred distribution has two competing solutions. These share nearly the same value of $a\\_0^2 p\\_1$, which controls how strongly the laser focuses itself in the plasma and, in earlier PALLAS studies, when electrons start to be injected. Keeping this quantity fixed gives beams that are practically indistinguishable with realistic diagnostics. A forward model used as a check removes unphysical solutions but cannot choose between the two plausible ones. We then test two ways to resolve the ambiguity. Adding the full electron energy spectrum improves the mean prediction ($R^2 = 0.94$), mostly through $a\\_0$. It changes the weights of the two solutions but does not move them. A second measurement at a deliberately different plasma density is more effective. In paired PIC simulations, it reduces the error on $a\\_0$ by a factor of 2.6, whereas repeating the measurement at the same density brings almost no gain.",
+      "published": "2026-10-27T12:23:41Z",
+      "primary_category": "physics.acc-ph",
+      "authors": [
+        "Mykyta Lenivenko",
+        "Arnaud Beck",
+        "Hayg Guler",
+        "Gueladio Kane",
+        "Sophie Kazamias",
+        "Viacheslav Kubytskyi",
+        "Bruno Lucas",
+        "Marceau Pintonato",
+        "Jana Serhal",
+        "Slava Smartsev",
+        "Kalyani Swain",
+        "Kevin Cassou"
+      ]
+    },
+    {
+      "id": "2610.35049v1",
+      "title": "Maximization of accelerated charge in multibunch-driven plasma wakefield accelerators",
+      "pdf_url": "https://arxiv.org/pdf/2610.35049v1",
+      "summary": "Driving the plasma wakefield with a train of multiple particle bunches has the potential to significantly increase the accelerated charge, provided that the witness bunches also form a train. In this scenario, the driver bunches can replenish the wave energy after the passage of the witness bunches, yielding comparable charges in both trains. However, implementing this method at high wakefield amplitudes is complicated by the reshaping of the driver bunches as they reach radial equilibrium with the wave. The witness bunches cannot preserve their quality during this process; nevertheless, they must load the wave to prevent it from reaching the amplitude at which the wakefield period elongates and the wave destroys the driver. The proposed solution is to form an equilibrium train of initially inefficient driver bunches, which becomes efficient upon the injection of the witness bunches. This concept is demonstrated using the example of a self-modulating driver beam. Several factors favoring a high witness charge are identified: injecting additional ``phaser'' bunches at the zero-accelerating-field points, suppressing the formation of an electron halo around the plasma, and operating at the highest possible wakefield amplitudes.",
+      "published": "2026-10-26T08:59:02Z",
+      "primary_category": "physics.acc-ph",
+      "authors": [
+        "Konstantin Lotov"
+      ]
+    },
+    {
+      "id": "2610.34859v1",
+      "title": "Laser wakefield acceleration and x-ray emission in plasma produced by the electrical explosion of an aluminum wire",
+      "pdf_url": "https://arxiv.org/pdf/2610.34859v1",
+      "summary": "Underdense plasmas used in relativistic laser-plasma interactions are conventionally produced from gaseous targets, whereas low-density metallic plasmas remain comparatively unexplored. Here, we investigate the interaction of a femtosecond petawatt laser with expanded aluminum plasma using particle-in-cell simulations based on an experimentally motivated exploding-wire density profile. Three-dimensional simulations show that the laser propagates through the low-density metallic plasma, drives a pronounced wake-like structure, accelerates electrons to near-GeV energies, and produces directional broadband x-ray emission. Charge-state-resolved diagnostics further show that electrons associated with higher aluminum ionization stages are disproportionately represented in the energetic population. Complementary two-dimensional simulations indicate that the net electron energy gain is dominated by longitudinal electric-field work and show that relativistic electron generation persists under variations of the assumed initial ionization and density conditions, although the yield remains quantitatively sensitive to the plasma state. These results demonstrate the feasibility of electrically exploded aluminum plasma as a target platform for laser wakefield acceleration and associated x-ray generation.",
+      "published": "2026-10-26T05:20:47Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Heng Wang",
+        "Liang Sheng",
+        "Jun Liu",
+        "Yang Li",
+        "Yanfei Li",
+        "Xinjian Tan",
+        "Dongwei He"
+      ]
+    }
+  ]
+}

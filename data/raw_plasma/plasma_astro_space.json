@@ -1,0 +1,305 @@
+{
+  "status": "success",
+  "results_count": 15,
+  "papers": [
+    {
+      "id": "2104.05174v1",
+      "title": "Three-dimensional magnetic reconnection in astrophysical plasmas",
+      "pdf_url": "https://arxiv.org/pdf/2104.05174v1",
+      "summary": "Magnetic reconnection is a fundamental process in a laboratory, magnetospheric, solar and astrophysical plasma, whereby magnetic energy is converted into heat, bulk kinetic energy and fast particle energy. Its nature in two dimensions is much better understood than in three dimensions (3D), where its character is completely different and has many diverse aspects that are currently being explored. Here we focus on the magnetohydrodynamics of 3D reconnection in the plasma environment of the solar system, especially solar flares.   The theory of reconnection at null points, separators and quasi-separators is described, together with accounts of numerical simulations and observations of these three types of reconnection. The distinction between separator and quasi-separator reconnection is a theoretical one that is unimportant for the observations of energy release. A new paradigm for solar flares, in which 3D reconnection plays a central role, is proposed.",
+      "published": "2021-04-12T03:15:23Z",
+      "comment": "37 pages, 29 figures, accepted for publication in Proceedings of The Royal Society A",
+      "primary_category": "astro-ph.SR",
+      "doi": "10.1098/rspa.2020.0949",
+      "authors": [
+        "Ting Li",
+        "Eric Priest",
+        "Ruilong Guo"
+      ]
+    },
+    {
+      "id": "1803.09744v2",
+      "title": "On the Formation and Properties of Fluid Shocks and Collisionless Shock Waves in Astrophysical Plasmas",
+      "pdf_url": "https://arxiv.org/pdf/1803.09744v2",
+      "summary": "When two plasmas collide, their interaction can be mediated by collisionless plasma instabilities or binary collisions between particles of each shell. By comparing the maximum growth rate of the collisionless instabilities with the collision frequency between particles of the shells, we determine the critical density separating the collisionless formation from the collisional formation of the resulting shock waves. This critical density is also the density beyond which the shock downstream is field free, as plasma instabilities do not have time to develop electromagnetic patterns. We further determine the conditions on the shells initial density and velocity for the downstream to be collisional. If these quantities fulfill the determined conditions, the collisionality of the downstream also prevents the shock from accelerating particles or generating strong magnetic fields. We compare the speed of sound with the relative speed of collision between the two shells, thus determining the portion of the parameters space where strong shock formation is possible for both classical and degenerate plasmas. Finally, we discuss the observational consequences in several astrophysical settings.",
+      "published": "2018-03-26T17:59:59Z",
+      "comment": "To appearin Journal of Plasma Physics - 35 pages, 11 figures",
+      "primary_category": "physics.plasm-ph",
+      "doi": "10.1017/S0022377818000636",
+      "authors": [
+        "Antoine Bret",
+        "Asaf Pe'er"
+      ]
+    },
+    {
+      "id": "2301.00903v1",
+      "title": "Magnetic Reconnection as the Driver of the Solar Wind",
+      "pdf_url": "https://arxiv.org/pdf/2301.00903v1",
+      "summary": "We present EUV solar observations showing evidence for omnipresent jetting activity driven by small-scale magnetic reconnection at the base of the solar corona. We argue that the physical mechanism that heats and drives the solar wind at its source is ubiquitous magnetic reconnection in the form of small-scale jetting activity (i.e., a.k.a. jetlets). This jetting activity, like the solar wind and the heating of the coronal plasma, are ubiquitous regardless of the solar cycle phase. Each event arises from small-scale reconnection of opposite polarity magnetic fields producing a short-lived jet of hot plasma and Alfvén waves into the corona. The discrete nature of these jetlet events leads to intermittent outflows from the corona, which homogenize as they propagate away from the Sun and form the solar wind. This discovery establishes the importance of small-scale magnetic reconnection in solar and stellar atmospheres in understanding ubiquitous phenomena such as coronal heating and solar wind acceleration. Based on previous analyses linking the switchbacks to the magnetic network, we also argue that these new observations might provide the link between the magnetic activity at the base of the corona and the switchback solar wind phenomenon. These new observations need to be put in the bigger picture of the role of magnetic reconnection and the diverse form of jetting in the solar atmosphere.",
+      "published": "2023-01-03T00:01:08Z",
+      "comment": "10 pages, 4 figures",
+      "primary_category": "astro-ph.SR",
+      "journal_ref": "The Astrophysical Journal, 2023",
+      "doi": "10.3847/1538-4357/acaf6c",
+      "authors": [
+        "Nour E. Raouafi",
+        "G. Stenborg",
+        "D. B. Seaton",
+        "H. Wang",
+        "J. Wang",
+        "C. E. DeForest",
+        "S. D. Bale",
+        "J. F. Drake",
+        "V. M. Uritsky",
+        "J. T. Karpen",
+        "C. R. DeVore",
+        "A. C. Sterling",
+        "T. S. Horbury",
+        "L. K. Harra",
+        "S. Bourouaine",
+        "J. C. Kasper",
+        "P. Kumar",
+        "T. D. Phan",
+        "M. Velli"
+      ]
+    },
+    {
+      "id": "1202.4013v2",
+      "title": "Theory of magnetic reconnection in solar and astrophysical plasmas",
+      "pdf_url": "https://arxiv.org/pdf/1202.4013v2",
+      "summary": "Magnetic reconnection is a fundamental process in a plasma that facilitates the release of energy stored in the magnetic field by permitting a change in the magnetic topology. In this article we present a review of the current state of understanding of magnetic reconnection. We discuss theoretical results regarding the formation of current sheets in complex 3D magnetic fields, and describe the fundamental differences between reconnection in two and three dimensions. We go on to outline recent developments in modelling of reconnection with kinetic theory, as well as in the MHD framework where a number of new 3D reconnection regimes have been identified. We discuss evidence from observations and simulations of solar system plasmas that support this theory, and summarise some prominent locations in which this new reconnection theory is relevant in astrophysical plasmas.",
+      "published": "2012-02-17T20:41:12Z",
+      "primary_category": "astro-ph.SR",
+      "journal_ref": "Phil. Trans R. Soc. A, 370, 3169-3192 (2012)",
+      "doi": "10.1098/rsta.2011.0501",
+      "authors": [
+        "D. I. Pontin"
+      ]
+    },
+    {
+      "id": "2611.32287v1",
+      "title": "Plasma Heating by Magnetic Reconnection and Alfven Waves in Collisionless Shocks",
+      "pdf_url": "https://arxiv.org/pdf/2611.32287v1",
+      "summary": "In collisionless shock waves, the ion and electron temperatures generally differ, and the mechanisms governing their energy partitioning remain one of the central unresolved problems in shock physics. Although energy can be exchanged through various plasma waves generated upstream and downstream of the shock, large-amplitude Alfven waves excited by ions reflected at the shock front play a particularly important role in high-Mach-number shocks. In this study, we focus on these large-amplitude Alfven waves and examine not only plasma heating through conventional wave-particle interactions but also preferential ion heating driven by magnetic reconnection within current sheets formed by trains of such waves. Using particle-in-cell (PIC) simulations, we find a correlation between ion heating and X-type magnetic field structures in the downstream region, and we suggest that magnetic reconnection and magnetic annihilation within these current sheets influence the energy partitioning between ions and electrons.",
+      "published": "2026-11-24T09:49:53Z",
+      "comment": "accepted for publication in Physics of Plasmas",
+      "primary_category": "astro-ph.HE",
+      "journal_ref": "Physics of Plasmas 2026",
+      "authors": [
+        "Masahiro Hoshino",
+        "Shuichi Matsukiyo",
+        "Takanobu Amano"
+      ]
+    },
+    {
+      "id": "1611.03386v1",
+      "title": "Recent progress in astrophysical plasma turbulence from solar wind observations",
+      "pdf_url": "https://arxiv.org/pdf/1611.03386v1",
+      "summary": "This paper summarises some of the recent progress that has been made in understanding astrophysical plasma turbulence in the solar wind, from in situ spacecraft observations. At large scales, where the turbulence is predominantly Alfvenic, measurements of critical balance, residual energy, and 3D structure are discussed, along with comparison to recent models of strong Alfvenic turbulence. At these scales, a few percent of the energy is also in compressive fluctuations, and their nature, anisotropy, and relation to the Alfvenic component is described. In the small scale kinetic range, below the ion gyroscale, the turbulence becomes predominantly kinetic Alfven in nature, and measurements of the spectra, anisotropy, and intermittency of this turbulence are discussed with respect to recent cascade models. One of the major remaining questions is how the turbulent energy is dissipated, and some recent work on this question, in addition to future space missions which will help to answer it, are briefly discussed.",
+      "published": "2016-11-10T16:28:38Z",
+      "comment": "Accepted for publication in the Journal of Plasma Physics collection \"Fundamental problems of plasma astrophysics: new perspectives\"",
+      "primary_category": "physics.plasm-ph",
+      "journal_ref": "J. Plasma Phys. 82 535820602 (2016)",
+      "doi": "10.1017/S0022377816001124",
+      "authors": [
+        "C. H. K. Chen"
+      ]
+    },
+    {
+      "id": "1403.4590v1",
+      "title": "Magnetic Reconnection and Intermittent Turbulence in the Solar Wind",
+      "pdf_url": "https://arxiv.org/pdf/1403.4590v1",
+      "summary": "A statistical relationship between magnetic reconnection, current sheets and intermittent turbulence in the solar wind is reported for the first time using in-situ measurements from the Wind spacecraft at 1 AU. We identify intermittency as non-Gaussian fluctuations in increments of the magnetic field vector, $\\mathbf{B}$, that are spatially and temporally non-uniform. The reconnection events and current sheets are found to be concentrated in intervals of intermittent turbulence, identified using the partial variance of increments method: within the most non-Gaussian 1% of fluctuations in $\\mathbf{B}$, we find 87%-92% of reconnection exhausts and $\\sim$9% of current sheets. Also, the likelihood that an identified current sheet will also correspond to a reconnection exhaust increases dramatically as the least intermittent fluctuations are removed from the dataset. Hence, the turbulent solar wind contains a hierarchy of intermittent magnetic field structures that are increasingly linked to current sheets, which in turn are progressively more likely to correspond to sites of magnetic reconnection. These results could have far reaching implications for laboratory and astrophysical plasmas where turbulence and magnetic reconnection are ubiquitous.",
+      "published": "2014-03-18T19:45:07Z",
+      "comment": "5 pages, 3 figures, submitted to Physical Review Letters",
+      "primary_category": "physics.space-ph",
+      "doi": "10.1103/PhysRevLett.112.215002",
+      "authors": [
+        "K. T. Osman",
+        "W. H. Matthaeus",
+        "J. T. Gosling",
+        "A. Greco",
+        "S. Servidio",
+        "B. Hnat",
+        "S. C. Chapman",
+        "T. D. Phan"
+      ]
+    },
+    {
+      "id": "2509.11692v2",
+      "title": "Magnetic reconnection sustains the mass budget of the solar wind",
+      "pdf_url": "https://arxiv.org/pdf/2509.11692v2",
+      "summary": "The solar wind originates from regions of open magnetic fields on the Sun, but the relevant processes remain unsolved. We present a self-consistent numerical model of the source region of the wind, in which jets similar to those observed on the Sun naturally emerge due to magnetic reconnection between closed and open magnetic fields. In this process material is transferred from closed to open field lines and fed into the solar wind. We quantify the mass flux through the magnetic field connected to the heliosphere and find that it greatly exceeds the amount required to sustain the wind. This supports a decades-old suspicion based on spectroscopic observations and shows that magnetic reconnection in the low solar atmosphere could sustain the solar wind.",
+      "published": "2025-09-15T08:46:06Z",
+      "comment": "Accepted for publication in A&A",
+      "primary_category": "astro-ph.SR",
+      "authors": [
+        "Yajie Chen",
+        "Hardi Peter",
+        "Damien Przybylski",
+        "Haruhisa Iijima",
+        "Lakshmi Pradeep Chitta"
+      ]
+    },
+    {
+      "id": "2506.02101v2",
+      "title": "Relativistic Magnetic Reconnection in Astrophysical Plasmas: A Powerful Mechanism of Nonthermal Emission",
+      "pdf_url": "https://arxiv.org/pdf/2506.02101v2",
+      "summary": "Magnetic reconnection -- a fundamental plasma physics process, where magnetic field lines of opposite polarity annihilate -- is invoked in astrophysical plasmas as a powerful mechanism of nonthermal particle acceleration, able to explain fast-evolving, bright high-energy flares. Near black holes and neutron stars, reconnection occurs in the ``relativistic'' regime, in which the mean magnetic energy per particle exceeds the rest mass energy. This review reports recent advances in our understanding of the kinetic physics of relativistic reconnection: (1) Kinetic simulations have elucidated the physics of plasma heating and nonthermal particle acceleration in relativistic reconnection; (2) The physics of radiative relativistic reconnection, with its self-consistent interplay between photons and reconnection-accelerated particles -- a peculiarity of luminous, high-energy astrophysical sources -- is the new frontier of research; (3) Relativistic reconnection plays a key role in global models of high-energy sources, both in terms of global-scale layers, as well as of reconnection sites generated as a byproduct of local magnetohydrodynamic instabilities. We summarize themes of active investigation and future directions, emphasizing the role of upcoming observational capabilities, laboratory experiments, and new computational tools.",
+      "published": "2025-06-02T18:00:00Z",
+      "comment": "Invited review to be published in Annual Reviews of Astronomy and Astrophysics, Volume 63",
+      "primary_category": "astro-ph.HE",
+      "doi": "10.1146/annurev-astro-020325-115713",
+      "authors": [
+        "Lorenzo Sironi",
+        "Dmitri A. Uzdensky",
+        "Dimitrios Giannios"
+      ]
+    },
+    {
+      "id": "1305.6617v1",
+      "title": "Electron-Ion Temperature Equilibration in Collisionless Shocks: the Supernova Remnant-Solar Wind Connection",
+      "pdf_url": "https://arxiv.org/pdf/1305.6617v1",
+      "summary": "Collisionless shocks are loosely defined as shocks where the transition between pre-and post-shock states happens on a length scale much shorter than the collisional mean free path. In the absence of collision to enforce thermal equilibrium post-shock, electrons and ions need not have the same temperatures. While the acceleration of electrons for injection into shock acceleration processes to produce cosmic rays has received considerable attention, the related problem of the shock heating of quasi-thermal electrons has been relatively neglected. In this paper we review that state of our knowledge of electron heating in astrophysical shocks, mainly associated with supernova remnants (SNRs), shocks in the solar wind associated with the terrestrial and Saturnian bowshocks, and galaxy cluster shocks. The solar wind and SNR samples indicate that the ratio of electron temperature to ion temperature declines with increasing shock speed or Alfvenic Mach number. We discuss the extent to which such behavior can be understood via cosmic ray-generated waves in a shock precursor, which then subsequently damp by heating electrons. Finally, we speculate that a similar mechanism may be at work for both solar wind and SNR shocks.",
+      "published": "2013-05-28T20:09:11Z",
+      "comment": "36 pages, 7 figures. accepted for publication in Space Science Reviews",
+      "primary_category": "astro-ph.GA",
+      "doi": "10.1007/s11214-013-9999-0",
+      "authors": [
+        "Parviz Ghavamian",
+        "Steven J. Schwartz",
+        "Jeremy Mitchell",
+        "Adam Masters",
+        "J. Martin Laming"
+      ]
+    },
+    {
+      "id": "2606.16105v1",
+      "title": "Direct Observations of Magnetic Reconnection in the Solar Wind Current Sheets near Mars",
+      "pdf_url": "https://arxiv.org/pdf/2606.16105v1",
+      "summary": "Magnetic reconnection is a fundamental and ubiquitous process in astrophysical plasmas that converts magnetic energy into plasma kinetic and thermal energy. Throughout the heliosphere, the solar wind is permeated with current sheets (CSs), providing a natural laboratory for investigating this process. Using measurements from NASA's Mars Atmosphere and Volatile EvolutioN (MAVEN) spacecraft, we report the first direct observations of magnetic reconnection occurring within the solar wind CSs near Mars. Specifically, MAVEN observed the classic Petschek-type reconnection exhaust regions, evidenced by bifurcated magnetic field signatures and Alfvenic ion outflows. Notably, the observed exhaust region appears to be large-scale, significantly exceeding the typical thickness of solar wind CSs near Mars. This suggests that magnetic reconnection may significantly broaden the CS. Our results underscore the ubiquity of magnetic reconnection across heliocentric distances and may provide new insights into the large-scale evolution of the solar wind and the development of turbulence within it.",
+      "published": "2026-06-15T01:42:36Z",
+      "primary_category": "physics.space-ph",
+      "journal_ref": "The Astrophysical Journal Letters, Vol. 1004, L45 (2026)",
+      "doi": "10.3847/2041-8213/ae78dc",
+      "authors": [
+        "Chi Zhang",
+        "Chuanfei Dong",
+        "Xinmin Li",
+        "Han-Wen Shen",
+        "Jasper Halekas",
+        "Tai Phan",
+        "Christian Mazelle",
+        "Yuki Harada",
+        "Hongyang Zhou",
+        "Jiawei Gao",
+        "Liang Wang",
+        "Shannon Curry",
+        "David L. Mitchell"
+      ]
+    },
+    {
+      "id": "2108.09049v2",
+      "title": "Magnetic Reconnection within the Boundary Layer of a Magnetic Cloud in the Solar Wind",
+      "pdf_url": "https://arxiv.org/pdf/2108.09049v2",
+      "summary": "The twisted local magnetic field at the front or rear regions of the magnetic clouds (MCs) associated with interplanetary coronal mass ejections (ICMEs) is often nearly opposite to the direction of the ambient interplanetary magnetic field (IMF). There is also observational evidence for magnetic reconnection (MR) outflows occurring within the boundary layers of MCs. In this paper a MR event located at the western flank of the MC occurring on 2000-10-03 is studied in detail. Both the large-scale geometry of the helical MC and the MR outflow structure are scrutinized in a detailed multi-point study. The ICME sheath is of hybrid propagation-expansion type. Here the freshly reconnected open field lines are expected to slip slowly over the MC resulting in plasma mixing at the same time. As for MR, the current sheet geometry and the vertical motion of the outflow channel between ACE-Geotail-WIND spacecraft was carefully studied and tested. The main findings on MR include: (1) First-time observation of non-Petschek-type slow-shock-like discontinuities in the inflow regions; (2) Observation of turbulent Hall magnetic field associated with a Lorentz force deflected electron jet; (3) Acceleration of protons by reconnection electric field and their back-scatter from the slow shock-like discontinuity; (4) Observation of relativistic electron near the MC inflow boundary/separatrix; these electron populations can presumably appear as a result of non-adiabatic acceleration, gradient B drift and via acceleration in the electrostatic potential well associated with the Hall current system; (5) Observation of Doppler shifted ion-acoustic and Langmuir waves in the MC inflow region.",
+      "published": "2021-08-20T08:23:13Z",
+      "comment": "43 pages, 10 figures, accepted in J. Geophys. Res. - Space Phys",
+      "primary_category": "physics.space-ph",
+      "doi": "10.1029/2021JA029415",
+      "authors": [
+        "Zoltán Vörös",
+        "Ali Varsani",
+        "Emiliya Yordanova",
+        "Yury L. Sasunov",
+        "Owen W. Roberts",
+        "Arpád Kis",
+        "Rumi Nakamura",
+        "Yasuhito Narita"
+      ]
+    },
+    {
+      "id": "1007.2383v1",
+      "title": "Can the Solar Wind be Driven by Magnetic Reconnection in the Sun's Magnetic Carpet?",
+      "pdf_url": "https://arxiv.org/pdf/1007.2383v1",
+      "summary": "The physical processes that heat the solar corona and accelerate the solar wind remain unknown after many years of study. Some have suggested that the wind is driven by waves and turbulence in open magnetic flux tubes, and others have suggested that plasma is injected into the open tubes by magnetic reconnection with closed loops. In order to test the latter idea, we developed Monte Carlo simulations of the photospheric \"magnetic carpet\" and extrapolated the time-varying coronal field. These models were constructed for a range of different magnetic flux imbalance ratios. Completely balanced models represent quiet regions on the Sun and source regions of slow solar wind streams. Highly imbalanced models represent coronal holes and source regions of fast wind streams. The models agree with observed emergence rates, surface flux densities, and number distributions of magnetic elements. Despite having no imposed supergranular motions, a realistic network of magnetic \"funnels\" appeared spontaneously. We computed the rate at which closed field lines open up (i.e., recycling times for open flux), and we estimated the energy flux released in reconnection events involving the opening up of closed flux tubes. For quiet regions and mixed-polarity coronal holes, these energy fluxes were found to be much lower than required to accelerate the solar wind. For the most imbalanced coronal holes, the energy fluxes may be large enough to power the solar wind, but the recycling times are far longer than the time it takes the solar wind to accelerate into the low corona. Thus, it is unlikely that either the slow or fast solar wind is driven by reconnection and loop-opening processes in the magnetic carpet.",
+      "published": "2010-07-14T17:42:59Z",
+      "comment": "25 pages (emulateapj style), 13 figures, ApJ, in press",
+      "primary_category": "astro-ph.SR",
+      "doi": "10.1088/0004-637X/720/1/824",
+      "authors": [
+        "Steven R. Cranmer",
+        "Adriaan A. van Ballegooijen"
+      ]
+    },
+    {
+      "id": "2109.11232v1",
+      "title": "Magnetic reconnection as a mechanism to produce multiple protonpopulations and beams locally in the solar wind",
+      "pdf_url": "https://arxiv.org/pdf/2109.11232v1",
+      "summary": "Context. Spacecraft observations early revealed frequent multiple proton populations in the solar wind. Decades of research on their origin have focused on processes such as magnetic reconnection in the low corona and wave-particle interactions in the corona and locally in the solar wind.Aims.This study aims to highlight that multiple proton populations and beams are also produced by magnetic reconnection occurring locally in the solar wind. Methods. We use high resolution Solar Orbiter proton velocity distribution function measurements, complemented by electron and magnetic field data, to analyze the association of multiple proton populations and beams with magnetic reconnection during a period of slow Alfvénic solar wind on 16 July 2020. Results. At least 6 reconnecting current sheets with associated multiple proton populations and beams, including a case of magnetic reconnection at a switchback boundary, are found during this day. This represents 2% of the measured distribution functions. We discuss how this proportion may be underestimated, and how it may depend on solar wind type and distance from the Sun. Conclusions. Although suggesting a likely small contribution, but which remains to be quantitatively assessed, Solar Orbiter observations show that magnetic reconnection must be considered as one of the mechanisms that produce multiple proton populations and beams locally in the solar wind.",
+      "published": "2021-09-23T09:17:34Z",
+      "primary_category": "astro-ph.SR",
+      "doi": "10.1051/0004-6361/202141149",
+      "authors": [
+        "B. Lavraud",
+        "R. Kieokaew",
+        "N. Fargette",
+        "P. Louarn",
+        "A. Fedorov",
+        "N. André",
+        "G. Fruit",
+        "V. Génot",
+        "V. Réville",
+        "A. P. Rouillard",
+        "I. Plotnikov",
+        "E. Penou",
+        "A. Barthe",
+        "L. Prech",
+        "C. J. Owen",
+        "R. Bruno",
+        "F. Allegrini",
+        "M. Berthomier",
+        "D. Kataria",
+        "S. Livi",
+        "J. M. Raines",
+        "R. D'Amicis",
+        "J. P. Eastwood",
+        "C. Froment",
+        "R. Laker",
+        "M. Maksimovic",
+        "F. Marcucci",
+        "S. Perri",
+        "D. Perrone",
+        "T. D. Phan",
+        "D. Stansby",
+        "J. Stawarz",
+        "S. Toledo Redondo",
+        "A. Vaivads",
+        "D. Verscharen",
+        "I. Zouganelis",
+        "V. Angelini",
+        "V. Evans",
+        "T. S. Horbury",
+        "H. O'brien"
+      ]
+    },
+    {
+      "id": "2508.05579v1",
+      "title": "Clustering Wind data at 1 AU to contextualize magnetic reconnection in the solar wind",
+      "pdf_url": "https://arxiv.org/pdf/2508.05579v1",
+      "summary": "Context. Magnetic reconnection events are frequently observed in the solar wind. Understanding the patterns and structures within the solar wind is crucial to put observed magnetic reconnection events into context, since their occurrence rate and properties are likely influenced by solar wind conditions.   Aims. We employed unsupervised learning techniques such as self-organizing maps (SOM) and K-Means to cluster and interpret solar wind data at 1 AU for an improved understanding of the conditions that lead to magnetic reconnection in the solar wind.   Methods. We collected magnetic field data and proton density, proton temperature, and solar wind speed measurements taken by the Wind spacecraft. After preprocessing the data, we trained a SOM to visualize the high-dimensional data in a lower-dimensional space and applied K-Means clustering to identify distinct clusters within the solar wind data.   Results. Our analysis revealed that the reconnection events are distributed across five different clusters: a) slow solar wind, b) compressed slow wind, c) highly Alfvénic wind, d) compressed fast wind, and e) ejecta. Compressed slow and fast wind and ejecta are clusters associated with solar wind transients such as stream interaction regions and interplanetary coronal mass ejections. The majority of the reconnection events are associated with the slow solar wind, followed by the highly Alfvénic wind, compressed slow wind, and compressed fast wind, and a small fraction of the reconnection events are associated with ejecta.   Conclusions. Unsupervised learning approaches with SOM and K-Means lead to physically interpretable solar wind clusters based on their transients and allow for the contextualization of magnetic reconnection exhausts' occurrence in the solar wind.",
+      "published": "2025-08-07T17:12:39Z",
+      "comment": "16 pages, 19 figures, accepted for publication in Astronomy & Astrophysics",
+      "primary_category": "astro-ph.SR",
+      "authors": [
+        "Francesco Carella",
+        "Giovanni Lapenta",
+        "Alessandro Bemporad",
+        "Stefan Eriksson",
+        "Maria Elena Innocenti",
+        "Sophia Köhne",
+        "Jasmina Magdalenic"
+      ]
+    }
+  ]
+}

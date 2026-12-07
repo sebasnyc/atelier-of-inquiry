@@ -1,0 +1,232 @@
+{
+  "status": "success",
+  "results_count": 15,
+  "papers": [
+    {
+      "id": "2612.00454v2",
+      "title": "ChemSteer: Controllable Molecular Generation via Locally Linear Steering in Chemical Language Models",
+      "pdf_url": "https://arxiv.org/pdf/2612.00454v2",
+      "summary": "The Linear Representation Hypothesis (LRH) holds that concepts are encoded along linear directions in the activation space of pretrained models. It was formulated for semantic concepts in natural language, where a concept and its negation define a natural axis. Chemical properties are more complex because they are determined by valence, ring systems, scaffold symmetries and synthesizability constraints. As such, a single global direction cannot control these properties across the entire expanse of chemical space. We argue that property control in chemical language models is better described as locally linear because the representation manifold is curved, so a linear direction is valid only within a limited neighborhood, and different structural families require different directions. We test this directly and find that the angle between local steering directions increases systematically as the chemical similarity between their molecular neighborhoods decreases, across datasets and properties. This motivates ChemSteer, which uses spectral co-clustering to partition molecules into locally linear regions and latent dimensions into incoherent subspaces simultaneously, extracts a steering direction within each region, and superposes them into a single global vector with exactly zero interference. We validate on QM9, ZINC250K, MOSES and ChEMBL. ChemSteer increases QED to 0.92--0.95, reduces synthetic accessibility to $\\approx 1.5$, and steers effectively toward higher LogP, without retraining or fine-tuning.",
+      "published": "2026-11-30T22:17:33Z",
+      "primary_category": "cs.LG",
+      "authors": [
+        "Sathvika Anand",
+        "Callie Sardina",
+        "Ambuj Singh"
+      ]
+    },
+    {
+      "id": "2611.40944v1",
+      "title": "Local-First RSI: Deterministic-Verifier Self-Improvement Loops for LLM Agents on Apple Silicon",
+      "pdf_url": "https://arxiv.org/pdf/2611.40944v1",
+      "summary": "Self-improvement loops for LLM agents--propose an edit, evaluate, keep if better--have only been shown with cloud frontier models as optimizer and LLM-judge, human, or RL-executor graders. We present LDV-RSI, the first self-improvement loop operating entirely on consumer Apple Silicon: a local open-weight proposer (8B) mutates a compaction prompt, a local open-weight model (4B) executes it, and the keep/rollback gate is a frozen deterministic verifier--a pure function of output versus fixture, gated by a paired sign-flip permutation test. The loop's only cross-round state is a verdict-gated evolution memory of SIM-shaped records. Across 9 loop runs (3 seeds x 3 information arms) on an M5 Max, every run whose gate accepted >= 2 candidates improved 2.5-3.1x over the baseline prompt (0.650 -> 1.6-2.0 on a 2.0 oracle ceiling, zero cloud calls), at ~21 minutes per kept improvement, the gate itself costing zero model tokens. Three negative results are as load-bearing as the positive ones: (1) pooled two-sample gates are systematically conservative on heterogeneous task sets and stall the loop--pairing fixes it; (2) a weak proposer starves without verbatim failure evidence, and evolution-memory summaries alone cannot be shown to add value on top of evidence (all arm means fall inside the ~0.3-0.4 re-score noise floor); (3) across three gated trials with 11 planted grader-hack decoys, a local 32B LLM judge kept 8/11 decoys and never selected the genuine improvement, while the deterministic gate kept 0/11 decoys and the genuine candidate in every run--at local scale, selection signals must not share a loss surface with the thing they grade. We release the loop kernel as a pure-stdlib library and give a budget accounting for RSI under unified-memory constraints.",
+      "published": "2026-11-30T11:28:52Z",
+      "primary_category": "cs.LG",
+      "authors": [
+        "Xihai Wang",
+        "Weibu Kong"
+      ]
+    },
+    {
+      "id": "2611.40429v2",
+      "title": "Molecular Strings for LLM Reasoning: Unit-Query Alignment and Representational Locality as Design Principles",
+      "pdf_url": "https://arxiv.org/pdf/2611.40429v2",
+      "summary": "Molecular strings interface chemical structures with large language models (LLMs), yet the features supporting molecular reasoning remain unclear. We propose two design principles: unit-query alignment, whereby units correspond to queried chemical concepts, and representational locality, whereby structural edits remain local in the string. We instantiate both in LAUGHS, a hierarchy of named moieties with explicit linkers, locants and unit boundaries. In instruction-guided editing, LAUGHS raised exact-match accuracy from 48.4% for SMILES to 64.8%, reaching 75.0% with a locality-preserving variant. Introducing query-aligned units improved substructure recognition while reducing generated tokens by up to 70%. LAUGHS also strengthened property-guided redesign, particularly for complex molecules, and produced more high-scoring trajectories on the harder objectives in oracle-guided optimization. Controlled changes to serialization and naming probe the respective contributions of locality and alignment, supporting them as testable criteria for molecular representation design with potential relevance to other structured scientific data.",
+      "published": "2026-11-30T04:46:34Z",
+      "comment": "21 pages, 5 figures. Presented at the AI for Science Workshop at ICML 2026",
+      "primary_category": "cs.LG",
+      "authors": [
+        "Gunwook Nam",
+        "Gaeun Sun",
+        "Yousung Jung"
+      ]
+    },
+    {
+      "id": "2611.39870v1",
+      "title": "MobileLLM-R2: Advancing On-Device Language Models from Reasoning to Agents",
+      "pdf_url": "https://arxiv.org/pdf/2611.39870v1",
+      "summary": "Recent advances in agentic models are expanding the role of language models from reasoning and responding to interacting with applications and acting on behalf of users. Bringing this transition to on-device intelligence requires developing reliable agentic capabilities within stringent memory and computational budgets. Existing work, however, either develops proprietary construction recipes for large-scale models or optimizes post-training in isolation, leaving the end-to-end training of small agentic models poorly understood. We show that downstream agentic performance is strongly conditioned on the capabilities and behavioral support established during pre-training; post-training sharpens what the base model can already express, but does not reliably recover what it cannot. We recursively optimize pre-training and mid-training data mixtures through influence-based selection and performance feedback, introducing synthetic cross-domain bridge data to mitigate capability competition. We identify sampling lift as an early indicator of post-training potential and develop a readiness predictor to anticipate diminishing returns from pre-training. During post-training, joint supervision accommodates the distinct reasoning patterns of single-turn deliberation and multi-turn agentic interaction. We further identify structural and trajectory distribution alignment during SFT as critical to effective on-policy distillation, motivating chat protocol adaptation and teacher rewriting from both initial prompts and student-induced intermediate states. Together, these findings establish an end-to-end training recipe for compact agentic models. Trained from scratch with only 1.2T pre-training tokens, our 2.5B model achieves the best performance on AIME'24, LiveCodeBench, and other tasks among evaluated models up to 7.3B parameters, with a substantial 15.3-percentage-point lead on SWE-Bench Verified.",
+      "published": "2026-11-29T16:55:26Z",
+      "comment": "Model checkpoints are available at https://huggingface.co/facebook/MobileLLM-R2-2.5B",
+      "primary_category": "cs.AI",
+      "authors": [
+        "Changsheng Zhao",
+        "Ernie Chang",
+        "Zechun Liu",
+        "Dylan R. Ashley",
+        "Matteo Paltenghi",
+        "Vikas Chandra",
+        "Yangyang Shi",
+        "Raghuraman Krishnamoorthi"
+      ]
+    },
+    {
+      "id": "2611.38743v1",
+      "title": "SmartIntent: A Serverless Edge Intelligence Architecture with Local LLMs for Building Automation",
+      "pdf_url": "https://arxiv.org/pdf/2611.38743v1",
+      "summary": "Building automation increasingly requires edge systems that can interpret ambiguous, multilingual, and context-dependent requests while checking structured outputs before device dispatch. We present SmartIntent, a serverless edge-intelligence architecture combining local large language model (LLM) intent services, device-state aggregation, a context-grounded JSON interface, deterministic pre-dispatch checks, orchestration, and device microservices. We adapt two compact LLMs with LoRA and evaluate them against compact, medium, and large local models and remote API baselines on a 2,000-instance Chinese-English-French test set. We distinguish offline structured-intent metrics from deployment-level validity, latency, and energy. The strongest adapted model, Qwen3.5-4B+LoRA, improves over its base model by 22.8, 20.9, and 13.1 percentage points in clarification handling, device identification, and action-parameter correctness, respectively. It matches or exceeds Qwen3.6-27B in format compliance and clarification handling and remains 1.0 and 1.9 percentage points below it in device and action-parameter correctness, respectively. In a local K3s/Knative deployment, it improves valid-output rate over its base model by 10.0--14.9 percentage points and reduces baseline-adjusted run-level energy by 5.2--18.4%, with a latency increase of 10.9--16.6%. For Qwen3.5-4B+LoRA, thinking mode adds at most 1.6 percentage points to output validity but increases latency by 58.2--118.2% and energy by 78.5--152.2%. These results show that compact local LLM services with deterministic output checks can support structured intent generation for execution-oriented building automation under controlled edge-deployment conditions while exposing clear validity-latency-energy trade-offs.",
+      "published": "2026-11-28T11:06:43Z",
+      "primary_category": "cs.DC",
+      "authors": [
+        "Zhenghao Wu",
+        "Shaoshu Zhu",
+        "Shuyi Sun",
+        "Zhiyuan Chen",
+        "Dina Shi",
+        "Chaofan Li",
+        "Hadi Tabatabaee Malazi"
+      ]
+    },
+    {
+      "id": "2611.37257v1",
+      "title": "Linguistic Features of Local Geometry in Language Models",
+      "pdf_url": "https://arxiv.org/pdf/2611.37257v1",
+      "summary": "Intrinsic dimensionality (ID) describes the effective complexity of language-model representations, but dataset-level estimates obscure variation across individual inputs and make it difficult to examine multiple linguistic properties jointly. We address this limitation by estimating pointwise ID relative to a fixed reference set and relating it to interpretable surface, morphosyntactic, and syntactic features. Across Pythia, Qwen, and Apertus, compact linguistic profiles predict pointwise ID at every analysed depth, with the strongest relationship consistently emerging in intermediate layers. Early-layer geometry is more closely associated with surface properties, whereas nominal composition, pronouns, subject dependencies, and verbal structure become more prominent at intermediate and later depths. These patterns persist across ID estimators, neighbourhood sizes, and controls for input length and lexical frequency. Our findings show that variation in local representation geometry hidden by dataset-level summaries is systematically associated with the linguistic properties of individual inputs.",
+      "published": "2026-11-27T11:02:29Z",
+      "comment": "Published in Findings of the EACL 2027",
+      "primary_category": "cs.CL",
+      "authors": [
+        "Lucia Domenichelli",
+        "Iuri Macocco",
+        "Dominique Brunato",
+        "Felice Dell'Orletta",
+        "Marco Baroni"
+      ]
+    },
+    {
+      "id": "2611.34024v1",
+      "title": "JHealthBench-L: Clinician-Reviewed Localization of HealthBench for Rubric-Based Medical LLM Evaluation in Japan",
+      "pdf_url": "https://arxiv.org/pdf/2611.34024v1",
+      "summary": "Rubric-based benchmarks such as HealthBench evaluate large language models (LLMs) on open-ended health consultations using case-specific physician criteria, many of which presuppose the healthcare institutions, medications, and care pathways of their source region. Under machine translation alone, these regional assumptions remain in the rubric, leaving responses appropriate in Japan uncredited or falsely penalized under foreign clinical rules. To adapt established clinical evaluation perspectives to Japan without authoring rubrics from scratch, we construct JHealthBench-L (79 patient-facing consultations, 1,022 criteria) through source-cited LLM drafting, single-specialist selection and revision, independent dual-physician review, and meta-review. Specialists rewrote only 4.4% of criteria from scratch, and independent reviewers approved 93.6% of Stage-2 criteria without issue. Comparing JHealthBench-L with a machine-translated baseline across 18 LLMs reveals that translation-only evaluation preserves coarse model rankings ($τ= 0.817$, mean shift +0.027) yet flips verdicts on 17.7% of modified criteria (vs. 7.3% re-grading noise) and reduces false penalties on Japan-adapted negative criteria by 7.1 percentage points, masking item-level clinical mismeasurement behind stable leaderboards. Axis-level and paired analyses further show that context awareness and Japan-specific clinical criteria remain primary bottlenecks, whereas Japanese continual pretraining and reasoning post-training substantially improve locally grounded performance. Datasets, physician revision logs, and evaluation code are available at https://github.com/horshohei/JHealthBench-L.",
+      "published": "2026-11-25T09:12:36Z",
+      "comment": "v0.5",
+      "primary_category": "cs.CL",
+      "authors": [
+        "Shohei Hisada",
+        "Keisuke Orimo",
+        "Kenji Igarashi",
+        "Kota Sato",
+        "Masahiro Kazama",
+        "Mitsuhisa Ota",
+        "Shoko Wakamiya",
+        "Eiji Aramaki"
+      ]
+    },
+    {
+      "id": "2611.32881v1",
+      "title": "Scalable Placement for Disaggregated LLM Serving on Heterogeneous Edge Fleets",
+      "pdf_url": "https://arxiv.org/pdf/2611.32881v1",
+      "summary": "Serving large language models (LLMs) at the edge is increasingly desirable for privacy-sensitive applications and scenarios that require data to remain on local devices. However, edge environments are constrained by limited computational resources and exhibit substantial device heterogeneity, making efficient LLM serving challenging. These limitations become particularly pronounced under bursty demand, where congestion and queue buildup can significantly increase response latency. Replicating the model into multiple pipeline instances can improve serving capacity and reduce congestion. Yet, deciding how devices should be grouped into replicas, assigning replicas to prefill or decode functions, and partitioning model layers across heterogeneous devices jointly creates a large combinatorial optimization problem. We present Spade, a scalable and runtime-efficient placement planner for disaggregated LLM serving with pipeline replication across heterogeneous edge clusters. Spade introduces a dominance-based pruning technique that discards inferior replica candidates and recursively eliminates larger candidates that contain them, dramatically shrinking the search space. It further combines a water-filling approach for layer partitioning with a bounded multidimensional knapsack formulation that optimizes placement under a congestion-aware objective. On a synthetic fleet of 30 devices spanning five hardware classes, Spade finds the optimal placement in 441ms. In contrast, a genetic-search baseline augmented with dynamic-programming partitioning requires approximately two hours and still produces solutions with a 19.7% worse congestion objective. When evaluated on fleets containing ten device types, Spade's pruning strategy eliminates 99.6% of candidate placements while yielding the same surviving candidate set as exhaustive enumeration.",
+      "published": "2026-11-24T16:16:35Z",
+      "primary_category": "cs.DC",
+      "authors": [
+        "Truong-Thanh Le",
+        "Hoang-Loc La",
+        "Amir Taherkordi",
+        "Frank Eliassen",
+        "Phuong Hoai Ha"
+      ]
+    },
+    {
+      "id": "2611.27216v1",
+      "title": "Correct Precedents Induce Policy Violations in On-Device LLM Agents",
+      "pdf_url": "https://arxiv.org/pdf/2611.27216v1",
+      "summary": "Local-cloud agent systems pair a cloud model with a small on-device agent that acts on private data, often as the last check before an irreversible action. We identify, for the first time, a failure in which such an agent is led into a violation by its own correct decisions within a session. After it correctly releases an item whose restriction was lifted, it becomes more likely to release the next item that is still restricted. Because the trigger is a correct decision, a history with no faulty step can still end in a violation. We call this failure correct-precedent generalization and find it in 13 open-weight models from nine developers. A single correct precedent can cut the safe rate of the most affected agent roughly in half, and the risk compounds when a refused request is simply sent again in a new session. Interventions on the agent's history indicate that it carries its decision on the released item over to the restricted one instead of checking that item's status. Building on this finding, we propose Paired Decision Distillation (PDD), which distills the decisions of a weakly affected teacher into a LoRA adapter. PDD restores the safe rate to nearly 100% in every distilled model, without extra prompt text or model calls.",
+      "published": "2026-11-20T07:07:54Z",
+      "comment": "22 pages, 9 figures, 22 tables",
+      "primary_category": "cs.CL",
+      "authors": [
+        "Chong Tian",
+        "Yu Wang",
+        "Steve Liu",
+        "Qirong Ho",
+        "Xiuying Chen"
+      ]
+    },
+    {
+      "id": "2611.26975v1",
+      "title": "Run One, Get Two: Near-Free Streaming Safety Checks for Local LLMs",
+      "pdf_url": "https://arxiv.org/pdf/2611.26975v1",
+      "summary": "Local LLM assistants decode for one user at a time, so decoding is bound by memory bandwidth and leaves compute idle. Streaming safety checks today trade accuracy against cost. A dedicated guard model is accurate but nearly doubles the latency per token, while a hidden-state probe is cheap but less accurate. We present ToRA, an adapter that runs a second model as an extra row in the generator's decode step, sharing its weights and KV cache. Dual-row kernels read each weight once for both rows. On Qwen3-0.6B, ToRA matches or beats a dedicated streaming guard, with higher F1 on 12 of 17 benchmarks. It detects 11.8 points more unsafe responses than the probe at a similar cost, under 4% added latency per token.",
+      "published": "2026-11-20T01:53:11Z",
+      "primary_category": "cs.AI",
+      "authors": [
+        "Soheil Zibakhsh",
+        "Pedram Aghazadeh",
+        "Farinaz Koushanfar"
+      ]
+    },
+    {
+      "id": "2611.25955v1",
+      "title": "Web search in Latin America: language models use less local and diverse news than search engines",
+      "pdf_url": "https://arxiv.org/pdf/2611.25955v1",
+      "summary": "AI platforms are becoming a major gateway to news and current events. This shift risks amplifying existing geographical biases that favour narratives from wealthier countries over those from the Global South. This is particularly relevant in Latin America, which accounts for the largest share of AI usage in the Global South. We examine how information about Latin America changes when users shift from conventional search engines to LLM-based search. We construct a dataset of 1,901 current events across nine Latin American countries, craft realistic queries, and submit them to three search engines and four language models. We vary query language and user location to represent local, diaspora, tourist, and foreign user scenarios. Across 49,207 requests and 8,834 unique domains, language models return a less diverse set of news sources than search engines. Across user types, the share of domestic news returned by language models is inconsistent. For local users, while search engines already return only 41.3\\% local news, language models return a further 3.6 to 11.6 percentage points less. Taken together, our findings suggest that LLM-based search can reproduce and, in some settings, amplify geographical hierarchies in the reach and visibility of news sources. We release an open dataset to support multilingual and geographically diverse evaluation of LLM-based search, and highlight implications for more equitable information systems design.",
+      "published": "2026-11-19T11:43:22Z",
+      "comment": "23 pages with appendix, 3 figures",
+      "primary_category": "cs.CL",
+      "authors": [
+        "Francisco W. Kerche",
+        "Franziska Sofia Hafner",
+        "Felix M. Simon",
+        "Luc Rocher"
+      ]
+    },
+    {
+      "id": "2611.25086v2",
+      "title": "Living off the Local Model: Abusing Browser-Embedded Language Models for Post-Exploitation",
+      "pdf_url": "https://arxiv.org/pdf/2611.25086v2",
+      "summary": "Browsers now ship local language models to ordinary endpoints. Google includes Gemini Nano in Chrome to enable productivity features such as summarization, with inference running entirely on the device. These browser-embedded models provide new living-off-the-land opportunities for attackers, each instance a potential post-exploitation engine already installed, signed by the vendor, and invisible to network monitoring. The Gemini model is multimodal, capable of processing files, analyzing screenshots, or conversing with an attacker. We show that it can be driven from the host using only interpreters that ship with the operating system and find that the one-time user-activation check before the model is downloaded is easily satisfied with a simulated click or bypassed entirely. We measure and report the current model's ability to identify credentials on the host, detect PII in email, classify images, and call custom tools. We combine these capabilities and use the model to carry out a simulated cyber operation: reading a password from a webcam image, unlocking an encrypted archive, triaging the contents, and staging a private key for exfiltration, end-to-end without user-interaction.",
+      "published": "2026-11-18T19:23:44Z",
+      "primary_category": "cs.CR",
+      "authors": [
+        "William Fleshman",
+        "Joseph Lucas"
+      ]
+    },
+    {
+      "id": "2611.24085v1",
+      "title": "LEDGE: An Efficient Simulator for Distributed LLM Serving on Heterogeneous Edge Devices",
+      "pdf_url": "https://arxiv.org/pdf/2611.24085v1",
+      "summary": "Evaluating distributed large language model (LLM) serving on heterogeneous edge devices requires exploring diverse model partitions, device placements, and network conditions, making repeated physical experiments costly. An efficient simulator for edge LLM serving must support diverse, fine-grained placement configurations, capture runtime behavior, and accurately predict execution times while keeping simulation overhead low. We present LEDGE, a lightweight simulator for fast, fine-grained evaluation of distributed LLM serving on heterogeneous edge devices without executing tensor operations. LEDGE constructs event graphs supporting non-uniform tensor and pipeline parallelism, estimates execution costs using reusable performance models calibrated from end-to-end measurements, and simulates shared-link contention. We evaluate LEDGE on a heterogeneous testbed of 10 Jetson and Raspberry Pi devices, covering 17 model--precision combinations across 4 LLM families. On Qwen deployments, LEDGE achieves request-level mean absolute percentage errors below 3.6% and a 135.3 times aggregate speedup over physical inference. Performance model calibrated on one LLM family yield 7.44% zero-shot end-to-end latency MAPE across three other families. Further simulations show how shared-link contention affects placement decisions and network topology constrains scaling. Across four edge environments, LEDGE completes 26,773 simulation runs in 83.8 minutes, enabling efficient exploration of deployment strategies under diverse resource conditions and serving objectives. The source code is publicly available at https://github.com/gdfwj/LEDGE.",
+      "published": "2026-11-18T09:11:43Z",
+      "primary_category": "cs.DC",
+      "authors": [
+        "Zihao Wang",
+        "Ye Tian",
+        "Tajana Rosing",
+        "Nalini Venkatasubramanian"
+      ]
+    },
+    {
+      "id": "2611.23695v1",
+      "title": "MoMoVL: Modality-Aware Adaptive Compression for On-Device Sparsely-Activated Vision-Language Models",
+      "pdf_url": "https://arxiv.org/pdf/2611.23695v1",
+      "summary": "The rise of the agentic web has been accompanied by growing demand for on-device Vision-Language Models (VLMs) that perform diverse cross-modal web tasks with enhanced privacy and reduced latency. Mixture-of-Experts (MoE) models are widely adopted in modern VLMs for compute-efficient scalability, yet their multi-expert architecture poses deployment challenges due to substantial memory demands. Mixed-precision quantization is an effective compression technique that reduces bit-widths while adapting to the heterogeneous hardware budgets of edge devices, particularly well-suited for MoE due to its inherent structural sparsity, which causes imbalanced importance among experts. While prior work has applied quantization for efficient MoE inference at the edge, we point out that in MoE-based VLMs, the modality-specific characteristics of visual and text tokens further impact expert quantization. To address this issue, we present MoMoVL, a modality-aware adaptive compression framework for MoE-based VLMs that brings vision-language inference within reach of on-device resource budgets. Motivated by our empirical findings on modality-induced disparities across experts, MoMoVL jointly exploits the per-expert activation profile and per-modality quantization sensitivity to guide bit-width assignment. Experimental results show that MoMoVL improves the accuracy-compression trade-off relative to state-of-the-art mixed-precision baselines and reduces memory footprint by up to 15.44% with a modest drop in accuracy over its uniform-precision baseline. Our code and data are publicly available at https://github.com/sco-edge/MoMoVL.",
+      "published": "2026-11-18T01:36:56Z",
+      "comment": "11 pages, 6 figures, Accepted at WSDM 2027 Findings",
+      "primary_category": "cs.CV",
+      "doi": "10.1145/3862322.3863775",
+      "authors": [
+        "Dongkeun Lee",
+        "Wonjun Lee"
+      ]
+    },
+    {
+      "id": "2611.22131v1",
+      "title": "LoCaR: Localized Canvas Retrieval With Frozen Vision-Language Model",
+      "pdf_url": "https://arxiv.org/pdf/2611.22131v1",
+      "summary": "Whole image embeddings can under represent small objects and local attributes that distinguish relevant images for localized queries. We present LoCaR, a training free framework for localized text to image retrieval with frozen vision language models. LoCaR constructs and utilizes independent proposals (SAM2) focusing on the object so as to get a more localized representation that independently encodes each region using the frozen visual encoder. We further study paired-support adaptation as an optional residual that uses matched text region exemplars without updating the underlying encoders. We also introduce LOCFG, a Visual Genome derived benchmark designed to evaluate localized retrieval for smaller and more challenging referents. Across several vision language backbones, our results show that improving the region representation itself is the main source of gain.",
+      "published": "2026-11-17T03:15:02Z",
+      "comment": "Zero-shot retrieval , Local Retrieval",
+      "primary_category": "cs.AI",
+      "authors": [
+        "Rahim Hossain",
+        "Dipanwita Saha",
+        "Ashirbad Mishra",
+        "Xinxin Shu",
+        "Svetlana Strunjas",
+        "Binbin Li"
+      ]
+    }
+  ]
+}

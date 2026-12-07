@@ -1,0 +1,245 @@
+{
+  "status": "success",
+  "results_count": 15,
+  "papers": [
+    {
+      "id": "2611.35738v1",
+      "title": "Federated Agentic RAG for Service Policy Consultation",
+      "pdf_url": "https://arxiv.org/pdf/2611.35738v1",
+      "summary": "Policy consultation is conditional generation over a dialogue state, retrieved policy evidence, and user attributes. In centralized agentic Retrieval-Augmented Generation (RAG), the same inference context is often used for domain routing, evidence extraction, query-history use, user-attribute release, and answer synthesis. This couples inputs with different roles and risks. It also makes each turn process evidence from domains that the question may not need. We propose FARAG, a Federated Agentic RAG framework for service policy consultation under constrained context sharing. FARAG decomposes each turn into domain selection, history-aware typed evidence construction, controlled attribute release, and cited answer synthesis. Each domain agent retrieves only from its own policy corpus and returns structured evidence. The user-side persona agent keeps user attributes local and releases only attributes required by the evidence. Across closed and open models at two sizes, comprehensive experiments show that FARAG matches the answer quality of centralized agentic RAG while using about 35% fewer tokens per turn. Typed privacy transmission keeps answer quality close to that of plain FARAG, and drives audited raw sensitive-value exposure to zero across the evaluated models.",
+      "published": "2026-11-26T08:18:25Z",
+      "comment": "Author preprint based on the manuscript first submitted to AJCAI 2026. The proceedings version was accepted at AJCAI 2026",
+      "primary_category": "cs.CL",
+      "authors": [
+        "Zhiwei Li",
+        "Guodong Long",
+        "Allison Clarke",
+        "Yang Wang",
+        "Ammie Wang",
+        "Jing Jiang"
+      ]
+    },
+    {
+      "id": "2611.31344v1",
+      "title": "Query Obfuscation with Embedding-Optimized Noise (EON): A Representational Blindspot in Agentic Retrieval",
+      "pdf_url": "https://arxiv.org/pdf/2611.31344v1",
+      "summary": "In modern agentic and semantic retrieval systems, dense embedding models increasingly determine which intent, tool, document, memory, or image to retrieve for a query. We identify a representational failure mode in this pipeline: a meaningful query can be replaced by visibly nonsemantic content while preserving much of its retrieval outcome, even when the candidate bank is hidden from the optimizer. We introduce Embedding-Optimized Noise (EON), constructed using only the natural query representation, without access to candidate embeddings, relevance labels, rankings, retrieval feedback, or guardrail decisions. Despite this corpus-blind objective, EONs frequently preserve intent and tool routing, benchmark document search, episodic agent-memory retrieval, and cross-modal search across multiple dense embedding families. Crucially, this disconnect carries serious security implications: for malicious queries, an EON can reliably evade input guardrails that block the natural query, executing the intended safety-sensitive retrieval undetected. Through the geometry of the embedding space, we then characterize how query-level representation matching can reliably maintain subsequent retrieval outcomes over candidates unseen during optimization. Together, these findings expose a fundamental phenomenon across dual encoders that we call BLINDSPOT, where systems remain operationally blind to nonsemantic artifacts while reliably retrieving real, consequential content.",
+      "published": "2026-11-23T17:53:49Z",
+      "comment": "Preprint",
+      "primary_category": "cs.IR",
+      "authors": [
+        "Ankit Gupta",
+        "Christoph Adami",
+        "Emily Dolson"
+      ]
+    },
+    {
+      "id": "2611.27350v1",
+      "title": "GRACE: Controlled Evidence Interventions for Diagnosing and Improving Knowledge Integration in GraphRAG",
+      "pdf_url": "https://arxiv.org/pdf/2611.27350v1",
+      "summary": "GraphRAG combines a language model's parametric knowledge with retrieved graph evidence, yet aggregate accuracy cannot show whether failures stem from missing paths, distractors, or conflicts with model knowledge. We introduce GRACE, a benchmark built by executing LC-QuAD 2.0 queries over Wikidata and applying four controlled interventions to each evidence subgraph: severing a support path, adding type-compatible distractors, attaching high-degree hubs, and replacing the supported answer with a counterfactual entity. Questions and option positions remain fixed across the five states. The validated benchmark contains 4,028 questions and 20,140 question-graph pairs. These comparisons reveal that question-only routing cannot distinguish evidence states, while relevance guidance can improve answerable states yet hurt when the support path is severed: relevant facts may not jointly suffice to answer. We propose QCFSE-SA, which combines typed local attention, global graph attention, and question-conditioned evidence guidance with a calibrated graph-support gate. With the factual context and generator held fixed, it improves controlled-state accuracy from 57.17% to 62.78% (+5.61 points; question-clustered 95% CI [+5.04, +6.17]) and broken-state accuracy from 55.41% to 67.85%. Over-abstention on semantic distractors remains an open challenge.",
+      "published": "2026-11-20T09:23:21Z",
+      "comment": "pages, 3 numbered figures, and five graph-state illustrations. Submitted to SOICT 2026",
+      "primary_category": "cs.AI",
+      "authors": [
+        "Minh Pham",
+        "Quang Nguyen",
+        "Phong Kieu",
+        "Cong Tran"
+      ]
+    },
+    {
+      "id": "2611.22991v1",
+      "title": "RagHarnessDebugger: Jev-Guided Agentic RAG in Contract Inference Repair Auditing",
+      "pdf_url": "https://arxiv.org/pdf/2611.22991v1",
+      "summary": "Agentic systems using retrieval-augmented generation (RAG) must repair their own answers by gathering more evidence, testing alternative policies and deciding if, when, and what repairs are needed. Yet how do we know if a system's repairs are working when metrics like accuracy can be misleading? We present RagHarnessDebugger, a framework that records every repair decision in a Jev-guided harness for contract inference and audits the record to facilitate complete debugging of all decisions taken during a RAG repair journey. RagHarnessDebugger checks that each trace is intact, that each validation applies to the candidate it is counted for, and which answers the acceptance rule can reach. We tested our approach on ContractNLI non-disclosure agreements with two reader models and a replication set of separate contracts. Our debugger's audit layer exposed failure patterns that were hidden under aggregate metrics, policies acceptance cost of repairs vs regressions and policy acceptance gap of 77% and 76% of available but unrealised repairs on development and replication sets. Our audit, together with a labeled error analysis and replay mechanism, allowed following the execution path all the way to the terminal decision - uncovering where missing repairs became lost. Our revised harness improved accuracy over the initial BM25-only baseline by 3.6 points on development contracts and 3.7 points on the replication set, and even improved our full contract access reference score by 1.1 on development and 2.4 on replication set. While our work here demonstrates how the debugger can conduct decision root-cause analysis for missed repairs, the true value lies with providing this debugger for judgment visibility serving continuous improvement of RAG decisions and their explainability.   Keywords: agentic RAG, AI evidence repair, harness explainability, counterfactual replay, Jev, ContractNLI",
+      "published": "2026-11-17T16:07:17Z",
+      "primary_category": "cs.AI",
+      "authors": [
+        "Moriya Dechtiar",
+        "Daniel Martin Katz",
+        "Michael J. Bommarito",
+        "Hongming Wang",
+        "Sylvain Jaume"
+      ]
+    },
+    {
+      "id": "2611.16425v1",
+      "title": "RMIT-ADM+S at TREC RAG 2026: Research Agents, Retriever Ablations, and Open-Weight Replication",
+      "pdf_url": "https://arxiv.org/pdf/2611.16425v1",
+      "summary": "We describe the RMIT-ADM+S team's participation in the TREC 2026 Retrieval-Augmented Generation (RAG) track using the ClimbMix corpus. We submitted seven research-agent runs using proprietary OpenAI and open-weight models, exploring different retrieval strategies, writer models, and agent workflows. Pre-submission ablations identified writer selection and adjacent-chunk expansion as the main factors affecting answer quality. In the official NIST evaluation, six of seven runs exceeded the track median across all three rubric/nugget collections. Our best-performing run, brief-hybrid, achieved the highest all-item coverage among our submissions and tied the track maximum (0.892) for Batch-1 vital coverage. Human side-by-side preferences differed across evaluation batches: the open-weight owa-glm5 led Batch 1 despite lower automated coverage, while sol-research-first led Batch 2. These findings highlight differences between automated coverage measures and human preferences, as well as the potential of lower-cost open-weight models for research-agent systems.",
+      "published": "2026-11-12T07:34:28Z",
+      "primary_category": "cs.IR",
+      "authors": [
+        "Oleg Zendel",
+        "Kun Ran",
+        "Chenglong Ma",
+        "Nguyen Khoi Vo",
+        "Shuai Wang"
+      ]
+    },
+    {
+      "id": "2611.10477v1",
+      "title": "PatternBloom: Empowering Agentic RAG with Externalized RL-Distilled Graph Patterns",
+      "pdf_url": "https://arxiv.org/pdf/2611.10477v1",
+      "summary": "Reinforcement-learning-trained agents for retrieval-augmented generation retrieve content (passages, knowledge-graph fragments, or hyperedges) and supervise training with outcome rewards on the final answer. Across these paradigms the reasoning route through retrieved content never leaves the language model's hidden state, conflating declarative knowledge with the procedural knowledge that recurs across queries of the same logical type; content-only methods consequently plateau as reasoning depth grows. We introduce PatternBloom, an agentic RAG framework that shifts the unit of retrieval from content (what to read) to logic (how to reason). A first RL stage scores the agent's constructed evidence graph by a frozen oracle's information gain through the Information-Density Reward (IDR), a size-normalized mutual-information surrogate. High-reward trajectories are distilled into a Graph Pattern Memory (GPM) of type-abstracted reasoning skeletons, and a second RL stage uses the Pattern-Augmented Reward (PAR) to couple policy to memory, turning procedural reasoning into a learnable, externalized structural prior. A 7B PatternBloom outperforms $27$ baselines by $+15.0$ Avg-OOD EM, with the gain compounding with reasoning depth precisely because procedural knowledge, once distilled, is reused rather than re-derived at every query. We release our code at https://github.com/EllenYiGe/PatternBloom.",
+      "published": "2026-11-07T05:02:26Z",
+      "comment": "Accepted at NeurIPS 2026. 46 pages. Code: https://github.com/EllenYiGe/PatternBloom",
+      "primary_category": "cs.AI",
+      "authors": [
+        "Yi Ge",
+        "Heng Huang"
+      ]
+    },
+    {
+      "id": "2611.09658v1",
+      "title": "Differentially Private GraphRAG: Protecting Relation Connectivity and Semantics",
+      "pdf_url": "https://arxiv.org/pdf/2611.09658v1",
+      "summary": "Graph Retrieval-Augmented Generation (GraphRAG) connects information across documents through entity relationships to support relational reasoning. However, black-box access to GraphRAG systems can enable adversaries to reconstruct knowledge graphs and recover both structural connectivity between entities and the semantics of their relationships. Existing defenses lack formal privacy guarantees and provide limited protection against such reconstruction attacks. We propose RelGuard, the first differentially private framework for GraphRAG, which provides formal privacy guarantees by mitigating connectivity leakage and protecting relations and their semantic meaning through relation removal. We formalize relation differential privacy (relation-DP), which bounds the distinguishability of mechanism outputs according to the semantic distance between alternative relations while accounting for relation removal. Building on this definition, we develop a four-step defense mechanism that sanitizes source documents before GraphRAG indexing by perturbing relation predicates or removing their associated connectivity using the exponential mechanism. Experiments across three GraphRAG systems and two targeted reconstruction attacks demonstrate that RelGuard provides stronger protection against reconstruction attacks than four existing defense mechanisms while better preserving downstream utility.",
+      "published": "2026-11-06T16:06:30Z",
+      "primary_category": "cs.CR",
+      "authors": [
+        "Jie Fu",
+        "Yuan Hong",
+        "Yue Ning",
+        "Wendy Hui Wang"
+      ]
+    },
+    {
+      "id": "2611.09414v1",
+      "title": "Typed-Centrality Grounding for Agentic GraphRAG: A Symbolic Approach for Agentic Reasoning",
+      "pdf_url": "https://arxiv.org/pdf/2611.09414v1",
+      "summary": "Knowledge Graphs (KGs) and Large Language Models (LLMs) represent two approaches for knowledge representation and reasoning over heterogeneous data. Recent research has explored their integration through Graph Retrieval-Augmented Generation (GraphRAG) systems, which use KGs to provide structured context to LLMs. However, existing GraphRAG approaches treat KGs as homogeneous graphs and rely on textual similarity between the input prompt and the context, rather than using it as a source of deterministic knowledge.   This work proposes an agent-based GraphRAG system that introduces a symbolic layer to integrate deterministic reasoning alongside text similarities. This approach is based on the definition of typed centralities for KGs, where centrality measures are computed separately for each specific KG's class. This information is used to construct a symbolic representation that is provided to the LLM as a deterministic source. The proposed system was mathematically validated and evaluated on a real-world POLE (Person, Object, Location, Event) dataset, comparing reasoning and information retrieval with and without the symbolic layer. The results indicate that the our approach leads to responses that are more consistent with the context, improving the generated outputs.",
+      "published": "2026-11-06T12:45:23Z",
+      "comment": "Preprint. 7 pages. Final version published in 2026 IEEE Symposium on Computers and Communications (ISCC), DOI: 10.1109/ISCC70364.2026.11739974",
+      "primary_category": "cs.AI",
+      "journal_ref": "2026 IEEE Symposium on Computers and Communications (ISCC), pp. 1-7, 2026",
+      "doi": "10.1109/ISCC70364.2026.11739974",
+      "authors": [
+        "Rosario Napoli",
+        "Antonio Celesti",
+        "Massimo Villari",
+        "Maria Fazio"
+      ]
+    },
+    {
+      "id": "2611.08935v1",
+      "title": "SkinMind: Equipping Agentic RAG with Human-Inspired Graph Probing for Reliable Dermatology AI",
+      "pdf_url": "https://arxiv.org/pdf/2611.08935v1",
+      "summary": "Reliable dermatology AI requires access to verifiable evidence distributed across heterogeneous textual and visual sources. However, conventional retrieval-augmented generation (RAG) typically relies on one-shot retrieval from flat corpora, limiting its ability to adapt retrieval granularity, explore multi-hop relations, and integrate multimodal clinical evidence. We introduce SkinMind, a multimodal agentic RAG framework that equips policy models with human-inspired graph probing for autonomous evidence seeking. SkinMind organizes retrieval as an iterative interaction between an orchestrator and a graph environment. Through eight hierarchical graph-probing tools, the orchestrator progressively identifies relevant entities, inspects node-level information, traverses relations and paths, and retrieves source-text and visual evidence. This progressive-disclosure design allows the model to adaptively determine the retrieval modality, exploration direction, and evidence granularity while constructing a query-specific evidence subgraph. To support autonomous graph probing, we construct SkinMind-KG from a 62M-token corpus of dermatology guidelines and textbooks and 423K images, guided by a dermatologist-informed schema and a conflict-resolution mechanism. The resulting graph contains over 1.0M nodes and 2.0M edges, unifying textual, relational, and visual evidence for retrieval. Across six dermatology VQA benchmarks and two policy-model settings, SkinMind improves the average score over direct answering by 8.70 and 8.89 points with GPT-5.4-mini and Gemini-2.5-Flash, respectively, while consistently outperforming competing RAG methods. Together, SkinMind and SkinMind-KG provide an effective foundation for evidence-grounded multimodal reasoning in dermatology.",
+      "published": "2026-11-06T03:24:41Z",
+      "comment": "35 pages, 7 figures",
+      "primary_category": "cs.IR",
+      "authors": [
+        "Jing Hao",
+        "Weinan Zhou",
+        "Zhihong Lu",
+        "Yaling Shen",
+        "Yiming Xu",
+        "Yefeng Liu",
+        "Siyuan Yan",
+        "Shuaibo Li",
+        "Ming Dai",
+        "Junjun He",
+        "Zuyi Zhu",
+        "Jinjie Gu",
+        "Lijun Wu",
+        "Jian Wang"
+      ]
+    },
+    {
+      "id": "2611.07757v1",
+      "title": "RIVER: Evidence-guided multi-agent retrieval for enzyme--reaction discovery",
+      "pdf_url": "https://arxiv.org/pdf/2611.07757v1",
+      "summary": "Enzyme function annotation and the identification of candidate enzymes for a given reaction are essential steps in connecting genomic information to biochemical reaction networks. However, existing methods rely on sequence or structural similarity or on training with known enzyme--reaction pairs, making it difficult to integrate biochemical evidence across large candidate spaces; they also struggle with retrieval tasks involving enzyme families whose members are highly similar. Here, we introduce RIVER (Reaction--enzyme Inference via Evidence-guided Retrieval), a multi-agent framework for bidirectional enzyme--reaction retrieval that identifies potentially catalyzed reactions for a given enzyme and ranks candidate enzymes for a given reaction. RIVER coordinates large language models, specialized biochemical computational tools, and external knowledge resources to assemble evidence at multiple levels, including reaction chemistry, protein sequences and domains, catalytic mechanisms, and database annotations. Dedicated validation modules further examine evidence gaps and potential conflicts and rerank candidates using traceable evidence records. On public benchmarks, RIVER achieves the highest success rates in both enzyme retrieval and enzyme annotation. In family-specific enzyme retrieval, RIVER outperforms the evaluated baselines on the selected datasets and metrics. In Escherichia coli enzyme retrieval tasks constructed from recent literature, RIVER achieves the best retrieval results with closed-source and open-source model configurations, substantially outperforming closed-source general-purpose and biology-specialized multi-agent systems, including Claude Code, Codex, and Phylo Max. These results suggest that evidence-guided multi-agent retrieval can prioritize biochemically supported enzyme--reaction relationships, providing a basis for subsequent experimental validation.",
+      "published": "2026-11-05T10:01:08Z",
+      "primary_category": "cs.AI",
+      "authors": [
+        "Yifan Chang",
+        "Yunze Li",
+        "Feifei Jiang",
+        "Juntao Wu",
+        "Xin Chen",
+        "Han Hu",
+        "Yucheng Wu",
+        "Wei Tang",
+        "Mingqian Ma",
+        "Wanli Ouyang",
+        "Kaipeng Zhang",
+        "Lei Bai",
+        "Hongting Tang",
+        "Feiran Li",
+        "Yuchen Ren"
+      ]
+    },
+    {
+      "id": "2610.40971v1",
+      "title": "FieldGuideRAG: Image-Grounded GraphRAG for Fine-Grained Recognition with Vision-Language Models",
+      "pdf_url": "https://arxiv.org/pdf/2610.40971v1",
+      "summary": "We present FieldGuideRAG, a training-free GraphRAG method in which a vision-language model, or VLM, recognizes fine-grained species by comparing the query with real photographs stored on the nodes of a knowledge graph. Multimodal GraphRAG systems describe each entity in text, and text conveys little of the visual detail that separates look-alike species. Our graph stores one photograph on every species node and links each species to its relatives, its geographic range and its ecological facts. A frozen VLM verifies the query against the photograph of each candidate node. FieldGuideRAG fuses the verification scores with the range edge and answers questions about the organism from the fact edges of the verified species. On CUB-200, a Wikidata graph and four iNaturalist domains, the node photograph improves verification over the species name on every graph, while text descriptions add little. Verification of the candidate pool exceeds a SigLIP retriever by up to 16 points, the range edge adds 7 to 19 points on iNaturalist, and answering from fact edges is correct on up to 89.5% of 28,820 ecological questions. The verification scores also detect queries whose species is missing from the graph. Graphs, prompts and code will be released.",
+      "published": "2026-10-29T20:58:20Z",
+      "primary_category": "cs.CV",
+      "authors": [
+        "Jiacheng Ding",
+        "Yanliang Qi",
+        "Cong Guo",
+        "Peihua Mai"
+      ]
+    },
+    {
+      "id": "2610.37237v1",
+      "title": "GraphRAGProv: GraphRAG Meets How-Provenance",
+      "pdf_url": "https://arxiv.org/pdf/2610.37237v1",
+      "summary": "GraphRAG systems often use knowledge graphs to retrieve relevant context for an LLM that produces the final answer. That makes answers more inscrutable and therefore less appealing for domains where transparency is paramount. We present GraphRAGProv, an architecture that executes SPARQL queries over source-grounded RDF graphs to compute answers and their how-provenance polynomials. These polynomials record which statement occurrences were used and how they were combined. Because each occurrence is linked to its source text, users can follow these links to check whether the extracted statements reflect the text and whether the query combines them to answer the question. Querying thereby becomes a way to inspect and evaluate the text-to-graph transformation. Our interactive demo examines 400 cases from two multi-hop QA benchmarks, revealing extraction and query errors even when the final answer is correct.",
+      "published": "2026-10-27T13:42:48Z",
+      "primary_category": "cs.AI",
+      "authors": [
+        "Wadie El Amrani",
+        "Luis Galárraga"
+      ]
+    },
+    {
+      "id": "2610.36335v1",
+      "title": "OA-RAG: Ontology-based Agentic RAG for Faithful LLM Reasoning",
+      "pdf_url": "https://arxiv.org/pdf/2610.36335v1",
+      "summary": "Large language models (LLMs) perform well across many real-world tasks but remain prone to hallucination, limiting their reliability in domains such as biomedicine and healthcare, where answers must be grounded in established knowledge. Retrieval-augmented generation (RAG) mitigates this problem by incorporating external information, but often overlooks logical relationships and relies heavily on the LLM's own reasoning, which can compromise answer faithfulness. We propose OA-RAG, an agent that integrates formal reasoning with LLM reasoning, drawing on both the logical structure and informal annotations of domain ontologies. For each answer, OA-RAG reports the ontology observations used as evidence and a model-assessed grounding level (entailed, supported, related, or unrelated) that characterises the strength of that evidence. Across benchmarks derived from three large-scale ontologies and six real-world medical question-answering tasks, OA-RAG achieves the best overall performance among the evaluated ontology-fine-tuned and popular RAG methods, with particularly strong results on reasoning-intensive tasks. The reported grounding levels also offer a useful indication of answer reliability, with stronger grounding generally associated with higher accuracy. Finally, our results demonstrate the value of ontologies as knowledge sources: OA-RAG is competitive with, and sometimes outperforms, domain-specific RAG systems that draw on sources such as textbooks.",
+      "published": "2026-10-26T22:04:58Z",
+      "primary_category": "cs.AI",
+      "authors": [
+        "Hui Yang",
+        "Jiaoyan Chen",
+        "Yongsheng Gao"
+      ]
+    },
+    {
+      "id": "2610.35056v1",
+      "title": "Hallucination-Aware Multi-Agent RAG via Internal Attention Rewards",
+      "pdf_url": "https://arxiv.org/pdf/2610.35056v1",
+      "summary": "Retrieval-augmented generation (RAG) grounds language models in retrieved evidence, but its outputs often contain claims unsupported by that evidence. Recent multi-agent RAG systems decompose the pipeline into cooperative decisions, yet they typically optimize all agents under a shared task reward such as EM or F1, which measures answer overlap rather than faithfulness to evidence. We propose a hallucination-aware multi-agent RAG framework that combines the task reward with an internal hallucination-risk signal computed from the generator's attention-head norms. Three role-specific LoRA adapters, a query planner, an evidence selector, and an answer generator, share a frozen backbone. A lightweight critic is trained once on TruthfulQA truthful/false pairs and then kept frozen, providing a complementary risk score that is added to the shared reward during cooperative PPO training. Across three backbones (Qwen3-8B, Llama3-8B, Llama2-13B) and three benchmarks (RAGTruth, HotpotQA, 2WikiMultiHopQA), our method improves task performance and reduces hallucination rates over the strongest multi-agent baseline. Ablations and critic diagnostics show that the TruthfulQA-calibrated signal provides useful reward shaping that transfers across RAG tasks.",
+      "published": "2026-10-26T09:03:51Z",
+      "comment": "Findings of the Association for Computational Linguistics: EMNLP 2026",
+      "primary_category": "cs.IR",
+      "authors": [
+        "Runsong Jia",
+        "Qian Chang",
+        "Mengjia Wu",
+        "Ciprian Doru Giurcăneanu",
+        "Jie Lu",
+        "Yi Zhang"
+      ]
+    },
+    {
+      "id": "2610.34872v2",
+      "title": "Adaptive Retrieval, Selective Answers: Evaluating Conformal Factuality in Agentic RAG",
+      "pdf_url": "https://arxiv.org/pdf/2610.34872v2",
+      "summary": "Retrieval-augmented generation (RAG) improves the grounding of language-model responses through external evidence, yet retrieved information alone does not ensure factual support for generated claims. In agentic RAG, evidence acquisition is further complicated by adaptive retrieval decisions, where an agent iteratively determines whether to retrieve additional information or terminate the search. We investigate how conformal factuality can be applied in this setting to improve the reliability of generated responses. We formalize the agent-driven retrieval process and characterize a query-aware relevance-scoring formulation that accounts for evidence collected across successive retrieval decisions. Building on this formulation, we evaluate post-generation conformal claim filtering using GPT-6 Luna and Llama 3.1 8B across HotpotQA, Natural Questions, and TriviaQA. Our experiments demonstrate that increasingly stringent conformal targets are consistently associated with higher observed response-level factual support, accompanied by reductions in claim retention and non-empty response coverage. The extent of these trade-offs varies across models and datasets, highlighting the importance of jointly evaluating factual reliability and answer availability. These findings establish an empirical foundation for studying conformal factuality in agent-driven retrieval systems and motivate further investigation into improving the reliability of their generated responses.",
+      "published": "2026-10-26T05:37:03Z",
+      "comment": "10 pages, 1 figure, 5 tables. Code: https://github.com/aimalrehman92/conformal-rag-agentic",
+      "primary_category": "cs.CL",
+      "authors": [
+        "Muhammad Aimal Rehman",
+        "Chi-Kuang Yeh"
+      ]
+    }
+  ]
+}

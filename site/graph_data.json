@@ -1,0 +1,3534 @@
+{
+  "nodes": [
+    {
+      "id": 47,
+      "title": "The Llama 3 Herd of Models",
+      "domain": "Local AI",
+      "subtopic": "Small Models & Edge Agents",
+      "year": 2024,
+      "cited_by_count": 31313,
+      "tags": [
+        "foundation-model",
+        "llama-3",
+        "open-weights",
+        "slm"
+      ]
+    },
+    {
+      "id": 41,
+      "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+      "domain": "Local AI",
+      "subtopic": "Inference & KV Cache",
+      "year": 2023,
+      "cited_by_count": 11940,
+      "tags": [
+        "kv-cache",
+        "pagedattention",
+        "serving",
+        "vllm"
+      ]
+    },
+    {
+      "id": 1,
+      "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+      "domain": "RAG",
+      "subtopic": "Foundational RAG",
+      "year": 2020,
+      "cited_by_count": 10290,
+      "tags": [
+        "dense-retrieval",
+        "foundational",
+        "rag",
+        "seq2seq"
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Dense Passage Retrieval for Open-Domain Question Answering",
+      "domain": "RAG",
+      "subtopic": "Foundational RAG",
+      "year": 2020,
+      "cited_by_count": 9714,
+      "tags": [
+        "bi-encoder",
+        "dense-retrieval",
+        "dpr",
+        "foundational"
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Retrieval-Augmented Generation for Large Language Models: A Survey",
+      "domain": "RAG",
+      "subtopic": "Foundational RAG",
+      "year": 2023,
+      "cited_by_count": 9311,
+      "tags": [
+        "advanced-rag",
+        "modular-rag",
+        "naive-rag",
+        "survey"
+      ]
+    },
+    {
+      "id": 34,
+      "title": "QLoRA: Efficient Finetuning of Quantized LLMs",
+      "domain": "Local AI",
+      "subtopic": "Quantization & Compression",
+      "year": 2023,
+      "cited_by_count": 8890,
+      "tags": [
+        "fine-tuning",
+        "lora",
+        "nf4",
+        "qlora"
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Lost in the Middle: How Language Models Use Long Contexts",
+      "domain": "RAG",
+      "subtopic": "Foundational RAG",
+      "year": 2023,
+      "cited_by_count": 7468,
+      "tags": [
+        "attention",
+        "context-window",
+        "long-context",
+        "lost-in-the-middle"
+      ]
+    },
+    {
+      "id": 21,
+      "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
+      "domain": "RAG",
+      "subtopic": "GraphRAG",
+      "year": 2024,
+      "cited_by_count": 3919,
+      "tags": [
+        "community-detection",
+        "graphrag",
+        "knowledge-graph",
+        "summarization"
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection",
+      "domain": "RAG",
+      "subtopic": "Agentic & Active RAG",
+      "year": 2023,
+      "cited_by_count": 3658,
+      "tags": [
+        "adaptive-retrieval",
+        "critique",
+        "reflection-tokens",
+        "self-rag"
+      ]
+    },
+    {
+      "id": 46,
+      "title": "Phi-3 Technical Report: A Highly Capable Language Model Locally on Your Phone",
+      "domain": "Local AI",
+      "subtopic": "Small Models & Edge Agents",
+      "year": 2024,
+      "cited_by_count": 3622,
+      "tags": [
+        "mobile",
+        "on-device",
+        "phi-3",
+        "slm"
+      ]
+    },
+    {
+      "id": 32,
+      "title": "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers",
+      "domain": "Local AI",
+      "subtopic": "Quantization & Compression",
+      "year": 2022,
+      "cited_by_count": 3538,
+      "tags": [
+        "4-bit",
+        "gptq",
+        "ptq",
+        "quantization"
+      ]
+    },
+    {
+      "id": 31,
+      "title": "LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale",
+      "domain": "Local AI",
+      "subtopic": "Quantization & Compression",
+      "year": 2022,
+      "cited_by_count": 3023,
+      "tags": [
+        "8-bit",
+        "llm-int8",
+        "outliers",
+        "quantization"
+      ]
+    },
+    {
+      "id": 39,
+      "title": "Fast Inference from Transformers via Speculative Decoding",
+      "domain": "Local AI",
+      "subtopic": "Inference & KV Cache",
+      "year": 2022,
+      "cited_by_count": 2397,
+      "tags": [
+        "draft-model",
+        "lossless-speedup",
+        "speculative-decoding"
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Improving language models by retrieving from trillions of tokens",
+      "domain": "RAG",
+      "subtopic": "Foundational RAG",
+      "year": 2021,
+      "cited_by_count": 2168,
+      "tags": [
+        "chunked-cross-attention",
+        "foundational",
+        "retro",
+        "scaling"
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Active Retrieval Augmented Generation",
+      "domain": "RAG",
+      "subtopic": "Agentic & Active RAG",
+      "year": 2023,
+      "cited_by_count": 2031,
+      "tags": [
+        "active-rag",
+        "confidence",
+        "flare",
+        "iterative-retrieval"
+      ]
+    },
+    {
+      "id": 3,
+      "title": "REALM: Retrieval-Augmented Language Model Pre-Training",
+      "domain": "RAG",
+      "subtopic": "Foundational RAG",
+      "year": 2020,
+      "cited_by_count": 1704,
+      "tags": [
+        "foundational",
+        "pretraining",
+        "realm",
+        "retrieval"
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Atlas: Few-shot Learning with Retrieval Augmented Language Models",
+      "domain": "RAG",
+      "subtopic": "Foundational RAG",
+      "year": 2022,
+      "cited_by_count": 1506,
+      "tags": [
+        "atlas",
+        "few-shot",
+        "foundational",
+        "fusion-in-decoder"
+      ]
+    },
+    {
+      "id": 33,
+      "title": "AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration",
+      "domain": "Local AI",
+      "subtopic": "Quantization & Compression",
+      "year": 2023,
+      "cited_by_count": 1417,
+      "tags": [
+        "4-bit",
+        "activation-aware",
+        "awq",
+        "quantization"
+      ]
+    },
+    {
+      "id": 22,
+      "title": "HippoRAG: Neurobiologically Inspired Long-Term Memory for Large Language Models",
+      "domain": "RAG",
+      "subtopic": "GraphRAG",
+      "year": 2024,
+      "cited_by_count": 1272,
+      "tags": [
+        "hipporag",
+        "knowledge-graph",
+        "multi-hop",
+        "personalized-pagerank"
+      ]
+    },
+    {
+      "id": 11,
+      "title": "RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval",
+      "domain": "RAG",
+      "subtopic": "Hybrid Retrieval & Reranking",
+      "year": 2024,
+      "cited_by_count": 1037,
+      "tags": [
+        "hierarchical",
+        "raptor",
+        "summarization",
+        "tree-retrieval"
+      ]
+    },
+    {
+      "id": 27,
+      "title": "Ragas: Automated Evaluation of Retrieval Augmented Generation",
+      "domain": "RAG",
+      "subtopic": "RAG Evaluation & Security",
+      "year": 2023,
+      "cited_by_count": 845,
+      "tags": [
+        "evaluation",
+        "faithfulness",
+        "ragas",
+        "reference-free"
+      ]
+    },
+    {
+      "id": 17,
+      "title": "Corrective Retrieval Augmented Generation",
+      "domain": "RAG",
+      "subtopic": "Agentic & Active RAG",
+      "year": 2024,
+      "cited_by_count": 830,
+      "tags": [
+        "corrective-rag",
+        "crag",
+        "evaluator",
+        "web-fallback"
+      ]
+    },
+    {
+      "id": 35,
+      "title": "The Era of 1-bit LLMs: All Large Language Models are in 1.58 Bits",
+      "domain": "Local AI",
+      "subtopic": "Quantization & Compression",
+      "year": 2024,
+      "cited_by_count": 661,
+      "tags": [
+        "1-bit",
+        "bitnet",
+        "quantization",
+        "ternary"
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Searching for Best Practices in Retrieval-Augmented Generation",
+      "domain": "RAG",
+      "subtopic": "Foundational RAG",
+      "year": 2024,
+      "cited_by_count": 432,
+      "tags": [
+        "best-practices",
+        "chunking",
+        "pipeline",
+        "reranking"
+      ]
+    },
+    {
+      "id": 9,
+      "title": "ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT",
+      "domain": "RAG",
+      "subtopic": "Hybrid Retrieval & Reranking",
+      "year": 2020,
+      "cited_by_count": 325,
+      "tags": [
+        "colbert",
+        "efficiency",
+        "late-interaction",
+        "retrieval"
+      ]
+    },
+    {
+      "id": 10,
+      "title": "ColBERTv2: Effective and Efficient Retrieval via Lightweight Late Interaction",
+      "domain": "RAG",
+      "subtopic": "Hybrid Retrieval & Reranking",
+      "year": 2021,
+      "cited_by_count": 307,
+      "tags": [
+        "colbertv2",
+        "late-interaction",
+        "residual-compression",
+        "retrieval"
+      ]
+    },
+    {
+      "id": 77,
+      "title": "Recent progress in astrophysical plasma turbulence from solar wind observations",
+      "domain": "Plasma Physics",
+      "subtopic": "Space & Astrophysical Plasmas",
+      "year": 2016,
+      "cited_by_count": 289,
+      "tags": [
+        "solar-wind",
+        "space-plasma",
+        "turbulence"
+      ]
+    },
+    {
+      "id": 80,
+      "title": "Magnetic Reconnection as the Driver of the Solar Wind",
+      "domain": "Plasma Physics",
+      "subtopic": "Space & Astrophysical Plasmas",
+      "year": 2023,
+      "cited_by_count": 160,
+      "tags": [
+        "heliophysics",
+        "magnetic-reconnection",
+        "solar-wind"
+      ]
+    },
+    {
+      "id": 70,
+      "title": "Laser-plasma interactions for fast ignition",
+      "domain": "Plasma Physics",
+      "subtopic": "Inertial Confinement & Laser-Plasma",
+      "year": 2013,
+      "cited_by_count": 94,
+      "tags": [
+        "fast-ignition",
+        "icf",
+        "laser-plasma"
+      ]
+    },
+    {
+      "id": 86,
+      "title": "MHD Turbulence",
+      "domain": "Plasma Physics",
+      "subtopic": "Plasma Theory & Gyrokinetics",
+      "year": 2019,
+      "cited_by_count": 80,
+      "tags": [
+        "mhd",
+        "theory",
+        "turbulence"
+      ]
+    },
+    {
+      "id": 81,
+      "title": "Relativistic Magnetic Reconnection in Astrophysical Plasmas: A Powerful Mechanism of Nonthermal Emission",
+      "domain": "Plasma Physics",
+      "subtopic": "Space & Astrophysical Plasmas",
+      "year": 2025,
+      "cited_by_count": 74,
+      "tags": [
+        "astrophysics",
+        "nonthermal-emission",
+        "relativistic-reconnection"
+      ]
+    },
+    {
+      "id": 83,
+      "title": "Free energy cascade in gyrokinetic turbulence",
+      "domain": "Plasma Physics",
+      "subtopic": "Plasma Theory & Gyrokinetics",
+      "year": 2010,
+      "cited_by_count": 61,
+      "tags": [
+        "free-energy",
+        "gyrokinetics",
+        "turbulence"
+      ]
+    },
+    {
+      "id": 76,
+      "title": "Theory of magnetic reconnection in solar and astrophysical plasmas",
+      "domain": "Plasma Physics",
+      "subtopic": "Space & Astrophysical Plasmas",
+      "year": 2012,
+      "cited_by_count": 52,
+      "tags": [
+        "astrophysics",
+        "magnetic-reconnection",
+        "solar-plasma"
+      ]
+    },
+    {
+      "id": 79,
+      "title": "Three-dimensional magnetic reconnection in astrophysical plasmas",
+      "domain": "Plasma Physics",
+      "subtopic": "Space & Astrophysical Plasmas",
+      "year": 2021,
+      "cited_by_count": 47,
+      "tags": [
+        "3d-reconnection",
+        "astrophysics",
+        "magnetic-reconnection"
+      ]
+    },
+    {
+      "id": 97,
+      "title": "On the mechanism of ionization oscillations in Hall thrusters",
+      "domain": "Plasma Physics",
+      "subtopic": "Low-Temperature & Propulsion Plasmas",
+      "year": 2021,
+      "cited_by_count": 46,
+      "tags": [
+        "hall-thruster",
+        "ionization-oscillations",
+        "propulsion"
+      ]
+    },
+    {
+      "id": 72,
+      "title": "Mechanisms to control laser-plasma coupling in laser wakefield electron acceleration",
+      "domain": "Plasma Physics",
+      "subtopic": "Inertial Confinement & Laser-Plasma",
+      "year": 2022,
+      "cited_by_count": 27,
+      "tags": [
+        "laser-plasma",
+        "lwfa",
+        "wakefield-acceleration"
+      ]
+    },
+    {
+      "id": 99,
+      "title": "A Theoretical Thrust Density Limit for Hall Thrusters",
+      "domain": "Plasma Physics",
+      "subtopic": "Low-Temperature & Propulsion Plasmas",
+      "year": 2022,
+      "cited_by_count": 27,
+      "tags": [
+        "hall-thruster",
+        "propulsion",
+        "thrust-density"
+      ]
+    },
+    {
+      "id": 61,
+      "title": "On the extrapolation to ITER of discharges in present tokamaks",
+      "domain": "Plasma Physics",
+      "subtopic": "Magnetic Confinement & Tokamaks",
+      "year": 2007,
+      "cited_by_count": 19,
+      "tags": [
+        "confinement",
+        "iter",
+        "scaling",
+        "tokamak"
+      ]
+    },
+    {
+      "id": 62,
+      "title": "Plasma steering to avoid disruptions in ITER and tokamak power plants",
+      "domain": "Plasma Physics",
+      "subtopic": "Magnetic Confinement & Tokamaks",
+      "year": 2021,
+      "cited_by_count": 18,
+      "tags": [
+        "control",
+        "disruption-avoidance",
+        "iter",
+        "tokamak"
+      ]
+    },
+    {
+      "id": 98,
+      "title": "AVIP: a low temperature plasma code",
+      "domain": "Plasma Physics",
+      "subtopic": "Low-Temperature & Propulsion Plasmas",
+      "year": 2022,
+      "cited_by_count": 13,
+      "tags": [
+        "avip",
+        "low-temperature-plasma",
+        "simulation"
+      ]
+    },
+    {
+      "id": 63,
+      "title": "Optimal shape of stellarators for magnetic confinement fusion",
+      "domain": "Plasma Physics",
+      "subtopic": "Magnetic Confinement & Tokamaks",
+      "year": 2021,
+      "cited_by_count": 13,
+      "tags": [
+        "magnetic-confinement",
+        "optimization",
+        "stellarator"
+      ]
+    },
+    {
+      "id": 87,
+      "title": "Metriplectic foundations of gyrokinetic Vlasov-Maxwell-Landau theory",
+      "domain": "Plasma Physics",
+      "subtopic": "Plasma Theory & Gyrokinetics",
+      "year": 2022,
+      "cited_by_count": 9,
+      "tags": [
+        "gyrokinetics",
+        "landau-collision",
+        "metriplectic"
+      ]
+    },
+    {
+      "id": 71,
+      "title": "A new ignition hohlraum design for indirect-drive inertial confinement fusion",
+      "domain": "Plasma Physics",
+      "subtopic": "Inertial Confinement & Laser-Plasma",
+      "year": 2016,
+      "cited_by_count": 8,
+      "tags": [
+        "hohlraum",
+        "icf",
+        "indirect-drive"
+      ]
+    },
+    {
+      "id": 85,
+      "title": "Symplectic gyrokinetic Vlasov-Maxwell theory",
+      "domain": "Plasma Physics",
+      "subtopic": "Plasma Theory & Gyrokinetics",
+      "year": 2019,
+      "cited_by_count": 5,
+      "tags": [
+        "gyrokinetics",
+        "symplectic",
+        "vlasov-maxwell"
+      ]
+    },
+    {
+      "id": 78,
+      "title": "On the Formation and Properties of Fluid Shocks and Collisionless Shock Waves in Astrophysical Plasmas",
+      "domain": "Plasma Physics",
+      "subtopic": "Space & Astrophysical Plasmas",
+      "year": 2018,
+      "cited_by_count": 4,
+      "tags": [
+        "astrophysics",
+        "collisionless-shocks",
+        "shocks"
+      ]
+    },
+    {
+      "id": 96,
+      "title": "Formation Mechanism of Atmospheric Pressure Plasma Jet",
+      "domain": "Plasma Physics",
+      "subtopic": "Low-Temperature & Propulsion Plasmas",
+      "year": 2008,
+      "cited_by_count": 4,
+      "tags": [
+        "atmospheric-plasma",
+        "low-temperature",
+        "plasma-jet"
+      ]
+    },
+    {
+      "id": 28,
+      "title": "RAGMark: A Comprehensive Framework for Benchmarking Retrieval-Augmented Generation Systems",
+      "domain": "RAG",
+      "subtopic": "RAG Evaluation & Security",
+      "year": 2026,
+      "cited_by_count": 1,
+      "tags": [
+        "benchmarking",
+        "evaluation",
+        "ragmark"
+      ]
+    },
+    {
+      "id": 30,
+      "title": "Reranker Helps, but Not Enough: Towards Strong Poisoning Attacks Against Retrieval-Augmented Generation",
+      "domain": "RAG",
+      "subtopic": "RAG Evaluation & Security",
+      "year": 2026,
+      "cited_by_count": 1,
+      "tags": [
+        "poisoning-attack",
+        "reranker",
+        "security"
+      ]
+    },
+    {
+      "id": 58,
+      "title": "Signed but Steerable: Measuring and Closing the Text-Vector Integrity Gap in Offline Retrieval-Augmented Generation",
+      "domain": "Local AI & RAG",
+      "subtopic": "On-Device & Private RAG",
+      "year": 2026,
+      "cited_by_count": 1,
+      "tags": [
+        "offline-rag",
+        "security",
+        "vector-integrity"
+      ]
+    },
+    {
+      "id": 12,
+      "title": "SieveVL: A Sub-Billion Dual-Granularity Evidence Reranker and Localizer for Multimodal Retrieval-Augmented Generation",
+      "domain": "RAG",
+      "subtopic": "Hybrid Retrieval & Reranking",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "evidence-localization",
+        "multimodal-rag",
+        "reranker",
+        "sub-billion"
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Conflict-Aware Retrieval-Augmented Generation: Knowledge Conflict Detection, Reranking, and Adaptive Context Selection",
+      "domain": "RAG",
+      "subtopic": "Hybrid Retrieval & Reranking",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "context-selection",
+        "knowledge-conflict",
+        "reranking"
+      ]
+    },
+    {
+      "id": 14,
+      "title": "Mitigating Knowledge Conflicts in Retrieval-Augmented Generation via Inference-Time Representation Editing",
+      "domain": "RAG",
+      "subtopic": "Hybrid Retrieval & Reranking",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "faithfulness",
+        "knowledge-conflict",
+        "representation-editing"
+      ]
+    },
+    {
+      "id": 18,
+      "title": "Adaptive Retrieval, Selective Answers: Evaluating Conformal Factuality in Agentic RAG",
+      "domain": "RAG",
+      "subtopic": "Agentic & Active RAG",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "adaptive-retrieval",
+        "agentic-rag",
+        "conformal-prediction",
+        "factuality"
+      ]
+    },
+    {
+      "id": 19,
+      "title": "Hallucination-Aware Multi-Agent RAG via Internal Attention Rewards",
+      "domain": "RAG",
+      "subtopic": "Agentic & Active RAG",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "attention-rewards",
+        "hallucination",
+        "multi-agent-rag"
+      ]
+    },
+    {
+      "id": 20,
+      "title": "OA-RAG: Ontology-based Agentic RAG for Faithful LLM Reasoning",
+      "domain": "RAG",
+      "subtopic": "Agentic & Active RAG",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "agentic-rag",
+        "faithful-reasoning",
+        "ontology"
+      ]
+    },
+    {
+      "id": 23,
+      "title": "GRACE: Controlled Evidence Interventions for Diagnosing and Improving Knowledge Integration in GraphRAG",
+      "domain": "RAG",
+      "subtopic": "GraphRAG",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "diagnostics",
+        "evidence-intervention",
+        "graphrag"
+      ]
+    },
+    {
+      "id": 24,
+      "title": "GraphRAGProv: GraphRAG Meets How-Provenance",
+      "domain": "RAG",
+      "subtopic": "GraphRAG",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "explainability",
+        "graphrag",
+        "provenance"
+      ]
+    },
+    {
+      "id": 25,
+      "title": "Differentially Private GraphRAG: Protecting Relation Connectivity and Semantics",
+      "domain": "RAG",
+      "subtopic": "GraphRAG",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "differential-privacy",
+        "graphrag",
+        "privacy"
+      ]
+    },
+    {
+      "id": 26,
+      "title": "How to Guide Relation-Free Graphs? Coverage-Aware Graph Retrieval-Augmented Generation via Syntax-Constrained Propagation",
+      "domain": "RAG",
+      "subtopic": "GraphRAG",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "coverage",
+        "graphrag",
+        "relation-free-graphs"
+      ]
+    },
+    {
+      "id": 29,
+      "title": "RAG-Safety-Bench: Reliable Evaluation of Retrieval-Augmented LLM Safety",
+      "domain": "RAG",
+      "subtopic": "RAG Evaluation & Security",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "benchmark",
+        "evaluation",
+        "safety"
+      ]
+    },
+    {
+      "id": 36,
+      "title": "A Survey of Large Language Model Quantization: Representation, Optimization, System, Evaluation, Application and Frontier",
+      "domain": "Local AI",
+      "subtopic": "Quantization & Compression",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "ptq",
+        "qat",
+        "quantization",
+        "survey"
+      ]
+    },
+    {
+      "id": 37,
+      "title": "Less Random, More Incoherent: Greedy Hadamard Alignment for LLM Quantization",
+      "domain": "Local AI",
+      "subtopic": "Quantization & Compression",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "hadamard",
+        "incoherence",
+        "quantization"
+      ]
+    },
+    {
+      "id": 38,
+      "title": "SelfQuant: How Language Models Quantize Themselves Under a Fixed Memory Budget",
+      "domain": "Local AI",
+      "subtopic": "Quantization & Compression",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "memory-budget",
+        "quantization",
+        "self-quantization"
+      ]
+    },
+    {
+      "id": 42,
+      "title": "KVSeal: Serving Long-Context LLMs with Losslessly Compressed KV Caches",
+      "domain": "Local AI",
+      "subtopic": "Inference & KV Cache",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "kv-cache",
+        "long-context",
+        "lossless-compression"
+      ]
+    },
+    {
+      "id": 43,
+      "title": "Dovetail: Enabling FP4 KV Cache for Efficient LLM Serving on FP8-Capable GPUs",
+      "domain": "Local AI",
+      "subtopic": "Inference & KV Cache",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "fp4",
+        "fp8",
+        "kv-cache",
+        "serving"
+      ]
+    },
+    {
+      "id": 44,
+      "title": "Evaluating KV-Cache Eviction Policies for LLM Agents: The Effect on the Shared System Prompt",
+      "domain": "Local AI",
+      "subtopic": "Inference & KV Cache",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "agents",
+        "eviction",
+        "kv-cache",
+        "system-prompt"
+      ]
+    },
+    {
+      "id": 45,
+      "title": "LOON: Efficient Self-Speculative Decoding for Looped Language Models on Mobile NPUs",
+      "domain": "Local AI",
+      "subtopic": "Inference & KV Cache",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "mobile-npu",
+        "on-device",
+        "speculative-decoding"
+      ]
+    },
+    {
+      "id": 49,
+      "title": "Local-First RSI: Deterministic-Verifier Self-Improvement Loops for LLM Agents on Apple Silicon",
+      "domain": "Local AI",
+      "subtopic": "Small Models & Edge Agents",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "agents",
+        "apple-silicon",
+        "local-first",
+        "self-improvement"
+      ]
+    },
+    {
+      "id": 50,
+      "title": "MobileLLM-R2: Advancing On-Device Language Models from Reasoning to Agents",
+      "domain": "Local AI",
+      "subtopic": "Small Models & Edge Agents",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "agents",
+        "mobilellm",
+        "on-device",
+        "reasoning"
+      ]
+    },
+    {
+      "id": 51,
+      "title": "Scalable Placement for Disaggregated LLM Serving on Heterogeneous Edge Fleets",
+      "domain": "Local AI",
+      "subtopic": "Small Models & Edge Agents",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "disaggregated",
+        "edge-serving",
+        "scheduling"
+      ]
+    },
+    {
+      "id": 52,
+      "title": "Run One, Get Two: Near-Free Streaming Safety Checks for Local LLMs",
+      "domain": "Local AI",
+      "subtopic": "Small Models & Edge Agents",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "local-llm",
+        "safety",
+        "streaming"
+      ]
+    },
+    {
+      "id": 53,
+      "title": "LEDGE: An Efficient Simulator for Distributed LLM Serving on Heterogeneous Edge Devices",
+      "domain": "Local AI",
+      "subtopic": "Small Models & Edge Agents",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "distributed",
+        "edge-serving",
+        "simulator"
+      ]
+    },
+    {
+      "id": 54,
+      "title": "MoMoVL: Modality-Aware Adaptive Compression for On-Device Sparsely-Activated Vision-Language Models",
+      "domain": "Local AI",
+      "subtopic": "Small Models & Edge Agents",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "compression",
+        "on-device",
+        "vlm"
+      ]
+    },
+    {
+      "id": 55,
+      "title": "MemLLM: End-to-end In-Storage Acceleration of On-device Retrieval-Augmented Generation using Precomputed KV Caches",
+      "domain": "Local AI & RAG",
+      "subtopic": "On-Device & Private RAG",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "acceleration",
+        "in-storage",
+        "kv-cache",
+        "on-device-rag"
+      ]
+    },
+    {
+      "id": 56,
+      "title": "Benchmarking Small Language Models for Legal Retrieval-Augmented Generation: Structural Validity, Citation Compliance, and Inference Efficiency",
+      "domain": "Local AI & RAG",
+      "subtopic": "On-Device & Private RAG",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "benchmark",
+        "efficiency",
+        "rag",
+        "slm"
+      ]
+    },
+    {
+      "id": 57,
+      "title": "ZeroRAG: Adaptive Semantic Peer Routing for Decentralized Retrieval-Augmented Generation",
+      "domain": "Local AI & RAG",
+      "subtopic": "On-Device & Private RAG",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "decentralized-rag",
+        "local-ai",
+        "p2p"
+      ]
+    },
+    {
+      "id": 59,
+      "title": "Private Retrieval Augmented Generation via Random Projection",
+      "domain": "Local AI & RAG",
+      "subtopic": "On-Device & Private RAG",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "privacy",
+        "private-rag",
+        "random-projection"
+      ]
+    },
+    {
+      "id": 60,
+      "title": "Measurement-Driven Sub-Network Selection for On-Premise Retrieval-Augmented Factory Agents",
+      "domain": "Local AI & RAG",
+      "subtopic": "On-Device & Private RAG",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "agents",
+        "edge",
+        "on-premise",
+        "rag"
+      ]
+    },
+    {
+      "id": 65,
+      "title": "yancc: A GPU-accelerated, differentiable solver for neoclassical transport in tokamaks and stellarators",
+      "domain": "Plasma Physics",
+      "subtopic": "Magnetic Confinement & Tokamaks",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "differentiable",
+        "gpu-solver",
+        "neoclassical-transport"
+      ]
+    },
+    {
+      "id": 66,
+      "title": "Toward divertor plasma detachment in pure D-T plasma in fusion reactor with H-mode-like plasma confinement",
+      "domain": "Plasma Physics",
+      "subtopic": "Magnetic Confinement & Tokamaks",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "d-t-plasma",
+        "detachment",
+        "divertor",
+        "h-mode"
+      ]
+    },
+    {
+      "id": 67,
+      "title": "Efficient Single-Stage Stellarator Optimization via a Modified Alternating Direction Method of Multipliers",
+      "domain": "Plasma Physics",
+      "subtopic": "Magnetic Confinement & Tokamaks",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "admm",
+        "optimization",
+        "single-stage",
+        "stellarator"
+      ]
+    },
+    {
+      "id": 68,
+      "title": "Dimensioning of HTS Toroidal Field Coils Winding Pack for High-Field Tokamaks: Methodology and Application to the SF-Plant",
+      "domain": "Plasma Physics",
+      "subtopic": "Magnetic Confinement & Tokamaks",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "high-field-tokamak",
+        "hts-coils",
+        "magnet-design"
+      ]
+    },
+    {
+      "id": 74,
+      "title": "Hot-Layer Ignition in High-Gain Inertial Confinement Fusion",
+      "domain": "Plasma Physics",
+      "subtopic": "Inertial Confinement & Laser-Plasma",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "high-gain",
+        "hot-layer-ignition",
+        "icf"
+      ]
+    },
+    {
+      "id": 75,
+      "title": "High-yield design options for a next-generation indirect-drive inertial confinement fusion facility",
+      "domain": "Plasma Physics",
+      "subtopic": "Inertial Confinement & Laser-Plasma",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "high-yield",
+        "icf",
+        "indirect-drive"
+      ]
+    },
+    {
+      "id": 82,
+      "title": "Plasma Heating by Magnetic Reconnection and Alfven Waves in Collisionless Shocks",
+      "domain": "Plasma Physics",
+      "subtopic": "Space & Astrophysical Plasmas",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "alfven-waves",
+        "collisionless-shocks",
+        "plasma-heating"
+      ]
+    },
+    {
+      "id": 88,
+      "title": "How zonal states beat-driven by Alfven eigenmodes stabilize micro-turbulence in tokamak plasmas",
+      "domain": "Plasma Physics",
+      "subtopic": "Plasma Theory & Gyrokinetics",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "alfven-eigenmodes",
+        "micro-turbulence",
+        "zonal-flows"
+      ]
+    },
+    {
+      "id": 89,
+      "title": "Charge-conserving and implicit X-dispersionless Maxwell solvers for particle-in-cell simulations of laser--plasma interaction",
+      "domain": "Plasma Physics",
+      "subtopic": "Plasma Theory & Gyrokinetics",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "charge-conserving",
+        "maxwell-solver",
+        "pic-simulation"
+      ]
+    },
+    {
+      "id": 90,
+      "title": "Learned Surrogates of Three-Dimensional Magnetohydrodynamic Turbulence",
+      "domain": "Plasma Physics",
+      "subtopic": "AI & Surrogates for Plasma",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "mhd-turbulence",
+        "ml-physics",
+        "neural-surrogate"
+      ]
+    },
+    {
+      "id": 91,
+      "title": "A trust layer for fast pedestal-stability surrogates: calibrated error bars, out-of-distribution alarms and few-shot recalibration",
+      "domain": "Plasma Physics",
+      "subtopic": "AI & Surrogates for Plasma",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "pedestal-stability",
+        "surrogate",
+        "uncertainty"
+      ]
+    },
+    {
+      "id": 92,
+      "title": "Model-resilient multivariable tokamak feedback control using reinforcement learning",
+      "domain": "Plasma Physics",
+      "subtopic": "AI & Surrogates for Plasma",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "feedback",
+        "reinforcement-learning",
+        "tokamak-control"
+      ]
+    },
+    {
+      "id": 93,
+      "title": "UniPlasmaTurb: A Unified Multi-Field Reconstruction and Forecasting Framework for Tokamak Edge Plasma Turbulence",
+      "domain": "Plasma Physics",
+      "subtopic": "AI & Surrogates for Plasma",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "edge-turbulence",
+        "forecasting",
+        "surrogate"
+      ]
+    },
+    {
+      "id": 94,
+      "title": "Dynamics-Informed Adaptive Offline RL for Real-Time Tokamak Plasma Control",
+      "domain": "Plasma Physics",
+      "subtopic": "AI & Surrogates for Plasma",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "offline-rl",
+        "real-time",
+        "tokamak-control"
+      ]
+    },
+    {
+      "id": 95,
+      "title": "Benchmarking Neural Moment Closures for Landau Damping across Physical Conditions",
+      "domain": "Plasma Physics",
+      "subtopic": "AI & Surrogates for Plasma",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "kinetic-plasma",
+        "landau-damping",
+        "neural-closure"
+      ]
+    },
+    {
+      "id": 101,
+      "title": "A Two-Dimensional Physics-Informed Neural Network Model of a Hall Effect Thruster Plasma: Self-Consistent Electrostatics and Physical-Consistency Diagnostics",
+      "domain": "Plasma Physics",
+      "subtopic": "Low-Temperature & Propulsion Plasmas",
+      "year": 2026,
+      "cited_by_count": 0,
+      "tags": [
+        "electrostatics",
+        "hall-thruster",
+        "pinn"
+      ]
+    },
+    {
+      "id": 48,
+      "title": "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning",
+      "domain": "Local AI",
+      "subtopic": "Small Models & Edge Agents",
+      "year": 2025,
+      "cited_by_count": 0,
+      "tags": [
+        "deepseek-r1",
+        "distillation",
+        "open-weights",
+        "reasoning"
+      ]
+    },
+    {
+      "id": 73,
+      "title": "Operator Formalism for Laser-Plasma Wakefield Acceleration",
+      "domain": "Plasma Physics",
+      "subtopic": "Inertial Confinement & Laser-Plasma",
+      "year": 2025,
+      "cited_by_count": 0,
+      "tags": [
+        "operator-formalism",
+        "theory",
+        "wakefield-acceleration"
+      ]
+    },
+    {
+      "id": 64,
+      "title": "A compact stellarator-tokamak hybrid",
+      "domain": "Plasma Physics",
+      "subtopic": "Magnetic Confinement & Tokamaks",
+      "year": 2024,
+      "cited_by_count": 0,
+      "tags": [
+        "hybrid-design",
+        "stellarator",
+        "tokamak"
+      ]
+    },
+    {
+      "id": 40,
+      "title": "H$_2$O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models",
+      "domain": "Local AI",
+      "subtopic": "Inference & KV Cache",
+      "year": 2023,
+      "cited_by_count": 0,
+      "tags": [
+        "eviction",
+        "h2o",
+        "kv-cache",
+        "long-context"
+      ]
+    },
+    {
+      "id": 100,
+      "title": "Plasma propulsion simulation using particles",
+      "domain": "Plasma Physics",
+      "subtopic": "Low-Temperature & Propulsion Plasmas",
+      "year": 2023,
+      "cited_by_count": 0,
+      "tags": [
+        "electric-propulsion",
+        "pic-simulation",
+        "plasma-propulsion"
+      ]
+    },
+    {
+      "id": 84,
+      "title": "Hamiltonian formulation of the gyrokinetic Vlasov-Maxwell equations",
+      "domain": "Plasma Physics",
+      "subtopic": "Plasma Theory & Gyrokinetics",
+      "year": 2014,
+      "cited_by_count": 0,
+      "tags": [
+        "gyrokinetics",
+        "hamiltonian",
+        "vlasov-maxwell"
+      ]
+    },
+    {
+      "id": 69,
+      "title": "Bayesian Analysis of Inertial Confinement Fusion Experiments at the National Ignition Facility",
+      "domain": "Plasma Physics",
+      "subtopic": "Inertial Confinement & Laser-Plasma",
+      "year": 2012,
+      "cited_by_count": 0,
+      "tags": [
+        "bayesian-analysis",
+        "icf",
+        "ignition",
+        "nif"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": 47,
+      "target": 56,
+      "weight": 3.5,
+      "shared_tags": [
+        "slm"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 46,
+      "target": 47,
+      "weight": 2.6,
+      "shared_tags": [
+        "slm"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 47,
+      "target": 48,
+      "weight": 2.6,
+      "shared_tags": [
+        "open-weights"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 47,
+      "target": 49,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 41,
+      "target": 43,
+      "weight": 4.6,
+      "shared_tags": [
+        "kv-cache",
+        "serving"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 41,
+      "target": 55,
+      "weight": 3.5,
+      "shared_tags": [
+        "kv-cache"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 41,
+      "target": 42,
+      "weight": 2.6,
+      "shared_tags": [
+        "kv-cache"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 41,
+      "target": 44,
+      "weight": 2.6,
+      "shared_tags": [
+        "kv-cache"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 1,
+      "target": 2,
+      "weight": 4.6,
+      "shared_tags": [
+        "dense-retrieval",
+        "foundational"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 1,
+      "target": 56,
+      "weight": 3.5,
+      "shared_tags": [
+        "rag"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 1,
+      "target": 60,
+      "weight": 3.5,
+      "shared_tags": [
+        "rag"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 1,
+      "target": 4,
+      "weight": 2.6,
+      "shared_tags": [
+        "foundational"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 2,
+      "target": 4,
+      "weight": 2.6,
+      "shared_tags": [
+        "foundational"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 2,
+      "target": 3,
+      "weight": 2.6,
+      "shared_tags": [
+        "foundational"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 2,
+      "target": 5,
+      "weight": 2.6,
+      "shared_tags": [
+        "foundational"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 2,
+      "target": 6,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 6,
+      "target": 36,
+      "weight": 3.5,
+      "shared_tags": [
+        "survey"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 6,
+      "target": 7,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 4,
+      "target": 6,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 3,
+      "target": 6,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 32,
+      "target": 34,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 31,
+      "target": 34,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 33,
+      "target": 34,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 34,
+      "target": 35,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 7,
+      "target": 42,
+      "weight": 3.5,
+      "shared_tags": [
+        "long-context"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 7,
+      "target": 40,
+      "weight": 3.5,
+      "shared_tags": [
+        "long-context"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 4,
+      "target": 7,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 3,
+      "target": 7,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 21,
+      "target": 22,
+      "weight": 2.6,
+      "shared_tags": [
+        "knowledge-graph"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 21,
+      "target": 23,
+      "weight": 2.6,
+      "shared_tags": [
+        "graphrag"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 21,
+      "target": 24,
+      "weight": 2.6,
+      "shared_tags": [
+        "graphrag"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 21,
+      "target": 25,
+      "weight": 2.6,
+      "shared_tags": [
+        "graphrag"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 16,
+      "target": 18,
+      "weight": 2.6,
+      "shared_tags": [
+        "adaptive-retrieval"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 15,
+      "target": 16,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 16,
+      "target": 17,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 16,
+      "target": 19,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 46,
+      "target": 56,
+      "weight": 3.5,
+      "shared_tags": [
+        "slm"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 46,
+      "target": 50,
+      "weight": 2.6,
+      "shared_tags": [
+        "on-device"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 46,
+      "target": 54,
+      "weight": 2.6,
+      "shared_tags": [
+        "on-device"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 45,
+      "target": 46,
+      "weight": 2.0,
+      "shared_tags": [
+        "on-device"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 32,
+      "target": 33,
+      "weight": 4.6,
+      "shared_tags": [
+        "4-bit",
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 32,
+      "target": 36,
+      "weight": 4.6,
+      "shared_tags": [
+        "ptq",
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 31,
+      "target": 32,
+      "weight": 2.6,
+      "shared_tags": [
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 32,
+      "target": 35,
+      "weight": 2.6,
+      "shared_tags": [
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 31,
+      "target": 33,
+      "weight": 2.6,
+      "shared_tags": [
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 31,
+      "target": 35,
+      "weight": 2.6,
+      "shared_tags": [
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 31,
+      "target": 36,
+      "weight": 2.6,
+      "shared_tags": [
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 31,
+      "target": 37,
+      "weight": 2.6,
+      "shared_tags": [
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 39,
+      "target": 45,
+      "weight": 2.6,
+      "shared_tags": [
+        "speculative-decoding"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 39,
+      "target": 42,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 39,
+      "target": 43,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 39,
+      "target": 44,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 4,
+      "target": 61,
+      "weight": 3.5,
+      "shared_tags": [
+        "scaling"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 3,
+      "target": 4,
+      "weight": 2.6,
+      "shared_tags": [
+        "foundational"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 4,
+      "target": 5,
+      "weight": 2.6,
+      "shared_tags": [
+        "foundational"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 4,
+      "target": 8,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 15,
+      "target": 17,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 15,
+      "target": 18,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 15,
+      "target": 19,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 15,
+      "target": 20,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 3,
+      "target": 5,
+      "weight": 2.6,
+      "shared_tags": [
+        "foundational"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 3,
+      "target": 9,
+      "weight": 2.0,
+      "shared_tags": [
+        "retrieval"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 3,
+      "target": 10,
+      "weight": 2.0,
+      "shared_tags": [
+        "retrieval"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 3,
+      "target": 8,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 5,
+      "target": 8,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 33,
+      "target": 35,
+      "weight": 2.6,
+      "shared_tags": [
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 33,
+      "target": 36,
+      "weight": 2.6,
+      "shared_tags": [
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 33,
+      "target": 37,
+      "weight": 2.6,
+      "shared_tags": [
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 33,
+      "target": 38,
+      "weight": 2.6,
+      "shared_tags": [
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 22,
+      "target": 23,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 22,
+      "target": 24,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 22,
+      "target": 25,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 22,
+      "target": 26,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 9,
+      "target": 11,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 10,
+      "target": 11,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 11,
+      "target": 12,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 11,
+      "target": 13,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 27,
+      "target": 28,
+      "weight": 2.6,
+      "shared_tags": [
+        "evaluation"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 27,
+      "target": 29,
+      "weight": 2.6,
+      "shared_tags": [
+        "evaluation"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 14,
+      "target": 27,
+      "weight": 2.0,
+      "shared_tags": [
+        "faithfulness"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 27,
+      "target": 30,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 17,
+      "target": 18,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 17,
+      "target": 19,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 17,
+      "target": 20,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 35,
+      "target": 36,
+      "weight": 2.6,
+      "shared_tags": [
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 35,
+      "target": 37,
+      "weight": 2.6,
+      "shared_tags": [
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 35,
+      "target": 38,
+      "weight": 2.6,
+      "shared_tags": [
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 8,
+      "target": 13,
+      "weight": 2.0,
+      "shared_tags": [
+        "reranking"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 9,
+      "target": 10,
+      "weight": 4.6,
+      "shared_tags": [
+        "late-interaction",
+        "retrieval"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 9,
+      "target": 56,
+      "weight": 3.5,
+      "shared_tags": [
+        "efficiency"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 9,
+      "target": 12,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 9,
+      "target": 13,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 10,
+      "target": 12,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 10,
+      "target": 13,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 10,
+      "target": 14,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 77,
+      "target": 80,
+      "weight": 2.6,
+      "shared_tags": [
+        "solar-wind"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 77,
+      "target": 86,
+      "weight": 2.0,
+      "shared_tags": [
+        "turbulence"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 77,
+      "target": 83,
+      "weight": 2.0,
+      "shared_tags": [
+        "turbulence"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 77,
+      "target": 81,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 76,
+      "target": 80,
+      "weight": 2.6,
+      "shared_tags": [
+        "magnetic-reconnection"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 79,
+      "target": 80,
+      "weight": 2.6,
+      "shared_tags": [
+        "magnetic-reconnection"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 80,
+      "target": 81,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 78,
+      "target": 80,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 70,
+      "target": 72,
+      "weight": 2.6,
+      "shared_tags": [
+        "laser-plasma"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 70,
+      "target": 71,
+      "weight": 2.6,
+      "shared_tags": [
+        "icf"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 70,
+      "target": 74,
+      "weight": 2.6,
+      "shared_tags": [
+        "icf"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 70,
+      "target": 75,
+      "weight": 2.6,
+      "shared_tags": [
+        "icf"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 83,
+      "target": 86,
+      "weight": 2.6,
+      "shared_tags": [
+        "turbulence"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 73,
+      "target": 86,
+      "weight": 2.0,
+      "shared_tags": [
+        "theory"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 86,
+      "target": 87,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 85,
+      "target": 86,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 76,
+      "target": 81,
+      "weight": 2.6,
+      "shared_tags": [
+        "astrophysics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 79,
+      "target": 81,
+      "weight": 2.6,
+      "shared_tags": [
+        "astrophysics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 78,
+      "target": 81,
+      "weight": 2.6,
+      "shared_tags": [
+        "astrophysics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 81,
+      "target": 82,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 83,
+      "target": 87,
+      "weight": 2.6,
+      "shared_tags": [
+        "gyrokinetics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 83,
+      "target": 85,
+      "weight": 2.6,
+      "shared_tags": [
+        "gyrokinetics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 83,
+      "target": 84,
+      "weight": 2.6,
+      "shared_tags": [
+        "gyrokinetics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 83,
+      "target": 88,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 76,
+      "target": 79,
+      "weight": 4.6,
+      "shared_tags": [
+        "astrophysics",
+        "magnetic-reconnection"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 76,
+      "target": 78,
+      "weight": 2.6,
+      "shared_tags": [
+        "astrophysics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 76,
+      "target": 82,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 78,
+      "target": 79,
+      "weight": 2.6,
+      "shared_tags": [
+        "astrophysics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 79,
+      "target": 82,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 97,
+      "target": 99,
+      "weight": 4.6,
+      "shared_tags": [
+        "hall-thruster",
+        "propulsion"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 97,
+      "target": 101,
+      "weight": 2.6,
+      "shared_tags": [
+        "hall-thruster"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 97,
+      "target": 98,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 96,
+      "target": 97,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 72,
+      "target": 73,
+      "weight": 2.6,
+      "shared_tags": [
+        "wakefield-acceleration"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 71,
+      "target": 72,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 72,
+      "target": 74,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 72,
+      "target": 75,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 99,
+      "target": 101,
+      "weight": 2.6,
+      "shared_tags": [
+        "hall-thruster"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 98,
+      "target": 99,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 96,
+      "target": 99,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 99,
+      "target": 100,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 61,
+      "target": 62,
+      "weight": 4.6,
+      "shared_tags": [
+        "iter",
+        "tokamak"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 61,
+      "target": 64,
+      "weight": 2.6,
+      "shared_tags": [
+        "tokamak"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 61,
+      "target": 63,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 61,
+      "target": 65,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 62,
+      "target": 64,
+      "weight": 2.6,
+      "shared_tags": [
+        "tokamak"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 62,
+      "target": 63,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 62,
+      "target": 65,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 62,
+      "target": 66,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 96,
+      "target": 98,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 98,
+      "target": 101,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 98,
+      "target": 100,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 63,
+      "target": 67,
+      "weight": 4.6,
+      "shared_tags": [
+        "optimization",
+        "stellarator"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 63,
+      "target": 64,
+      "weight": 2.6,
+      "shared_tags": [
+        "stellarator"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 63,
+      "target": 65,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 63,
+      "target": 66,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 85,
+      "target": 87,
+      "weight": 2.6,
+      "shared_tags": [
+        "gyrokinetics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 84,
+      "target": 87,
+      "weight": 2.6,
+      "shared_tags": [
+        "gyrokinetics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 87,
+      "target": 88,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 87,
+      "target": 89,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 71,
+      "target": 75,
+      "weight": 4.6,
+      "shared_tags": [
+        "icf",
+        "indirect-drive"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 71,
+      "target": 74,
+      "weight": 2.6,
+      "shared_tags": [
+        "icf"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 69,
+      "target": 71,
+      "weight": 2.6,
+      "shared_tags": [
+        "icf"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 71,
+      "target": 73,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 84,
+      "target": 85,
+      "weight": 4.6,
+      "shared_tags": [
+        "gyrokinetics",
+        "vlasov-maxwell"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 85,
+      "target": 88,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 85,
+      "target": 89,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 78,
+      "target": 82,
+      "weight": 2.6,
+      "shared_tags": [
+        "collisionless-shocks"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 96,
+      "target": 101,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 96,
+      "target": 100,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 28,
+      "target": 29,
+      "weight": 2.6,
+      "shared_tags": [
+        "evaluation"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 28,
+      "target": 30,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 30,
+      "target": 58,
+      "weight": 3.5,
+      "shared_tags": [
+        "security"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 12,
+      "target": 30,
+      "weight": 2.0,
+      "shared_tags": [
+        "reranker"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 29,
+      "target": 30,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 55,
+      "target": 58,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 56,
+      "target": 58,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 57,
+      "target": 58,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 58,
+      "target": 59,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 12,
+      "target": 13,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 12,
+      "target": 14,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 13,
+      "target": 14,
+      "weight": 2.6,
+      "shared_tags": [
+        "knowledge-conflict"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 18,
+      "target": 20,
+      "weight": 2.6,
+      "shared_tags": [
+        "agentic-rag"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 18,
+      "target": 19,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 19,
+      "target": 20,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 23,
+      "target": 24,
+      "weight": 2.6,
+      "shared_tags": [
+        "graphrag"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 23,
+      "target": 25,
+      "weight": 2.6,
+      "shared_tags": [
+        "graphrag"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 23,
+      "target": 26,
+      "weight": 2.6,
+      "shared_tags": [
+        "graphrag"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 24,
+      "target": 25,
+      "weight": 2.6,
+      "shared_tags": [
+        "graphrag"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 24,
+      "target": 26,
+      "weight": 2.6,
+      "shared_tags": [
+        "graphrag"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 25,
+      "target": 59,
+      "weight": 3.5,
+      "shared_tags": [
+        "privacy"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 25,
+      "target": 26,
+      "weight": 2.6,
+      "shared_tags": [
+        "graphrag"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 29,
+      "target": 52,
+      "weight": 3.5,
+      "shared_tags": [
+        "safety"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 29,
+      "target": 56,
+      "weight": 3.5,
+      "shared_tags": [
+        "benchmark"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 36,
+      "target": 37,
+      "weight": 2.6,
+      "shared_tags": [
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 36,
+      "target": 38,
+      "weight": 2.6,
+      "shared_tags": [
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 37,
+      "target": 38,
+      "weight": 2.6,
+      "shared_tags": [
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 40,
+      "target": 42,
+      "weight": 4.6,
+      "shared_tags": [
+        "kv-cache",
+        "long-context"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 42,
+      "target": 55,
+      "weight": 3.5,
+      "shared_tags": [
+        "kv-cache"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 42,
+      "target": 43,
+      "weight": 2.6,
+      "shared_tags": [
+        "kv-cache"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 42,
+      "target": 44,
+      "weight": 2.6,
+      "shared_tags": [
+        "kv-cache"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 43,
+      "target": 55,
+      "weight": 3.5,
+      "shared_tags": [
+        "kv-cache"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 43,
+      "target": 44,
+      "weight": 2.6,
+      "shared_tags": [
+        "kv-cache"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 40,
+      "target": 43,
+      "weight": 2.6,
+      "shared_tags": [
+        "kv-cache"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 43,
+      "target": 45,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 40,
+      "target": 44,
+      "weight": 4.6,
+      "shared_tags": [
+        "eviction",
+        "kv-cache"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 44,
+      "target": 55,
+      "weight": 3.5,
+      "shared_tags": [
+        "kv-cache"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 44,
+      "target": 60,
+      "weight": 3.5,
+      "shared_tags": [
+        "agents"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 44,
+      "target": 49,
+      "weight": 2.0,
+      "shared_tags": [
+        "agents"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 45,
+      "target": 50,
+      "weight": 2.0,
+      "shared_tags": [
+        "on-device"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 45,
+      "target": 54,
+      "weight": 2.0,
+      "shared_tags": [
+        "on-device"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 40,
+      "target": 45,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 49,
+      "target": 60,
+      "weight": 3.5,
+      "shared_tags": [
+        "agents"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 49,
+      "target": 50,
+      "weight": 2.6,
+      "shared_tags": [
+        "agents"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 49,
+      "target": 51,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 49,
+      "target": 52,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 50,
+      "target": 60,
+      "weight": 3.5,
+      "shared_tags": [
+        "agents"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 50,
+      "target": 54,
+      "weight": 2.6,
+      "shared_tags": [
+        "on-device"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 48,
+      "target": 50,
+      "weight": 2.6,
+      "shared_tags": [
+        "reasoning"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 50,
+      "target": 51,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 51,
+      "target": 53,
+      "weight": 2.6,
+      "shared_tags": [
+        "edge-serving"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 51,
+      "target": 52,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 51,
+      "target": 54,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 48,
+      "target": 51,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 52,
+      "target": 53,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 52,
+      "target": 54,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 48,
+      "target": 52,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 53,
+      "target": 54,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 48,
+      "target": 53,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 48,
+      "target": 54,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 40,
+      "target": 55,
+      "weight": 3.5,
+      "shared_tags": [
+        "kv-cache"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 55,
+      "target": 56,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 55,
+      "target": 57,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 55,
+      "target": 59,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 56,
+      "target": 60,
+      "weight": 2.6,
+      "shared_tags": [
+        "rag"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 56,
+      "target": 57,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 56,
+      "target": 59,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 57,
+      "target": 59,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 57,
+      "target": 60,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 59,
+      "target": 60,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 65,
+      "target": 66,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 65,
+      "target": 67,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 65,
+      "target": 68,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 64,
+      "target": 65,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 66,
+      "target": 67,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 66,
+      "target": 68,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 64,
+      "target": 66,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 64,
+      "target": 67,
+      "weight": 2.6,
+      "shared_tags": [
+        "stellarator"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 67,
+      "target": 68,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 64,
+      "target": 68,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 74,
+      "target": 75,
+      "weight": 2.6,
+      "shared_tags": [
+        "icf"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 69,
+      "target": 74,
+      "weight": 2.6,
+      "shared_tags": [
+        "icf"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 73,
+      "target": 74,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 69,
+      "target": 75,
+      "weight": 2.6,
+      "shared_tags": [
+        "icf"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 73,
+      "target": 75,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 88,
+      "target": 89,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 84,
+      "target": 88,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 89,
+      "target": 100,
+      "weight": 2.0,
+      "shared_tags": [
+        "pic-simulation"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 84,
+      "target": 89,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 90,
+      "target": 91,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 90,
+      "target": 92,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 90,
+      "target": 93,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 90,
+      "target": 94,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 91,
+      "target": 93,
+      "weight": 2.6,
+      "shared_tags": [
+        "surrogate"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 91,
+      "target": 92,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 91,
+      "target": 94,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 91,
+      "target": 95,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 92,
+      "target": 94,
+      "weight": 2.6,
+      "shared_tags": [
+        "tokamak-control"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 92,
+      "target": 93,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 92,
+      "target": 95,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 93,
+      "target": 94,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 93,
+      "target": 95,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 94,
+      "target": 95,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 100,
+      "target": 101,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 69,
+      "target": 73,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    }
+  ]
+}

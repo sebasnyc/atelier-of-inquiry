@@ -1,0 +1,229 @@
+{
+  "status": "success",
+  "results_count": 15,
+  "papers": [
+    {
+      "id": "2112.05049v1",
+      "title": "Optimal shape of stellarators for magnetic confinement fusion",
+      "pdf_url": "https://arxiv.org/pdf/2112.05049v1",
+      "summary": "We are interested in the design of stellarators, devices for the production of controlled nuclear fusion reactions alternative to tokamaks. The confinement of the plasma is entirely achieved by a helical magnetic field created by the complex arrangement of coils fed by high currents around a toroidal domain. Such coils describe a surface called \"coil winding surface\" (CWS). In this paper, we model the design of the CWS as a shape optimization problem, so that the cost functional reflects both optimal plasma confinement properties, through a least square discrepancy, and also manufacturability, thanks to geometrical terms involving the lateral surface or the curvature of the CWS. We completely analyze the resulting problem: on the one hand, we establish the existence of an optimal shape, prove the shape differentiability of the criterion, and provide the expression of the differential in a workable form. On the other hand, we propose a numerical method and perform simulations of optimal stellarator shapes. We discuss the efficiency of our approach with respect to the literature in this area.",
+      "published": "2021-12-09T17:22:26Z",
+      "primary_category": "math.OC",
+      "authors": [
+        "Yannick Privat",
+        "Rémi Robin",
+        "Mario Sigalotti"
+      ]
+    },
+    {
+      "id": "2406.02353v1",
+      "title": "A compact stellarator-tokamak hybrid",
+      "pdf_url": "https://arxiv.org/pdf/2406.02353v1",
+      "summary": "Tokamaks and stellarators are the leading two magnetic confinement devices for producing fusion energy, begging the question of whether the strengths of the two could be merged into a single concept. To meet this challenge, we propose a first-of-its kind optimized stellarator-tokamak hybrid. Compared to a typical tokamak coil set, only a single simple type of stellarator coil has to be added which leads to a compact, volume- and transport-preserving magnetic field, with an added rotational transform that reaches levels thought to enhance stability.",
+      "published": "2024-06-04T14:30:44Z",
+      "primary_category": "physics.plasm-ph",
+      "journal_ref": "Physical Review Research (Vol. 6, No. 2), (2024)",
+      "doi": "10.1103/PhysRevResearch.6.L022052",
+      "authors": [
+        "S. A. Henneberg",
+        "G. G. Plunk"
+      ]
+    },
+    {
+      "id": "physics/0701185v1",
+      "title": "On the extrapolation to ITER of discharges in present tokamaks",
+      "pdf_url": "https://arxiv.org/pdf/physics/0701185v1",
+      "summary": "An expression for the extrapolated fusion gain G = Pfusion /5 Pheat (Pfusion being the total fusion power and Pheat the total heating power) of ITER in terms of the confinement improvement factor (H) and the normalised beta (betaN) is derived in this paper. It is shown that an increase in normalised beta can be expected to have a negative or neutral influence on G depending on the chosen confinement scaling law. Figures of merit like H betaN / q95^2 should be used with care, since large values of this quantity do not guarantee high values of G, and might not be attainable with the heating power installed on ITER.",
+      "published": "2007-01-16T14:28:04Z",
+      "comment": "6 Pages, 3 figures, Submitted to Nuclear Fusion on the 29th of November 2006",
+      "primary_category": "physics.plasm-ph",
+      "doi": "10.1088/0029-5515/47/9/035",
+      "authors": [
+        "A. G. Peeters",
+        "C. Angioni",
+        "A. C. C. Sips"
+      ]
+    },
+    {
+      "id": "2403.00901v1",
+      "title": "Tokamak to Stellarator Conversion using Permanent Magnets",
+      "pdf_url": "https://arxiv.org/pdf/2403.00901v1",
+      "summary": "With the advances in the optimization of magnetic field equilibria, stellarators have become a serious alternative to the tokamak, bringing this concept to the forefront of the pursuit of fusion energy. In order to be successful in experimentally demonstrating the viability of optimized stellarators, we must overcome any potential hurdles in the construction of its electromagnetic coils. Finding cost-effective ways of increasing the number of operating optimized stellarators could be key in cementing this magnetic confinement concept as a contender for a reactor. In this work, an alternative to modular coils, permanent magnets, are studied and are shown to enable the possibility of converting a tokamak into a stellarator. This is then applied to the case of ISTTOK tokamak, where an engineering design study is conducted.",
+      "published": "2024-03-01T18:47:32Z",
+      "comment": "34 pages, 24 figures",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "M. Madeira",
+        "R. Jorge"
+      ]
+    },
+    {
+      "id": "2604.24928v1",
+      "title": "A simple model of current ramp down in the ITER tokamak",
+      "pdf_url": "https://arxiv.org/pdf/2604.24928v1",
+      "summary": "The controlled ramp down of the toroidal plasma current in the ITER tokamak is simulated using a simple model that employs cylindrical geometry. The magnetohydrodynamical (MHD) stability of the plasma throughout the whole current ramp is also calculated. The only potentially unstable MHD mode is the m=2/n=1 classical tearing mode. The envisioned 60 second ramp down of the plasma current in ITER is found to be perfectly feasible, provided that the plasma is sufficiently hot at the start of the ramp. However, attempts to ramp down the current on a significantly faster time scale are predicted to excite 2/1 tearing modes that are likely to lock to the vacuum vessel, and trigger a disruption.",
+      "published": "2026-04-27T19:09:09Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Richard Fitzpatrick"
+      ]
+    },
+    {
+      "id": "1705.00517v3",
+      "title": "From tokamaks to stellarators: understanding the role of 3D shaping",
+      "pdf_url": "https://arxiv.org/pdf/1705.00517v3",
+      "summary": "In this work, the role which three-dimensional shaping plays in the generation of rotational transform in toroidal magnetically confinement devices is explored. The susceptance matrix as defined by Strand & Houlberg (2001) is presented and compared to simulations of three dimensional MHD equilibria. The dependence of the edge rotational transform on axisymmetric shaping is briefly explored. It is then shown how simple three dimensional shaping can drive rotational transform in a simply shaped stellarator. It is found that modes with high poloidal mode number drive edge transform with little effect on the core, while modes with poloidal mode m < 2 drive both edge and core rotational transforms. This work concludes with a discussion of the non-linearity of the three dimensional shape space as defined in terms of magnetic symmetry.",
+      "published": "2017-05-01T13:50:25Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Samuel A. Lazerson",
+        "John C. Schmitt"
+      ]
+    },
+    {
+      "id": "1505.03000v2",
+      "title": "Residual zonal flows in tokamaks and stellarators at arbitrary wavelengths",
+      "pdf_url": "https://arxiv.org/pdf/1505.03000v2",
+      "summary": "In the linear collisionless limit, a zonal potential perturbation in a toroidal plasma relaxes, in general, to a non-zero residual value. Expressions for the residual value in tokamak and stellarator geometries, and for arbitrary wavelengths, are derived. These expressions involve averages over the lowest order particle trajectories, that typically cannot be evaluated analytically. In this work, an efficient numerical method for the evaluation of such expressions is reported. It is shown that this method is faster than direct gyrokinetic simulations performed with the GENE and EUTERPE codes. Calculations of the residual value in stellarators are provided for much shorter wavelengths than previously available in the literature. Electrons must be treated kinetically in stellarators because, unlike in tokamaks, kinetic electrons modify the residual value even at long wavelengths. This effect, that had already been predicted theoretically, is confirmed by gyrokinetic simulations.",
+      "published": "2015-05-12T13:28:07Z",
+      "comment": "31 pages, 15 figures",
+      "primary_category": "physics.plasm-ph",
+      "journal_ref": "Plasma Physics and Controlled Fusion 58, 045018 (2016)",
+      "doi": "10.1088/0741-3335/58/4/045018",
+      "authors": [
+        "P. Monreal",
+        "I. Calvo",
+        "E. Sánchez",
+        "F. I. Parra",
+        "A. Bustos",
+        "A. Könies",
+        "R. Kleiber",
+        "T. Görler"
+      ]
+    },
+    {
+      "id": "0711.0791v1",
+      "title": "Magnetic Confinement by Alfven Carpets",
+      "pdf_url": "https://arxiv.org/pdf/0711.0791v1",
+      "summary": "A \"carpet\" of torsional Alfven waves, resonantly excited in an annulus inside a toroidal conducting vessel, could maintain magnetized plasma inside of the annulus against the inherent outward expansion. Such toroidal magnetic confinement for fusion could present some advantages over conventional tokamaks. The idea could also be used to stabilize interchange and ballooning modes in tokamaks and other interchange-limited fusion devices.",
+      "published": "2007-11-06T03:00:54Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "A. B. Hassam"
+      ]
+    },
+    {
+      "id": "2106.06581v2",
+      "title": "On the stabilisation of locked tearing modes in ITER and other large tokamaks",
+      "pdf_url": "https://arxiv.org/pdf/2106.06581v2",
+      "summary": "Tearing modes in tokamaks typically rotate while small and then lock at a fixed location when larger. Research on present-day devices has focused almost exclusively on stabilisation of rotating modes, as it has been considered imperative to avoid locked modes. However, in larger devices, stabilisation during the rotating phase is made difficult by fast locking at small island widths, and large broadening of the stabilising wave-driven current profile. In contrast, the smaller island width at locking not only mitigates the deleterious consequences of locked modes, but also permits their efficient stabilisation. On large devices, it thus becomes surprisingly advantageous to allow the mode to grow and lock naturally before stabilising it, challenging the mainstream strategy of neoclassical tearing mode stabilisation during the rotating phase. Calculations indicate that a locked island stabilisation strategy should be adopted in the ITER tokamak, with a large potential impact on the fusion gain and disruptivity.",
+      "published": "2021-06-11T19:04:35Z",
+      "comment": "27 pages, 7 figures",
+      "primary_category": "physics.plasm-ph",
+      "doi": "10.1088/1741-4326/ac79bd",
+      "authors": [
+        "Richard Nies",
+        "Allan H. Reiman",
+        "Nathaniel J. Fisch"
+      ]
+    },
+    {
+      "id": "2101.10138v4",
+      "title": "Plasma steering to avoid disruptions in ITER and tokamak power plants",
+      "pdf_url": "https://arxiv.org/pdf/2101.10138v4",
+      "summary": "Steering tokamak plasmas is commonly viewed as a way to avoid disruptions and runaway electrons. Plasma steering sounds as safe as driving to work but will be shown to more closely resemble driving at high speed through a dense fog on an icy road. The long time required to terminate an ITER discharge compared to time over which dangers can be foreseen is analogous to driving in a dense fog. The difficulty of regaining plasma control if it is lost resembles driving on an icy road. Disruptions and runaways are associated with three issues -- a solution to one tends to complicate the solution to the other two: loss of plasma position control, excessive heat deposition, and wall melting due to runaway electrons. All three risks must be addressed for ITER to achieve its mission and essentially eliminated before tokamak power plants can be deployed.",
+      "published": "2021-01-25T14:35:32Z",
+      "comment": "Accepted by the journal Nuclear Fusion",
+      "primary_category": "physics.plasm-ph",
+      "doi": "10.1088/1741-4326/abf292",
+      "authors": [
+        "Allen H. Boozer"
+      ]
+    },
+    {
+      "id": "2011.13820v3",
+      "title": "Testing of the new JOREK stellarator-capable model in the tokamak limit",
+      "pdf_url": "https://arxiv.org/pdf/2011.13820v3",
+      "summary": "In preparation for extending the JOREK nonlinear MHD code to stellarators, a hierarchy of stellarator-capable reduced and full MHD models has been derived and tested. The derivation was presented at the EFTC 2019 conference. Continuing this line of work, we have implemented the reduced MHD model (arXiv:1907.12486) as well as an alternative model which was newly derived using a different set of projection operators for obtaining the scalar momentum equations from the full MHD vector momentum equation. With the new operators, the reduced model matches the standard JOREK reduced models for tokamaks in the tokamak limit and conserves energy exactly, while momentum conservation is less accurate than in the original model whenever field-aligned flow is present.",
+      "published": "2020-11-27T16:32:21Z",
+      "comment": "23 pages, 1 table, 7 figures. Submitted to Journal of Plasma Physics",
+      "primary_category": "physics.plasm-ph",
+      "journal_ref": "J. Plasma Phys. 87 (2021) 855870301",
+      "doi": "10.1017/S0022377821000477",
+      "authors": [
+        "Nikita Nikulsin",
+        "Matthias Hoelzl",
+        "Alessandro Zocco",
+        "Karl Lackner",
+        "Sibylle Guenter"
+      ]
+    },
+    {
+      "id": "2603.21813v3",
+      "title": "Geodesic extended modes in low magnetic shear tokamaks and stellarators",
+      "pdf_url": "https://arxiv.org/pdf/2603.21813v3",
+      "summary": "Theories of ion-scale microinstabilities in tokamaks and stellarators typically assume that the passing electrons respond adiabatically due to their fast propagation speed. However, when the magnetic shear becomes sufficiently small, ion-scale modes can extend far along the magnetic field and the non-adiabatic response of passing electrons becomes important. We derive a theory of extended modes at low magnetic shear through a multiscale expansion of the gyrokinetic equation. The theory elucidates the physics of the geodesic extended mode, a new type of microinstability. The new mode couples the non-adiabatic physics of both electrons and ions, unlike extended modes at magnetic shear of order unity. The theory is validated against gyrokinetic simulations and the parameter dependences of the new mode are studied.",
+      "published": "2026-03-23T10:56:53Z",
+      "comment": "Revised version with corrected typos",
+      "primary_category": "physics.plasm-ph",
+      "journal_ref": "J. Plasma Phys. 92 (2026) E126",
+      "doi": "10.1017/S0022377826102293",
+      "authors": [
+        "Richard Nies",
+        "Felix Parra"
+      ]
+    },
+    {
+      "id": "2512.24544v2",
+      "title": "Characterizing Flux-Surface Shapes in Tokamaks and Quasi-Symmetric Stellarators",
+      "pdf_url": "https://arxiv.org/pdf/2512.24544v2",
+      "summary": "Modern stellarator designs routinely attain high levels of magnetic-field quasi-symmetry through flux-surface shaping. Here, we examine different methods for characterizing stellarator flux-surface shapes in a manner analogous to flux-surface shaping in tokamaks. The methods considered use a Fourier analysis to define the shaping modes (e.g. elongation, triangularity, squareness, etc.) of equilibrium cross-sections. Relative to an axisymmetric equilibrium, the additional degree of freedom in a non-axisymmetric equilibrium manifests as a rotation of each shaping mode about the magnetic axis. This analysis is performed on non-axisymmetric configurations with a high degree of quasi-symmetry and equilibria with varying quasi-symmetry quality from the QUASR database.   One method in particular is shown to reduce shape complexity in quasi-symmetric equilibria by defining a set of cross-sections that efficiently fill out an equilibrium volume. This is accomplished by defining a cross-section as the set of points that occupy the shortest distance between the magnetic axis and an equilibrium flux-surface across all quasi-symmetry contours. Using this method, we find empirically an equilibrium geometry can be described with significantly fewer non-negligible shaping modes relative to other shape characterization methods. Moreover, the method reveals that quasi-symmetry quality is strongly correlated with equilibrium shapes that exhibit a highly constrained linear distribution of shaping modes, where an increase in shape complexity is proportional to an increase in shape rotation about the magnetic axis. It is therefore argued this method provides a way to efficiently characterize the shape of quasi-symmetric equilibria in a manner analogous to how equilibrium shapes are described in tokamaks.",
+      "published": "2025-12-31T01:02:11Z",
+      "comment": "40 pages, 18 figures",
+      "primary_category": "physics.plasm-ph",
+      "doi": "10.1063/5.0320418",
+      "authors": [
+        "M. J. Gerard",
+        "M. J. Pueschel",
+        "S. Stewart",
+        "H. O. M. Hillebrecht",
+        "B. Geiger"
+      ]
+    },
+    {
+      "id": "2605.03599v2",
+      "title": "A programmable stellarator-tokamak hybrid for million-scale magnetic-configuration discovery",
+      "pdf_url": "https://arxiv.org/pdf/2605.03599v2",
+      "summary": "Tokamaks and stellarators are the leading magnetic-confinement concepts for fusion, but they rely on complementary design principles. Tokamaks use simple axisymmetric coils and plasma current, whereas stellarators use externally generated three-dimensional fields for steady-state operation. Here, we propose a programmable stellarator--tokamak hybrid that uses a fixed set of simple planar coils to access a broad magnetic-configuration space. The device adds 288 dipole-field coils to a tokamak-like coil set, with only six independent coil geometries required by symmetry. By programming coil currents, the same hardware generates more than 1.66 million optimized stellarator configurations spanning quasi-axisymmetry, quasi-helical symmetry, and quasi-isodynamicity, as well as tokamak-relevant three-dimensional perturbations. Representative configurations exhibit nested magnetic surfaces, low neoclassical transport, and favorable energetic-particle confinement. This approach enables rapid magnetic-configuration discovery without hardware redesign.",
+      "published": "2026-05-05T10:22:28Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Guodong Yu",
+        "Xianyi Nie",
+        "Gwanggeun Seo",
+        "Daxing Huang",
+        "Hengqian Liu",
+        "Junhao Liu",
+        "Jaebeom Cho",
+        "Hyun-Su Kim",
+        "Jinlin Xie",
+        "Ge Zhuang",
+        "Fazhu Ding",
+        "Jong-Kyu Park",
+        "Caoxiang Zhu"
+      ]
+    },
+    {
+      "id": "2607.20861v1",
+      "title": "yancc: A GPU-accelerated, differentiable solver for neoclassical transport in tokamaks and stellarators",
+      "pdf_url": "https://arxiv.org/pdf/2607.20861v1",
+      "summary": "We present yancc, a new GPU-accelerated solver for the drift kinetic equation that computes neoclassical transport fluxes, flows, and currents in tokamaks and stellarators. The drift kinetic equation is challenging to solve numerically due to strong advection-dominance, recirculating flows, internal boundary layers, severe anisotropy, and high dimensionality. The code solves both the full four-dimensional drift kinetic equation (retaining speed-dependent collisions, energy scattering, and full interspecies coupling), and the reduced monoenergetic form. The discretization combines a Maxwell polynomial collocation grid in speed with finite differences in pitch angle and the flux surface coordinates, using a modified upwind stencil designed to improve diagonal dominance for multigrid efficiency. The resulting linear system is solved with a multigrid-preconditioned Krylov method. Built in JAX, yancc is fully differentiable, enabling gradient-based optimization and adjoint sensitivity analysis. Benchmarks against MONKES and SFINCS show agreement within 1\\% across a range of collisionalities, geometries, and multi-species configurations. yancc achieves roughly an order of magnitude speedup over SFINCS on a per-scan basis while using an order of magnitude less memory, with runtime remaining nearly flat across the full range of collisionality. The combination of speed, low memory footprint, and differentiability makes yancc well suited for integration into stellarator optimization workflows, uncertainty quantification, and profile prediction.",
+      "published": "2026-07-23T02:33:16Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Rory Conlin",
+        "Matt Landreman"
+      ]
+    }
+  ]
+}

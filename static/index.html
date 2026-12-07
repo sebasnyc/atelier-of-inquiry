@@ -1,0 +1,3502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>洄游 — Atelier of Inquiry</title>
+  <meta name="description" content="Independent portfolio and 101-paper offline research archive across Local AI, Retrieval-Augmented Generation, and Plasma Physics." />
+  <meta property="og:title" content="洄游 — Atelier of Inquiry" />
+  <meta property="og:description" content="Personal systems portfolio &amp; 101-monograph research archive with local hybrid RAG, concept constellation map, and in-browser PDF reader." />
+  <meta property="og:image" content="./art/wave_glitch.jpg" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230a0810'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23b08ae6' stroke-width='2.5' stroke-dasharray='10 4'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Georgia,serif' font-size='26' fill='%23d8c3f7'%3E%E6%B4%84%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Restful deep plum-charcoal ground (reduces dark-mode halation/glare) */
+      --ground: #0a0810;
+      --surface: rgba(16, 13, 24, 0.96);
+      --surface-solid: #110e19;
+      --surface-lift: #191426;
+      --bg-panel: #110e19;
+      --bg-elev: #191426;
+      --violet: #b08ae6;
+      --violet-light: #d8c3f7;
+      --violet-dim: #7b62a6;
+      --ink: #e4ddf2;
+      --ink-soft: #c5badc;
+      --ink-dim: #9c90b7;
+      --rule: rgba(176, 138, 230, 0.16);
+      --rule-strong: rgba(176, 138, 230, 0.34);
+      --sage: #8bc9b0;
+      --rose: #d98ba2;
+      --font-display: "Instrument Serif", "Noto Serif JP", Georgia, serif;
+      --font-kanji: "Noto Serif JP", Georgia, serif;
+      --font-body: "Lora", "Cormorant Garamond", Georgia, serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+    }
+
+    body.ivory-theme {
+      --ground: #f5f0e4;
+      --surface: rgba(252, 249, 242, 0.97);
+      --surface-solid: #fcf9f2;
+      --surface-lift: #f3ecdd;
+      --bg-panel: #fcf9f2;
+      --bg-elev: #f3ecdd;
+      --violet: #6d4aa3;
+      --violet-light: #4b2d7d;
+      --violet-dim: #8a6cb8;
+      --ink: #241d17;
+      --ink-soft: #4e4236;
+      --ink-dim: #6f6154;
+      --rule: rgba(109, 74, 163, 0.16);
+      --rule-strong: rgba(109, 74, 163, 0.34);
+    }
+    body.ivory-theme #oilCanvas { opacity: 0.14; }
+    body.ivory-theme .sky-vignette {
+      background: radial-gradient(ellipse 75% 70% at 50% 45%, rgba(245, 240, 228, 0.45) 0%, rgba(235, 227, 209, 0.85) 100%);
+    }
+    body.ivory-theme .poster-sheet { background: rgba(252, 249, 242, 0.95); }
+    body.ivory-theme .spine-col { background: #efe8d8; }
+    body.ivory-theme .triptych-col { background: #e8dfd0; }
+    body.ivory-theme .specimen-plate {
+      background: radial-gradient(circle at 50% 50%, rgba(109, 74, 163, 0.18) 0%, #ede6d6 84%);
+    }
+    body.ivory-theme input[type="text"],
+    body.ivory-theme input[type="search"],
+    body.ivory-theme select,
+    body.ivory-theme textarea { background: #faf6ec; }
+    body.ivory-theme .reader-shell { background: #fcf9f2; }
+    body.ivory-theme .reader-topbar { background: #f3ecdd; }
+    body.ivory-theme .reader-stage { background: #ede6d6; }
+    body.ivory-theme .reader-notes-pane { background: #f7f2e7; }
+    body.ivory-theme .text-reader-page { background: #fffdf8; color: #251f19; }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.66;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Layer 1: Van Gogh Impasto Oil Sky & Eddies + Etched Wave Engraving Whisper */
+    #oilCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .sky-woodcut-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image: url("./art/wave_glitch.jpg");
+      background-size: cover;
+      background-position: 82% 36%;
+      opacity: 0.15;
+      mix-blend-mode: screen;
+      -webkit-mask-image: radial-gradient(ellipse 80% 78% at 78% 42%, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.18) 58%, transparent 92%);
+      mask-image: radial-gradient(ellipse 80% 78% at 78% 42%, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.18) 58%, transparent 92%);
+      transition: opacity 0.35s ease, filter 0.35s ease;
+    }
+    body.calm-motion .sky-woodcut-backdrop { opacity: 0.06; }
+    body.ivory-theme .sky-woodcut-backdrop { opacity: 0.05; filter: invert(0.86) hue-rotate(180deg); mix-blend-mode: multiply; }
+
+    /* Layer 2: Fluid Venom Ferrofluid Flowing Through the Van Gogh Eddies */
+    .symbiote-stage {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.78;
+      filter: url(#venom-goo);
+      transition: opacity 0.35s ease;
+    }
+    #symbioteEdgeCanvas {
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+    #symbioteSheenCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 1;
+      transition: opacity 0.35s ease;
+    }
+
+    body.calm-motion .symbiote-stage,
+    body.calm-motion #symbioteSheenCanvas {
+      opacity: 0.25;
+    }
+
+    /* Soft Radial Vignette (replaces harsh dot grid behind text) */
+    .sky-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background: radial-gradient(ellipse 72% 65% at 50% 45%, rgba(10, 8, 16, 0.22) 0%, rgba(6, 4, 10, 0.72) 100%);
+    }
+
+    .sheet {
+      position: relative;
+      z-index: 3;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px 36px 76px;
+    }
+    @media (max-width: 780px) {
+      .sheet { padding: 14px 16px 56px; }
+    }
+
+    /* ============================================================
+       POSTER MASTHEAD (Balanced Proportions Above the Fold)
+       ============================================================ */
+    .poster-sheet {
+      position: relative;
+      display: grid;
+      grid-template-columns: 42px 1fr 246px;
+      background: rgba(13, 10, 20, 0.95);
+      border: 1px solid var(--rule-strong);
+      margin-bottom: 18px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+    }
+    .poster-sheet::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(176, 138, 230, 0.65) 0 42px, transparent 42px 100%) 0 18% / 100% 1px no-repeat,
+        linear-gradient(270deg, rgba(210, 187, 245, 0.55) 0 58px, transparent 58px 100%) 0 74% / 100% 1px no-repeat;
+      opacity: 0.55;
+    }
+    @media (max-width: 980px) {
+      .poster-sheet { grid-template-columns: 36px 1fr; }
+      .triptych-col { display: none; }
+    }
+
+    .spine-col {
+      border-right: 1px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 0;
+      background: rgba(8, 6, 12, 0.95);
+      user-select: none;
+    }
+    .spine-credit {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      color: var(--violet);
+    }
+    .spine-num {
+      writing-mode: vertical-rl;
+      font-family: var(--font-kanji);
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--violet-dim);
+      letter-spacing: 0.18em;
+    }
+
+    .poster-body {
+      position: relative;
+      padding: 22px 28px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 274px;
+      overflow: hidden;
+    }
+    .poster-sakura-art {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: url("./art/sakura_wave.jpg");
+      background-size: cover;
+      background-position: 64% 62%;
+      opacity: 0.24;
+      -webkit-mask-image: linear-gradient(95deg, transparent 0%, transparent 38%, rgba(0, 0, 0, 0.55) 66%, rgba(0, 0, 0, 0.95) 100%);
+      mask-image: linear-gradient(95deg, transparent 0%, transparent 38%, rgba(0, 0, 0, 0.55) 66%, rgba(0, 0, 0, 0.95) 100%);
+      filter: contrast(1.04) saturate(1.06);
+    }
+    body.ivory-theme .poster-sakura-art { opacity: 0.12; filter: invert(0.88) hue-rotate(180deg); }
+
+    .poster-woodcut {
+      position: absolute;
+      right: 4px;
+      bottom: -8px;
+      width: 440px;
+      max-width: 80%;
+      pointer-events: none;
+      opacity: 0.24;
+      filter: url(#hand-ink);
+    }
+
+    .poster-header-row {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 24px;
+    }
+
+    .colophon-columns {
+      max-width: 320px;
+      display: grid;
+      gap: 8px;
+    }
+    .colophon-block {
+      border-top: 1px solid var(--rule);
+      padding-top: 6px;
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: var(--ink-soft);
+    }
+
+    .monumental-kanji {
+      font-family: var(--font-kanji);
+      font-weight: 900;
+      font-size: clamp(38px, 4.6vw, 62px);
+      line-height: 0.94;
+      color: var(--violet);
+      letter-spacing: 0.04em;
+      user-select: none;
+      filter: url(#hand-ink);
+    }
+
+    .poster-title-area {
+      position: relative;
+      z-index: 2;
+      margin-top: 18px;
+      max-width: 540px;
+    }
+    .poster-edition {
+      font-family: var(--font-body);
+      font-style: italic;
+      font-size: 16px;
+      color: var(--violet-light);
+      margin-bottom: 2px;
+    }
+    .poster-title {
+      font-family: var(--font-display);
+      font-size: clamp(34px, 4vw, 52px);
+      font-weight: 400;
+      line-height: 1.0;
+      margin: 0 0 8px;
+      color: var(--ink);
+    }
+    .poster-lead {
+      font-family: var(--font-body);
+      font-size: 15.5px;
+      color: var(--ink-soft);
+      margin: 0 0 12px;
+      max-width: 480px;
+    }
+
+    .metrics-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-dim);
+      border-top: 1px solid var(--rule);
+      padding-top: 8px;
+    }
+    .metrics-line strong { color: var(--violet-light); font-weight: 500; }
+
+    /* Three Specimen Plates (Woodcut Wave / Sakura / Glitch Iris + Venom Symbiote) */
+    .triptych-col {
+      border-left: 1px solid var(--rule-strong);
+      display: grid;
+      grid-template-rows: repeat(3, 1fr);
+      background: #060509;
+    }
+    .specimen-plate {
+      position: relative;
+      border-bottom: 1px solid var(--rule-strong);
+      overflow: hidden;
+      background: #060509;
+    }
+    .specimen-plate:last-child { border-bottom: none; }
+    .specimen-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.84;
+      filter: contrast(1.06) saturate(1.08);
+      transition: transform 0.6s ease, opacity 0.3s ease;
+    }
+    .specimen-plate:hover .specimen-art { transform: scale(1.05); opacity: 0.96; }
+    body.ivory-theme .specimen-art { opacity: 0.48; }
+    .specimen-plate::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(176, 138, 230, 0.48) 0 18px, transparent 18px 100%) 0 28% / 100% 1px no-repeat,
+        linear-gradient(180deg, rgba(6, 5, 9, 0.08) 0%, rgba(6, 5, 9, 0.56) 100%);
+    }
+    .specimen-label {
+      position: absolute;
+      left: 8px;
+      bottom: 6px;
+      z-index: 2;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--violet-light);
+      background: rgba(6, 5, 10, 0.82);
+      border: 1px solid rgba(176, 138, 230, 0.35);
+      padding: 2px 7px;
+      pointer-events: none;
+    }
+    body.ivory-theme .specimen-label { background: rgba(252, 249, 242, 0.90); color: var(--violet-light); }
+    .specimen-goo-wrap { position: absolute; inset: 0; filter: url(#venom-goo); opacity: 0.44; }
+    .specimen-plate canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+    /* ============================================================
+       NAVIGATION & QUIET ERGONOMIC CONTROLS
+       ============================================================ */
+    .top-nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 18px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      margin-bottom: 22px;
+    }
+    .primary-switch { display: flex; gap: 22px; flex-wrap: wrap; }
+    .primary-tab {
+      font-family: var(--font-display);
+      font-size: 23px;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 2px 0 3px;
+      color: var(--ink-dim);
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .primary-tab:hover { color: var(--ink); }
+    .primary-tab.active {
+      color: var(--violet-light);
+      border-bottom-color: var(--violet);
+      font-style: italic;
+    }
+
+    .text-btn, .btn {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      padding: 6px 12px;
+      background: transparent;
+      color: var(--ink-soft);
+      border: 1px solid var(--rule-strong);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+    .text-btn:hover, .btn:hover { border-color: var(--violet); color: var(--violet-light); }
+    .text-btn.active { background: rgba(176, 138, 230, 0.16); border-color: var(--violet); color: var(--violet-light); }
+    .btn-primary {
+      background: var(--violet);
+      border-color: var(--violet);
+      color: #09070e;
+      font-weight: 500;
+    }
+    .btn-primary:hover { background: var(--violet-light); color: #09070e; }
+
+    .ink-divider {
+      width: 100%;
+      height: 10px;
+      display: block;
+      margin: 6px 0 18px;
+      filter: url(#hand-ink);
+      opacity: 0.72;
+    }
+
+    /* ============================================================
+       PORTFOLIO BROADSHEET (Restful Matte Surface)
+       ============================================================ */
+    .broadsheet {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      gap: 48px;
+      align-items: start;
+      background: var(--surface);
+      padding: 34px 36px;
+      border: 1px solid var(--rule);
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.42);
+    }
+    @media (max-width: 940px) {
+      .broadsheet { grid-template-columns: 1fr; gap: 32px; padding: 22px 18px; }
+    }
+
+    .broadsheet-aside { position: sticky; top: 24px; }
+    @media (max-width: 940px) { .broadsheet-aside { position: static; } }
+
+    .aside-sketch { margin-bottom: 14px; filter: url(#hand-ink); opacity: 0.85; }
+
+    .dropcap-prose {
+      font-family: var(--font-body);
+      font-size: 16.5px;
+      line-height: 1.68;
+      color: var(--ink);
+      margin: 0 0 22px;
+    }
+    .dropcap-prose::first-letter {
+      font-family: var(--font-display);
+      font-size: 50px;
+      float: left;
+      line-height: 0.84;
+      padding: 4px 10px 0 0;
+      color: var(--violet);
+    }
+
+    .ledger-block { border-top: 1px solid var(--rule-strong); padding-top: 12px; display: grid; gap: 8px; }
+    .ledger-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed var(--rule);
+    }
+    .ledger-item span:first-child { color: var(--ink-dim); }
+    .ledger-item a { color: var(--violet-light); text-decoration: none; }
+    .ledger-item a:hover { text-decoration: underline; }
+
+    .broadsheet-main { display: grid; gap: 38px; max-width: 78ch; }
+
+    .chapter-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0; }
+    .chapter-heading h2 { font-family: var(--font-display); font-size: 29px; font-weight: 400; margin: 0; color: var(--ink); }
+    .chapter-heading h2 em { color: var(--violet); font-style: italic; }
+    .chapter-heading span { font-family: var(--font-mono); font-size: 11px; color: var(--ink-dim); }
+
+    .focus-prose-list { display: grid; gap: 18px; }
+    .focus-entry {
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      gap: 14px;
+      align-items: baseline;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--rule);
+      cursor: pointer;
+    }
+    .focus-entry:hover h3 { color: var(--violet-light); }
+    .focus-num { font-family: var(--font-mono); font-size: 11.5px; color: var(--violet); }
+    .focus-entry h3 { font-family: var(--font-display); font-size: 24px; font-weight: 400; margin: 0 0 4px; color: var(--ink); transition: color 0.15s; }
+    .focus-entry p { margin: 0; font-size: 15.5px; color: var(--ink-soft); }
+
+    .works-list { display: grid; gap: 20px; }
+    .work-row {
+      display: grid;
+      grid-template-columns: 64px 1fr auto;
+      gap: 14px;
+      align-items: start;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--rule);
+    }
+    @media (max-width: 700px) { .work-row { grid-template-columns: 1fr; gap: 6px; } }
+    .work-num { font-family: var(--font-mono); font-size: 11px; color: var(--violet); padding-top: 4px; }
+    .work-title { font-family: var(--font-body); font-size: 19px; font-weight: 600; margin: 0 0 4px; color: var(--ink); }
+    .work-summary { font-size: 15.5px; color: var(--ink-soft); margin: 0 0 6px; }
+    .work-meta { font-family: var(--font-mono); font-size: 11px; color: var(--ink-dim); }
+    .work-actions { display: flex; gap: 8px; padding-top: 4px; }
+
+    .cv-list { display: grid; gap: 14px; }
+    .cv-row {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px dashed var(--rule);
+      align-items: baseline;
+    }
+    @media (max-width: 680px) { .cv-row { grid-template-columns: 1fr; gap: 4px; } }
+    .cv-period { font-family: var(--font-mono); font-size: 11px; color: var(--violet); }
+    .cv-role { font-size: 18px; font-weight: 600; margin: 0 0 2px; color: var(--ink); }
+    .cv-org { font-style: italic; color: var(--ink-dim); font-size: 15px; margin-bottom: 4px; }
+    .cv-notes { margin: 0; font-size: 15px; color: var(--ink-soft); }
+
+    .reading-highlights { display: grid; gap: 10px; }
+    .highlight-line {
+      display: grid;
+      grid-template-columns: 52px 1fr auto;
+      gap: 14px;
+      align-items: baseline;
+      padding: 9px 4px;
+      border-bottom: 1px solid var(--rule);
+      cursor: pointer;
+    }
+    .highlight-line:hover .hl-title { color: var(--violet-light); }
+    .hl-id { font-family: var(--font-mono); font-size: 11px; color: var(--violet); }
+    .hl-title { font-size: 17.5px; font-weight: 500; color: var(--ink); transition: color 0.15s; }
+    .hl-sub { font-style: italic; font-size: 14.5px; color: var(--ink-dim); }
+    .hl-note { font-size: 14px; color: var(--ink-soft); margin-top: 4px; border-left: 1.5px solid var(--violet-dim); padding-left: 10px; line-height: 1.48; }
+    body.static-public-mode .studio-mutation { display: none !important; }
+    .studio-footer-bar {
+      display: inline-flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 10px;
+    }
+
+    /* ============================================================
+       RESEARCH ARCHIVE (Restful Matte Surface)
+       ============================================================ */
+    .discipline-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 24px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      margin-bottom: 18px;
+    }
+    .discipline-tabs { display: flex; flex-wrap: wrap; gap: 18px; }
+    .disc-tab {
+      font-family: var(--font-display);
+      font-size: 21px;
+      background: none;
+      border: none;
+      border-bottom: 1.5px solid transparent;
+      padding: 2px 0;
+      color: var(--ink-dim);
+      cursor: pointer;
+    }
+    .disc-tab:hover { color: var(--ink); }
+    .disc-tab.active { color: var(--violet-light); border-bottom-color: var(--violet); font-style: italic; }
+
+    .archive-grid {
+      display: grid;
+      grid-template-columns: 276px 1fr;
+      gap: 34px;
+      align-items: start;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      padding: 28px 30px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.42);
+    }
+    .mobile-filter-toggle { display: none; margin-bottom: 12px; width: 100%; justify-content: space-between; }
+    @media (max-width: 1000px) {
+      .archive-grid { grid-template-columns: 1fr; padding: 20px 16px; gap: 18px; }
+      .mobile-filter-toggle { display: inline-flex; }
+      .index-rail { display: none; }
+      .index-rail.mobile-open { display: block; }
+    }
+
+    .index-rail { border-right: 1px solid var(--rule); padding-right: 22px; }
+    @media (max-width: 1000px) {
+      .index-rail { border-right: none; padding-right: 0; border-bottom: 1px solid var(--rule); padding-bottom: 20px; }
+    }
+
+    .rail-head {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-style: italic;
+      color: var(--violet-light);
+      margin: 0 0 14px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .field-group { margin-bottom: 12px; }
+    .field-group label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+      margin-bottom: 4px;
+    }
+
+    input[type="text"], input[type="search"], select, textarea {
+      width: 100%;
+      background: #0b0912;
+      color: var(--ink);
+      border: 1px solid var(--rule-strong);
+      padding: 8px 10px;
+      font-family: var(--font-body);
+      font-size: 14.5px;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--violet); }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14.5px;
+      color: var(--ink-soft);
+      cursor: pointer;
+    }
+    .check-row input { accent-color: var(--violet); }
+
+    .atlas-section { margin: 16px 0; padding-top: 12px; border-top: 1px solid var(--rule); }
+    .atlas-heading { font-family: var(--font-display); font-size: 20px; font-style: italic; color: var(--violet-light); margin: 0 0 10px; }
+    .atlas-group { margin-bottom: 8px; border-bottom: 1px solid var(--rule); padding-bottom: 6px; }
+    .atlas-group summary {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--violet);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+    }
+    .atlas-group summary::-webkit-details-marker { display: none; }
+    .atlas-group summary::after { content: "−"; font-size: 13px; }
+    .atlas-group:not([open]) summary::after { content: "+"; }
+
+    .atlas-list { margin-top: 4px; display: flex; flex-direction: column; gap: 3px; }
+    .atlas-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      padding: 4px 6px;
+      font-size: 14.5px;
+      line-height: 1.3;
+      color: var(--ink-soft);
+      cursor: pointer;
+    }
+    .atlas-row:hover { color: var(--violet-light); }
+    .atlas-row.active { color: #09070e; background: var(--violet); font-weight: 600; }
+    .atlas-row.active .atlas-n { color: #09070e; }
+    .atlas-n { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-dim); flex-shrink: 0; }
+
+    .tag-wrap { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .tag-btn {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border: 1px solid var(--rule);
+      color: var(--ink-dim);
+      cursor: pointer;
+      background: transparent;
+    }
+    .tag-btn:hover, .tag-btn.active { border-color: var(--violet); color: var(--violet-light); }
+
+    .search-shell {
+      display: grid;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--rule-strong);
+      margin-bottom: 22px;
+    }
+    .search-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .search-controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .active-filters-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .filter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 3px 9px;
+      background: rgba(176, 138, 230, 0.14);
+      border: 1px solid var(--violet);
+      color: var(--violet-light);
+      cursor: pointer;
+    }
+    .filter-pill:hover { background: var(--violet); color: #09070e; }
+    .search-input-box { flex: 1; min-width: 220px; position: relative; }
+    .search-input-box input { padding-left: 30px; }
+    .search-ico { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--violet); pointer-events: none; }
+
+    .division-block { margin-bottom: 46px; }
+    .division-header {
+      position: relative;
+      padding: 18px 0 16px;
+      border-top: 1.5px solid var(--violet);
+      border-bottom: 1px solid var(--rule-strong);
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+    .division-artwork {
+      position: absolute;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 190px;
+      opacity: 0.28;
+      pointer-events: none;
+      filter: url(#hand-ink);
+    }
+    .division-meta { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--violet); }
+    .division-title { font-family: var(--font-display); font-size: 32px; font-weight: 400; margin: 2px 0 4px; color: var(--ink); }
+    .division-desc { font-style: italic; font-size: 16px; color: var(--ink-soft); margin: 0; max-width: 660px; }
+    .division-subnav { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; position: relative; z-index: 2; }
+    .subnav-link { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-soft); text-decoration: none; border-bottom: 1px dotted var(--rule-strong); }
+    .subnav-link:hover { color: var(--violet-light); border-bottom-color: var(--violet); }
+
+    .subtopic-block { margin-bottom: 28px; }
+    .subtopic-bar {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      padding: 6px 0;
+      margin: 14px 0 12px;
+      border-bottom: 1px solid var(--rule-strong);
+      cursor: pointer;
+    }
+    .subtopic-idx { font-family: var(--font-mono); font-size: 11.5px; color: var(--violet); }
+    .subtopic-title { font-family: var(--font-display); font-size: 24px; font-weight: 400; margin: 0; color: var(--ink); }
+    .subtopic-tally { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--ink-dim); }
+
+    .plates-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+    @media (max-width: 820px) { .plates-grid { grid-template-columns: 1fr; } }
+
+    .plate-item {
+      padding: 15px 17px;
+      border: 1px solid var(--rule);
+      background: rgba(12, 9, 19, 0.56);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .plate-item:hover { border-color: var(--violet); background: var(--surface-lift); }
+    .plate-item:hover .plate-title { color: var(--violet-light); }
+    body.ivory-theme .plate-item { background: rgba(255, 252, 245, 0.78); }
+
+    .plate-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-dim);
+      margin-bottom: 5px;
+    }
+    .plate-ref { color: var(--violet); }
+    .plate-flags { display: flex; gap: 8px; }
+    .flag-pdf { color: var(--sage); }
+    .flag-fav { color: var(--rose); }
+
+    .plate-title { font-family: var(--font-body); font-size: 18.5px; font-weight: 600; line-height: 1.28; margin: 0 0 4px; color: var(--ink); transition: color 0.15s; }
+    .plate-authors { font-style: italic; font-size: 14px; color: var(--ink-dim); margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .plate-synopsis {
+      font-size: 14.5px;
+      line-height: 1.52;
+      color: var(--ink-soft);
+      margin: 0 0 12px;
+      border-left: 1.5px solid var(--violet-dim);
+      padding-left: 11px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .plate-bottom { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .plate-cites { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-dim); }
+    .plate-links { display: flex; gap: 6px; }
+    .plate-links .btn { padding: 3px 9px; font-size: 10px; }
+
+    /* ============================================================
+       IN-WEBSITE READING ROOM (Includes Soft Paper Reader Toggle)
+       ============================================================ */
+    .reader-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 4, 9, 0.88);
+      backdrop-filter: blur(4px);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .reader-backdrop.open { display: flex; }
+
+    .reader-shell {
+      width: min(1400px, 97vw);
+      height: 94vh;
+      background: #0d0b14;
+      border: 1px solid var(--violet);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .reader-topbar {
+      background: #09070f;
+      border-bottom: 1px solid var(--rule-strong);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .reader-title-wrap { min-width: 240px; flex: 1; }
+    .reader-kicker { font-family: var(--font-mono); font-size: 10.5px; color: var(--violet); letter-spacing: 0.1em; text-transform: uppercase; }
+    .reader-title { font-family: var(--font-body); font-size: 19px; font-weight: 600; color: var(--ink); margin: 2px 0 0; line-height: 1.25; }
+
+    .reader-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .mode-switch { display: inline-flex; border: 1px solid var(--rule-strong); background: #07050b; padding: 2px; gap: 2px; }
+    .mode-btn {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      padding: 5px 10px;
+      border: none;
+      background: transparent;
+      color: var(--ink-soft);
+      cursor: pointer;
+    }
+    .mode-btn.active { background: var(--violet); color: #09070e; font-weight: 500; }
+
+    .reader-body { flex: 1; display: grid; grid-template-columns: 1fr 320px; min-height: 0; overflow: hidden; }
+    .reader-body.notes-collapsed { grid-template-columns: 1fr; }
+    @media (max-width: 960px) { .reader-body { grid-template-columns: 1fr; } .reader-notes-pane { display: none; } }
+
+    .reader-stage { background: #08060d; height: 100%; overflow-y: auto; }
+    .pdf-frame { width: 100%; height: 100%; border: none; display: block; background: #14101e; transition: filter 0.2s ease; }
+    .pdf-frame.night-pdf { filter: invert(0.91) hue-rotate(180deg) sepia(0.08) brightness(0.94) contrast(0.94); }
+
+    .text-reader-page {
+      max-width: 65ch;
+      margin: 26px auto;
+      background: #120f1c;
+      border: 1px solid var(--rule-strong);
+      padding: 36px 42px;
+      font-family: var(--font-body);
+      font-size: var(--reader-font-size, 17.5px);
+      line-height: 1.74;
+      color: var(--ink);
+    }
+    .reader-stage.warm-paper .text-reader-page {
+      background: #f6f1e6;
+      color: #262018;
+      border-color: #d6c8ad;
+    }
+    .reader-stage.warm-paper .page-marker { color: #7a5c28; }
+    .reader-stage.warm-paper .text-page-block { border-bottom-color: #d9ccb4; }
+
+    .text-page-block { margin-bottom: 28px; padding-bottom: 22px; border-bottom: 1px dashed var(--rule-strong); white-space: pre-wrap; }
+    .page-marker { font-family: var(--font-mono); font-size: 11px; color: var(--violet); margin-bottom: 10px; display: block; }
+
+    .reader-notes-pane { background: #0a0811; border-left: 1px solid var(--rule-strong); padding: 18px; overflow-y: auto; }
+    .notes-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--violet); margin: 14px 0 4px; }
+
+    .editor-shell { width: min(760px, 95vw); max-height: 92vh; background: #0d0b14; border: 1px solid var(--violet); display: flex; flex-direction: column; overflow: hidden; }
+    .editor-body { padding: 20px 24px; overflow-y: auto; display: grid; gap: 12px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 640px) { .two-col { grid-template-columns: 1fr; } }
+
+    .empty-state { text-align: center; padding: 48px 24px; font-family: var(--font-display); font-style: italic; font-size: 24px; color: var(--ink-dim); }
+    .toast { position: fixed; bottom: 20px; right: 20px; background: var(--violet); color: #09070e; font-family: var(--font-mono); font-size: 11px; font-weight: 500; padding: 8px 14px; z-index: 90; display: none; }
+
+    /* Interactive Field Controls Popover */
+    .field-popover-wrap { position: relative; }
+    .field-popover {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(100% + 10px);
+      width: 270px;
+      background: var(--bg-panel);
+      border: 1px solid var(--violet);
+      padding: 14px 16px;
+      z-index: 50;
+      display: none;
+      text-align: left;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+    .field-popover.open { display: block; }
+    .field-slider-row { margin-bottom: 10px; }
+    .field-slider-row label { display: flex; justify-content: space-between; margin-bottom: 3px; }
+    .field-slider-row input[type="range"] { width: 100%; accent-color: var(--violet); padding: 0; border: none; background: transparent; }
+
+    /* Semantic Chunk Hits & Ask Library RAG */
+    .chunk-hit {
+      border-bottom: 1px solid var(--rule);
+      padding: 14px 0;
+      display: grid;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .chunk-hit:hover .plate-title { color: var(--violet-light); }
+    .chunk-snippet {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      border-left: 2px solid var(--violet);
+      padding-left: 12px;
+      margin: 4px 0 0;
+    }
+    .rag-answer-box {
+      background: rgba(176, 138, 230, 0.06);
+      border: 1px solid var(--rule-strong);
+      padding: 16px 18px;
+      font-size: 15.5px;
+      line-height: 1.66;
+      white-space: pre-wrap;
+    }
+    .rag-source-chip {
+      border: 1px solid var(--rule-strong);
+      padding: 10px 12px;
+      background: var(--bg-elev);
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .rag-source-chip:hover { border-color: var(--violet); }
+
+    /* Concept & Cross-Domain Map (Restful Matte Surface) */
+    .graph-shell {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      padding: 24px 28px 30px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.42);
+    }
+    .back-to-top-btn {
+      position: fixed;
+      bottom: 22px;
+      left: 22px;
+      z-index: 45;
+      background: var(--surface-solid);
+      border: 1px solid var(--violet);
+      color: var(--violet-light);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 7px 12px;
+      cursor: pointer;
+      display: none;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+    .back-to-top-btn.visible { display: inline-flex; align-items: center; gap: 6px; }
+    .back-to-top-btn:hover { background: var(--violet); color: #09070e; }
+    .graph-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0 14px;
+      border-bottom: 1px solid var(--rule);
+      margin-bottom: 16px;
+    }
+    .graph-legend { display: flex; flex-wrap: wrap; gap: 14px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-soft); }
+    .legend-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+    .graph-layout { display: grid; grid-template-columns: 1fr 310px; gap: 18px; align-items: start; }
+    @media (max-width: 940px) { .graph-layout { grid-template-columns: 1fr; } }
+    .graph-canvas-wrap {
+      border: 1px solid var(--rule-strong);
+      background: rgba(10, 8, 16, 0.72);
+      position: relative;
+      height: 580px;
+      overflow: hidden;
+    }
+    body.ivory-theme .graph-canvas-wrap { background: rgba(244, 238, 224, 0.85); }
+    #conceptGraphCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    .graph-inspector {
+      border: 1px solid var(--rule);
+      background: rgba(14, 11, 22, 0.76);
+      padding: 16px;
+      min-height: 220px;
+    }
+    body.ivory-theme .graph-inspector { background: rgba(251, 247, 238, 0.9); }
+
+    /* Highlights (Figures/Tables/Equations) & Case Study Prose */
+    .highlights-strip { display: grid; gap: 8px; margin-top: 10px; }
+    .hl-item {
+      border-left: 2px solid var(--violet-dim);
+      padding: 6px 10px;
+      font-size: 13.5px;
+      line-height: 1.48;
+      background: rgba(176, 138, 230, 0.05);
+    }
+    .hl-badge { font-family: var(--font-mono); font-size: 10px; color: var(--violet); text-transform: uppercase; letter-spacing: 0.08em; margin-right: 6px; }
+    .case-study-prose h1, .case-study-prose h2, .case-study-prose h3 { font-family: var(--font-display); color: var(--violet-light); margin: 16px 0 6px; }
+    .case-study-prose code { font-family: var(--font-mono); font-size: 0.88em; background: rgba(176, 138, 230, 0.14); padding: 1px 5px; }
+    .case-study-prose ul { padding-left: 20px; }
+    body.ivory-theme .field-popover,
+    body.ivory-theme .editor-shell,
+    body.ivory-theme .reader-shell,
+    body.ivory-theme .reader-topbar,
+    body.ivory-theme .reader-notes-pane { background: var(--bg-panel); color: var(--ink); }
+    body.ivory-theme .rag-source-chip { background: #fbf7ee; }
+
+    footer {
+      position: relative;
+      z-index: 3;
+      text-align: center;
+      padding: 24px 20px 38px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-dim);
+      letter-spacing: 0.06em;
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <filter id="hand-ink" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.032" numOctaves="3" seed="11" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.8" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+      <filter id="venom-goo">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="7.5" result="blur" />
+        <feColorMatrix in="blur" mode="matrix" values="
+          1 0 0 0 0
+          0 1 0 0 0
+          0 0 1 0 0
+          0 0 0 26 -10.5" result="goo" />
+        <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Layer 1: Van Gogh Impasto Oil Sky + Etched Wave Engraving -->
+  <canvas id="oilCanvas"></canvas>
+  <div class="sky-woodcut-backdrop" aria-hidden="true"></div>
+  <!-- Layer 2: Fluid Ferrofluid Flowing Along the Van Gogh Eddies -->
+  <div class="symbiote-stage">
+    <canvas id="symbioteEdgeCanvas"></canvas>
+  </div>
+  <canvas id="symbioteSheenCanvas"></canvas>
+  <!-- Layer 3: Gentle Framing Vignette -->
+  <div class="sky-vignette"></div>
+
+  <div class="sheet">
+    <header class="poster-sheet">
+      <div class="spine-col">
+        <span class="spine-num" id="spineKanji">洄游</span>
+        <span class="spine-credit" id="spineHandle">@ATELIER · PORTFOLIO &amp; ARCHIVE</span>
+      </div>
+
+      <div class="poster-body">
+        <div class="poster-sakura-art" aria-hidden="true"></div>
+        <svg class="poster-woodcut" viewBox="0 0 560 330" fill="none" aria-hidden="true">
+          <path d="M350 74 C382 34, 456 40, 470 88 C482 132, 428 168, 382 150 C348 136, 342 94, 372 76 C398 62, 434 80, 426 108" stroke="#B08AE6" stroke-width="2.1" stroke-dasharray="11 4 4 3" stroke-linecap="round"/>
+          <path d="M332 64 C378 14, 478 24, 494 92 C508 150, 438 192, 372 168" stroke="#7B62A6" stroke-width="1.4" stroke-dasharray="7 5" stroke-linecap="round"/>
+          <path d="M138 64 C162 36, 204 42, 212 70 C218 96, 186 112, 160 98" stroke="#B08AE6" stroke-width="1.7" stroke-dasharray="8 4" stroke-linecap="round"/>
+          <circle cx="408" cy="96" r="3.8" fill="#D2BBF5"/>
+          <circle cx="178" cy="70" r="2.4" fill="#D2BBF5"/>
+          <path d="M18 292 C88 236, 126 118, 204 100 C258 88, 274 150, 226 168 C186 182, 176 134, 208 124" stroke="#B08AE6" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M8 308 C106 250, 168 166, 250 152 C314 140, 348 198, 426 210 C482 218, 520 194, 550 174" stroke="#D2BBF5" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M32 318 C148 268, 240 206, 338 226 C422 244, 482 260, 550 240" stroke="#7B62A6" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M196 102 C182 80, 204 62, 222 78 C232 58, 258 64, 254 90 C276 80, 294 98, 274 116 C292 120, 290 140, 268 142" stroke="#D2BBF5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M74 274 C126 238, 174 206, 224 202 M90 288 C148 254, 206 226, 274 230 M112 302 C180 272, 246 252, 332 260" stroke="#7B62A6" stroke-width="1.0" stroke-linecap="round"/>
+          <path d="M140 218 L158 242 M162 204 L182 232 M186 194 L208 224 M212 188 L234 218" stroke="#7B62A6" stroke-width="0.9" stroke-linecap="round"/>
+        </svg>
+
+        <div class="poster-header-row">
+          <div class="colophon-columns">
+            <div class="colophon-block" id="heroColophon1"></div>
+            <div class="colophon-block" id="heroColophon2"></div>
+          </div>
+          <div class="monumental-kanji" id="heroKanji" aria-hidden="true">洄<br/>游</div>
+        </div>
+
+        <div class="poster-title-area">
+          <div class="poster-edition" id="heroRole"></div>
+          <h1 class="poster-title" id="heroName">Your Name</h1>
+          <p class="poster-lead" id="heroLead"></p>
+          <div class="metrics-line" id="statsBar"></div>
+        </div>
+      </div>
+
+      <div class="triptych-col">
+        <div class="specimen-plate" title="Sakura Boughs &amp; Moonlit Foam">
+          <img class="specimen-art" src="./art/sakura_wave.jpg" alt="" style="object-position: 78% 22%;" />
+          <div class="specimen-goo-wrap"><canvas id="symbioteSpec1"></canvas></div>
+          <canvas id="symbioteSheen1"></canvas>
+          <span class="specimen-label">I · 月が綺麗</span>
+        </div>
+        <div class="specimen-plate" title="Etched Storm Wave &amp; Glitch Scan">
+          <img class="specimen-art" src="./art/wave_glitch.jpg" alt="" style="object-position: 40% 45%;" />
+          <div class="specimen-goo-wrap"><canvas id="symbioteSpec2"></canvas></div>
+          <canvas id="symbioteSheen2"></canvas>
+          <span class="specimen-label">II · WAVE // GLITCH</span>
+        </div>
+        <div class="specimen-plate" title="Violet Iris Optical Plate">
+          <img class="specimen-art" src="./art/poster_koi.jpg" alt="" style="object-position: 92% 24%;" />
+          <div class="specimen-goo-wrap"><canvas id="symbioteSpec3"></canvas></div>
+          <canvas id="symbioteSheen3"></canvas>
+          <span class="specimen-label">III · IRIS PLATE</span>
+        </div>
+      </div>
+    </header>
+
+    <nav class="top-nav">
+      <div class="primary-switch" id="primarySwitch">
+        <button type="button" class="primary-tab active" data-section="portfolio">I. Portfolio</button>
+        <button type="button" class="primary-tab" data-section="archive">II. Research Archive</button>
+        <button type="button" class="primary-tab" data-section="graph">III. Concept Map</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="text-btn" id="ivoryThemeBtn" title="Switch between Deep Plum &amp; Daylight Ivory">Daylight Ivory</button>
+        <button type="button" class="text-btn" id="calmToggleBtn" title="Dim background motion for long reading">Calm Sky</button>
+      </div>
+    </nav>
+
+    <section id="portfolioView"></section>
+
+    <section id="archiveView" style="display:none;">
+      <div class="discipline-bar">
+        <div class="discipline-tabs" id="domainTabs">
+          <button class="disc-tab active" data-domain="">All Disciplines</button>
+          <button class="disc-tab" data-domain="Local AI">Local AI</button>
+          <button class="disc-tab" data-domain="Plasma Physics">Plasma Physics</button>
+          <button class="disc-tab" data-domain="RAG">RAG</button>
+          <button class="disc-tab" data-domain="Local AI & RAG">Local AI &amp; RAG</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <a class="btn" id="exportBib" href="/api/export?format=bibtex">BibTeX</a>
+          <a class="btn" id="exportCsv" href="/api/export?format=csv">CSV</a>
+          <a class="btn" id="exportJson" href="/api/export?format=json">JSON</a>
+          <a class="btn" id="exportRss" href="/api/export?format=rss">RSS</a>
+        </div>
+      </div>
+
+      <div class="archive-grid">
+        <button type="button" class="btn mobile-filter-toggle" id="mobileFilterToggle">
+          <span>Filters &amp; Subtopic Atlas</span>
+          <span id="mobileFilterArrow">▾</span>
+        </button>
+        <aside class="index-rail" id="indexRail">
+          <h2 class="rail-head">Index &amp; Atlas</h2>
+
+          <div class="field-group">
+            <label for="subtopicFilter">Subtopic</label>
+            <select id="subtopicFilter"><option value="">All Subtopics</option></select>
+          </div>
+          <div class="field-group">
+            <label for="yearFilter">Year</label>
+            <select id="yearFilter"><option value="">All Years</option></select>
+          </div>
+          <div class="field-group">
+            <label for="statusFilter">Reading Status</label>
+            <select id="statusFilter">
+              <option value="">All Statuses</option>
+              <option value="unread">Unread</option>
+              <option value="reading">Reading</option>
+              <option value="read">Read</option>
+              <option value="favorite">Favorite</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="check-row">
+              <input type="checkbox" id="pdfOnlyFilter" />
+              <span>Local PDFs only</span>
+            </label>
+          </div>
+
+          <div class="atlas-section">
+            <div class="atlas-heading">Subtopic Atlas</div>
+            <div id="subtopicAtlas"></div>
+          </div>
+
+          <div class="field-group">
+            <label>Keywords</label>
+            <div class="tag-wrap" id="tagCloud"></div>
+          </div>
+
+          <button id="resetFilters" class="btn btn-primary" type="button" style="width:100%; justify-content:center;">
+            Reset Index
+          </button>
+        </aside>
+
+        <main>
+          <div class="search-shell">
+            <div class="search-bar">
+              <div class="search-input-box">
+                <svg class="search-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <path d="M20 20l-3.5-3.5"></path>
+                </svg>
+                <input id="searchInput" type="search" placeholder="Press / to search titles, authors, abstracts, or full PDF chunks..." />
+              </div>
+              <select id="searchModeSelect" style="width:auto;" title="Choose Metadata FTS5 or Full-PDF Hybrid Chunk Search">
+                <option value="metadata">Metadata FTS5</option>
+                <option value="semantic">Semantic PDF Chunks</option>
+              </select>
+              <button type="button" class="btn btn-primary" id="openRagBtn">Ask Library</button>
+              <button type="button" class="btn studio-mutation" id="openArxivBtn">+ arXiv</button>
+            </div>
+            <div class="search-controls-row">
+              <div class="active-filters-bar" id="activeFiltersBar"></div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <select id="sortSelect" style="width:auto;padding:5px 9px;font-size:13px;">
+                  <option value="year_desc">Newest First</option>
+                  <option value="citations_desc">Most Cited</option>
+                  <option value="relevance">Relevance</option>
+                  <option value="year_asc">Oldest First</option>
+                  <option value="title_asc">Title A–Z</option>
+                </select>
+                <select id="viewModeSelect" style="width:auto;padding:5px 9px;font-size:13px;">
+                  <option value="subsectioned">Subsectioned by Subtopic</option>
+                  <option value="flat">Unified List</option>
+                </select>
+                <span style="font-family:var(--font-mono);font-size:11px;color:var(--violet-light);" id="resultCount">…</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="catalogueRoot"></div>
+        </main>
+      </div>
+    </section>
+
+    <section id="graphView" class="graph-shell" style="display:none;">
+      <div class="graph-toolbar">
+        <div>
+          <h2 class="folio-head" style="margin:0;">Concept &amp; Cross-Domain Resonance Map</h2>
+          <div class="graph-legend" style="margin-top:6px;">
+            <span><i class="legend-dot" style="background:#b08ae6;"></i>Local AI</span>
+            <span><i class="legend-dot" style="background:#7db3a8;"></i>Plasma Physics</span>
+            <span><i class="legend-dot" style="background:#d2bbf5;"></i>RAG</span>
+            <span><i class="legend-dot" style="background:#c490aa;"></i>Local AI &amp; RAG</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <label class="check-row" style="margin:0;">
+            <input type="checkbox" id="bridgeOnlyToggle" />
+            <span>Highlight Cross-Domain Bridges</span>
+          </label>
+          <button type="button" class="btn" id="recenterGraphBtn">Reset Layout</button>
+        </div>
+      </div>
+      <div class="graph-layout">
+        <div class="graph-canvas-wrap">
+          <canvas id="conceptGraphCanvas"></canvas>
+        </div>
+        <aside class="graph-inspector" id="graphInspector">
+          <div class="notes-label" style="margin-top:0;">Node Inspector</div>
+          <p style="color:var(--ink-soft);font-size:14.5px;margin:8px 0;">Hover or click any paper node to inspect shared tags, cross-domain links, and open it in the Reading Room.</p>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <div>ATELIER OF INQUIRY · HAND-INKED PORTFOLIO &amp; MONOGRAPH ARCHIVE · ARXIV &amp; OPENALEX</div>
+    <div class="studio-footer-bar">
+      <div class="field-popover-wrap">
+        <button type="button" class="text-btn" id="fieldControlsBtn" title="Tune Van Gogh swirls &amp; ferrofluid flow">Field Controls</button>
+        <div class="field-popover" id="fieldPopover">
+          <div class="notes-label" style="margin-top:0;">Atmosphere &amp; Ferrofluid</div>
+          <div class="field-slider-row">
+            <label><span>Eddy Curl</span><span id="valCurl">1.0x</span></label>
+            <input type="range" id="ctrlCurl" min="0.2" max="2.4" step="0.1" value="1.0" />
+          </div>
+          <div class="field-slider-row">
+            <label><span>Drift Velocity</span><span id="valSpeed">1.0x</span></label>
+            <input type="range" id="ctrlSpeed" min="0.2" max="2.5" step="0.1" value="1.0" />
+          </div>
+          <div class="field-slider-row">
+            <label><span>Cursor Magnet</span><span id="valMagnet">1.0x</span></label>
+            <input type="range" id="ctrlMagnet" min="0" max="2.5" step="0.1" value="1.0" />
+          </div>
+          <div class="field-slider-row">
+            <label><span>Droplet Scale</span><span id="valScale">1.0x</span></label>
+            <input type="range" id="ctrlScale" min="0.5" max="1.7" step="0.1" value="1.0" />
+          </div>
+          <button type="button" class="btn" id="resetFieldBtn" style="width:100%;justify-content:center;">Reset Field</button>
+        </div>
+      </div>
+      <button type="button" class="text-btn studio-mutation" id="openPortfolioEditorBtn">Edit Portfolio</button>
+    </div>
+  </footer>
+
+  <div class="reader-backdrop" id="readerBackdrop">
+    <div class="reader-shell" id="readerShell">
+      <div class="reader-topbar">
+        <div class="reader-title-wrap">
+          <div class="reader-kicker" id="readerKicker"></div>
+          <h2 class="reader-title" id="readerTitle"></h2>
+        </div>
+        <div class="reader-controls">
+          <div class="mode-switch" id="readerModeSwitch">
+            <button type="button" class="mode-btn active" data-rmode="pdf">Bound PDF</button>
+            <button type="button" class="mode-btn" data-rmode="text">Text Reader</button>
+            <button type="button" class="mode-btn" data-rmode="summary">Abstract &amp; Info</button>
+          </div>
+          <button type="button" class="btn active" id="nightPdfBtn" title="Invert bright white PDFs into soft dark paper">Soft Night PDF</button>
+          <button type="button" class="btn" id="warmPaperBtn" style="display:none;">Ivory Paper</button>
+          <button type="button" class="btn" id="fontDecBtn" style="display:none;">A−</button>
+          <button type="button" class="btn" id="fontIncBtn" style="display:none;">A+</button>
+          <button type="button" class="btn btn-primary studio-mutation" id="clipQuoteBtn" style="display:none;" title="Clip highlighted text with (p. N) into Margin Notes">Clip Quote</button>
+          <button type="button" class="btn" id="prevPaperBtn" title="Previous paper (k / ←)">←</button>
+          <button type="button" class="btn" id="nextPaperBtn" title="Next paper (j / →)">→</button>
+          <button type="button" class="btn" id="toggleNotesBtn">Notes</button>
+          <button type="button" class="btn btn-primary" id="closeReaderBtn">Close</button>
+        </div>
+      </div>
+      <div class="reader-body" id="readerBody">
+        <div class="reader-stage" id="readerStage"></div>
+        <aside class="reader-notes-pane" id="readerNotesPane"></aside>
+      </div>
+    </div>
+  </div>
+
+  <div class="reader-backdrop" id="portfolioEditorBackdrop">
+    <div class="editor-shell">
+      <div class="reader-topbar">
+        <div class="reader-title-wrap">
+          <div class="reader-kicker">Portfolio Configuration</div>
+          <h2 class="reader-title">Edit Personal Profile, Works &amp; Trajectory</h2>
+        </div>
+        <div class="reader-controls">
+          <button type="button" class="btn btn-primary" id="savePortfolioBtn">Save Portfolio</button>
+          <button type="button" class="btn" id="closePortfolioBtn">Close</button>
+        </div>
+      </div>
+      <div class="editor-body" id="portfolioEditorBody"></div>
+    </div>
+  </div>
+
+  <!-- Ask Your Library RAG Modal -->
+  <div class="reader-backdrop" id="ragBackdrop">
+    <div class="editor-shell" style="width:min(880px,95vw);">
+      <div class="reader-topbar">
+        <div class="reader-title-wrap">
+          <div class="reader-kicker" id="ragIndexStatus">Local Hybrid RAG · Checking Index...</div>
+          <h2 class="reader-title">Ask Your Library</h2>
+        </div>
+        <div class="reader-controls">
+          <button type="button" class="btn" id="closeRagBtn">Close</button>
+        </div>
+      </div>
+      <div class="editor-body">
+        <div class="field-group">
+          <label for="ragQuestion">Research Question Across Your 101 Monographs</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="ragQuestion" type="text" style="flex:1;min-width:240px;" placeholder="e.g. How does KV-cache eviction compare across Quest, SnapKV, and StreamingLLM?" />
+            <button type="button" class="btn btn-primary" id="askRagSubmitBtn">Synthesize</button>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="field-group">
+            <label for="ragDomainFilter">Scope Domain</label>
+            <select id="ragDomainFilter">
+              <option value="">All Domains</option>
+              <option value="Local AI">Local AI</option>
+              <option value="Plasma Physics">Plasma Physics</option>
+              <option value="RAG">RAG</option>
+              <option value="Local AI & RAG">Local AI &amp; RAG</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="ragOllamaModel">Local Ollama Model (optional fallback to extractive)</label>
+            <input id="ragOllamaModel" type="text" value="llama3.2" placeholder="llama3.2 / qwen2.5:7b" />
+          </div>
+        </div>
+        <div id="ragResultArea" style="display:grid;gap:12px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add arXiv Paper Modal -->
+  <div class="reader-backdrop" id="arxivBackdrop">
+    <div class="editor-shell" style="width:min(580px,94vw);">
+      <div class="reader-topbar">
+        <div class="reader-title-wrap">
+          <div class="reader-kicker">Curation Workflow</div>
+          <h2 class="reader-title">Add Monograph by arXiv ID or URL</h2>
+        </div>
+        <div class="reader-controls">
+          <button type="button" class="btn" id="closeArxivBtn">Close</button>
+        </div>
+      </div>
+      <div class="editor-body">
+        <div class="field-group">
+          <label for="arxivIdInput">arXiv ID or URL</label>
+          <input id="arxivIdInput" type="text" placeholder="e.g. 2312.10997 or https://arxiv.org/abs/2312.10997" />
+        </div>
+        <div class="two-col">
+          <div class="field-group">
+            <label for="arxivDomainInput">Domain</label>
+            <select id="arxivDomainInput">
+              <option value="Local AI">Local AI</option>
+              <option value="RAG">RAG</option>
+              <option value="Local AI & RAG">Local AI &amp; RAG</option>
+              <option value="Plasma Physics">Plasma Physics</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="arxivSubtopicInput">Subtopic</label>
+            <input id="arxivSubtopicInput" type="text" value="Hybrid Retrieval & Reranking" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="arxivTagsInput">Tags (comma-separated)</label>
+          <input id="arxivTagsInput" type="text" placeholder="quantization, kv-cache, retrieval" />
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="btn btn-primary" id="submitArxivBtn">Fetch Metadata, PDF &amp; Index</button>
+          <span id="arxivStatusText" style="font-family:var(--font-mono);font-size:11px;color:var(--ink-dim);"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <button type="button" class="back-to-top-btn" id="backToTopBtn" title="Return to top">↑ Top</button>
+
+  <script>
+    /* ============================================================
+       SHARED VAN GOGH SWIRL FLOW FIELD
+       Both the oil brushstrokes (#oilCanvas) and the fluid Venom
+       ferrofluid (#symbioteEdgeCanvas) follow the same eddies!
+       ============================================================ */
+    function getSkyEddies(w, h) {
+      return [
+        { cx: w * 0.12, cy: h * 0.18, rings: 12, maxR: Math.min(w, h) * 0.30, spin: 1 },
+        { cx: w * 0.88, cy: h * 0.22, rings: 14, maxR: Math.min(w, h) * 0.34, spin: -1 },
+        { cx: w * 0.09, cy: h * 0.78, rings: 10, maxR: Math.min(w, h) * 0.26, spin: -1 },
+        { cx: w * 0.91, cy: h * 0.80, rings: 11, maxR: Math.min(w, h) * 0.28, spin: 1 },
+      ];
+    }
+
+    window.__SKY_CFG__ = { curlStrength: 1.0, driftSpeed: 1.0, cursorPull: 1.0, dropScale: 1.0 };
+
+    function skyFlowVector(x, y, w, h) {
+      const curl = window.__SKY_CFG__.curlStrength || 1.0;
+      const eddies = getSkyEddies(w, h);
+      let vx = 0.45;
+      let vy = Math.sin(x * 0.0032) * 0.26;
+      for (const e of eddies) {
+        const dx = x - e.cx;
+        const dy = y - e.cy;
+        const d2 = dx * dx + dy * dy + 6500;
+        const falloff = Math.exp(-d2 / (e.maxR * e.maxR * 1.45));
+        const inv = 1 / Math.sqrt(d2);
+        vx += (-dy * e.spin * inv - dx * 0.06 * inv) * falloff * 2.6 * curl;
+        vy += (dx * e.spin * inv - dy * 0.06 * inv) * falloff * 2.6 * curl;
+      }
+      const mag = Math.hypot(vx, vy) || 1;
+      return { vx: vx / mag, vy: vy / mag };
+    }
+
+    /* ============================================================
+       1. PAINTERLY VAN GOGH NIGHT-SKY OIL CANVAS
+       ============================================================ */
+    (function initVanGoghOil() {
+      const canvas = document.getElementById("oilCanvas");
+      const ctx = canvas.getContext("2d");
+
+      function paint() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const base = ctx.createRadialGradient(w * 0.5, h * 0.20, 30, w * 0.5, h * 0.5, Math.max(w, h) * 0.85);
+        base.addColorStop(0, "#150e24");
+        base.addColorStop(0.5, "#0a0811");
+        base.addColorStop(1, "#050408");
+        ctx.fillStyle = base;
+        ctx.fillRect(0, 0, w, h);
+
+        const swirls = getSkyEddies(w, h);
+        let seed = 3191;
+        const rand = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
+
+        ctx.lineCap = "round";
+        for (const sw of swirls) {
+          for (let ring = 1; ring <= sw.rings; ring++) {
+            const radius = (ring / sw.rings) * sw.maxR;
+            const segs = Math.floor(7 + ring * 2.3);
+            for (let s = 0; s < segs; s++) {
+              const a0 = (s / segs) * Math.PI * 2 + rand() * 0.28;
+              const arc = 0.22 + rand() * 0.28;
+              const rJit = radius + (rand() - 0.5) * 14;
+              const x0 = sw.cx + Math.cos(a0) * rJit;
+              const y0 = sw.cy + Math.sin(a0) * rJit * 0.84;
+              const am = a0 + arc * 0.5 * sw.spin;
+              const a1 = a0 + arc * sw.spin;
+              const xm = sw.cx + Math.cos(am) * (rJit + (rand() - 0.5) * 6);
+              const ym = sw.cy + Math.sin(am) * (rJit + (rand() - 0.5) * 6) * 0.84;
+              const x1 = sw.cx + Math.cos(a1) * rJit;
+              const y1 = sw.cy + Math.sin(a1) * rJit * 0.84;
+
+              const thick = 2.6 + rand() * 4.5;
+              const intensity = (1 - ring / (sw.rings + 2)) * (0.5 + rand() * 0.5);
+
+              ctx.beginPath();
+              ctx.moveTo(x0 + 1.2, y0 + 1.5);
+              ctx.quadraticCurveTo(xm + 1.2, ym + 1.5, x1 + 1.2, y1 + 1.5);
+              ctx.strokeStyle = "rgba(3, 2, 6, 0.52)";
+              ctx.lineWidth = thick + 1.2;
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.moveTo(x0, y0);
+              ctx.quadraticCurveTo(xm, ym, x1, y1);
+              ctx.strokeStyle = intensity > 0.56
+                ? `rgba(176, 138, 230, ${0.14 + intensity * 0.14})`
+                : `rgba(74, 48, 118, ${0.22 + intensity * 0.22})`;
+              ctx.lineWidth = thick;
+              ctx.stroke();
+
+              if (intensity > 0.62) {
+                ctx.beginPath();
+                ctx.moveTo(x0 - 0.8, y0 - 0.8);
+                ctx.quadraticCurveTo(xm - 0.8, ym - 0.8, x1 - 0.8, y1 - 0.8);
+                ctx.strokeStyle = "rgba(225, 206, 255, 0.14)";
+                ctx.lineWidth = 1.1;
+                ctx.stroke();
+              }
+            }
+          }
+        }
+      }
+
+      paint();
+      let t = null;
+      window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(paint, 180); });
+    })();
+
+    /* ============================================================
+       2. FLUID BACKGROUND FERROFLUID FLOWING ALONG VAN GOGH EDDIES
+       Streams of viscous Venom symbiote droplets glide fluidly
+       through the Van Gogh sky swirls, coalescing and splitting.
+       ============================================================ */
+    (function initFluidBackgroundSymbiote() {
+      const pointer = { x: -999, y: -999, active: false };
+      window.addEventListener("mousemove", e => {
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.active = true;
+      }, { passive: true });
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const edgeCanvas = document.getElementById("symbioteEdgeCanvas");
+      const ectx = edgeCanvas.getContext("2d");
+      const sheenCanvas = document.getElementById("symbioteSheenCanvas");
+      const sctx = sheenCanvas.getContext("2d");
+      let w = 0, h = 0;
+
+      let seed = 9182;
+      const rand = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
+
+      // Cohesive ribbons of ferrofluid particles flowing through the Van Gogh field
+      const streams = [];
+      function buildStreams() {
+        streams.length = 0;
+        const streamCount = 14;
+        const nodesPerStream = 6;
+        for (let s = 0; s < streamCount; s++) {
+          const sx = rand() * w;
+          const sy = rand() * h;
+          const speed = 0.35 + rand() * 0.45;
+          const baseR = 9 + rand() * 11;
+          for (let k = 0; k < nodesPerStream; k++) {
+            streams.push({
+              x: sx - k * 11,
+              y: sy - k * 4,
+              vx: 0,
+              vy: 0,
+              speed,
+              r: baseR * (1 - k * 0.11),
+              isLead: k === 0,
+              phase: s * 0.9 + k * 0.4,
+            });
+          }
+        }
+      }
+
+      function resize() {
+        w = window.innerWidth;
+        h = window.innerHeight;
+        edgeCanvas.width = Math.floor(w * dpr);
+        edgeCanvas.height = Math.floor(h * dpr);
+        ectx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        sheenCanvas.width = Math.floor(w * dpr);
+        sheenCanvas.height = Math.floor(h * dpr);
+        sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        buildStreams();
+      }
+      resize();
+      window.addEventListener("resize", resize);
+
+      // Three Hero Specimen Plates
+      const specs = [
+        { gId: "symbioteSpec1", sId: "symbioteSheen1", seed: 1.2 },
+        { gId: "symbioteSpec2", sId: "symbioteSheen2", seed: 3.4 },
+        { gId: "symbioteSpec3", sId: "symbioteSheen3", seed: 5.7 },
+      ].map(cfg => {
+        const gc = document.getElementById(cfg.gId);
+        const sc = document.getElementById(cfg.sId);
+        if (!gc || !sc) return null;
+        const nodes = Array.from({ length: 24 }, (_, k) => ({
+          ang: (k / 24) * Math.PI * 2 + (rand() - 0.5) * 0.25,
+          distBase: k === 0 ? 0 : (14 + rand() * 26),
+          r: k === 0 ? 21 : (3.5 + rand() * 6.5),
+          sp: (rand() > 0.5 ? 1 : -1) * (0.25 + rand() * 0.7),
+          ph: rand() * 6.28,
+        }));
+        return { ...cfg, gc, sc, gctx: gc.getContext("2d"), sctx: sc.getContext("2d"), nodes, w: 230, h: 95 };
+      }).filter(Boolean);
+
+      function resizeSpecs() {
+        for (const sp of specs) {
+          const rect = sp.gc.parentElement.parentElement.getBoundingClientRect();
+          sp.w = Math.max(120, rect.width);
+          sp.h = Math.max(70, rect.height);
+          sp.gc.width = Math.floor(sp.w * dpr);
+          sp.gc.height = Math.floor(sp.h * dpr);
+          sp.gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          sp.sc.width = Math.floor(sp.w * dpr);
+          sp.sc.height = Math.floor(sp.h * dpr);
+          sp.sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      }
+      resizeSpecs();
+      window.addEventListener("resize", resizeSpecs);
+
+      // Drifting wisteria sakura petals riding gently along the Van Gogh eddies
+      const petals = Array.from({ length: 18 }, (_, i) => ({
+        x: (i * 173) % Math.max(800, window.innerWidth),
+        y: (i * 97) % Math.max(600, window.innerHeight),
+        size: 3.2 + (i % 4) * 1.1,
+        rot: i * 0.7,
+        spin: (i % 2 === 0 ? 1 : -1) * (0.012 + (i % 3) * 0.006),
+        drift: 0.45 + (i % 5) * 0.11,
+      }));
+
+      function stepBackgroundFlow(t) {
+        ectx.clearRect(0, 0, w, h);
+        sctx.clearRect(0, 0, w, h);
+        const cfg = window.__SKY_CFG__;
+
+        for (const p of streams) {
+          const f = skyFlowVector(p.x, p.y, w, h);
+          let tvx = f.vx * p.speed * cfg.driftSpeed;
+          let tvy = f.vy * p.speed * cfg.driftSpeed;
+
+          // Subtle organic curl wobble
+          tvx += Math.cos(t * 0.9 + p.phase) * 0.14 * cfg.curlStrength;
+          tvy += Math.sin(t * 0.8 + p.phase) * 0.14 * cfg.curlStrength;
+
+          // Gentle magnetic attraction toward cursor
+          if (pointer.active && cfg.cursorPull > 0) {
+            const dx = pointer.x - p.x;
+            const dy = pointer.y - p.y;
+            const d = Math.hypot(dx, dy);
+            if (d > 14 && d < 220) {
+              const pull = (1 - d / 220) * 0.65 * cfg.cursorPull;
+              tvx += (dx / d) * pull;
+              tvy += (dy / d) * pull;
+            }
+          }
+
+          p.vx = p.vx * 0.92 + tvx * 0.08;
+          p.vy = p.vy * 0.92 + tvy * 0.08;
+          p.x += p.vx;
+          p.y += p.vy;
+
+          // Wrap seamlessly across viewport edges
+          if (p.x < -40) p.x = w + 40;
+          if (p.x > w + 40) p.x = -40;
+          if (p.y < -40) p.y = h + 40;
+          if (p.y > h + 40) p.y = -40;
+
+          const drawR = p.r * cfg.dropScale;
+
+          // Glossy pitch-black ferrofluid mass (merged by #venom-goo!)
+          ectx.beginPath();
+          ectx.arc(p.x, p.y, drawR, 0, Math.PI * 2);
+          ectx.fillStyle = "#030206";
+          ectx.fill();
+
+          // Subtle liquid violet rim highlight along the flowing droplet
+          if (p.isLead || drawR > 11) {
+            sctx.beginPath();
+            sctx.arc(p.x, p.y, drawR * 0.72, Math.atan2(p.vy, p.vx) - 0.9, Math.atan2(p.vy, p.vx) + 0.9);
+            sctx.strokeStyle = "rgba(210, 187, 245, 0.30)";
+            sctx.lineWidth = 1.1;
+            sctx.lineCap = "round";
+            sctx.stroke();
+          }
+        }
+
+        // Whispered drifting violet sakura petals
+        for (const pt of petals) {
+          const f = skyFlowVector(pt.x, pt.y, w, h);
+          pt.x += (f.vx * 0.35 + 0.18) * pt.drift * cfg.driftSpeed;
+          pt.y += (f.vy * 0.28 + 0.32) * pt.drift * cfg.driftSpeed;
+          pt.rot += pt.spin;
+          if (pt.x > w + 20) pt.x = -20;
+          if (pt.x < -20) pt.x = w + 20;
+          if (pt.y > h + 20) { pt.y = -20; pt.x = (pt.x + w * 0.37) % w; }
+          sctx.save();
+          sctx.translate(pt.x, pt.y);
+          sctx.rotate(pt.rot);
+          sctx.beginPath();
+          sctx.ellipse(0, 0, pt.size, pt.size * 0.56, 0, 0, Math.PI * 2);
+          sctx.fillStyle = "rgba(210, 187, 245, 0.24)";
+          sctx.fill();
+          sctx.restore();
+        }
+      }
+
+      function stepSpecs(t) {
+        for (const sp of specs) {
+          const g = sp.gctx;
+          const s = sp.sctx;
+          // Anchor the Venom blob gently near upper-right edge so the center artwork breathes
+          const cx = sp.w * 0.78;
+          const cy = sp.h * 0.28;
+          g.clearRect(0, 0, sp.w, sp.h);
+          s.clearRect(0, 0, sp.w, sp.h);
+
+          s.save();
+          for (let r = 0; r < 38; r++) {
+            const a = (r / 38) * Math.PI * 2 + Math.sin(t * 0.35 + r) * 0.04;
+            const inner = 15;
+            const outer = 30 + (Math.sin(r * 3.7 + sp.seed) * 0.5 + 0.5) * 24;
+            s.beginPath();
+            s.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
+            s.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer);
+            s.strokeStyle = "rgba(10, 8, 16, 0.72)";
+            s.lineWidth = 1.2;
+            s.stroke();
+          }
+          s.restore();
+
+          for (let i = 0; i < sp.nodes.length; i++) {
+            const n = sp.nodes[i];
+            const x = i === 0
+              ? cx + Math.sin(t * 1.0 + sp.seed) * 2.2
+              : cx + Math.cos(n.ang + t * n.sp) * (n.distBase + Math.sin(t * 1.6 + n.ph) * 13);
+            const y = i === 0
+              ? cy + Math.cos(t * 0.85 + sp.seed) * 1.8
+              : cy + Math.sin(n.ang + t * n.sp) * (n.distBase * 0.78 + Math.cos(t * 1.5 + n.ph) * 9);
+
+            g.beginPath();
+            g.arc(x, y, n.r, 0, Math.PI * 2);
+            g.fillStyle = "#030205";
+            g.fill();
+
+            if (i === 0 || i % 3 === 0) {
+              s.beginPath();
+              s.arc(x - n.r * 0.16, y - n.r * 0.16, n.r * 0.58, Math.PI * 1.02, Math.PI * 1.68);
+              s.strokeStyle = i === 0 ? "rgba(226, 212, 248, 0.48)" : "rgba(176, 138, 230, 0.32)";
+              s.lineWidth = i === 0 ? 1.6 : 1.0;
+              s.lineCap = "round";
+              s.stroke();
+            }
+          }
+        }
+      }
+
+      function animate(now) {
+        if (!document.hidden) {
+          const t = now * 0.001;
+          stepBackgroundFlow(t);
+          stepSpecs(t);
+        }
+        requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
+    })();
+
+    /* ============================================================
+       3. PORTFOLIO & ARCHIVE ENGINE
+       ============================================================ */
+    const INK_DIVIDER_SVG = `
+      <svg class="ink-divider" viewBox="0 0 900 10" preserveAspectRatio="none" fill="none" aria-hidden="true">
+        <path d="M2 5 C140 3.5, 280 6.5, 450 5 C620 3.5, 760 6.5, 898 5" stroke="#B08AE6" stroke-width="1.1" stroke-linecap="round"/>
+      </svg>`;
+
+    const ASIDE_SKETCH_SVG = `
+      <svg class="aside-sketch" width="112" height="66" viewBox="0 0 120 72" fill="none" aria-hidden="true">
+        <ellipse cx="52" cy="38" rx="40" ry="18" stroke="#B08AE6" stroke-width="1.4" stroke-dasharray="9 3"/>
+        <ellipse cx="52" cy="38" rx="18" ry="7" stroke="#D2BBF5" stroke-width="1.1"/>
+        <path d="M18 32 C34 12, 74 10, 92 34 M24 48 C44 62, 68 62, 86 46" stroke="#7B62A6" stroke-width="1.1" stroke-dasharray="5 3"/>
+        <circle cx="96" cy="18" r="2.8" fill="#D2BBF5"/>
+      </svg>`;
+
+    const DOMAIN_META = {
+      "Local AI": {
+        roman: "I",
+        title: "Local Artificial Intelligence",
+        desc: "Weight quantization, KV-cache compression, speculative decoding, and sovereign on-device language models.",
+        subtopics: ["Quantization & Compression", "Inference & KV Cache", "Small Models & Edge Agents"],
+        art: `<svg viewBox="0 0 220 120" fill="none"><rect x="44" y="22" width="132" height="76" stroke="#7B62A6" stroke-width="0.9" stroke-dasharray="4 3"/><path d="M44 48 H176 M44 74 H176 M88 22 V98 M132 22 V98" stroke="#7B62A6" stroke-width="0.7" opacity="0.65"/><path d="M22 92 C60 28, 120 18, 198 62" stroke="#B08AE6" stroke-width="1.6" stroke-dasharray="9 3"/><circle cx="88" cy="48" r="4" fill="#D8C3F7"/><circle cx="132" cy="74" r="4" fill="#B08AE6"/><circle cx="176" cy="48" r="3" stroke="#D8C3F7" stroke-width="1.2"/></svg>`
+      },
+      "Plasma Physics": {
+        roman: "II",
+        title: "Plasma Physics & Fusion Science",
+        desc: "Magnetic & inertial confinement, astrophysical reconnection, gyrokinetic turbulence, propulsion, and neural surrogates.",
+        subtopics: [
+          "Magnetic Confinement & Tokamaks",
+          "Inertial Confinement & Laser-Plasma",
+          "Space & Astrophysical Plasmas",
+          "Plasma Theory & Gyrokinetics",
+          "AI & Surrogates for Plasma",
+          "Low-Temperature & Propulsion Plasmas"
+        ],
+        art: `<svg viewBox="0 0 220 120" fill="none"><path d="M110 18 C164 18, 188 42, 184 68 C180 94, 146 106, 110 98 C74 106, 40 94, 36 68 C32 42, 56 18, 110 18 Z" stroke="#B08AE6" stroke-width="1.5" stroke-dasharray="10 3"/><path d="M110 30 C148 30, 166 46, 164 64 C162 82, 138 92, 110 88 C82 92, 58 82, 56 64 C54 46, 72 30, 110 30 Z" stroke="#D8C3F7" stroke-width="1.1"/><path d="M88 94 L132 114 M132 94 L88 114" stroke="#8BC9B0" stroke-width="1.3"/><circle cx="110" cy="60" r="9" stroke="#B08AE6" stroke-width="1.2" stroke-dasharray="3 2"/></svg>`
+      },
+      "RAG": {
+        roman: "III",
+        title: "Retrieval-Augmented Generation",
+        desc: "Dense & late-interaction indexing, hierarchical trees, GraphRAG, agentic critique, and faithfulness evaluation.",
+        subtopics: ["Foundational RAG", "Hybrid Retrieval & Reranking", "Agentic & Active RAG", "GraphRAG", "RAG Evaluation & Security"],
+        art: `<svg viewBox="0 0 220 120" fill="none"><circle cx="42" cy="60" r="8" stroke="#D8C3F7" stroke-width="1.4"/><circle cx="104" cy="30" r="6" stroke="#B08AE6" stroke-width="1.2"/><circle cx="104" cy="60" r="6" stroke="#B08AE6" stroke-width="1.2"/><circle cx="104" cy="90" r="6" stroke="#B08AE6" stroke-width="1.2"/><rect x="150" y="34" width="46" height="52" stroke="#D8C3F7" stroke-width="1.2"/><path d="M50 58 L98 32 M50 60 L98 60 M50 62 L98 88 M110 32 L150 48 M110 60 L150 60 M110 88 L150 72" stroke="#7B62A6" stroke-width="1.1" stroke-dasharray="5 3"/></svg>`
+      },
+      "Local AI & RAG": {
+        roman: "IV",
+        title: "On-Device & Private RAG",
+        desc: "Where local inference meets retrieval: in-storage KV-cached RAG, SLM benchmarks, offline security, and private embeddings.",
+        subtopics: ["On-Device & Private RAG"],
+        art: `<svg viewBox="0 0 220 120" fill="none"><circle cx="88" cy="60" r="34" stroke="#B08AE6" stroke-width="1.5" stroke-dasharray="8 3"/><circle cx="132" cy="60" r="34" stroke="#D8C3F7" stroke-width="1.5"/><path d="M110 34 C118 46, 118 74, 110 86 C102 74, 102 46, 110 34 Z" fill="rgba(176,138,230,0.18)" stroke="#D8C3F7" stroke-width="1.1"/></svg>`
+      }
+    };
+
+    const DOMAIN_ORDER = ["Local AI", "Plasma Physics", "RAG", "Local AI & RAG"];
+    const ROMAN_SUB = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"];
+
+    const state = {
+      q: "",
+      domain: "",
+      subtopic: "",
+      year: "",
+      status: "",
+      tag: "",
+      has_pdf: false,
+      sort: "year_desc",
+      searchMode: "metadata",
+      viewMode: "subsectioned",
+      papers: [],
+      allStaticPapers: null,
+      staticMode: false,
+      readerPaper: null,
+      readerMode: "pdf",
+      readerTargetPage: null,
+      nightPdf: true,
+      readerFontSize: 17.5,
+      readerTextCache: {},
+      readerHighlightsCache: {},
+    };
+
+    const els = {
+      statsBar: document.getElementById("statsBar"),
+      domainTabs: document.getElementById("domainTabs"),
+      subtopicFilter: document.getElementById("subtopicFilter"),
+      yearFilter: document.getElementById("yearFilter"),
+      statusFilter: document.getElementById("statusFilter"),
+      pdfOnlyFilter: document.getElementById("pdfOnlyFilter"),
+      subtopicAtlas: document.getElementById("subtopicAtlas"),
+      tagCloud: document.getElementById("tagCloud"),
+      searchInput: document.getElementById("searchInput"),
+      searchModeSelect: document.getElementById("searchModeSelect"),
+      sortSelect: document.getElementById("sortSelect"),
+      viewModeSelect: document.getElementById("viewModeSelect"),
+      resultCount: document.getElementById("resultCount"),
+      catalogueRoot: document.getElementById("catalogueRoot"),
+      readerBackdrop: document.getElementById("readerBackdrop"),
+      readerKicker: document.getElementById("readerKicker"),
+      readerTitle: document.getElementById("readerTitle"),
+      readerModeSwitch: document.getElementById("readerModeSwitch"),
+      readerBody: document.getElementById("readerBody"),
+      readerStage: document.getElementById("readerStage"),
+      readerNotesPane: document.getElementById("readerNotesPane"),
+      nightPdfBtn: document.getElementById("nightPdfBtn"),
+      warmPaperBtn: document.getElementById("warmPaperBtn"),
+      fontDecBtn: document.getElementById("fontDecBtn"),
+      fontIncBtn: document.getElementById("fontIncBtn"),
+      clipQuoteBtn: document.getElementById("clipQuoteBtn"),
+      prevPaperBtn: document.getElementById("prevPaperBtn"),
+      nextPaperBtn: document.getElementById("nextPaperBtn"),
+      toggleNotesBtn: document.getElementById("toggleNotesBtn"),
+      closeReaderBtn: document.getElementById("closeReaderBtn"),
+      toast: document.getElementById("toast"),
+    };
+
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.style.display = "block";
+      setTimeout(() => { els.toast.style.display = "none"; }, 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function slugify(s) {
+      return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    }
+
+    function buildQueryString() {
+      const p = new URLSearchParams();
+      if (state.q) p.set("q", state.q);
+      if (state.domain) p.set("domain", state.domain);
+      if (state.subtopic) p.set("subtopic", state.subtopic);
+      if (state.year) p.set("year", state.year);
+      if (state.status) p.set("status", state.status);
+      if (state.tag) p.set("tag", state.tag);
+      if (state.has_pdf) p.set("has_pdf", "true");
+      if (state.sort) p.set("sort", state.sort);
+      return p.toString();
+    }
+
+    function updateExportLinks() {
+      const qs = buildQueryString();
+      const suffix = qs ? "&" + qs : "";
+      document.getElementById("exportBib").href = "/api/export?format=bibtex" + suffix;
+      document.getElementById("exportCsv").href = "/api/export?format=csv" + suffix;
+      document.getElementById("exportJson").href = "/api/export?format=json" + suffix;
+      const rssEl = document.getElementById("exportRss");
+      if (rssEl) rssEl.href = state.staticMode ? "./reading_list.xml" : ("/api/export?format=rss" + suffix);
+    }
+
+    function computeStatsFromPapers(papers) {
+      const subMap = new Map();
+      const yearMap = new Map();
+      const tagMap = new Map();
+      let pdfs = 0;
+      for (const p of papers) {
+        if (p.pdf_downloaded) pdfs++;
+        if (p.subtopic) subMap.set(p.subtopic, (subMap.get(p.subtopic) || 0) + 1);
+        if (p.year) yearMap.set(p.year, (yearMap.get(p.year) || 0) + 1);
+        for (const t of p.tags || []) tagMap.set(t, (tagMap.get(t) || 0) + 1);
+      }
+      return {
+        total_papers: papers.length,
+        pdfs_downloaded: pdfs,
+        by_subtopic: [...subMap.entries()].map(([subtopic, count]) => ({ subtopic, count })).sort((a, b) => b.count - a.count),
+        by_year: [...yearMap.entries()].map(([year, count]) => ({ year, count })).sort((a, b) => b.year - a.year),
+        tags: [...tagMap.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
+      };
+    }
+
+    async function initDataSource() {
+      if (window.__STATIC_PAPERS__) {
+        state.staticMode = true;
+        document.body.classList.add("static-public-mode");
+        state.allStaticPapers = window.__STATIC_PAPERS__;
+        return;
+      }
+      try {
+        const res = await fetch("/api/stats");
+        if (!res.ok) throw new Error("API unavailable");
+        state.staticMode = false;
+      } catch {
+        state.staticMode = true;
+        document.body.classList.add("static-public-mode");
+        const res = await fetch("./papers_data.json");
+        state.allStaticPapers = await res.json();
+      }
+    }
+
+    function applyLocalFilters(papers) {
+      const q = state.q.toLowerCase();
+      let out = papers.filter(p => {
+        if (state.domain && p.domain !== state.domain) return false;
+        if (state.subtopic && p.subtopic !== state.subtopic) return false;
+        if (state.year && String(p.year) !== String(state.year)) return false;
+        if (state.status && p.reading_status !== state.status) return false;
+        if (state.has_pdf && !p.pdf_downloaded) return false;
+        if (state.tag && !(p.tags || []).includes(state.tag)) return false;
+        if (q) {
+          const hay = [p.title, p.authors_display, p.abstract, p.key_takeaway, p.subtopic, p.notes]
+            .join(" ").toLowerCase();
+          if (!q.split(/\s+/).every(tok => hay.includes(tok))) return false;
+        }
+        return true;
+      });
+      if (state.sort === "year_desc") out.sort((a, b) => (b.year || 0) - (a.year || 0));
+      else if (state.sort === "year_asc") out.sort((a, b) => (a.year || 0) - (b.year || 0));
+      else if (state.sort === "citations_desc") out.sort((a, b) => (b.cited_by_count ?? -1) - (a.cited_by_count ?? -1));
+      else if (state.sort === "title_asc") out.sort((a, b) => a.title.localeCompare(b.title));
+      return out;
+    }
+
+    async function loadStats() {
+      let stats;
+      let allPapers;
+      if (state.staticMode) {
+        allPapers = state.allStaticPapers || [];
+        stats = computeStatsFromPapers(allPapers);
+      } else {
+        const [sRes, pRes] = await Promise.all([fetch("/api/stats"), fetch("/api/papers")]);
+        stats = await sRes.json();
+        allPapers = (await pRes.json()).papers || [];
+      }
+
+      els.statsBar.innerHTML = `
+        <span><strong>${stats.total_papers}</strong> Monographs</span>
+        <span><strong>${stats.pdfs_downloaded}</strong> Bound PDFs</span>
+        <span><strong>${stats.by_subtopic.length}</strong> Subtopics</span>
+      `;
+
+      const curSub = els.subtopicFilter.value;
+      els.subtopicFilter.innerHTML = '<option value="">All Subtopics</option>' +
+        stats.by_subtopic.filter(x => x.subtopic).map(x =>
+          `<option value="${escapeHtml(x.subtopic)}">${escapeHtml(x.subtopic)} (${x.count})</option>`
+        ).join("");
+      els.subtopicFilter.value = curSub;
+
+      const curYear = els.yearFilter.value;
+      els.yearFilter.innerHTML = '<option value="">All Years</option>' +
+        stats.by_year.map(x =>
+          `<option value="${x.year}">${x.year} (${x.count})</option>`
+        ).join("");
+      els.yearFilter.value = curYear;
+
+      const groupedCounts = {};
+      for (const p of allPapers) {
+        groupedCounts[p.domain] = groupedCounts[p.domain] || {};
+        groupedCounts[p.domain][p.subtopic] = (groupedCounts[p.domain][p.subtopic] || 0) + 1;
+      }
+
+      els.subtopicAtlas.innerHTML = DOMAIN_ORDER.filter(d => groupedCounts[d]).map(d => {
+        const orderedSubs = (DOMAIN_META[d]?.subtopics || Object.keys(groupedCounts[d]))
+          .filter(s => groupedCounts[d][s]);
+        const isOpen = !state.domain || state.domain === d;
+        return `
+          <details class="atlas-group" ${isOpen ? "open" : ""}>
+            <summary>${escapeHtml(d)}</summary>
+            <div class="atlas-list">
+              ${orderedSubs.map((sub, i) => `
+                <div class="atlas-row ${state.subtopic === sub ? "active" : ""}"
+                     data-atlas-domain="${escapeHtml(d)}"
+                     data-atlas-subtopic="${escapeHtml(sub)}">
+                  <span>${ROMAN_SUB[i] || i + 1}. ${escapeHtml(sub)}</span>
+                  <span class="atlas-n">${groupedCounts[d][sub]}</span>
+                </div>
+              `).join("")}
+            </div>
+          </details>
+        `;
+      }).join("");
+
+      els.subtopicAtlas.querySelectorAll(".atlas-row").forEach(link => {
+        link.addEventListener("click", () => {
+          const dom = link.getAttribute("data-atlas-domain");
+          const sub = link.getAttribute("data-atlas-subtopic");
+          const anchor = document.getElementById(`sub-${slugify(dom)}-${slugify(sub)}`);
+          if (anchor && state.viewMode === "subsectioned" && (!state.domain || state.domain === dom) && !state.subtopic) {
+            anchor.scrollIntoView({ behavior: "smooth", block: "start" });
+          } else {
+            state.domain = dom;
+            state.subtopic = state.subtopic === sub ? "" : sub;
+            syncDomainTabs();
+            els.subtopicFilter.value = state.subtopic;
+            loadStats();
+            loadPapers();
+          }
+        });
+      });
+
+      els.tagCloud.innerHTML = stats.tags.slice(0, 18).map(t =>
+        `<span class="tag-btn ${state.tag === t.name ? 'active' : ''}" data-tag="${escapeHtml(t.name)}">#${escapeHtml(t.name)}</span>`
+      ).join("");
+
+      els.tagCloud.querySelectorAll(".tag-btn").forEach(chip => {
+        chip.addEventListener("click", () => {
+          const t = chip.getAttribute("data-tag");
+          state.tag = state.tag === t ? "" : t;
+          loadStats();
+          loadPapers();
+        });
+      });
+    }
+
+    function renderChunkResults(hits) {
+      if (!hits.length) {
+        els.catalogueRoot.innerHTML = `<div class="empty-state">No matching PDF passages found in the full-text vector index.</div>`;
+        return;
+      }
+      els.catalogueRoot.innerHTML = `
+        <div class="subtopic-bar" style="cursor:default;">
+          <span class="subtopic-idx">RAG</span>
+          <h3 class="subtopic-title">Hybrid Semantic + FTS5 PDF Passages</h3>
+          <span class="subtopic-tally">${hits.length} chunks</span>
+        </div>
+        ${hits.map((h, i) => `
+          <article class="chunk-hit" data-paper-id="${h.paper_id}" data-page="${h.page_number}">
+            <div class="plate-top">
+              <span class="plate-ref">PASSAGE 0${i + 1} · PAGE ${h.page_number} · SCORE ${Number(h.score).toFixed(3)}</span>
+              <span class="plate-flags">${escapeHtml(h.domain)} · ${escapeHtml(h.subtopic)} · ${escapeHtml(h.year || "")}</span>
+            </div>
+            <h3 class="plate-title" style="margin:0;">${escapeHtml(h.title)}</h3>
+            <blockquote class="chunk-snippet">${escapeHtml(h.text)}</blockquote>
+          </article>
+        `).join("")}
+      `;
+      els.catalogueRoot.querySelectorAll(".chunk-hit").forEach(el => {
+        el.addEventListener("click", () => {
+          openReader(Number(el.dataset.paperId), Number(el.dataset.page), "text");
+        });
+      });
+    }
+
+    function renderActiveFilterPills() {
+      const bar = document.getElementById("activeFiltersBar");
+      if (!bar) return;
+      const pills = [];
+      if (state.domain) pills.push(["domain", state.domain]);
+      if (state.subtopic) pills.push(["subtopic", state.subtopic]);
+      if (state.year) pills.push(["year", `Year ${state.year}`]);
+      if (state.status) pills.push(["status", `Status: ${state.status}`]);
+      if (state.tag) pills.push(["tag", `#${state.tag}`]);
+      if (state.has_pdf) pills.push(["has_pdf", "Local PDFs"]);
+      if (state.q) pills.push(["q", `"${state.q}"`]);
+      if (!pills.length) {
+        bar.innerHTML = `<span style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-dim);">Showing full curated catalogue</span>`;
+        return;
+      }
+      bar.innerHTML = pills.map(([k, lbl]) => `
+        <button type="button" class="filter-pill" data-clear="${k}" title="Clear filter">${escapeHtml(lbl)} <span>×</span></button>
+      `).join("");
+      bar.querySelectorAll(".filter-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const k = btn.dataset.clear;
+          if (k === "domain") state.domain = "";
+          else if (k === "subtopic") { state.subtopic = ""; els.subtopicFilter.value = ""; }
+          else if (k === "year") { state.year = ""; els.yearFilter.value = ""; }
+          else if (k === "status") { state.status = ""; els.statusFilter.value = ""; }
+          else if (k === "tag") state.tag = "";
+          else if (k === "has_pdf") { state.has_pdf = false; els.pdfOnlyFilter.checked = false; }
+          else if (k === "q") { state.q = ""; els.searchInput.value = ""; }
+          syncDomainTabs();
+          loadStats();
+          loadPapers();
+        });
+      });
+    }
+
+    async function clientSearchChunks(query, domain = "", topK = 12) {
+      let pool = window.__STATIC_CHUNKS__;
+      if (!pool) {
+        try { const r = await fetch("./rag_chunks_static.json"); pool = await r.json(); } catch { pool = []; }
+      }
+      const toks = query.toLowerCase().split(/\W+/).filter(t => t.length > 1);
+      if (!toks.length || !pool.length) return [];
+      const scored = [];
+      for (const c of pool) {
+        if (domain && c.domain !== domain) continue;
+        const hay = `${c.title} ${c.text}`.toLowerCase();
+        let hits = 0;
+        for (const t of toks) {
+          if (hay.includes(t)) hits++;
+        }
+        if (hits > 0) scored.push({ ...c, score: hits / toks.length });
+      }
+      scored.sort((a, b) => b.score - a.score);
+      return scored.slice(0, topK);
+    }
+
+    async function loadPapers() {
+      updateExportLinks();
+      renderActiveFilterPills();
+      if (state.searchMode === "semantic" && state.q) {
+        if (state.staticMode) {
+          const hits = await clientSearchChunks(state.q, state.domain, 18);
+          els.resultCount.textContent = `${hits.length} static passages`;
+          renderChunkResults(hits);
+          return;
+        }
+        const p = new URLSearchParams({ q: state.q, top_k: "18" });
+        if (state.domain) p.set("domain", state.domain);
+        const res = await fetch("/api/rag/search?" + p.toString());
+        const data = await res.json();
+        const hits = data.hits || [];
+        els.resultCount.textContent = `${hits.length} passages`;
+        renderChunkResults(hits);
+        return;
+      }
+      if (state.staticMode) {
+        state.papers = applyLocalFilters(state.allStaticPapers || []);
+      } else {
+        const qs = buildQueryString();
+        const res = await fetch("/api/papers?" + qs);
+        const data = await res.json();
+        state.papers = data.papers || [];
+      }
+      els.resultCount.textContent = `${state.papers.length} shown`;
+      renderCatalogue();
+    }
+
+    function isRemoteStaticHost() {
+      return (
+        state.staticMode &&
+        window.location.protocol.startsWith("http") &&
+        window.location.hostname !== "127.0.0.1" &&
+        window.location.hostname !== "localhost"
+      );
+    }
+
+    function pdfLinkFor(paper) {
+      if (isRemoteStaticHost()) return paper.pdf_url || "";
+      if (!paper.pdf_downloaded || !paper.local_pdf_path) return "";
+      const filename = paper.local_pdf_path.split(/[\\/]/).pop();
+      return state.staticMode ? `../papers/${encodeURIComponent(filename)}` : `/pdfs/${encodeURIComponent(filename)}`;
+    }
+
+    function renderPaperPlate(p, numStr) {
+      const localPdf = pdfLinkFor(p);
+      const cites = p.cited_by_count != null ? `${p.cited_by_count.toLocaleString()} citations` : "Preprint";
+      const synopsis = p.key_takeaway || p.abstract || "";
+      return `
+        <article class="plate-item" data-id="${p.id}">
+          <div>
+            <div class="plate-top">
+              <span class="plate-ref">${numStr} · ${escapeHtml(p.year || "n.d.")} · ${escapeHtml(p.arxiv_id || p.doi || "")}</span>
+              <span class="plate-flags">
+                ${localPdf ? `<span class="flag-pdf">PDF</span>` : ""}
+                ${p.reading_status !== "unread" ? `<span class="${p.reading_status === "favorite" ? "flag-fav" : ""}">${escapeHtml(p.reading_status.toUpperCase())}</span>` : ""}
+              </span>
+            </div>
+            <h3 class="plate-title">${escapeHtml(p.title)}</h3>
+            <div class="plate-authors">${escapeHtml(p.authors_display)}</div>
+            <p class="plate-synopsis">${escapeHtml(synopsis)}</p>
+          </div>
+          <div class="plate-bottom" onclick="event.stopPropagation()">
+            <span class="plate-cites">${escapeHtml(cites)}</span>
+            <div class="plate-links">
+              <button class="btn btn-primary" type="button" onclick="openReader(${p.id})">Read</button>
+              ${p.abs_url ? `<a class="btn" href="${escapeHtml(p.abs_url)}" target="_blank" rel="noopener">arXiv</a>` : ""}
+              <button class="btn" type="button" onclick="copyBib(${p.id})">Bib</button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderCatalogue() {
+      if (!state.papers.length) {
+        els.catalogueRoot.innerHTML = `<div class="empty-state">No entries match your selection.</div>`;
+        return;
+      }
+
+      if (state.viewMode === "flat") {
+        els.catalogueRoot.innerHTML = `<div class="plates-grid">${state.papers.map((p, i) => renderPaperPlate(p, String(i + 1).padStart(2, "0"))).join("")}</div>`;
+        bindCardClicks();
+        return;
+      }
+
+      const byDomain = {};
+      for (const p of state.papers) {
+        byDomain[p.domain] = byDomain[p.domain] || {};
+        const sub = p.subtopic || "General";
+        byDomain[p.domain][sub] = byDomain[p.domain][sub] || [];
+        byDomain[p.domain][sub].push(p);
+      }
+
+      const domainsToRender = DOMAIN_ORDER.filter(d => byDomain[d]);
+      els.catalogueRoot.innerHTML = domainsToRender.map(domain => {
+        const meta = DOMAIN_META[domain] || { roman: "V", title: domain, desc: "", subtopics: [], art: "" };
+        const subMap = byDomain[domain];
+        const orderedSubs = [
+          ...meta.subtopics.filter(s => subMap[s]),
+          ...Object.keys(subMap).filter(s => !meta.subtopics.includes(s)),
+        ];
+        const domainTotal = orderedSubs.reduce((acc, s) => acc + subMap[s].length, 0);
+
+        return `
+          <section class="division-block" id="domain-${slugify(domain)}">
+            <div class="division-header">
+              <div class="division-artwork">${meta.art}</div>
+              <div class="division-meta">Division ${meta.roman} · ${domainTotal} Entries</div>
+              <h2 class="division-title">${escapeHtml(meta.title)}</h2>
+              <p class="division-desc">${escapeHtml(meta.desc)}</p>
+              <div class="division-subnav">
+                ${orderedSubs.map((sub, idx) => `
+                  <a class="subnav-link" href="#sub-${slugify(domain)}-${slugify(sub)}">
+                    ${ROMAN_SUB[idx] || idx + 1}. ${escapeHtml(sub)} (${subMap[sub].length})
+                  </a>
+                `).join("")}
+              </div>
+            </div>
+
+            ${orderedSubs.map((sub, idx) => `
+              <div class="subtopic-block" id="sub-${slugify(domain)}-${slugify(sub)}">
+                <div class="subtopic-bar" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'grid' : 'none'">
+                  <span class="subtopic-idx">${ROMAN_SUB[idx] || idx + 1}.</span>
+                  <h3 class="subtopic-title">${escapeHtml(sub)}</h3>
+                  <span class="subtopic-tally">${subMap[sub].length} ${subMap[sub].length === 1 ? "paper" : "papers"}</span>
+                </div>
+                <div class="plates-grid">
+                  ${subMap[sub].map((p, k) => renderPaperPlate(p, `${meta.roman}.${String(k + 1).padStart(2, "0")}`)).join("")}
+                </div>
+              </div>
+            `).join("")}
+          </section>
+        `;
+      }).join("");
+
+      bindCardClicks();
+    }
+
+    function bindCardClicks() {
+      els.catalogueRoot.querySelectorAll(".plate-item").forEach(card => {
+        card.addEventListener("click", () => openReader(Number(card.dataset.id)));
+      });
+    }
+
+    function toBibtexSingle(p) {
+      const firstAuthor = (p.authors && p.authors[0])
+        ? p.authors[0].split(" ").slice(-1)[0].replace(/[^a-zA-Z0-9]/g, "").toLowerCase()
+        : "author";
+      const yr = p.year || "nd";
+      const key = `${firstAuthor}${yr}_${(p.arxiv_id || p.id).toString().replace(/[^a-zA-Z0-9]/g, "")}`;
+      return `@article{${key},\n  title = {${p.title}},\n  author = {${(p.authors || []).join(" and ")}},\n  year = {${yr}},` +
+        (p.arxiv_id ? `\n  eprint = {${p.arxiv_id}},\n  archivePrefix = {arXiv},` : "") +
+        (p.abs_url ? `\n  url = {${p.abs_url}},` : "") + `\n}`;
+    }
+
+    window.copyBib = async function(id) {
+      const p = state.papers.find(x => x.id === id) || (state.allStaticPapers || []).find(x => x.id === id) || state.readerPaper;
+      if (!p) return;
+      await navigator.clipboard.writeText(toBibtexSingle(p));
+      showToast("BibTeX copied");
+    };
+
+    window.openReader = async function(id, targetPage = null, forceMode = null) {
+      let p;
+      if (state.staticMode) {
+        p = (state.allStaticPapers || []).find(x => x.id === id);
+      } else {
+        const res = await fetch(`/api/papers/${id}`);
+        p = await res.json();
+      }
+      if (!p) return;
+      state.readerPaper = p;
+      state.readerTargetPage = targetPage;
+      state.readerMode = forceMode || ((!isRemoteStaticHost() && pdfLinkFor(p)) ? "pdf" : "summary");
+
+      els.readerModeSwitch.style.display = "inline-flex";
+      els.prevPaperBtn.style.display = "inline-flex";
+      els.nextPaperBtn.style.display = "inline-flex";
+      els.toggleNotesBtn.style.display = "inline-flex";
+      els.readerBody.classList.remove("notes-collapsed");
+      els.readerNotesPane.style.display = "block";
+
+      els.readerKicker.textContent = `${p.domain} · ${p.subtopic} · ${p.year || "n.d."}`;
+      els.readerTitle.textContent = p.title;
+      els.readerBackdrop.classList.add("open");
+      renderNotesPane(p);
+      await renderReaderStage();
+    };
+
+    function stepReaderPaper(delta) {
+      if (!state.readerPaper || !state.papers.length || state.readerPaper._isCaseStudy) return;
+      const idx = state.papers.findIndex(x => x.id === state.readerPaper.id);
+      if (idx < 0) return;
+      const nextIdx = (idx + delta + state.papers.length) % state.papers.length;
+      openReader(state.papers[nextIdx].id, null, state.readerMode);
+    }
+
+    function syncReaderModeButtons() {
+      els.readerModeSwitch.querySelectorAll(".mode-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.rmode === state.readerMode);
+      });
+      const showTextTools = state.readerMode === "text";
+      els.nightPdfBtn.style.display = state.readerMode === "pdf" ? "inline-flex" : "none";
+      els.nightPdfBtn.classList.toggle("active", state.nightPdf);
+      els.fontDecBtn.style.display = showTextTools ? "inline-flex" : "none";
+      els.fontIncBtn.style.display = showTextTools ? "inline-flex" : "none";
+      els.clipQuoteBtn.style.display = showTextTools ? "inline-flex" : "none";
+      els.warmPaperBtn.style.display = (showTextTools || state.readerMode === "summary") ? "inline-flex" : "none";
+    }
+
+    async function renderReaderStage() {
+      const p = state.readerPaper;
+      if (!p) return;
+      syncReaderModeButtons();
+      const localPdf = pdfLinkFor(p);
+
+      if (state.readerMode === "pdf") {
+        if (!localPdf) {
+          els.readerStage.innerHTML = `<div class="text-reader-page"><p>No local PDF is bound for this paper. Switch to <b>Abstract &amp; Info</b> or open via arXiv.</p></div>`;
+          return;
+        }
+        if (isRemoteStaticHost() && /^https?:\/\//i.test(localPdf)) {
+          els.readerStage.innerHTML = `
+            <div class="text-reader-page">
+              <div class="notes-label" style="margin-top:0;">External Open-Access PDF</div>
+              <p>On the hosted static edition, full PDFs open cleanly in a dedicated tab from arXiv while indexed excerpts remain searchable right here.</p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;">
+                <a class="btn btn-primary" href="${escapeHtml(localPdf)}" target="_blank" rel="noopener">Open arXiv PDF ↗</a>
+                ${p.abs_url ? `<a class="btn" href="${escapeHtml(p.abs_url)}" target="_blank" rel="noopener">arXiv Abstract</a>` : ""}
+              </div>
+            </div>
+          `;
+          return;
+        }
+        const nightCls = state.nightPdf ? "night-pdf" : "";
+        els.readerStage.innerHTML = `<iframe class="pdf-frame ${nightCls}" src="${localPdf}#view=FitH" title="${escapeHtml(p.title)}"></iframe>`;
+        return;
+      }
+
+      if (state.readerMode === "text") {
+        if (state.staticMode) {
+          const excerpts = (window.__STATIC_CHUNKS__ || []).filter(c => c.paper_id === p.id);
+          if (excerpts.length) {
+            els.readerStage.style.setProperty("--reader-font-size", `${state.readerFontSize}px`);
+            els.readerStage.innerHTML = `
+              <div class="text-reader-page">
+                <h2 style="margin-top:0;">${escapeHtml(p.title)}</h2>
+                <p style="opacity:0.75;margin-bottom:20px;">Indexed Excerpts (Static Public Edition · ${excerpts.length} passages)</p>
+                ${excerpts.map(pg => `
+                  <div class="text-page-block" data-page="${pg.page_number}">
+                    <span class="page-marker">Page ${pg.page_number}</span>
+                    <div>${escapeHtml(pg.text)}</div>
+                  </div>
+                `).join("")}
+                ${localPdf ? `<a class="btn btn-primary" href="${escapeHtml(localPdf)}" target="_blank" rel="noopener">Read Full PDF on arXiv ↗</a>` : ""}
+              </div>
+            `;
+          } else {
+            els.readerStage.innerHTML = `<div class="text-reader-page"><p>Full page extraction runs locally in <code>server.py</code>. Switch to <b>Abstract &amp; Info</b> or open via arXiv.</p></div>`;
+          }
+          return;
+        }
+        els.readerStage.innerHTML = `<div class="text-reader-page"><em>Extracting pages…</em></div>`;
+        let data = state.readerTextCache[p.id];
+        if (!data) {
+          const r = await fetch(`/api/papers/${p.id}/text`);
+          data = await r.json();
+          if (r.ok) state.readerTextCache[p.id] = data;
+        }
+        if (!data || !data.pages) {
+          els.readerStage.innerHTML = `<div class="text-reader-page"><p>Could not extract text for this PDF. Switch to <b>Bound PDF</b>.</p></div>`;
+          return;
+        }
+        els.readerStage.style.setProperty("--reader-font-size", `${state.readerFontSize}px`);
+        els.readerStage.innerHTML = `
+          <div class="text-reader-page">
+            <h2 style="margin-top:0;">${escapeHtml(p.title)}</h2>
+            <p style="opacity:0.75;margin-bottom:24px;">${escapeHtml(p.authors_display)} · ${data.page_count} pages · <span style="color:var(--violet);">Tip: highlight text &amp; click "Clip Quote"</span></p>
+            ${data.pages.map(pg => `
+              <div class="text-page-block" data-page="${pg.page}" id="reader-pg-${pg.page}">
+                <span class="page-marker">Page ${pg.page} of ${data.page_count}</span>
+                <div>${escapeHtml(pg.text || "[Page contains figures or non-extractable glyphs — view in Bound PDF mode]")}</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        if (state.readerTargetPage) {
+          const targetEl = document.getElementById(`reader-pg-${state.readerTargetPage}`);
+          if (targetEl) targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+          state.readerTargetPage = null;
+        }
+        return;
+      }
+
+      els.readerStage.innerHTML = `
+        <div class="text-reader-page">
+          <h2 style="margin-top:0;">${escapeHtml(p.title)}</h2>
+          <p style="opacity:0.78;">${escapeHtml(p.authors_display)}</p>
+          <p style="font-family:var(--font-mono);font-size:12px;opacity:0.85;">
+            Published: ${escapeHtml(p.published_date || String(p.year || ""))}
+            ${p.arxiv_id ? ` · arXiv:${escapeHtml(p.arxiv_id)}` : ""}
+            ${p.cited_by_count != null ? ` · Citations: ${p.cited_by_count.toLocaleString()}` : ""}
+          </p>
+          ${p.key_takeaway ? `
+            <div class="notes-label">Synopsis</div>
+            <p class="plate-synopsis" style="-webkit-line-clamp:unset;">${escapeHtml(p.key_takeaway)}</p>
+          ` : ""}
+          <div class="notes-label">Abstract</div>
+          <p>${escapeHtml(p.abstract)}</p>
+          <div id="paperHighlightsMount" style="margin-top:18px;">
+            ${p.pdf_downloaded && !state.staticMode ? `<div class="notes-label">Scanning Figures, Tables &amp; Equations...</div>` : ""}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:20px;">
+            ${localPdf ? `<a class="btn btn-primary" href="${localPdf}" target="_blank" rel="noopener">Open PDF in New Tab</a>` : ""}
+            ${p.abs_url ? `<a class="btn" href="${escapeHtml(p.abs_url)}" target="_blank" rel="noopener">arXiv Page</a>` : ""}
+            <button class="btn" type="button" onclick="copyBib(${p.id})">Copy BibTeX</button>
+          </div>
+        </div>
+      `;
+
+      if (p.pdf_downloaded && !state.staticMode) {
+        try {
+          let hl = state.readerHighlightsCache[p.id];
+          if (!hl) {
+            const hr = await fetch(`/api/papers/${p.id}/highlights`);
+            if (hr.ok) {
+              hl = await hr.json();
+              state.readerHighlightsCache[p.id] = hl;
+            }
+          }
+          const mount = document.getElementById("paperHighlightsMount");
+          if (mount && hl && state.readerPaper && state.readerPaper.id === p.id) {
+            const figs = hl.figures || [];
+            const tabs = hl.tables || [];
+            const eqs = hl.equations || [];
+            if (!figs.length && !tabs.length && !eqs.length) {
+              mount.innerHTML = `<div class="notes-label">PDF Structure</div><div style="font-size:13px;color:var(--ink-dim);">${hl.total_pages || 0} pages · ${(hl.pages_with_images || []).length} figure-bearing pages</div>`;
+            } else {
+              mount.innerHTML = `
+                <div class="notes-label">Extracted Figures, Tables &amp; Key Equations (${hl.total_pages} pp.)</div>
+                <div class="highlights-strip">
+                  ${figs.map(f => `<div class="hl-item"><span class="hl-badge">Figure · p.${f.page}</span>${escapeHtml(f.caption)}</div>`).join("")}
+                  ${tabs.map(t => `<div class="hl-item"><span class="hl-badge">Table · p.${t.page}</span>${escapeHtml(t.caption)}</div>`).join("")}
+                  ${eqs.map(eq => `<div class="hl-item"><span class="hl-badge">Eq · p.${eq.page}</span><code>${escapeHtml(eq.snippet)}</code></div>`).join("")}
+                </div>
+              `;
+            }
+          }
+        } catch {}
+      }
+    }
+
+    function renderNotesPane(p) {
+      if (state.staticMode) {
+        els.readerNotesPane.innerHTML = `
+          <div style="font-family:var(--font-display);font-size:22px;font-style:italic;color:var(--violet-light);border-bottom:1px solid var(--rule);padding-bottom:6px;">
+            Colophon &amp; Marginalia
+          </div>
+          <div class="notes-label">Authors</div>
+          <div style="font-size:14.5px;color:var(--ink-soft);">${escapeHtml(p.authors_display)}</div>
+          ${p.reading_status && p.reading_status !== "unread" ? `<div class="notes-label">Status</div><div style="font-family:var(--font-mono);font-size:11.5px;text-transform:uppercase;color:var(--violet-light);">${escapeHtml(p.reading_status)}${p.rating ? ` · ${p.rating}/5` : ""}</div>` : ""}
+          ${(p.tags || []).length ? `<div class="notes-label">Keywords</div><div class="tag-wrap">${(p.tags || []).map(t => `<span class="tag-btn">#${escapeHtml(t)}</span>`).join("")}</div>` : ""}
+          ${p.notes ? `<div class="notes-label">Reading Notes</div><div style="font-size:14.5px;line-height:1.58;color:var(--ink-soft);white-space:pre-wrap;">${escapeHtml(p.notes)}</div>` : ""}
+          <div style="margin-top:16px;"><button type="button" class="btn" onclick="copyBib(${p.id})">Copy BibTeX</button></div>
+        `;
+        return;
+      }
+      els.readerNotesPane.innerHTML = `
+        <div style="font-family:var(--font-display);font-size:22px;font-style:italic;color:var(--violet-light);border-bottom:1px solid var(--rule);padding-bottom:6px;">
+          Margin Notes
+        </div>
+        <div class="notes-label">Authors</div>
+        <div style="font-size:14.5px;color:var(--ink-soft);">${escapeHtml(p.authors_display)}</div>
+        <div class="notes-label">Reading Status</div>
+        <select id="editStatus">
+          <option value="unread">Unread</option>
+          <option value="reading">Reading</option>
+          <option value="read">Read</option>
+          <option value="favorite">Favorite</option>
+        </select>
+        <div class="notes-label">Rating</div>
+        <select id="editRating">
+          <option value="">No Rating</option>
+          <option value="5">5 — Essential</option>
+          <option value="4">4 — Very Useful</option>
+          <option value="3">3 — Useful</option>
+          <option value="2">2 — Skim</option>
+          <option value="1">1 — Low Priority</option>
+        </select>
+        <div class="notes-label">Tags (comma-separated)</div>
+        <input id="editTags" type="text" value="${escapeHtml((p.tags || []).join(", "))}" />
+        <div class="notes-label">Personal Notes</div>
+        <textarea id="editNotes" rows="8" placeholder="Record notes, equations, ideas...">${escapeHtml(p.notes || "")}</textarea>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" id="savePaperBtn" style="flex:1;justify-content:center;">Save Notes</button>
+          <button type="button" class="btn" onclick="copyBib(${p.id})">BibTeX</button>
+        </div>
+      `;
+      document.getElementById("editStatus").value = p.reading_status || "unread";
+      document.getElementById("editRating").value = p.rating ? String(p.rating) : "";
+      document.getElementById("savePaperBtn").addEventListener("click", async () => {
+        const ratingRaw = document.getElementById("editRating").value;
+        const payload = {
+          reading_status: document.getElementById("editStatus").value,
+          rating: ratingRaw ? Number(ratingRaw) : null,
+          tags: document.getElementById("editTags").value.split(",").map(s => s.trim()).filter(Boolean),
+          notes: document.getElementById("editNotes").value,
+        };
+        if (state.staticMode) {
+          Object.assign(p, payload);
+          showToast("Updated in session");
+          await loadStats();
+          await loadPapers();
+          return;
+        }
+        const r = await fetch(`/api/papers/${p.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (r.ok) {
+          state.readerPaper = await r.json();
+          showToast("Saved to SQLite");
+          await loadStats();
+          await loadPapers();
+        }
+      });
+    }
+
+    function closeReader() {
+      els.readerBackdrop.classList.remove("open");
+      els.readerStage.innerHTML = "";
+    }
+
+    els.closeReaderBtn.addEventListener("click", closeReader);
+    els.readerBackdrop.addEventListener("click", e => { if (e.target === els.readerBackdrop) closeReader(); });
+    els.prevPaperBtn.addEventListener("click", () => stepReaderPaper(-1));
+    els.nextPaperBtn.addEventListener("click", () => stepReaderPaper(1));
+    els.clipQuoteBtn.addEventListener("click", async () => {
+      const sel = window.getSelection();
+      const quote = (sel ? sel.toString() : "").replace(/\s+/g, " ").trim();
+      if (!quote) {
+        showToast("Highlight passage text first");
+        return;
+      }
+      let pageStr = "";
+      if (sel && sel.anchorNode) {
+        const el = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+        const blk = el ? el.closest(".text-page-block[data-page]") : null;
+        if (blk) pageStr = ` (p. ${blk.dataset.page})`;
+      }
+      const notesBox = document.getElementById("editNotes");
+      if (!notesBox) return;
+      const prefix = notesBox.value.trim() ? "\n\n" : "";
+      notesBox.value = notesBox.value.trimEnd() + `${prefix}> "${quote}"${pageStr}`;
+      if (!state.staticMode && state.readerPaper && !state.readerPaper._isCaseStudy) {
+        const btn = document.getElementById("savePaperBtn");
+        if (btn) btn.click();
+      } else {
+        showToast("Clipped quote to Margin Notes");
+      }
+    });
+
+    document.addEventListener("keydown", e => {
+      const tag = (e.target && e.target.tagName) || "";
+      const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(tag) || (e.target && e.target.isContentEditable);
+
+      if (e.key === "Escape") {
+        if (els.readerBackdrop.classList.contains("open")) { closeReader(); return; }
+        document.getElementById("ragBackdrop").classList.remove("open");
+        document.getElementById("arxivBackdrop").classList.remove("open");
+        document.getElementById("portfolioEditorBackdrop").classList.remove("open");
+        document.getElementById("fieldPopover").classList.remove("open");
+        return;
+      }
+      if (typing) return;
+
+      if (e.key === "/") {
+        e.preventDefault();
+        switchSection("archive");
+        els.searchInput.focus();
+        return;
+      }
+      if (els.readerBackdrop.classList.contains("open")) {
+        if (e.key === "j" || e.key === "ArrowRight") stepReaderPaper(1);
+        else if (e.key === "k" || e.key === "ArrowLeft") stepReaderPaper(-1);
+      }
+    });
+
+    els.readerModeSwitch.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.readerMode = btn.dataset.rmode;
+        renderReaderStage();
+      });
+    });
+
+    els.nightPdfBtn.addEventListener("click", () => {
+      state.nightPdf = !state.nightPdf;
+      els.nightPdfBtn.classList.toggle("active", state.nightPdf);
+      const frame = els.readerStage.querySelector(".pdf-frame");
+      if (frame) frame.classList.toggle("night-pdf", state.nightPdf);
+    });
+    els.warmPaperBtn.addEventListener("click", () => {
+      els.readerStage.classList.toggle("warm-paper");
+      els.warmPaperBtn.textContent = els.readerStage.classList.contains("warm-paper") ? "Dark Slate" : "Ivory Paper";
+    });
+    els.fontDecBtn.addEventListener("click", () => {
+      state.readerFontSize = Math.max(14, state.readerFontSize - 1);
+      els.readerStage.style.setProperty("--reader-font-size", `${state.readerFontSize}px`);
+    });
+    els.fontIncBtn.addEventListener("click", () => {
+      state.readerFontSize = Math.min(24, state.readerFontSize + 1);
+      els.readerStage.style.setProperty("--reader-font-size", `${state.readerFontSize}px`);
+    });
+    els.toggleNotesBtn.addEventListener("click", () => {
+      els.readerBody.classList.toggle("notes-collapsed");
+      els.readerNotesPane.style.display = els.readerBody.classList.contains("notes-collapsed") ? "none" : "block";
+    });
+
+    document.getElementById("ivoryThemeBtn").addEventListener("click", (e) => {
+      const isIvory = document.body.classList.toggle("ivory-theme");
+      e.currentTarget.classList.toggle("active", isIvory);
+      e.currentTarget.textContent = isIvory ? "Deep Plum" : "Daylight Ivory";
+      state.nightPdf = !isIvory;
+      if (graphInitialized && document.getElementById("graphView").style.display !== "none") {
+        initConceptGraph(true);
+      }
+    });
+    const backBtn = document.getElementById("backToTopBtn");
+    window.addEventListener("scroll", () => {
+      backBtn.classList.toggle("visible", window.scrollY > 420);
+    }, { passive: true });
+    backBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+    document.getElementById("calmToggleBtn").addEventListener("click", (e) => {
+      document.body.classList.toggle("calm-motion");
+      e.currentTarget.classList.toggle("active");
+    });
+
+    function syncDomainTabs() {
+      els.domainTabs.querySelectorAll(".disc-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.domain === state.domain);
+      });
+    }
+
+    els.domainTabs.querySelectorAll(".disc-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.domain = btn.dataset.domain;
+        syncDomainTabs();
+        loadStats();
+        loadPapers();
+      });
+    });
+
+    let debounceTimer = null;
+    els.searchInput.addEventListener("input", () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        state.q = els.searchInput.value.trim();
+        if (state.q && state.sort === "year_desc") {
+          state.sort = "relevance";
+          els.sortSelect.value = "relevance";
+        }
+        loadPapers();
+      }, 180);
+    });
+
+    els.searchModeSelect.addEventListener("change", () => {
+      state.searchMode = els.searchModeSelect.value;
+      loadPapers();
+    });
+    els.subtopicFilter.addEventListener("change", () => { state.subtopic = els.subtopicFilter.value; loadStats(); loadPapers(); });
+    els.yearFilter.addEventListener("change", () => { state.year = els.yearFilter.value; loadPapers(); });
+    els.statusFilter.addEventListener("change", () => { state.status = els.statusFilter.value; loadPapers(); });
+    els.pdfOnlyFilter.addEventListener("change", () => { state.has_pdf = els.pdfOnlyFilter.checked; loadPapers(); });
+    els.sortSelect.addEventListener("change", () => { state.sort = els.sortSelect.value; loadPapers(); });
+    els.viewModeSelect.addEventListener("change", () => { state.viewMode = els.viewModeSelect.value; renderCatalogue(); });
+
+    document.getElementById("resetFilters").addEventListener("click", () => {
+      state.q = ""; state.domain = ""; state.subtopic = ""; state.year = "";
+      state.status = ""; state.tag = ""; state.has_pdf = false; state.sort = "year_desc";
+      state.searchMode = "metadata"; state.viewMode = "subsectioned";
+      els.searchInput.value = ""; els.searchModeSelect.value = "metadata";
+      els.subtopicFilter.value = ""; els.yearFilter.value = "";
+      els.statusFilter.value = ""; els.pdfOnlyFilter.checked = false;
+      els.sortSelect.value = "year_desc"; els.viewModeSelect.value = "subsectioned";
+      syncDomainTabs();
+      loadStats();
+      loadPapers();
+    });
+
+    /* ============================================================
+       4. PORTFOLIO BROADSHEET, CASE STUDIES, RAG & CONCEPT MAP
+       ============================================================ */
+    let portfolioData = null;
+
+    function switchSection(section) {
+      document.getElementById("portfolioView").style.display = section === "portfolio" ? "block" : "none";
+      document.getElementById("archiveView").style.display = section === "archive" ? "block" : "none";
+      document.getElementById("graphView").style.display = section === "graph" ? "block" : "none";
+      document.querySelectorAll("#primarySwitch .primary-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.section === section);
+      });
+      if (section === "graph") initConceptGraph();
+      if (window.location.hash !== `#${section}`) {
+        history.replaceState(null, "", `#${section}`);
+      }
+    }
+
+    document.querySelectorAll("#primarySwitch .primary-tab").forEach(btn => {
+      btn.addEventListener("click", () => switchSection(btn.dataset.section));
+    });
+
+    window.jumpToArchiveDomain = function(domainName) {
+      state.domain = domainName;
+      state.subtopic = "";
+      syncDomainTabs();
+      loadStats();
+      loadPapers();
+      switchSection("archive");
+      window.scrollTo({ top: 280, behavior: "smooth" });
+    };
+
+    async function loadPortfolio() {
+      if (window.__STATIC_PORTFOLIO__) {
+        portfolioData = window.__STATIC_PORTFOLIO__;
+      } else if (state.staticMode) {
+        try {
+          const r = await fetch("./portfolio_data.json");
+          portfolioData = await r.json();
+        } catch {
+          portfolioData = {};
+        }
+      } else {
+        const r = await fetch("/api/portfolio");
+        portfolioData = await r.json();
+      }
+      renderPortfolio();
+    }
+
+    function renderPortfolio() {
+      const p = portfolioData || {};
+      const name = p.name || "Your Name";
+      const handle = p.handle || "@yourhandle";
+      const kanji = p.kanji_mark || "洄游";
+
+      document.getElementById("spineHandle").textContent = `${handle} · PORTFOLIO & ARCHIVE`;
+      document.getElementById("spineKanji").textContent = kanji;
+      document.getElementById("heroKanji").innerHTML = escapeHtml(kanji).split("").join("<br/>");
+      document.getElementById("heroColophon1").textContent = p.colophon_left || "";
+      document.getElementById("heroColophon2").textContent = p.colophon_right || "";
+      document.getElementById("heroRole").textContent = `${p.role || "Researcher & Builder"} · ${p.location || ""}`;
+      document.getElementById("heroName").textContent = name;
+      document.getElementById("heroLead").textContent = p.statement || "";
+
+      const linksHtml = (p.links || []).map(l => {
+        const isHash = String(l.url || "").startsWith("#");
+        return `
+          <div class="ledger-item">
+            <span>${escapeHtml(l.label)}</span>
+            <a href="${escapeHtml(l.url)}" ${isHash ? `onclick="switchSection('${escapeHtml(l.url.slice(1))}');return false;"` : `target="_blank" rel="noopener"`}>${escapeHtml(l.url)}</a>
+          </div>
+        `;
+      }).join("");
+
+      const focusDomainMap = ["Local AI", "RAG", "Plasma Physics"];
+      const focusHtml = (p.focus_areas || []).map((f, idx) => `
+        <article class="focus-entry" onclick="jumpToArchiveDomain('${focusDomainMap[idx] || ""}')">
+          <div class="focus-num">0${idx + 1}.</div>
+          <div>
+            <h3>${escapeHtml(f.title)}</h3>
+            <p>${escapeHtml(f.desc)}</p>
+          </div>
+        </article>
+      `).join("");
+
+      const projectsHtml = (p.projects || []).map((pr, idx) => `
+        <article class="work-row">
+          <div class="work-num">${escapeHtml(pr.num || "")} · ${escapeHtml(pr.year || "")}</div>
+          <div>
+            <h3 class="work-title">${escapeHtml(pr.title)}</h3>
+            <p class="work-summary">${escapeHtml(pr.summary)}</p>
+            <div class="work-meta">${escapeHtml(pr.domain || "")} · ${(pr.stack || []).map(s => escapeHtml(s)).join(" / ")}</div>
+          </div>
+          <div class="work-actions">
+            ${pr.case_study ? `<button type="button" class="btn btn-primary" onclick="openCaseStudy(${idx})">Case Study</button>` : ""}
+            ${pr.url ? `<a class="btn" href="${escapeHtml(pr.url)}" target="_blank" rel="noopener">Open</a>` : ""}
+            ${pr.repo ? `<a class="btn" href="${escapeHtml(pr.repo)}" target="_blank" rel="noopener">Repo</a>` : ""}
+          </div>
+        </article>
+      `).join("");
+
+      function renderMarkdownLite(md) {
+        const lines = escapeHtml(md || "").split(/\r?\n/);
+        let out = "", inList = false;
+        for (const raw of lines) {
+          const line = raw.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`(.+?)`/g, "<code>$1</code>");
+          if (line.startsWith("### ")) { if (inList) { out += "</ul>"; inList = false; } out += `<h3>${line.slice(4)}</h3>`; }
+          else if (line.startsWith("## ")) { if (inList) { out += "</ul>"; inList = false; } out += `<h2>${line.slice(3)}</h2>`; }
+          else if (line.startsWith("# ")) { if (inList) { out += "</ul>"; inList = false; } out += `<h1>${line.slice(2)}</h1>`; }
+          else if (line.startsWith("- ")) { if (!inList) { out += "<ul>"; inList = true; } out += `<li>${line.slice(2)}</li>`; }
+          else if (!line.trim()) { if (inList) { out += "</ul>"; inList = false; } }
+          else { if (inList) { out += "</ul>"; inList = false; } out += `<p>${line}</p>`; }
+        }
+        if (inList) out += "</ul>";
+        return out;
+      }
+
+      window.openCaseStudy = function(idx) {
+        const pr = ((portfolioData || {}).projects || [])[idx];
+        if (!pr) return;
+        state.readerPaper = { _isCaseStudy: true, title: pr.title };
+        els.readerKicker.textContent = `${pr.num || "FOLIO"} · ${pr.domain || ""} · ${pr.year || ""}`;
+        els.readerTitle.textContent = pr.title;
+        els.readerModeSwitch.style.display = "none";
+        els.prevPaperBtn.style.display = "none";
+        els.nextPaperBtn.style.display = "none";
+        els.nightPdfBtn.style.display = "none";
+        els.fontDecBtn.style.display = "none";
+        els.fontIncBtn.style.display = "none";
+        els.clipQuoteBtn.style.display = "none";
+        els.warmPaperBtn.style.display = "none";
+        els.toggleNotesBtn.style.display = "none";
+        els.readerBody.classList.add("notes-collapsed");
+        els.readerNotesPane.style.display = "none";
+        els.readerStage.innerHTML = `
+          <div class="text-reader-page case-study-prose">
+            <div class="notes-label" style="margin-top:0;">Stack · ${(pr.stack || []).map(s => escapeHtml(s)).join(" / ")}</div>
+            ${renderMarkdownLite(pr.case_study || pr.summary)}
+          </div>
+        `;
+        els.readerBackdrop.classList.add("open");
+      };
+
+      const expHtml = (p.experience || []).map(e => `
+        <div class="cv-row">
+          <div class="cv-period">${escapeHtml(e.period)}</div>
+          <div>
+            <h3 class="cv-role">${escapeHtml(e.role)}</h3>
+            <div class="cv-org">${escapeHtml(e.org)}</div>
+            <p class="cv-notes">${escapeHtml(e.notes)}</p>
+          </div>
+        </div>
+      `).join("");
+
+      const archivePool = [...(state.papers || [])];
+      const favs = archivePool.filter(x => x.reading_status === "favorite" || x.reading_status === "reading");
+      const topCited = archivePool.sort((a, b) => (b.cited_by_count ?? -1) - (a.cited_by_count ?? -1));
+      const picks = [...favs, ...topCited.filter(x => !favs.some(f => f.id === x.id))].slice(0, 5);
+
+      document.getElementById("portfolioView").innerHTML = `
+        <div class="broadsheet">
+          <aside class="broadsheet-aside">
+            ${ASIDE_SKETCH_SVG}
+            <p class="dropcap-prose">${escapeHtml(p.statement || "")}</p>
+            <div class="ledger-block">
+              <div class="ledger-item"><span>Name</span><span>${escapeHtml(name)}</span></div>
+              <div class="ledger-item"><span>Handle</span><span>${escapeHtml(handle)}</span></div>
+              <div class="ledger-item"><span>Status</span><span>${escapeHtml(p.availability || "")}</span></div>
+              ${linksHtml}
+            </div>
+          </aside>
+
+          <div class="broadsheet-main">
+            <section>
+              <div class="chapter-heading">
+                <h2>Domains of <em>Inquiry</em></h2>
+                <span>Select a line to open its papers</span>
+              </div>
+              ${INK_DIVIDER_SVG}
+              <div class="focus-prose-list">${focusHtml}</div>
+            </section>
+
+            <section>
+              <div class="chapter-heading">
+                <h2>Selected <em>Works</em></h2>
+                <span>${(p.projects || []).length} entries</span>
+              </div>
+              ${INK_DIVIDER_SVG}
+              <div class="works-list">${projectsHtml}</div>
+            </section>
+
+            <section>
+              <div class="chapter-heading">
+                <h2>Trajectory</h2>
+                <span>Chronology</span>
+              </div>
+              ${INK_DIVIDER_SVG}
+              <div class="cv-list">${expHtml}</div>
+            </section>
+
+            <section>
+              <div class="chapter-heading">
+                <h2>From the <em>Library</em></h2>
+                <button type="button" class="text-btn" onclick="switchSection('archive')">All 101 Monographs →</button>
+              </div>
+              ${INK_DIVIDER_SVG}
+              <div class="reading-highlights">
+                ${picks.map((paper, idx) => `
+                  <div class="highlight-line" data-id="${paper.id}">
+                    <span class="hl-id">L.0${idx + 1}</span>
+                    <div>
+                      <div class="hl-title">${escapeHtml(paper.title)}</div>
+                      <div class="hl-sub">${escapeHtml(paper.domain)} · ${escapeHtml(paper.subtopic)} · ${escapeHtml(paper.year || "")}</div>
+                      ${paper.notes ? `<div class="hl-note">${escapeHtml(paper.notes)}</div>` : ""}
+                    </div>
+                    <span class="text-btn">Read</span>
+                  </div>
+                `).join("")}
+              </div>
+            </section>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("portfolioView").querySelectorAll(".highlight-line[data-id]").forEach(el => {
+        el.addEventListener("click", () => openReader(Number(el.dataset.id)));
+      });
+    }
+
+    function openPortfolioEditor() {
+      const p = portfolioData || {};
+      const body = document.getElementById("portfolioEditorBody");
+      body.innerHTML = `
+        <div class="two-col">
+          <div class="field-group"><label>Your Name</label><input id="pfName" type="text" value="${escapeHtml(p.name || "")}" /></div>
+          <div class="field-group"><label>Handle</label><input id="pfHandle" type="text" value="${escapeHtml(p.handle || "")}" /></div>
+        </div>
+        <div class="two-col">
+          <div class="field-group"><label>Role / Title</label><input id="pfRole" type="text" value="${escapeHtml(p.role || "")}" /></div>
+          <div class="field-group"><label>Location</label><input id="pfLocation" type="text" value="${escapeHtml(p.location || "")}" /></div>
+        </div>
+        <div class="field-group"><label>Availability Line</label><input id="pfAvail" type="text" value="${escapeHtml(p.availability || "")}" /></div>
+        <div class="field-group"><label>Research Statement / Bio</label><textarea id="pfStatement" rows="3">${escapeHtml(p.statement || "")}</textarea></div>
+        <div class="two-col">
+          <div class="field-group"><label>Poster Colophon Left</label><textarea id="pfCol1" rows="3">${escapeHtml(p.colophon_left || "")}</textarea></div>
+          <div class="field-group"><label>Poster Colophon Right</label><textarea id="pfCol2" rows="3">${escapeHtml(p.colophon_right || "")}</textarea></div>
+        </div>
+        <div class="field-group"><label>Links JSON</label><textarea id="pfLinks" rows="4">${escapeHtml(JSON.stringify(p.links || [], null, 2))}</textarea></div>
+        <div class="field-group"><label>Projects JSON</label><textarea id="pfProjects" rows="8">${escapeHtml(JSON.stringify(p.projects || [], null, 2))}</textarea></div>
+        <div class="field-group"><label>Experience JSON</label><textarea id="pfExp" rows="6">${escapeHtml(JSON.stringify(p.experience || [], null, 2))}</textarea></div>
+      `;
+      document.getElementById("portfolioEditorBackdrop").classList.add("open");
+    }
+
+    document.getElementById("openPortfolioEditorBtn").addEventListener("click", openPortfolioEditor);
+    document.getElementById("closePortfolioBtn").addEventListener("click", () => {
+      document.getElementById("portfolioEditorBackdrop").classList.remove("open");
+    });
+    document.getElementById("savePortfolioBtn").addEventListener("click", async () => {
+      try {
+        const updated = {
+          ...(portfolioData || {}),
+          name: document.getElementById("pfName").value.trim(),
+          handle: document.getElementById("pfHandle").value.trim(),
+          role: document.getElementById("pfRole").value.trim(),
+          location: document.getElementById("pfLocation").value.trim(),
+          availability: document.getElementById("pfAvail").value.trim(),
+          statement: document.getElementById("pfStatement").value.trim(),
+          colophon_left: document.getElementById("pfCol1").value.trim(),
+          colophon_right: document.getElementById("pfCol2").value.trim(),
+          links: JSON.parse(document.getElementById("pfLinks").value),
+          projects: JSON.parse(document.getElementById("pfProjects").value),
+          experience: JSON.parse(document.getElementById("pfExp").value),
+        };
+        if (!state.staticMode) {
+          const r = await fetch("/api/portfolio", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(updated),
+          });
+          if (!r.ok) throw new Error("Save failed");
+          portfolioData = await r.json();
+          showToast("Portfolio saved");
+        } else {
+          portfolioData = updated;
+          showToast("Updated in session");
+        }
+        renderPortfolio();
+        document.getElementById("portfolioEditorBackdrop").classList.remove("open");
+      } catch (err) {
+        showToast("Invalid JSON in fields");
+      }
+    });
+
+    /* ---- Field Controls Popover ---- */
+    const fieldPopover = document.getElementById("fieldPopover");
+    document.getElementById("fieldControlsBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      fieldPopover.classList.toggle("open");
+    });
+    document.addEventListener("click", (e) => {
+      if (!fieldPopover.contains(e.target) && e.target.id !== "fieldControlsBtn") {
+        fieldPopover.classList.remove("open");
+      }
+    });
+    [
+      ["ctrlCurl", "valCurl", "curlStrength"],
+      ["ctrlSpeed", "valSpeed", "driftSpeed"],
+      ["ctrlMagnet", "valMagnet", "cursorPull"],
+      ["ctrlScale", "valScale", "dropScale"],
+    ].forEach(([inId, lblId, key]) => {
+      const inp = document.getElementById(inId);
+      const lbl = document.getElementById(lblId);
+      inp.addEventListener("input", () => {
+        const v = Number(inp.value);
+        window.__SKY_CFG__[key] = v;
+        lbl.textContent = `${v.toFixed(1)}x`;
+      });
+    });
+    document.getElementById("resetFieldBtn").addEventListener("click", () => {
+      window.__SKY_CFG__ = { curlStrength: 1.0, driftSpeed: 1.0, cursorPull: 1.0, dropScale: 1.0 };
+      [["ctrlCurl","valCurl"],["ctrlSpeed","valSpeed"],["ctrlMagnet","valMagnet"],["ctrlScale","valScale"]]
+        .forEach(([i, l]) => { document.getElementById(i).value = "1.0"; document.getElementById(l).textContent = "1.0x"; });
+    });
+
+    /* ---- Mobile Filter Drawer Toggle ---- */
+    const mobileFilterBtn = document.getElementById("mobileFilterToggle");
+    if (mobileFilterBtn) {
+      mobileFilterBtn.addEventListener("click", () => {
+        const rail = document.getElementById("indexRail");
+        const open = rail.classList.toggle("mobile-open");
+        document.getElementById("mobileFilterArrow").textContent = open ? "▴" : "▾";
+      });
+    }
+
+    /* ---- Ask Your Library RAG Modal ---- */
+    const ragBackdrop = document.getElementById("ragBackdrop");
+    document.getElementById("openRagBtn").addEventListener("click", async () => {
+      ragBackdrop.classList.add("open");
+      const statusEl = document.getElementById("ragIndexStatus");
+      if (state.staticMode) {
+        const count = (window.__STATIC_CHUNKS__ || []).length;
+        statusEl.textContent = `Client-Side Static RAG · ${count} indexed PDF excerpts ready offline`;
+        return;
+      }
+      try {
+        const r = await fetch("/api/rag/stats");
+        const s = await r.json();
+        statusEl.textContent = `Local Hybrid Vector + FTS5 Index · ${s.indexed_papers} papers · ${s.total_chunks.toLocaleString()} chunks`;
+      } catch {
+        statusEl.textContent = "Local Hybrid RAG Index";
+      }
+    });
+    document.getElementById("closeRagBtn").addEventListener("click", () => ragBackdrop.classList.remove("open"));
+    ragBackdrop.addEventListener("click", e => { if (e.target === ragBackdrop) ragBackdrop.classList.remove("open"); });
+
+    async function runRagAsk() {
+      const q = document.getElementById("ragQuestion").value.trim();
+      const area = document.getElementById("ragResultArea");
+      if (!q) return;
+      if (state.staticMode) {
+        const domainFilter = document.getElementById("ragDomainFilter").value;
+        const hits = await clientSearchChunks(q, domainFilter, 6);
+        const answer = hits.length
+          ? hits.map((h, i) => `[${i + 1}] ${h.title} (p. ${h.page_number}): ${(h.text || "").slice(0, 260).replace(/\n/g, " ")}...`).join("\n\n")
+          : "No matching excerpts in the static chunk index for this query.";
+        area.innerHTML = `
+          <div class="notes-label" style="margin-top:0;">Client-Side Extractive Cited Synthesis (${hits.length} sources)</div>
+          <div class="rag-answer-box">${escapeHtml(answer)}</div>
+          <div class="notes-label">Grounded Excerpts (click to inspect paper)</div>
+          <div style="display:grid;gap:8px;">
+            ${hits.map((s, idx) => `
+              <div class="rag-source-chip" data-paper-id="${s.paper_id}" data-page="${s.page_number}">
+                <div class="plate-top" style="margin-bottom:4px;">
+                  <span class="plate-ref">[${idx + 1}] PAGE ${s.page_number} · MATCH ${(Number(s.score) * 100).toFixed(0)}%</span>
+                  <span>${escapeHtml(s.domain)} · ${escapeHtml(s.year || "")}</span>
+                </div>
+                <div style="font-weight:600;margin-bottom:4px;">${escapeHtml(s.title)}</div>
+                <div style="font-size:13px;color:var(--ink-soft);">${escapeHtml((s.text || "").slice(0, 220))}...</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        area.querySelectorAll(".rag-source-chip").forEach(el => {
+          el.addEventListener("click", () => {
+            ragBackdrop.classList.remove("open");
+            openReader(Number(el.dataset.paperId));
+          });
+        });
+        return;
+      }
+      area.innerHTML = `<div class="rag-answer-box">Searching 11,869+ indexed PDF passages &amp; synthesizing citations...</div>`;
+      const res = await fetch("/api/rag/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question: q,
+          domain: document.getElementById("ragDomainFilter").value,
+          ollama_model: document.getElementById("ragOllamaModel").value.trim() || "llama3.2",
+          top_k: 6,
+        }),
+      });
+      const data = await res.json();
+      const modeBadge = data.mode === "ollama" ? `Synthesized via local Ollama (${escapeHtml(data.model)})` : "Extractive Cited Synthesis (local Ollama not running)";
+      area.innerHTML = `
+        <div class="notes-label" style="margin-top:0;">${modeBadge}</div>
+        <div class="rag-answer-box">${escapeHtml(data.answer || "")}</div>
+        <div class="notes-label">Grounded Sources (click to open passage page)</div>
+        <div style="display:grid;gap:8px;">
+          ${(data.sources || []).map((s, idx) => `
+            <div class="rag-source-chip" data-paper-id="${s.paper_id}" data-page="${s.page_number}">
+              <div class="plate-top" style="margin-bottom:4px;">
+                <span class="plate-ref">[${idx + 1}] PAGE ${s.page_number} · SCORE ${Number(s.score).toFixed(3)}</span>
+                <span>${escapeHtml(s.domain)} · ${escapeHtml(s.year || "")}</span>
+              </div>
+              <div style="font-weight:600;margin-bottom:4px;">${escapeHtml(s.title)}</div>
+              <div style="font-size:13px;color:var(--ink-soft);">${escapeHtml((s.text || "").slice(0, 220))}...</div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+      area.querySelectorAll(".rag-source-chip").forEach(el => {
+        el.addEventListener("click", () => {
+          ragBackdrop.classList.remove("open");
+          openReader(Number(el.dataset.paperId), Number(el.dataset.page), "text");
+        });
+      });
+    }
+    document.getElementById("askRagSubmitBtn").addEventListener("click", runRagAsk);
+    document.getElementById("ragQuestion").addEventListener("keydown", e => { if (e.key === "Enter") runRagAsk(); });
+
+    /* ---- + Add arXiv Paper Modal ---- */
+    const arxivBackdrop = document.getElementById("arxivBackdrop");
+    document.getElementById("openArxivBtn").addEventListener("click", () => arxivBackdrop.classList.add("open"));
+    document.getElementById("closeArxivBtn").addEventListener("click", () => arxivBackdrop.classList.remove("open"));
+    arxivBackdrop.addEventListener("click", e => { if (e.target === arxivBackdrop) arxivBackdrop.classList.remove("open"); });
+    document.getElementById("submitArxivBtn").addEventListener("click", async () => {
+      const arxivId = document.getElementById("arxivIdInput").value.trim();
+      const statusEl = document.getElementById("arxivStatusText");
+      if (!arxivId) { showToast("Enter an arXiv ID or URL"); return; }
+      if (state.staticMode) { showToast("Run server.py to ingest arXiv papers"); return; }
+      statusEl.textContent = "Fetching arXiv metadata, downloading PDF & indexing chunks...";
+      try {
+        const res = await fetch("/api/papers/arxiv", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            arxiv_id: arxivId,
+            domain: document.getElementById("arxivDomainInput").value,
+            subtopic: document.getElementById("arxivSubtopicInput").value.trim() || "General",
+            tags: document.getElementById("arxivTagsInput").value.split(",").map(s => s.trim()).filter(Boolean),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed");
+        statusEl.textContent = `Added "${data.title}" (${data.indexed_chunks || 0} chunks indexed)`;
+        await loadStats();
+        await loadPapers();
+        showToast("arXiv monograph ingested");
+      } catch (err) {
+        statusEl.textContent = `Error: ${err.message}`;
+      }
+    });
+
+    /* ---- III. Interactive Concept & Cross-Domain Map ---- */
+    let graphInitialized = false;
+    let graphAnimId = null;
+    async function initConceptGraph(forceReset = false) {
+      if (graphInitialized && !forceReset) return;
+      graphInitialized = true;
+      let graph = window.__STATIC_GRAPH__;
+      if (!graph) {
+        if (state.staticMode) {
+          try { const r = await fetch("./graph_data.json"); graph = await r.json(); } catch { graph = { nodes: [], edges: [] }; }
+        } else {
+          const r = await fetch("/api/graph");
+          graph = await r.json();
+        }
+      }
+      const canvas = document.getElementById("conceptGraphCanvas");
+      const wrap = canvas.parentElement;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = wrap.clientWidth || 720;
+      const h = wrap.clientHeight || 580;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const DOMAIN_ANCHORS = {
+        "Local AI": [w * 0.28, h * 0.34],
+        "RAG": [w * 0.72, h * 0.34],
+        "Local AI & RAG": [w * 0.50, h * 0.44],
+        "Plasma Physics": [w * 0.50, h * 0.76],
+      };
+      const DOMAIN_COLORS = {
+        "Local AI": "#b08ae6",
+        "Plasma Physics": "#7db3a8",
+        "RAG": "#d2bbf5",
+        "Local AI & RAG": "#c490aa",
+      };
+
+      const nodes = (graph.nodes || []).map((n, i) => {
+        const a = DOMAIN_ANCHORS[n.domain] || [w * 0.5, h * 0.5];
+        const ang = (i * 2.39996) % (Math.PI * 2);
+        const rad = 35 + (i % 7) * 14;
+        return { ...n, x: a[0] + Math.cos(ang) * rad, y: a[1] + Math.sin(ang) * rad, vx: 0, vy: 0 };
+      });
+      const byId = new Map(nodes.map(n => [n.id, n]));
+      const edges = (graph.edges || []).map(e => ({ ...e, s: byId.get(e.source), t: byId.get(e.target) })).filter(e => e.s && e.t);
+
+      // Run 90 warm-up force steps synchronously so the constellation renders settled cleanly
+      for (let step = 0; step < 90; step++) {
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          const anchor = DOMAIN_ANCHORS[n.domain] || [w * 0.5, h * 0.5];
+          n.vx += (anchor[0] - n.x) * 0.015;
+          n.vy += (anchor[1] - n.y) * 0.015;
+          for (let j = i + 1; j < nodes.length; j++) {
+            const m = nodes[j];
+            const dx = n.x - m.x, dy = n.y - m.y;
+            const d2 = dx * dx + dy * dy + 25;
+            if (d2 < 3600) {
+              const f = 110 / d2;
+              n.vx += dx * f; n.vy += dy * f;
+              m.vx -= dx * f; m.vy -= dy * f;
+            }
+          }
+        }
+        for (const e of edges) {
+          const dx = e.t.x - e.s.x, dy = e.t.y - e.s.y;
+          const pull = (e.cross_domain ? 0.0025 : 0.006);
+          e.s.vx += dx * pull; e.s.vy += dy * pull;
+          e.t.vx -= dx * pull; e.t.vy -= dy * pull;
+        }
+        for (const n of nodes) {
+          n.vx *= 0.72; n.vy *= 0.72;
+          n.x = Math.max(24, Math.min(w - 24, n.x + n.vx));
+          n.y = Math.max(24, Math.min(h - 24, n.y + n.vy));
+        }
+      }
+
+      let hovered = null;
+      let selected = null;
+      let bridgesOnly = document.getElementById("bridgeOnlyToggle").checked;
+      document.getElementById("bridgeOnlyToggle").onchange = (ev) => { bridgesOnly = ev.target.checked; drawGraph(); };
+
+      function inspectNode(n) {
+        const panel = document.getElementById("graphInspector");
+        if (!n) return;
+        const neighborEdges = edges.filter(e => e.source === n.id || e.target === n.id);
+        const crossCount = neighborEdges.filter(e => e.cross_domain).length;
+        panel.innerHTML = `
+          <div class="notes-label" style="margin-top:0;">${escapeHtml(n.domain)} · ${escapeHtml(n.year || "n.d.")}</div>
+          <h3 style="margin:4px 0 8px;font-size:17.5px;">${escapeHtml(n.title)}</h3>
+          <div style="font-size:13px;color:var(--ink-soft);margin-bottom:8px;">${escapeHtml(n.subtopic)} · ${neighborEdges.length} links (${crossCount} cross-domain)</div>
+          <div class="tag-wrap" style="margin-bottom:12px;">${(n.tags || []).map(t => `<span class="tag-btn">#${escapeHtml(t)}</span>`).join("")}</div>
+          <button type="button" class="btn btn-primary" onclick="openReader(${n.id})">Open in Reading Room</button>
+        `;
+      }
+
+      function drawGraph() {
+        ctx.clearRect(0, 0, w, h);
+        const isLight = document.body.classList.contains("ivory-theme");
+        ctx.font = "500 11px 'IBM Plex Mono', monospace";
+        ctx.textAlign = "center";
+        for (const [dom, [ax, ay]] of Object.entries(DOMAIN_ANCHORS)) {
+          ctx.fillStyle = isLight ? "rgba(75, 45, 125, 0.34)" : "rgba(216, 195, 247, 0.30)";
+          ctx.fillText(dom.toUpperCase(), ax, Math.max(18, ay - 78));
+        }
+        ctx.textAlign = "left";
+        const activeId = (hovered || selected)?.id;
+        for (const e of edges) {
+          if (bridgesOnly && !e.cross_domain) continue;
+          const linkedToActive = activeId && (e.source === activeId || e.target === activeId);
+          ctx.beginPath();
+          ctx.moveTo(e.s.x, e.s.y);
+          ctx.lineTo(e.t.x, e.t.y);
+          if (linkedToActive) {
+            ctx.strokeStyle = isLight
+              ? (e.cross_domain ? "rgba(109, 74, 163, 0.85)" : "rgba(109, 74, 163, 0.50)")
+              : (e.cross_domain ? "rgba(216, 195, 247, 0.88)" : "rgba(176, 138, 230, 0.58)");
+            ctx.lineWidth = e.cross_domain ? 1.8 : 1.1;
+          } else {
+            ctx.strokeStyle = isLight
+              ? (e.cross_domain ? "rgba(109, 74, 163, 0.28)" : "rgba(109, 74, 163, 0.14)")
+              : (e.cross_domain ? "rgba(196, 144, 170, 0.28)" : "rgba(123, 98, 166, 0.14)");
+            ctx.lineWidth = e.cross_domain ? 1.0 : 0.6;
+          }
+          ctx.stroke();
+        }
+        for (const n of nodes) {
+          const r = 4.2 + Math.min(6, Math.log10((n.cited_by_count || 1) + 1) * 1.4);
+          const isFocus = hovered === n || selected === n;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, isFocus ? r + 3 : r, 0, Math.PI * 2);
+          ctx.fillStyle = DOMAIN_COLORS[n.domain] || "#b08ae6";
+          ctx.fill();
+          if (isFocus) {
+            ctx.strokeStyle = "#f2ecf9";
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+          }
+        }
+        if (hovered || selected) {
+          const n = hovered || selected;
+          ctx.font = "500 12px 'IBM Plex Mono', monospace";
+          const label = n.title.length > 48 ? n.title.slice(0, 46) + "..." : n.title;
+          const tw = ctx.measureText(label).width + 14;
+          const lx = Math.min(w - tw - 8, Math.max(8, n.x + 10));
+          const ly = Math.max(24, n.y - 12);
+          ctx.fillStyle = "rgba(10, 8, 16, 0.88)";
+          ctx.fillRect(lx, ly - 15, tw, 21);
+          ctx.fillStyle = "#efeaf6";
+          ctx.fillText(label, lx + 7, ly);
+        }
+      }
+
+      canvas.onmousemove = (ev) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = ev.clientX - rect.left, my = ev.clientY - rect.top;
+        hovered = nodes.find(n => Math.hypot(n.x - mx, n.y - my) < 11) || null;
+        canvas.style.cursor = hovered ? "pointer" : "grab";
+        if (hovered) inspectNode(hovered);
+        drawGraph();
+      };
+      canvas.onclick = () => {
+        if (hovered) {
+          selected = hovered;
+          inspectNode(hovered);
+          drawGraph();
+        }
+      };
+      canvas.ondblclick = () => {
+        if (hovered) openReader(hovered.id);
+      };
+      drawGraph();
+    }
+    document.getElementById("recenterGraphBtn").addEventListener("click", () => initConceptGraph(true));
+
+    (async function boot() {
+      await initDataSource();
+      await loadStats();
+      await loadPapers();
+      await loadPortfolio();
+      const h = window.location.hash;
+      if (h === "#archive") switchSection("archive");
+      else if (h === "#graph") switchSection("graph");
+      else switchSection("portfolio");
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+{
+  "status": "success",
+  "results_count": 15,
+  "papers": [
+    {
+      "id": "1907.11204v2",
+      "title": "Symplectic gyrokinetic Vlasov-Maxwell theory",
+      "pdf_url": "https://arxiv.org/pdf/1907.11204v2",
+      "summary": "A new representation of electromagnetic gyrokinetic Vlasov-Maxwell theory is presented in which the gyrocenter equations of motion are expressed solely in terms of the perturbed electric and magnetic fields. In this representation, the gyrocenter symplectic (Poisson-bracket) structure and the gyrocenter Jacobian contain electric and magnetic perturbation terms associated with the standard first-order gyrocenter polarization and magnetization terms that traditionally appear in the gyrokinetic Maxwell equations. In addition, the gyrocenter polarization drift (which includes perturbed magnetic-field corrections) now appears explicitly in the gyrocenter velocity. The symplectic gyrokinetic Vlasov-Maxwell equations are self-consistently derived from a constrained Eulerian variational principle, which yields exact energy-momentum conservation laws (through the Noether method) that are verified explicitly. An exact toroidal canonical angular momentum conservation law is also derived explicitly under the assumption of an axisymmetric background magnetic field.",
+      "published": "2019-07-25T17:07:15Z",
+      "comment": "24 pages",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Alain J. Brizard"
+      ]
+    },
+    {
+      "id": "1411.1790v1",
+      "title": "Hamiltonian formulation of the gyrokinetic Vlasov-Maxwell equations",
+      "pdf_url": "https://arxiv.org/pdf/1411.1790v1",
+      "summary": "The gyrokinetic Vlasov-Maxwell equations are cast as an infinite-dimensional Hamiltonian system. The gyrokinetic Poisson bracket is remarkably simple and similar to the Morrison-Marsden-Weinstein bracket for the Vlasov-Maxwell equations. By identifying many of the bracket's Casimirs, this work enables (i) the derivation of gyrokinetic equilibrium variational principles and (ii) the application of the energy-Casimir method and the method of dynamically-accessible variations to study stability properties of gyrokinetic equilibria.",
+      "published": "2014-11-06T23:00:43Z",
+      "comment": "11 pages",
+      "primary_category": "physics.plasm-ph",
+      "doi": "10.1016/j.physleta.2015.06.051",
+      "authors": [
+        "J. W. Burby",
+        "A. J. Brizard",
+        "P. J. Morrison",
+        "H. Qin"
+      ]
+    },
+    {
+      "id": "1910.03585v1",
+      "title": "MHD Turbulence",
+      "pdf_url": "https://arxiv.org/pdf/1910.03585v1",
+      "summary": "We review the current status of research in MHD turbulence theory and numerical experiments and their applications to astrophysics and solar science. We introduce general tools for studying turbulence, basic turbulence models, MHD equations and their wave modes. Subsequently, we cover the theories and numerics of Alfvenic turbulence, imbalanced turbulence, small-scale dynamos and models and numerics for supersonic MHD turbulence.",
+      "published": "2019-10-08T18:00:00Z",
+      "comment": "58 pages, 37 figures",
+      "primary_category": "astro-ph.GA",
+      "journal_ref": "Living Reviews in Computational Astrophysics, Volume 5, Issue 1, article id. 2, 59 pp. (2019)",
+      "doi": "10.1007/s41115-019-0005-8",
+      "authors": [
+        "Andrey Beresnyak"
+      ]
+    },
+    {
+      "id": "1104.0427v1",
+      "title": "A comparison of Vlasov with drift kinetic and gyrokinetic theories",
+      "pdf_url": "https://arxiv.org/pdf/1104.0427v1",
+      "summary": "A kinetic consideration of an axisymmetric equilibrium with vanishing electric field near the magnetic axis shows that del f should not vanish on axis within the framework of Vlasov theory while it can either vanish or not in the framework of both a drift kinetic and a gyrokinetic theories (f is either the pertinent particle or the guiding center distribution function). This different behavior, relating to the reduction of phase space which leads to the loss of a Vlasov constant of motion, may result in the construction of different currents in the reduced phase space than the Vlasov ones. This conclusion is indicative of some limitation on the implications of reduced kinetic theories in particular as concerns the physics of energetic particles in the central region of magnetically confined plasmas.",
+      "published": "2011-04-03T20:54:58Z",
+      "comment": "9 pages",
+      "primary_category": "physics.plasm-ph",
+      "doi": "10.1063/1.3593461",
+      "authors": [
+        "H. Tasso",
+        "G. N. Throumoulopoulos"
+      ]
+    },
+    {
+      "id": "0904.0243v4",
+      "title": "Two-dimensional gyrokinetic turbulence",
+      "pdf_url": "https://arxiv.org/pdf/0904.0243v4",
+      "summary": "Two-dimensional gyrokinetics is a simple paradigm for the study of kinetic magnetised plasma turbulence. In this paper, we present a comprehensive theoretical framework for this turbulence. We study both the inverse and direct cascades (the `dual cascade'), driven by a homogeneous and isotropic random forcing. The key characteristic length of gyrokinetics, the Larmor radius, divides scales into two physically distinct ranges. For scales larger than the Larmor radius, we derive the familiar Charney--Hasegawa--Mima (CHM) equation from the gyrokinetic system, and explain its relationship to gyrokinetics. At scales smaller than the Larmor radius, a dual cascade occurs in phase space (two dimensions in position space plus one dimension in velocity space) via a nonlinear phase-mixing process. We show that at these sub-Larmor scales, the turbulence is self-similar and exhibits power law spectra in position and velocity space. We propose a Hankel-transform formalism to characterise velocity-space spectra. We derive the exact relations for third-order structure functions, analogous to Kolmogorov's four-fifths and Yaglom's four-thirds laws and valid at both long and short wavelengths. We show how the general gyrokinetic invariants are related to the particular invariants that control the dual cascade in the long- and short-wavelength limits. We describe the full range of cascades from the fluid to the fully kinetic range.",
+      "published": "2009-04-01T19:21:04Z",
+      "comment": "Being considered for publication in the Journal of Fluid Mechanics. Version 3 contains more cross referencing including forward referencing, to make the paper easier to read. Final pre-production version",
+      "primary_category": "physics.plasm-ph",
+      "doi": "10.1017/S002211201000371X",
+      "authors": [
+        "G. G. Plunk",
+        "S. C. Cowley",
+        "A. A. Schekochihin",
+        "T. Tatsuno"
+      ]
+    },
+    {
+      "id": "2004.06713v1",
+      "title": "Turbulent drag reduction in magnetohydrodynamic and quasi-static magnetohydrodynamic turbulence",
+      "pdf_url": "https://arxiv.org/pdf/2004.06713v1",
+      "summary": "In hydrodynamic turbulence, the kinetic energy injected at large scales cascades to the inertial range, leading to a constant kinetic energy flux. In contrast, in magnetohydrodynamic (MHD) turbulence, a fraction of kinetic energy is transferred to the magnetic energy. Consequently, for the same kinetic energy injection rate, the kinetic energy flux in MHD turbulence is reduced compared to its hydrodynamic counterpart. This leads to relative weakening of the nonlinear term ($\\la | ({\\bf u}\\cdot \\nabla) {\\bf u} | \\ra$, where ${\\bf u}$ is the velocity field) and turbulent drag, but strengthening of the velocity field in MHD turbulence. We verify the above using shell model simulations of hydrodynamic and MHD turbulence. Quasi-static MHD turbulence too exhibits turbulent drag reduction similar to MHD turbulence.",
+      "published": "2020-04-13T08:53:48Z",
+      "comment": "To appear in Phys. Plasmas. arXiv admin note: text overlap with arXiv:1904.11167",
+      "primary_category": "physics.flu-dyn",
+      "doi": "10.1063/1.5142294",
+      "authors": [
+        "Mahendra K. Verma",
+        "Shadab Alam",
+        "Soumyadeep Chatterjee"
+      ]
+    },
+    {
+      "id": "astro-ph/0511290v2",
+      "title": "Spectrum of magnetohydrodynamic turbulence",
+      "pdf_url": "https://arxiv.org/pdf/astro-ph/0511290v2",
+      "summary": "We propose a phenomenological theory of strong incompressible magnetohydrodynamic turbulence in the presence of a strong large-scale external magnetic field. We argue that in the inertial range of scales, magnetic-field and velocity-field fluctuations tend to align the directions of their polarizations. However, the perfect alignment cannot be reached, it is precluded by the presence of a constant energy flux over scales. As a consequence, the directions of fluid and magnetic-field fluctuations at each scale $λ$ become effectively aligned within the angle $φ_λ\\propto λ^{1/4}$, which leads to scale-dependent depletion of nonlinear interaction and to the field-perpendicular energy spectrum $E(k_{\\perp})\\propto k_{\\perp}^{-3/2}$. Our results may be universal, i.e., independent of the external magnetic field, since small-scale fluctuations locally experience a strong field produced by large-scale eddies.",
+      "published": "2005-11-10T19:38:07Z",
+      "comment": "4 pages, 3 figures, to appear in Phys. Rev. Lett",
+      "primary_category": "astro-ph",
+      "journal_ref": "Phys.Rev.Lett. 96 (2006) 115002",
+      "doi": "10.1103/PhysRevLett.96.115002",
+      "authors": [
+        "Stanislav Boldyrev"
+      ]
+    },
+    {
+      "id": "2203.08464v1",
+      "title": "Metriplectic foundations of gyrokinetic Vlasov-Maxwell-Landau theory",
+      "pdf_url": "https://arxiv.org/pdf/2203.08464v1",
+      "summary": "This letter reports on a metriplectic formulation of collisional, nonlinear full-$f$ electromagnetic gyrokinetic theory compliant with energy conservation and monotonic entropy production. In an axisymmetric background magnetic field, the toroidal angular momentum is also conserved. Notably, a new collisional current, contributing to the gyrokinetic Maxwell-Ampère equation and the gyrokinetic charge conservation law, is discovered.",
+      "published": "2022-03-16T08:44:55Z",
+      "comment": "5 pages",
+      "primary_category": "physics.plasm-ph",
+      "doi": "10.1063/5.0091727",
+      "authors": [
+        "Eero Hirvijoki",
+        "Joshua W. Burby",
+        "Alain J. Brizard"
+      ]
+    },
+    {
+      "id": "1902.07524v1",
+      "title": "Rotating magnetohydrodynamic turbulence",
+      "pdf_url": "https://arxiv.org/pdf/1902.07524v1",
+      "summary": "Turbulence in rotating Magneto-hydrodynamic systems is studied theoretically and numerically. In the linear limit, when the velocity and magnetic perturbations are small, the system supports two types of waves. When the rotation effects are stronger than the ones of the external magnetic field, one of these waves contains most of the kinetic energy (inertial wave) and the other -- most of the magnetic energy (magnetostrophic wave). The weak wave turbulence (WWT) theory for decoupled inertial and magnetospheric wave systems was previously derived by Galtier (2014). In the present paper, we derive theory of strong turbulence for such waves based on the critical balance (CB) approach conjecturing that the linear and nonlinear timescales are of similar magnitudes in a wide range of turbulent scales. Regimes of weak and strong wave turbulence are simulated numerically. The results appear to be in good agreement with the WWT and CB predictions, particularly for the exponents of the kinetic and magnetic energy spectra.",
+      "published": "2019-02-20T11:49:06Z",
+      "primary_category": "physics.plasm-ph",
+      "doi": "10.1088/1751-8121/ab44fb",
+      "authors": [
+        "Nicholas Bell",
+        "Sergey Nazarenko"
+      ]
+    },
+    {
+      "id": "astro-ph/0503053v2",
+      "title": "On the Spectrum of Magnetohydrodynamic Turbulence",
+      "pdf_url": "https://arxiv.org/pdf/astro-ph/0503053v2",
+      "summary": "We propose a phenomenological model for incompressible magnetohydrodynamic turbulence. We argue that nonlinear-wave interaction weakens as the energy cascade proceeds to small scales, however, the anisotropy of fluctuations along the large-scale magnetic field increases, which makes turbulence strong at all scales. To explain the weakening of the interaction, we propose that small-scale fluctuations of the velocity and magnetic fields become increasingly dynamically aligned as their scale decreases, so that turbulent eddies become locally anisotropic in the plane perpendicular to the large-scale magnetic field. In the limit of weak anisotropy, that is, weak large-scale magnetic field, our model reproduces the Goldreich-Sridhar spectrum, while the limit of strong anisotropy, that is, strong large-scale magnetic field, corresponds to the Iroshnikov-Kraichnan scaling of the spectrum. This is in good agreement with recent numerical results.",
+      "published": "2005-03-02T20:53:12Z",
+      "comment": "10 pages, 1 figure; minor changes to match published version",
+      "primary_category": "astro-ph",
+      "journal_ref": "Astrophys.J. 626 (2005) L37",
+      "doi": "10.1086/431649",
+      "authors": [
+        "Stanislav Boldyrev"
+      ]
+    },
+    {
+      "id": "1201.1370v1",
+      "title": "Wave turbulence in magnetohydrodynamics",
+      "pdf_url": "https://arxiv.org/pdf/1201.1370v1",
+      "summary": "This chapter reviews the recent progress made mainly during the last two decades on wave turbulence in magnetized plasmas (MHD, Hall MHD and electron MHD) in the incompressible and compressible cases. The emphasis is made on homogeneous and anisotropic turbulence which usually provides the best theoretical framework to investigate space and laboratory plasmas. The interplanetary medium and the solar atmosphere are presented as two examples of media where anisotropic wave turbulence is relevant. The most important results of wave turbulence are reported and discussed in the context of space and simulated magnetized plasmas. Important issues and possible spurious interpretations are eventually discussed.",
+      "published": "2012-01-06T08:52:13Z",
+      "comment": "37 pages; 4 figures; chapter of a book on \"Wave Turbulence\"",
+      "primary_category": "astro-ph.SR",
+      "authors": [
+        "Sebastien Galtier"
+      ]
+    },
+    {
+      "id": "1103.3138v1",
+      "title": "MHD Dynamos and Turbulence",
+      "pdf_url": "https://arxiv.org/pdf/1103.3138v1",
+      "summary": "A review of MHD dynamos and turbulence.",
+      "published": "2011-03-16T10:03:37Z",
+      "comment": "A book chapter to be published in 'The Nature of Turbulence,' P. Davidson, Y. Kaneda, and K.R. Sreenivasan, eds",
+      "primary_category": "astro-ph.GA",
+      "journal_ref": "\"Ten Chapters in Turbulence,\" ed. P.A. Davidson, Y. Kaneda, and K.R. Sreenivasan : Cambridge University Press, p. 351-404, (2013)",
+      "authors": [
+        "Steven M. Tobias",
+        "Fausto Cattaneo",
+        "Stanislav Boldyrev"
+      ]
+    },
+    {
+      "id": "1406.1185v1",
+      "title": "MHD Turbulence, Turbulent Dynamo and Applications",
+      "pdf_url": "https://arxiv.org/pdf/1406.1185v1",
+      "summary": "MHD Turbulence is common in many space physics and astrophysics environments. We first discuss the properties of incompressible MHD turbulence. A well-conductive fluid amplifies initial magnetic fields in a process called small-scale dynamo. Below equipartition scale for kinetic and magnetic energies the spectrum is steep (Kolmogorov -5/3) and is represented by critically balanced strong MHD turbulence. In this paper we report the basic reasoning behind universal nonlinear small-scale dynamo and the inertial range of MHD turbulence. We measured the efficiency of the small-scale dynamo $C_E=0.05$, Kolmogorov constant $C_K=4.2$ and anisotropy constant $C_A=0.63$ for MHD turbulence in high-resolution direct numerical simulations. We also discuss so-called imbalanced or cross-helical MHD turbulence which is relevant for in many objects, most prominently in the solar wind. We show that properties of incompressible MHD turbulence are similar to the properties of Alfvénic part of MHD cascade in compressible turbulence. The other parts of the cascade evolve according to their own dynamics. The slow modes are being cascaded by Alfvénic modes, while fast modes create an independent cascade. We show that different ways of decomposing compressible MHD turbulence into Alfvén, slow and fast modes provide consistent results and are useful in understanding not only turbulent cascade, but its interaction with fast particles.",
+      "published": "2014-06-04T20:00:23Z",
+      "comment": "61 pages, 31 figures, a chapter for \"Lecture Notes in Physics\", in press",
+      "primary_category": "astro-ph.GA",
+      "doi": "10.1007/978-3-662-44625-6_8",
+      "authors": [
+        "Andrey Beresnyak",
+        "Alex Lazarian"
+      ]
+    },
+    {
+      "id": "1008.3974v1",
+      "title": "Free energy cascade in gyrokinetic turbulence",
+      "pdf_url": "https://arxiv.org/pdf/1008.3974v1",
+      "summary": "In gyrokinetic theory, the quadratic nonlinearity is known to play an important role in the dynamics by redistributing (in a conservative fashion) the free energy between the various active scales. In the present study, the free energy transfer is analyzed for the case of ion temperature gradient driven turbulence. It is shown that it shares many properties with the energy transfer in fluid turbulence. In particular, one finds a forward (from large to small scales), extremely local, and self-similar cascade of free energy in the plane perpendicular to the background magnetic field. These findings shed light on some fundamental properties of plasma turbulence, and encourage the development of large eddy simulation techniques for gyrokinetics.",
+      "published": "2010-08-24T07:18:13Z",
+      "comment": "4 pages, 2 Postscript figures",
+      "primary_category": "physics.plasm-ph",
+      "doi": "10.1103/PhysRevLett.106.055001",
+      "authors": [
+        "A. Bañón Navarro",
+        "P. Morel",
+        "M. Albrecht-Marc",
+        "F. Merz",
+        "T. Görler",
+        "F. Jenko",
+        "D. Carati"
+      ]
+    },
+    {
+      "id": "1011.6130v1",
+      "title": "Gyrokinetic statistical absolute equilibrium and turbulence",
+      "pdf_url": "https://arxiv.org/pdf/1011.6130v1",
+      "summary": "A paradigm based on the absolute equilibrium of Galerkin-truncated inviscid systems to aid in understanding turbulence [T.-D. Lee, \"On some statistical properties of hydrodynamical and magnetohydrodynamical fields,\" Q. Appl. Math. 10, 69 (1952)] is taken to study gyrokinetic plasma turbulence: A finite set of Fourier modes of the collisionless gyrokinetic equations are kept and the statistical equilibria are calculated; possible implications for plasma turbulence in various situations are discussed. For the case of two spatial and one velocity dimension, in the calculation with discretization also of velocity $v$ with $N$ grid points (where $N+1$ quantities are conserved, corresponding to an energy invariant and $N$ entropy-related invariants), the negative temperature states, corresponding to the condensation of the generalized energy into the lowest modes, are found. This indicates a generic feature of inverse energy cascade. Comparisons are made with some classical results, such as those of Charney-Hasegawa-Mima in the cold-ion limit. There is a universal shape for statistical equilibrium of gyrokinetics in three spatial and two velocity dimensions with just one conserved quantity. Possible physical relevance to turbulence, such as ITG zonal flows, and to a critical balance hypothesis are also discussed.",
+      "published": "2010-11-29T05:07:58Z",
+      "comment": "Physics of Plasmas in press",
+      "primary_category": "physics.plasm-ph",
+      "doi": "10.1063/1.3514141",
+      "authors": [
+        "Jian-Zhou Zhu",
+        "Gregory W. Hammett"
+      ]
+    }
+  ]
+}

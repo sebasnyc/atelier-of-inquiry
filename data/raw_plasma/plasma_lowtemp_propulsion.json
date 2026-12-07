@@ -1,0 +1,238 @@
+{
+  "status": "success",
+  "results_count": 15,
+  "papers": [
+    {
+      "id": "1912.03691v2",
+      "title": "Characterization of atmospheric pressure plasma plume",
+      "pdf_url": "https://arxiv.org/pdf/1912.03691v2",
+      "summary": "In order to optimize the parameters of the plasma plume for atmospheric pressure plasma applications such as biological and industrial applications, it is highly necessary to thoroughly understand its characteristics. In this paper, various diagnostic techniques are discussed to characterize the atmospheric pressure plasma plume. The major emphasis of this work is to utilize possibly simple methods, low complexity in post data analysis and obtain in-situ information. The parameters of the plasma plume such as spatial variation of gas temperature, electron excitation temperature, plume velocity, plume current, electron density are experimentally measured. In addition, plasma discharge behavior and plume formation with various gas flow rates and applied voltage are studied. The characterization of the above parameters is carried out by using electrical diagnostics (voltage probe and a current sensor), Optical diagnostics (optical emission spectroscopy (OES), fast imaging method using ICCD camera), and thermocouple. The plasma plume/gas temperature along the plume length is measured by using a simple K-type thermocouple and is found to be in the range of (42.5 - 24.5) deg C. The OES is used to estimate the electron excitation temperature of plasma plume and to identify the key reactive species (OH, NO, N2+, O, etc.) present in the plume. ICCD camera is utilized to capture the temporal evolution of plasma and to estimate the plume velocity along the plume length. The current transformer is utilized to measure the plume current along the plume length. By using the velocity and current information, the plasma density is evaluated, and the obtained values are in the range of (0.069-5.96)x 10^12 cm^-3. The above range of parameters and tunable nature of our designed plasma source will be useful for the development and optimization of plasma sources for various applications.",
+      "published": "2019-12-08T15:09:37Z",
+      "comment": "11 pages, 9 figures",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "G. Veda Prakash",
+        "Kiran Patel",
+        "Narayan Behera",
+        "Ajai Kumar"
+      ]
+    },
+    {
+      "id": "0811.0130v1",
+      "title": "Formation Mechanism of Atmospheric Pressure Plasma Jet",
+      "pdf_url": "https://arxiv.org/pdf/0811.0130v1",
+      "summary": "Atmospheric pressure plasma jet can protrude some 5.0 cm into air. It holds promise for multivarious innovative applications, but its formation mechanism remains unsettled. We show that the plasma jet is essentially a streamer corona totally independent of, but obscured by, dielectric barrier discharge. Consequently, the jets can be equally successfully generated even with one single bare metal electrode attached to the tube orifice, both downstream and upstream simultaneously, and at a significantly reduced voltage. These results will help understand the underlying physics and facilitate a safer and more flexible implementation of this marvelous plasma source.",
+      "published": "2008-11-02T07:21:34Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Nan Jiang",
+        "Ailing Ji",
+        "Zexian Cao"
+      ]
+    },
+    {
+      "id": "physics/0410042v1",
+      "title": "Dusty plasma liquids",
+      "pdf_url": "https://arxiv.org/pdf/physics/0410042v1",
+      "summary": "The dusty plasma liquid formed by micro-meter sized particles negatively charged and suspended in a low pressure discharge background is a good candidate to study the generic spatio-temporal dynamical behaviors at the kinetic level through direct optical video-microscopy, because of the sub-mm interparticle spacing and the slow time scale. In this paper, starting from the basic picture of the avalanche type stick-slip cooperative hopping process under the interplay of mutual coupling and the stochastic thermal agitation, we briefly review our recent study on particle micro-motion and the associated structural rearrangement. The effect of mesoscopic confinement and external slow shear drive are also discussed.",
+      "published": "2004-10-07T11:01:11Z",
+      "comment": "12th International Congress on Plasma Physics, 25-29 October 2004, Nice (France)",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Chan Chia-Ling",
+        "Lai Ying-Ju",
+        "Woon Wei-Yen",
+        "Chu Hong-Yu",
+        "I. Lin"
+      ]
+    },
+    {
+      "id": "2203.10849v1",
+      "title": "Pathways of organic micropollutants degradation in atmospheric pressure plasma processing",
+      "pdf_url": "https://arxiv.org/pdf/2203.10849v1",
+      "summary": "Concern of toxic compounds and their, potentially more harmful degradation products, present in aquatic environment alarmed scientific community and research on the development of novel technologies for wastewater treatment had become of great interest. Up to this date, many papers pointed out the challenges and limitations of conventional wastewater treatment and of some advanced oxidation processes. Advanced technologies based on the use of non-equilibrium or non-thermal plasma had been recognized as a possible solution for, not only degradation, but for complete removal of recalcitrant organic micropollutants. While previous review papers have been focused on plasma physics and chemistry of different types of discharges for few organic micropollutants, this paper brings comprehensive review of current knowledge on the chemistry and degradation pathways by using different non-thermal plasma types for several micropollutants classes, such as pharmaceuticals, perfluorinated compounds, pesticides, phenols and dyes and points out some major research gaps.",
+      "published": "2022-03-21T10:15:10Z",
+      "comment": "5 figures, 1 table",
+      "primary_category": "physics.plasm-ph",
+      "journal_ref": "Chemosphere. 294, 2022,133606",
+      "doi": "10.1016/j.chemosphere.2022.133606",
+      "authors": [
+        "Barbara Topolovec",
+        "Nikola Skoro",
+        "Nevena Puac",
+        "Mira Petrovic"
+      ]
+    },
+    {
+      "id": "2304.05103v1",
+      "title": "Plasma propulsion simulation using particles",
+      "pdf_url": "https://arxiv.org/pdf/2304.05103v1",
+      "summary": "This perspective paper deals with an overview of particle-in-cell / Monte Carlo collision models applied to different plasma-propulsion configurations and scenarios, from electrostatic (E x B and pulsed arc) devices to electromagnetic (RF inductive, helicon, electron cyclotron resonance) thrusters, with an emphasis on plasma plumes and their interaction with the satellite. The most important elements related to the modeling of plasma-wall interaction are also presented. Finally, the paper reports new progress in the particle-in-cell computational methodology, in particular regarding accelerating computational techniques for multi-dimensional simulations and plasma chemistry Monte Carlo modules for molecular and alternative propellant",
+      "published": "2023-04-11T10:00:15Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "F. Taccogna",
+        "F. Cichocki",
+        "D. Eremin",
+        "G. Fubiani",
+        "L. Garrigues"
+      ]
+    },
+    {
+      "id": "2608.10548v1",
+      "title": "Development and Characterization of a Microwave Atmospheric Pressure Plasma Jet",
+      "pdf_url": "https://arxiv.org/pdf/2608.10548v1",
+      "summary": "Over the past decade, atmospheric pressure discharges in the microwave frequency range have gained significant attention due to their promising applications in material processing, CO2 dissociation, waste management, hydrogen production, water treatment, and more. This study presents the development and characterization of a waveguide-based microwave atmospheric pressure plasma jet (MW-APPJs), focusing on its design, diagnostics, and operational parameters. The setup incorporates a microwave power source, microwave waveguide networks, including the applicator section, and diagnostic tools for measuring plasma properties. Optical emission spectroscopy (OES) is employed to analyze the reactive species and determine plasma parameters which include electron excitation temperature (Texc) and electron number density (ne). The characterization highlights the influence of spatial and temporal gradients, gas flow rates, and power input on plasma behaviour. From OES, the Texc and ne variations were against the power increment. The thermocouple variations are also plotted with power.",
+      "published": "2026-08-11T06:38:49Z",
+      "comment": "7 pages, 4 figures",
+      "primary_category": "physics.plasm-ph",
+      "journal_ref": "Asian Journal of Physics; 34(3-4); 151-158; 2025",
+      "doi": "10.54955/AJP.34.3-4.2025.151-158",
+      "authors": [
+        "Suryasunil Rath",
+        "Satyananda Kar"
+      ]
+    },
+    {
+      "id": "2209.05326v1",
+      "title": "Self-organization phenomena in cold atmospheric pressure plasma slit jet",
+      "pdf_url": "https://arxiv.org/pdf/2209.05326v1",
+      "summary": "The RF plasma slit jet, which produces 150 mm wide streaming plasma outside the jet body, exhibits exciting self-organization phenomena that resemble the self-organized patterns of dielectric barrier discharge (DBD) filaments. Similarly, as in DBD, the filaments are surrounded by an inhibition zone that does not allow two filaments to come closer to each other. With fast camera imaging, we observed the filamentary character of the discharge in all the studied gas feeds (Ar, Ar/N$_2$, and Ar/O$_2$). Still, the visual appearance of the filaments in the plasma and their interaction with a dielectric surface depended significantly on the gas feed. As the breakdown voltage in pure Ar is relatively low compared to the applied one, new filaments form frequently. Such newly created filaments disrupted the characteristic inter-filament distance, forcing the system to rearrange. The frequent ignition and decay processes in Ar led to short filament lifetimes (0.020-0.035 s) and their high jitter speed (0.9-1.7 m/s), as determined with an image processing custom code based on Gwyddion libraries. The number of filaments was lower in the Ar/O$_2$ and Ar/N$_2$ mixtures. It was attributed to a loss of energy in the excitation of rotational and vibrational levels and oxygen electronegativity. Since the probability of low-current side discharges transitioning into the full plasma filaments was limited in the gas mixtures, the self-organized pattern was seldom disrupted, leading to lesser movement and longer lifetimes. Unlike in Ar or Ar/O$_2$, the constricted filaments in Ar/N$_2$ were surrounded by diffuse plasma plumes, likely connected to the presence of long-lived nitrogen species. We demonstrated in the polypropylene treatment that the self-organization phenomena affected the treatment uniformity.",
+      "published": "2022-09-12T15:30:51Z",
+      "comment": "19 pages, 11 figures, submitted to Plasma Sources Science and Technology",
+      "primary_category": "physics.plasm-ph",
+      "doi": "10.1088/1361-6595/acab82",
+      "authors": [
+        "Kateřina Polášková",
+        "David Nečas",
+        "Lukáš Dostál",
+        "Miloš Klíma",
+        "Pavel Fiala",
+        "Lenka Zajíčková"
+      ]
+    },
+    {
+      "id": "2504.12906v3",
+      "title": "Water activation using Ar-H$_2$ atmospheric pressure plasma jets",
+      "pdf_url": "https://arxiv.org/pdf/2504.12906v3",
+      "summary": "Whether for materials processing or medical applications, the use of atmospheric pressure plasma jets (APPJs) has emerged as a relevant alternative to conventional methods. Within the APPJs research field, the search for innovation aims not only to solve existing problems but also to explore novel options for generating plasma jets and find new possible applications. In this work, the properties of Ar-H$_2$ APPJs generated using two plasma sources that differ in the frequency, amplitude, and waveform of the generated voltage signal were studied through electrical, thermal, and optical characterization. The discharge parameters were analyzed as a function of the H$_2$ content in the gas mixture, with this parameter varying from 0\\% to 3.5\\%. Optical emission spectroscopy revealed that the same reactive species were produced for both plasma sources, except nitric oxide (NO), which was observed only for the source operated at a higher frequency (PS #1). Applications for water activation were performed without H$_2$ and with 3.5% H$_2$ in the gas mixture. The results of water treatment revealed that ammonia is also produced when H$_2$ is added to the working gas. This finding suggests that the water treated by a Ar-H$_2$ plasma jet can be an attractive option for use in agriculture.",
+      "published": "2025-04-17T12:52:45Z",
+      "comment": "28 pages, 15 figures",
+      "primary_category": "physics.plasm-ph",
+      "journal_ref": "Vacuum, vol. 246 (2026), p. 115027",
+      "doi": "10.1016/j.vacuum.2025.115027",
+      "authors": [
+        "Fellype do Nascimento",
+        "Ananias Alves Barbosa",
+        "Konstantin Georgiev Kostov"
+      ]
+    },
+    {
+      "id": "2106.14793v1",
+      "title": "On the mechanism of ionization oscillations in Hall thrusters",
+      "pdf_url": "https://arxiv.org/pdf/2106.14793v1",
+      "summary": "Low frequency ionization oscillations involving plasma and neutral density (breathing modes) are the most violent perturbations in Hall thrusters for electric propulsion. Because of its simplicity, the zero-dimensional (0-D) predator-prey model of two nonlinearly coupled ordinary differential equations for plasma and neutral density has been often used for the characterization of such oscillations and scaling estimates. We investigate the properties of its continuum analog, the one-dimensional (1-D) system of two nonlinearly coupled equations in partial derivatives (PDE) for plasma and neutral density. This is a more general model, of which the standard 0-D predator-prey model is a special limit case. We show that the 1-D model is stable and does not show any oscillations for the boundary conditions relevant to Hall thruster and the uniform ion velocity. We then propose a reduced 1-D model based on two coupled PDE for plasma and neutral densities that is unstable and exhibit oscillations if the ion velocity profile with the near the anode back-flow (toward the anode) region is used. Comparisons of the reduced model with the predictions of the full model that takes into account the self-consistent plasma response show that the main properties of the breathing mode are well captured. In particular, it is shown that the frequency of the breathing mode oscillations is weakly dependent on the final ion velocity but shows a strong correlation with the width of the ion back-flow region.",
+      "published": "2021-06-28T15:17:53Z",
+      "comment": "27 pages, 12 figures",
+      "primary_category": "physics.plasm-ph",
+      "journal_ref": "Journal of Applied Physics 129, 233307 (2021)",
+      "doi": "10.1063/5.0049105",
+      "authors": [
+        "O. Chapurin",
+        "A. Smolyakov",
+        "G. Hagelaar",
+        "Y. Raitses"
+      ]
+    },
+    {
+      "id": "1208.4151v1",
+      "title": "Numerical investigations of a cylindrical Hall thruster",
+      "pdf_url": "https://arxiv.org/pdf/1208.4151v1",
+      "summary": "A new 3 dimensional Particle-in-Cell code was applied to simulate the operation of a 100 W CHT thruster. In the simulation a spoke moving with a velocity of about 0.8 cm/μs was observed. The initial position of the spoke was found to be strongly correlated with the cathode placement. The simulation has shown that the depletion of neutral gas can lead to azimuthal asymmetry of the discharge and possibly to the spoke phenomenon.",
+      "published": "2012-08-21T00:54:12Z",
+      "comment": "Presented at the 32nd International Electric Propulsion Conference, Wiesbaden, Germany, September 11 -- 15, 2011",
+      "primary_category": "physics.plasm-ph",
+      "journal_ref": "IEPC-2011-070",
+      "authors": [
+        "K. Matyash",
+        "R. Schneider",
+        "O. Kalentev",
+        "Y. Raitses",
+        "N. J. Fisch"
+      ]
+    },
+    {
+      "id": "2401.06873v2",
+      "title": "Disorder-induced heating in molecular atmospheric pressure plasmas",
+      "pdf_url": "https://arxiv.org/pdf/2401.06873v2",
+      "summary": "Recent work has shown that ions are strongly coupled in atmospheric pressure plasmas when the ionization fraction is sufficiently large, leading to a temperature increase from disorder-induced heating that is not accounted for in standard modelling techniques. Here, we extend this study to molecular plasmas. A main finding is that the energy gained by ions in disorder-induced heating gets spread over both translational and rotational degrees of freedom on a nanosecond timescale, causing the final ion and neutral gas temperatures to be lower in the molecular case than in the atomic case. A model is developed for the equilibrium temperature that agrees well with molecular dynamics simulations. The model and simulations are also applied to pressures up to ten atmospheres. We conclude that disorder-induced heating is a significant and predictable phenomenon in molecular atmospheric pressure plasmas.",
+      "published": "2024-01-12T20:05:08Z",
+      "primary_category": "physics.plasm-ph",
+      "journal_ref": "Plasma Sources Sci. Technol. 33 045014 (2024)",
+      "doi": "10.1088/1361-6595/ad3d84",
+      "authors": [
+        "Jarett LeVan",
+        "Marco Acciarri",
+        "Scott Baalrud"
+      ]
+    },
+    {
+      "id": "2201.01291v2",
+      "title": "AVIP: a low temperature plasma code",
+      "pdf_url": "https://arxiv.org/pdf/2201.01291v2",
+      "summary": "A new unstructured, massively parallel code dedicated to low temperature plasmas, AVIP, is presented to simulate plasma discharges in interaction with combustion. The plasma species are modeled in a drift-diffusion formulation and the Poisson equation is solved consistently with the charged species. Plasma discharges introduce stiff source terms on the reactive Navier-Stokes equations and Riemann solvers, more robust than the schemes available in AVBP, have been implemented in AVIP and reported back in AVBP to solve the reactive Navier-Stokes equations. The validation of all the numerical schemes is carried out in this paper where numerous validation cases are presented for the plasma drift-diffusions equations and the reactive Navier-Stokes equations.",
+      "published": "2022-01-04T18:43:24Z",
+      "comment": "40 pages, 44 figures; added GENCI grant in acknowledgments",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Lionel Cheng",
+        "Nicolas Barleon",
+        "Olivier Vermorel",
+        "Benedicte Cuenot",
+        "Anne Bourdon"
+      ]
+    },
+    {
+      "id": "2212.02213v3",
+      "title": "On the gas heating effect of helium atmospheric pressure plasma jet",
+      "pdf_url": "https://arxiv.org/pdf/2212.02213v3",
+      "summary": "Plasma medicine is an emerging research field which has been driven by the development of plasma sources suitable to generate low temperature plasmas. In many cases, such devices can operate without a gas flow, producing a plasma discharge from the ambient air. However, the most common case is the use of a working gas at a given flow rate to produce a plasma jet. Helium (He) is one of the gases commonly used as the carrier gas to generate cold atmospheric pressure plasma jets (CAPPJs) due mainly to the easiness to ignite a gas discharge with it. However, in this work it was observed that most of the heating of a He CAPPJ can come just from the expansion of the He gas. This was found through measurements of gas temperature ($T_{gas}$), using fiber optic temperature (FOT) sensors, and thermal output, using both FOT and infrared imaging with the He flow impinging on a copper (Cu) plate. Such findings were achieved through comparisons of $T_{gas}$ and the temperature on the Cu ($T_{Cu}$) plate in the conditions with and without discharge ignition, as well as comparing $T_{gas}$ in the free gas/jet mode with and without discharge ignition. It was verified that the $T_{gas}$ values increased as the distance from the gas outlet was enlarged, especially at low He flow rates, even without discharge ignition. Despite the temperature increase with distance, it is possible to produce plasma jets with temperatures lower than 40 $^\\circ$C at low He flow rates.",
+      "published": "2022-12-05T12:45:11Z",
+      "primary_category": "physics.plasm-ph",
+      "journal_ref": "Physica Scripta 98 055013 (2023)",
+      "doi": "10.1088/1402-4896/accb17",
+      "authors": [
+        "Fellype do Nascimento",
+        "Torsten Gerling",
+        "Konstantin Georgiev Kostov"
+      ]
+    },
+    {
+      "id": "1004.1148v1",
+      "title": "Dusty plasma (Yukawa) rings",
+      "pdf_url": "https://arxiv.org/pdf/1004.1148v1",
+      "summary": "One-dimensional and quasi-one-dimensional strongly-coupled dusty plasma rings have been created experimentally. Longitudinal (acoustic) and transverse (optical) dispersion relations for the 1-ring were measured and found to be in very good agreement with the theory for an unbounded straight chain of particles interacting through a Yukawa (i.e., screened Coulomb or Debye-Hückel) potential. These rings provide a new system in which to study one-dimensional and quasi-one-dimensional physics.",
+      "published": "2010-04-07T18:37:33Z",
+      "comment": "11 pages, 4 figures",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "T. E. Sheridan",
+        "J. C. Gallagher"
+      ]
+    },
+    {
+      "id": "2212.01486v1",
+      "title": "A Theoretical Thrust Density Limit for Hall Thrusters",
+      "pdf_url": "https://arxiv.org/pdf/2212.01486v1",
+      "summary": "Hall Thrusters typically operate at thrust densities on the order of 10 N/m2, which is well below the thrust density limits discussed in previous literature. These limits have been considered here and each component of thrust density is analyzed to demonstrate the relative contribution to the total thrust density. Dependencies of the thrust density limits upon the thruster geometry, electron mobility, and the applied magnetic field are revealed and compared with experimental data.",
+      "published": "2022-12-02T23:18:39Z",
+      "comment": "Submitted to the Journal of Electric Propulsion on November 12, 2022",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Jacob Simmonds",
+        "Yevgeny Raitses",
+        "Andrei Smolyakov"
+      ]
+    }
+  ]
+}

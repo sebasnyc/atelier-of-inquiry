@@ -1,0 +1,408 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+  <title>Atelier of Inquiry — Reading List</title>
+  <link></link>
+  <description>Curated research papers on Local AI, RAG, and Plasma Physics.</description>
+  <item>
+    <title>LOON: Efficient Self-Speculative Decoding for Looped Language Models on Mobile NPUs</title>
+    <link>https://arxiv.org/abs/2612.05572</link>
+    <guid isPermaLink="false">paper-45</guid>
+    <category>Local AI / Inference &amp; KV Cache</category>
+    <pubDate>2026-12-03</pubDate>
+    <description>Looped language models reuse weights across rounds, allowing deeper computation to improve reasoning within a fixed weight memory budget. This makes them attractive for smartphones.</description>
+  </item>
+  <item>
+    <title>A Survey of Large Language Model Quantization: Representation, Optimization, System, Evaluation, Application and Frontier</title>
+    <link>https://arxiv.org/abs/2612.04985</link>
+    <guid isPermaLink="false">paper-36</guid>
+    <category>Local AI / Quantization &amp; Compression</category>
+    <pubDate>2026-12-03</pubDate>
+    <description>Large language models (LLMs) exhibit increasingly complex reasoning and agentic capabilities, broadening their applicability to diverse real-world tasks.</description>
+  </item>
+  <item>
+    <title>Benchmarking Neural Moment Closures for Landau Damping across Physical Conditions</title>
+    <link>https://arxiv.org/abs/2612.00815</link>
+    <guid isPermaLink="false">paper-95</guid>
+    <category>Plasma Physics / AI &amp; Surrogates for Plasma</category>
+    <pubDate>2026-12-01</pubDate>
+    <description>Neural moment closures model kinetic effects without explicitly evolving the velocity distribution, but their ability to generalize across physical conditions remains unclear.</description>
+  </item>
+  <item>
+    <title>Charge-conserving and implicit X-dispersionless Maxwell solvers for particle-in-cell simulations of laser--plasma interaction</title>
+    <link>https://arxiv.org/abs/2612.01243</link>
+    <guid isPermaLink="false">paper-89</guid>
+    <category>Plasma Physics / Plasma Theory &amp; Gyrokinetics</category>
+    <pubDate>2026-12-01</pubDate>
+    <description>The rhombi-in-plane (RIP) Maxwell solver for particle-in-cell simulations propagates electromagnetic waves along one selected axis without numerical dispersion.</description>
+  </item>
+  <item>
+    <title>Benchmarking Small Language Models for Legal Retrieval-Augmented Generation: Structural Validity, Citation Compliance, and Inference Efficiency</title>
+    <link>https://arxiv.org/abs/2612.01130</link>
+    <guid isPermaLink="false">paper-56</guid>
+    <category>Local AI &amp; RAG / On-Device &amp; Private RAG</category>
+    <pubDate>2026-12-01</pubDate>
+    <description>Retrieval-augmented generation (RAG) can condition language-model responses on external evidence, but its usefulness in legal settings depends on more than fluent text generation.</description>
+  </item>
+  <item>
+    <title>Evaluating KV-Cache Eviction Policies for LLM Agents: The Effect on the Shared System Prompt</title>
+    <link>https://arxiv.org/abs/2612.00909</link>
+    <guid isPermaLink="false">paper-44</guid>
+    <category>Local AI / Inference &amp; KV Cache</category>
+    <pubDate>2026-12-01</pubDate>
+    <description>Large Language Model (LLM) agents run long sessions that all begin with the same system prompt, which holds the agent&#x27;s instructions and the documentation of its tools.</description>
+  </item>
+  <item>
+    <title>Less Random, More Incoherent: Greedy Hadamard Alignment for LLM Quantization</title>
+    <link>https://arxiv.org/abs/2612.01389</link>
+    <guid isPermaLink="false">paper-37</guid>
+    <category>Local AI / Quantization &amp; Compression</category>
+    <pubDate>2026-12-01</pubDate>
+    <description>Hadamard preprocessing is widely used in large language model (LLM) quantization to reduce activation coherence and suppress peaks.</description>
+  </item>
+  <item>
+    <title>How to Guide Relation-Free Graphs? Coverage-Aware Graph Retrieval-Augmented Generation via Syntax-Constrained Propagation</title>
+    <link>https://arxiv.org/abs/2612.01979</link>
+    <guid isPermaLink="false">paper-26</guid>
+    <category>RAG / GraphRAG</category>
+    <pubDate>2026-12-01</pubDate>
+    <description>Relation-free graph-based retrieval-augmented generation avoids complex relationship extraction and is crucial for improving large language model performance.</description>
+  </item>
+  <item>
+    <title>Mitigating Knowledge Conflicts in Retrieval-Augmented Generation via Inference-Time Representation Editing</title>
+    <link>https://arxiv.org/abs/2612.01132</link>
+    <guid isPermaLink="false">paper-14</guid>
+    <category>RAG / Hybrid Retrieval &amp; Reranking</category>
+    <pubDate>2026-12-01</pubDate>
+    <description>Retrieval-Augmented Generation (RAG) has been widely adopted to enable Large Language Models (LLMs) to ground their responses in external knowledge sources.</description>
+  </item>
+  <item>
+    <title>High-yield design options for a next-generation indirect-drive inertial confinement fusion facility</title>
+    <link>https://arxiv.org/abs/2612.00400</link>
+    <guid isPermaLink="false">paper-75</guid>
+    <category>Plasma Physics / Inertial Confinement &amp; Laser-Plasma</category>
+    <pubDate>2026-11-30</pubDate>
+    <description>Indirect drive on a future 10 MJ, 351 nm laser facility would deliver high fusion yields well above those demonstrated on the National Ignition Facility (NIF).</description>
+  </item>
+  <item>
+    <title>Efficient Single-Stage Stellarator Optimization via a Modified Alternating Direction Method of Multipliers</title>
+    <link>https://arxiv.org/abs/2611.40936</link>
+    <guid isPermaLink="false">paper-67</guid>
+    <category>Plasma Physics / Magnetic Confinement &amp; Tokamaks</category>
+    <pubDate>2026-11-30</pubDate>
+    <description>Designing stellarator magnetic fields with favorable confinement properties and practical coils is a challenging task. This design problem can be formulated as either a two-stage or a single-stage numerical optimization problem.</description>
+  </item>
+  <item>
+    <title>Local-First RSI: Deterministic-Verifier Self-Improvement Loops for LLM Agents on Apple Silicon</title>
+    <link>https://arxiv.org/abs/2611.40944</link>
+    <guid isPermaLink="false">paper-49</guid>
+    <category>Local AI / Small Models &amp; Edge Agents</category>
+    <pubDate>2026-11-30</pubDate>
+    <description>Self-improvement loops for LLM agents--propose an edit, evaluate, keep if better--have only been shown with cloud frontier models as optimizer and LLM-judge, human, or RL-executor graders.</description>
+  </item>
+  <item>
+    <title>KVSeal: Serving Long-Context LLMs with Losslessly Compressed KV Caches</title>
+    <link>https://arxiv.org/abs/2611.40469</link>
+    <guid isPermaLink="false">paper-42</guid>
+    <category>Local AI / Inference &amp; KV Cache</category>
+    <pubDate>2026-11-30</pubDate>
+    <description>Long context is what lets an LLM serve real workloads: a single request can carry an entire repository, a document collection, or a long agent trajectory.</description>
+  </item>
+  <item>
+    <title>SelfQuant: How Language Models Quantize Themselves Under a Fixed Memory Budget</title>
+    <link>https://arxiv.org/abs/2611.40586</link>
+    <guid isPermaLink="false">paper-38</guid>
+    <category>Local AI / Quantization &amp; Compression</category>
+    <pubDate>2026-11-30</pubDate>
+    <description>Recent systems that design quantization for large language models rely on outside help, such as a frontier coding agent.</description>
+  </item>
+  <item>
+    <title>Reranker Helps, but Not Enough: Towards Strong Poisoning Attacks Against Retrieval-Augmented Generation</title>
+    <link>https://arxiv.org/abs/2611.41116</link>
+    <guid isPermaLink="false">paper-30</guid>
+    <category>RAG / RAG Evaluation &amp; Security</category>
+    <pubDate>2026-11-30</pubDate>
+    <description>Retrieval-Augmented Generation (RAG) augments large language models with external knowledge, which in turn exposes their retrieval corpora to data poisoning risks.</description>
+  </item>
+  <item>
+    <title>Conflict-Aware Retrieval-Augmented Generation: Knowledge Conflict Detection, Reranking, and Adaptive Context Selection</title>
+    <link>https://arxiv.org/abs/2611.41367</link>
+    <guid isPermaLink="false">paper-13</guid>
+    <category>RAG / Hybrid Retrieval &amp; Reranking</category>
+    <pubDate>2026-11-30</pubDate>
+    <description>Retrieval-Augmented Generation (RAG) systems retrieve document chunks by semantic similarity alone, with no mechanism to detect when retrieved chunks contradict each other.</description>
+  </item>
+  <item>
+    <title>SieveVL: A Sub-Billion Dual-Granularity Evidence Reranker and Localizer for Multimodal Retrieval-Augmented Generation</title>
+    <link>https://arxiv.org/abs/2611.40413</link>
+    <guid isPermaLink="false">paper-12</guid>
+    <category>RAG / Hybrid Retrieval &amp; Reranking</category>
+    <pubDate>2026-11-30</pubDate>
+    <description>Multimodal retrieval-augmented generation (MRAG) degrades when coarse retrievers pass visually similar distractors, redundant pages, and unpruned forms to strong readers.</description>
+  </item>
+  <item>
+    <title>Dynamics-Informed Adaptive Offline RL for Real-Time Tokamak Plasma Control</title>
+    <link>https://arxiv.org/abs/2611.39335</link>
+    <guid isPermaLink="false">paper-94</guid>
+    <category>Plasma Physics / AI &amp; Surrogates for Plasma</category>
+    <pubDate>2026-11-29</pubDate>
+    <description>Tracking plasma profiles, such as electron temperature and rotation, remains a challenging task in tokamak nuclear fusion.</description>
+  </item>
+  <item>
+    <title>MobileLLM-R2: Advancing On-Device Language Models from Reasoning to Agents</title>
+    <link>https://arxiv.org/abs/2611.39870</link>
+    <guid isPermaLink="false">paper-50</guid>
+    <category>Local AI / Small Models &amp; Edge Agents</category>
+    <pubDate>2026-11-29</pubDate>
+    <description>Recent advances in agentic models are expanding the role of language models from reasoning and responding to interacting with applications and acting on behalf of users.</description>
+  </item>
+  <item>
+    <title>UniPlasmaTurb: A Unified Multi-Field Reconstruction and Forecasting Framework for Tokamak Edge Plasma Turbulence</title>
+    <link>https://arxiv.org/abs/2611.36156</link>
+    <guid isPermaLink="false">paper-93</guid>
+    <category>Plasma Physics / AI &amp; Surrogates for Plasma</category>
+    <pubDate>2026-11-26</pubDate>
+    <description>Observations of tokamak edge turbulence have limited resolution, sparse sampling, or missing physical fields.</description>
+  </item>
+  <item>
+    <title>Model-resilient multivariable tokamak feedback control using reinforcement learning</title>
+    <link>https://arxiv.org/abs/2611.35663</link>
+    <guid isPermaLink="false">paper-92</guid>
+    <category>Plasma Physics / AI &amp; Surrogates for Plasma</category>
+    <pubDate>2026-11-26</pubDate>
+    <description>Sustaining high-performance plasmas in nuclear fusion reactors requires simultaneous feedback control of multiple plasma parameters to their desired values.</description>
+  </item>
+  <item>
+    <title>Dovetail: Enabling FP4 KV Cache for Efficient LLM Serving on FP8-Capable GPUs</title>
+    <link>https://arxiv.org/abs/2612.04377</link>
+    <guid isPermaLink="false">paper-43</guid>
+    <category>Local AI / Inference &amp; KV Cache</category>
+    <pubDate>2026-11-26</pubDate>
+    <description>KV-cache quantization reduces the memory footprint of LLM serving, but four-bit compression alone does not guarantee faster execution, as dequantization overhead can offset the benefits of reduced memory traffic.</description>
+  </item>
+  <item>
+    <title>Plasma Heating by Magnetic Reconnection and Alfven Waves in Collisionless Shocks</title>
+    <link>https://arxiv.org/abs/2611.32287</link>
+    <guid isPermaLink="false">paper-82</guid>
+    <category>Plasma Physics / Space &amp; Astrophysical Plasmas</category>
+    <pubDate>2026-11-24</pubDate>
+    <description>In collisionless shock waves, the ion and electron temperatures generally differ, and the mechanisms governing their energy partitioning remain one of the central unresolved problems in shock physics.</description>
+  </item>
+  <item>
+    <title>Dimensioning of HTS Toroidal Field Coils Winding Pack for High-Field Tokamaks: Methodology and Application to the SF-Plant</title>
+    <link>https://arxiv.org/abs/2612.02481</link>
+    <guid isPermaLink="false">paper-68</guid>
+    <category>Plasma Physics / Magnetic Confinement &amp; Tokamaks</category>
+    <pubDate>2026-11-24</pubDate>
+    <description>This paper presents a 0D methodology for the preliminary design of Toroidal Field (TF) coils, with a specific emphasis on Winding Pack (WP) sizing for compact, high-field tokamak devices.</description>
+  </item>
+  <item>
+    <title>Scalable Placement for Disaggregated LLM Serving on Heterogeneous Edge Fleets</title>
+    <link>https://arxiv.org/abs/2611.32881</link>
+    <guid isPermaLink="false">paper-51</guid>
+    <category>Local AI / Small Models &amp; Edge Agents</category>
+    <pubDate>2026-11-24</pubDate>
+    <description>Serving large language models (LLMs) at the edge is increasingly desirable for privacy-sensitive applications and scenarios that require data to remain on local devices.</description>
+  </item>
+  <item>
+    <title>Toward divertor plasma detachment in pure D-T plasma in fusion reactor with H-mode-like plasma confinement</title>
+    <link>https://arxiv.org/abs/2611.31616</link>
+    <guid isPermaLink="false">paper-66</guid>
+    <category>Plasma Physics / Magnetic Confinement &amp; Tokamaks</category>
+    <pubDate>2026-11-23</pubDate>
+    <description>The conditions between the separatrix plasma density and the heat flux into the scrape-off layer region allowing reaching an ultimate divertor plasma detachment with H-mode confinement in pure hydrogen (deuterium or the mixture...</description>
+  </item>
+  <item>
+    <title>Hot-Layer Ignition in High-Gain Inertial Confinement Fusion</title>
+    <link>https://arxiv.org/abs/2611.27760</link>
+    <guid isPermaLink="false">paper-74</guid>
+    <category>Plasma Physics / Inertial Confinement &amp; Laser-Plasma</category>
+    <pubDate>2026-11-20</pubDate>
+    <description>Ignition of the shocked deuterium tritium shell is identified during the thermonuclear combustion of very high-gain targets in inertial confinement fusion (ICF).</description>
+  </item>
+  <item>
+    <title>Run One, Get Two: Near-Free Streaming Safety Checks for Local LLMs</title>
+    <link>https://arxiv.org/abs/2611.26975</link>
+    <guid isPermaLink="false">paper-52</guid>
+    <category>Local AI / Small Models &amp; Edge Agents</category>
+    <pubDate>2026-11-20</pubDate>
+    <description>Local LLM assistants decode for one user at a time, so decoding is bound by memory bandwidth and leaves compute idle. Streaming safety checks today trade accuracy against cost.</description>
+  </item>
+  <item>
+    <title>GRACE: Controlled Evidence Interventions for Diagnosing and Improving Knowledge Integration in GraphRAG</title>
+    <link>https://arxiv.org/abs/2611.27350</link>
+    <guid isPermaLink="false">paper-23</guid>
+    <category>RAG / GraphRAG</category>
+    <pubDate>2026-11-20</pubDate>
+    <description>GraphRAG combines a language model&#x27;s parametric knowledge with retrieved graph evidence, yet aggregate accuracy cannot show whether failures stem from missing paths, distractors, or conflicts with model knowledge.</description>
+  </item>
+  <item>
+    <title>How zonal states beat-driven by Alfven eigenmodes stabilize micro-turbulence in tokamak plasmas</title>
+    <link>https://arxiv.org/abs/2611.25571</link>
+    <guid isPermaLink="false">paper-88</guid>
+    <category>Plasma Physics / Plasma Theory &amp; Gyrokinetics</category>
+    <pubDate>2026-11-19</pubDate>
+    <description>The effects of zonal states (ZS) beat-driven by Alfven eigenmodes (AEs) on micro-turbulence stability are investigated; taking toroidal Alfven eigenmode (TAE) and ion temperature gradient mode (ITG) as an example.</description>
+  </item>
+  <item>
+    <title>MoMoVL: Modality-Aware Adaptive Compression for On-Device Sparsely-Activated Vision-Language Models</title>
+    <link>https://arxiv.org/abs/2611.23695</link>
+    <guid isPermaLink="false">paper-54</guid>
+    <category>Local AI / Small Models &amp; Edge Agents</category>
+    <pubDate>2026-11-18</pubDate>
+    <description>The rise of the agentic web has been accompanied by growing demand for on-device Vision-Language Models (VLMs) that perform diverse cross-modal web tasks with enhanced privacy and reduced latency.</description>
+  </item>
+  <item>
+    <title>LEDGE: An Efficient Simulator for Distributed LLM Serving on Heterogeneous Edge Devices</title>
+    <link>https://arxiv.org/abs/2611.24085</link>
+    <guid isPermaLink="false">paper-53</guid>
+    <category>Local AI / Small Models &amp; Edge Agents</category>
+    <pubDate>2026-11-18</pubDate>
+    <description>Evaluating distributed large language model (LLM) serving on heterogeneous edge devices requires exploring diverse model partitions, device placements, and network conditions, making repeated physical experiments costly.</description>
+  </item>
+  <item>
+    <title>Differentially Private GraphRAG: Protecting Relation Connectivity and Semantics</title>
+    <link>https://arxiv.org/abs/2611.09658</link>
+    <guid isPermaLink="false">paper-25</guid>
+    <category>RAG / GraphRAG</category>
+    <pubDate>2026-11-06</pubDate>
+    <description>Graph Retrieval-Augmented Generation (GraphRAG) connects information across documents through entity relationships to support relational reasoning.</description>
+  </item>
+  <item>
+    <title>ZeroRAG: Adaptive Semantic Peer Routing for Decentralized Retrieval-Augmented Generation</title>
+    <link>https://arxiv.org/abs/2611.07928</link>
+    <guid isPermaLink="false">paper-57</guid>
+    <category>Local AI &amp; RAG / On-Device &amp; Private RAG</category>
+    <pubDate>2026-11-05</pubDate>
+    <description>Retrieval-augmented generation (RAG) is a standard approach to enhance the reliability of large language model (LLM) outputs by retrieving documents relevant to a query and supplying them in the LLM prompt.</description>
+  </item>
+  <item>
+    <title>A trust layer for fast pedestal-stability surrogates: calibrated error bars, out-of-distribution alarms and few-shot recalibration</title>
+    <link>https://arxiv.org/abs/2611.06597</link>
+    <guid isPermaLink="false">paper-91</guid>
+    <category>Plasma Physics / AI &amp; Surrogates for Plasma</category>
+    <pubDate>2026-11-04</pubDate>
+    <description>Machine-learning surrogates of linear peeling-ballooning stability now run in milliseconds, but they are mostly deployed as point estimators: they do not say how wrong they may be, or when a query lies outside what they were tr...</description>
+  </item>
+  <item>
+    <title>Signed but Steerable: Measuring and Closing the Text-Vector Integrity Gap in Offline Retrieval-Augmented Generation</title>
+    <link>https://arxiv.org/abs/2611.06498</link>
+    <guid isPermaLink="false">paper-58</guid>
+    <category>Local AI &amp; RAG / On-Device &amp; Private RAG</category>
+    <pubDate>2026-11-04</pubDate>
+    <description>Offline retrieval-augmented generation (RAG) on edge devices is updated through signed knowledge packs that carry text and precomputed embedding vectors.</description>
+  </item>
+  <item>
+    <title>A Two-Dimensional Physics-Informed Neural Network Model of a Hall Effect Thruster Plasma: Self-Consistent Electrostatics and Physical-Consistency Diagnostics</title>
+    <link>https://arxiv.org/abs/2611.04194</link>
+    <guid isPermaLink="false">paper-101</guid>
+    <category>Plasma Physics / Low-Temperature &amp; Propulsion Plasmas</category>
+    <pubDate>2026-11-03</pubDate>
+    <description>We present a two-dimensional axisymmetric physics-informed neural network (PINN) of the discharge channel of the P5 Hall thruster at 300 V and 5.4 A, which solves eleven coupled plasma fields and assimilates 145 internal probe...</description>
+  </item>
+  <item>
+    <title>Learned Surrogates of Three-Dimensional Magnetohydrodynamic Turbulence</title>
+    <link>https://arxiv.org/abs/2611.01356</link>
+    <guid isPermaLink="false">paper-90</guid>
+    <category>Plasma Physics / AI &amp; Surrogates for Plasma</category>
+    <pubDate>2026-10-31</pubDate>
+    <description>Three-dimensional magnetohydrodynamic (MHD) turbulence, the flow of astrophysical and fusion plasmas, is costly to simulate.</description>
+  </item>
+  <item>
+    <title>GraphRAGProv: GraphRAG Meets How-Provenance</title>
+    <link>https://arxiv.org/abs/2610.37237</link>
+    <guid isPermaLink="false">paper-24</guid>
+    <category>RAG / GraphRAG</category>
+    <pubDate>2026-10-27</pubDate>
+    <description>GraphRAG systems often use knowledge graphs to retrieve relevant context for an LLM that produces the final answer. That makes answers more inscrutable and therefore less appealing for domains where transparency is paramount.</description>
+  </item>
+  <item>
+    <title>OA-RAG: Ontology-based Agentic RAG for Faithful LLM Reasoning</title>
+    <link>https://arxiv.org/abs/2610.36335</link>
+    <guid isPermaLink="false">paper-20</guid>
+    <category>RAG / Agentic &amp; Active RAG</category>
+    <pubDate>2026-10-26</pubDate>
+    <description>Large language models (LLMs) perform well across many real-world tasks but remain prone to hallucination, limiting their reliability in domains such as biomedicine and healthcare, where answers must be grounded in established k...</description>
+  </item>
+  <item>
+    <title>Hallucination-Aware Multi-Agent RAG via Internal Attention Rewards</title>
+    <link>https://arxiv.org/abs/2610.35056</link>
+    <guid isPermaLink="false">paper-19</guid>
+    <category>RAG / Agentic &amp; Active RAG</category>
+    <pubDate>2026-10-26</pubDate>
+    <description>Retrieval-augmented generation (RAG) grounds language models in retrieved evidence, but its outputs often contain claims unsupported by that evidence.</description>
+  </item>
+  <item>
+    <title>Adaptive Retrieval, Selective Answers: Evaluating Conformal Factuality in Agentic RAG</title>
+    <link>https://arxiv.org/abs/2610.34872</link>
+    <guid isPermaLink="false">paper-18</guid>
+    <category>RAG / Agentic &amp; Active RAG</category>
+    <pubDate>2026-10-26</pubDate>
+    <description>Retrieval-augmented generation (RAG) improves the grounding of language-model responses through external evidence, yet retrieved information alone does not ensure factual support for generated claims.</description>
+  </item>
+  <item>
+    <title>Private Retrieval Augmented Generation via Random Projection</title>
+    <link>https://arxiv.org/abs/2610.22297</link>
+    <guid isPermaLink="false">paper-59</guid>
+    <category>Local AI &amp; RAG / On-Device &amp; Private RAG</category>
+    <pubDate>2026-10-15</pubDate>
+    <description>Retrieval-Augmented Generation (RAG) enhances the capabilities of large language models (LLMs) by querying external structured knowledge.</description>
+  </item>
+  <item>
+    <title>MemLLM: End-to-end In-Storage Acceleration of On-device Retrieval-Augmented Generation using Precomputed KV Caches</title>
+    <link>https://arxiv.org/abs/2610.22579</link>
+    <guid isPermaLink="false">paper-55</guid>
+    <category>Local AI &amp; RAG / On-Device &amp; Private RAG</category>
+    <pubDate>2026-10-15</pubDate>
+    <description>Retrieval-augmented generation (RAG) on edge devices enables personalized large language model (LLM) inference while preserving privacy. However, RAG&#x27;s inherent length asymmetry makes the prefill phase the dominant bottleneck.</description>
+  </item>
+  <item>
+    <title>RAG-Safety-Bench: Reliable Evaluation of Retrieval-Augmented LLM Safety</title>
+    <link>https://arxiv.org/abs/2609.11758</link>
+    <guid isPermaLink="false">paper-29</guid>
+    <category>RAG / RAG Evaluation &amp; Security</category>
+    <pubDate>2026-09-10</pubDate>
+    <description>Allowing large language models (LLMs) to retrieve information from a set of trusted documents can increase reliability and reduce hallucination.</description>
+  </item>
+  <item>
+    <title>RAGMark: A Comprehensive Framework for Benchmarking Retrieval-Augmented Generation Systems</title>
+    <link>https://arxiv.org/abs/2609.05760</link>
+    <guid isPermaLink="false">paper-28</guid>
+    <category>RAG / RAG Evaluation &amp; Security</category>
+    <pubDate>2026-09-04</pubDate>
+    <description>We present RAGMark, a modular benchmarking framework for advanced Retrieval-Augmented Generation (RAG) systems targeting small-scale multi-GPU environments.</description>
+  </item>
+  <item>
+    <title>Measurement-Driven Sub-Network Selection for On-Premise Retrieval-Augmented Factory Agents</title>
+    <link>https://arxiv.org/abs/2609.02760</link>
+    <guid isPermaLink="false">paper-60</guid>
+    <category>Local AI &amp; RAG / On-Device &amp; Private RAG</category>
+    <pubDate>2026-09-02</pubDate>
+    <description>On-premise assistants can give factory workers conversational access to machine documentation, but models capable of the task rarely fit shop-floor hardware.</description>
+  </item>
+  <item>
+    <title>yancc: A GPU-accelerated, differentiable solver for neoclassical transport in tokamaks and stellarators</title>
+    <link>https://arxiv.org/abs/2607.20861</link>
+    <guid isPermaLink="false">paper-65</guid>
+    <category>Plasma Physics / Magnetic Confinement &amp; Tokamaks</category>
+    <pubDate>2026-07-23</pubDate>
+    <description>We present yancc, a new GPU-accelerated solver for the drift kinetic equation that computes neoclassical transport fluxes, flows, and currents in tokamaks and stellarators.</description>
+  </item>
+  <item>
+    <title>Operator Formalism for Laser-Plasma Wakefield Acceleration</title>
+    <link>https://arxiv.org/abs/2512.04982</link>
+    <guid isPermaLink="false">paper-73</guid>
+    <category>Plasma Physics / Inertial Confinement &amp; Laser-Plasma</category>
+    <pubDate>2025-12-04</pubDate>
+    <description>In this paper, we develop an operator-based framework for laser--plasma wakefield acceleration (LPWA) in capillary discharges, providing a compact and systematic description of the coupled dynamics of laser fields and plasma re...</description>
+  </item>
+  <item>
+    <title>Relativistic Magnetic Reconnection in Astrophysical Plasmas: A Powerful Mechanism of Nonthermal Emission</title>
+    <link>https://arxiv.org/abs/2506.02101</link>
+    <guid isPermaLink="false">paper-81</guid>
+    <category>Plasma Physics / Space &amp; Astrophysical Plasmas</category>
+    <pubDate>2025-06-02</pubDate>
+    <description>Magnetic reconnection -- a fundamental plasma physics process, where magnetic field lines of opposite polarity annihilate -- is invoked in astrophysical plasmas as a powerful mechanism of nonthermal particle acceleration, able...</description>
+  </item>
+</channel>
+</rss>

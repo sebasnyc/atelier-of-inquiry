@@ -1,0 +1,3 @@
+OpenAlex Terms of Use Notification
+Date: 2026-12-06T20:01:00-05:00
+Notice: Please review the OpenAlex documentation and terms at https://help.openalex.org/ and always check the individual license of any retrieved papers for usage or redistribution restrictions.

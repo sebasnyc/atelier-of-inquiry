@@ -1,0 +1,200 @@
+{
+  "status": "success",
+  "results_count": 12,
+  "papers": [
+    {
+      "id": "2612.00815v1",
+      "title": "Benchmarking Neural Moment Closures for Landau Damping across Physical Conditions",
+      "pdf_url": "https://arxiv.org/pdf/2612.00815v1",
+      "summary": "Neural moment closures model kinetic effects without explicitly evolving the velocity distribution, but their ability to generalize across physical conditions remains unclear. We introduce a benchmark for the one-dimensional Vlasov--Poisson system, built from a dataset of 326 kinetic simulation cases covering variations in perturbation amplitude, wavenumber, spatial mode composition, and background velocity distribution. The benchmark provides common low-order inputs and evaluation metrics for separate tests of prediction within the single-mode Maxwellian family and transfer to different physical conditions. The proposed Analytic-Residual Memory Closure (ARMC) combines the Hammett--Perkins response with a learned correction based on Fourier features and continuous-time memory. Physical fields and memory evolve jointly, and their predicted states at the end of each training window initialize the next. On the 32 core test cases completed by both ARMC and the history-based closure of Burles et al., ARMC achieves a $21.4\\%$ reduction in median full-trajectory field-energy $\\log_{10}$-RMSE. ARMC completes all 36 core and 28 extension trajectories to $T=80$, whereas some baselines fail to complete the full test set. In paired training studies, carrying predicted physical fields and memory between windows lowers full-trajectory field-energy error. Fixed-weight interventions examine the roles of memory and the learned correction, as well as sensitivity to the integration step size. Both the benchmark dataset and source code will be released at https://github.com/Event-AHU/OpenFusion",
+      "published": "2026-12-01T03:05:17Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Xinxu Du",
+        "Xiao Wang",
+        "Yangyi Fan",
+        "Chengyue Zhao",
+        "Wentan Yan",
+        "Ge Wang",
+        "Jin Tang"
+      ]
+    },
+    {
+      "id": "2611.38198v1",
+      "title": "Physics-Informed Neural Networks with Adaptive Kernel Correction for Solving Ill-Posed Fredholm Equations",
+      "pdf_url": "https://arxiv.org/pdf/2611.38198v1",
+      "summary": "In this paper, we propose a robust, mesh-free deep learning framework based on physics-informed neural networks (PINNs) to solve the full inverse problem governed by the Fredholm integral equation of the first kind. The proposed architecture consists of two jointly trained neural networks: one parameterizes the continuous energy spectrum using Fourier features, and the second network adaptively corrects the uncertainty in the empirical integral kernel (e.g., the Tabata-Ito formula for electron-beam attenuation). The method evaluates the Fredholm integral operator directly within a differentiable framework using Gauss-Legendre quadrature, eliminating the need for experimental data interpolation. We rigorously validate the method on synthetic multi-peak spectra, demonstrating high structural stability and accurate peak recovery even under 10 % random noise and significant data sparsification. We also apply the framework to experimental attenuation data from a nanosecond vacuum diode, revealing complex multi-peak spectral features and anomalous high-energy electrons. The proposed methodology provides a powerful, uncertainty-aware diagnostic tool for indirect charged-particle beam spectroscopy and for solving other ill-posed measurement problems.",
+      "published": "2026-11-27T19:19:12Z",
+      "comment": "19 pages, 7 figures, 1 table",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Vasily Yu. Kozhevnikov",
+        "Victor F. Tarasenko",
+        "Andrey V. Kozyrev",
+        "Evgenii Kh. Baksht",
+        "Vladislav S. Igumnov"
+      ]
+    },
+    {
+      "id": "2611.35663v1",
+      "title": "Model-resilient multivariable tokamak feedback control using reinforcement learning",
+      "pdf_url": "https://arxiv.org/pdf/2611.35663v1",
+      "summary": "Sustaining high-performance plasmas in nuclear fusion reactors requires simultaneous feedback control of multiple plasma parameters to their desired values. However, adjusting individual actuators in tokamaks induces coupled responses in multiple plasma parameters, necessitating coordinated feedback control. To enable intelligent coordination of these shared actuators, we employ reinforcement learning. In this work, we develop a single reinforcement-learning policy that jointly controls the stored energy and safety factor of a plasma in an integrated tokamak simulation environment. The policy coordinates plasma current, heating power, and elongation in response to plasma observations and target values. In particular, the trained policy still responds appropriately to artificially introduced measurement biases and maintains robust control under changes in the underlying physics model. These results indicate that the policy has learned to flexibly regulate the plasma state through observation-based feedback at each control step, rather than simply memorising control trajectories associated with given targets. This suggests that a controller trained entirely in simulation could potentially be transferred to real tokamaks, where measurement noise, biases, and uncertainties in the underlying physics are present. This simulation-based approach offers a route towards developing controllers for future devices such as ITER and for devices with limited experimental data.",
+      "published": "2026-11-26T07:14:09Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "JangWoo Choi",
+        "Hyungkeun Nam",
+        "Jaemin Seo"
+      ]
+    },
+    {
+      "id": "2612.02479v1",
+      "title": "Machine Learning for Particle-State Prediction and Uncertainty-Guided Experiment Selection in Suspension Plasma Spraying",
+      "pdf_url": "https://arxiv.org/pdf/2612.02479v1",
+      "summary": "Suspension plasma spraying (SPS) produces coatings by injecting a liquid suspension of fine particles into a high-temperature plasma jet. Particle temperature and velocity influence coating formation but are difficult to predict because solvent evaporation, particle heating and acceleration are coupled. Selecting suitable spray conditions can require costly experiments, while point predictions do not convey the range of mean particle temperatures and velocities that may be observed under untested spray conditions.   This study evaluated an uncertainty-aware machine-learning framework using 74 water and ethanol-based SPS experiments. Linear regression, random forest, extreme gradient boosting, a neural network and Gaussian process models were compared using stratified five-fold cross-validation. Models predicted mean in-flight particle temperature and velocity from gas flow rates, solvent boiling point and particle size. The Matern-2.5 Gaussian process achieved cross-validated R2 values of 91% for temperature and 94% for velocity and provided predictive intervals.   The framework combined Gaussian process predictions with experimental assessment of predictive intervals and model-based gas sensitivity analysis. Eight model-suggested spray conditions were tested in new SPS experiments. The nominal 95% predictive intervals contained all eight velocity measurements and all four water-based temperature measurements, while two of four ethanol temperature measurements fell outside. For particle temperature, sensitivity analysis indicated solvent-conditioned responses, with nitrogen showing the largest modelled sensitivity magnitude in ethanol and hydrogen in water. These findings show how probabilistic predictions, experimental assessment and model interpretation can support SPS condition selection while revealing limitations that require further investigation.",
+      "published": "2026-11-23T21:04:44Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Deepak Kumar Cheranjeev Rama",
+        "Vikram Hastak",
+        "Kah Leng",
+        "Geert De Maere",
+        "Grazziela P Figueredo",
+        "Nicholas Curry",
+        "Tanvir Hussain"
+      ]
+    },
+    {
+      "id": "2611.27027v1",
+      "title": "A conservative latent neural ODE for stiff collisional-radiative plasma kinetics",
+      "pdf_url": "https://arxiv.org/pdf/2611.27027v1",
+      "summary": "Collisional-radiative (CR) models govern the non equilibrium population kinetics of partially ionized plasmas and are a dominant cost in integrated edge and divertor plasma simulations, where a stiff system of dozens to thousands of coupled rate equations must be solved at every spatial cell and time step. We present a two-stage machine learning (ML) surrogate that replaces the direct CR solve with a compact, continuous-time, deployable dynamical model. Stage~1 is a grey-box autoencoder that compresses a high-dimensional ion population vector into a low-dimensional latent space in which four coordinates, one per charge state of the lithium system studied here, are \\emph{fixed} to the physical charge-state distribution and the rest are learned. Stage~2 is a latent neural ODE that learns the continuous-time evolution of the latent variables. We (i) integrate in a density-folded, logarithmic clock on which the latent trajectory is smooth enough for an explicit integrator, (ii) sample time adaptively by latent arc length so the sharp ionization transition is resolved, (iii) add a linear damping toward an estimate of the CR steady state as a design choice, and (iv) enforce mass conservation directly. The surrogate is accurate, with a charge-state error that is unchanged under refinement of its output grid, over full-trajectory rollouts within the trained horizon, and exactly conservative: on $1480$ held-out trajectories at the trained conditions it reproduces the charge-state evolution with a median absolute error of $4.2\\times10^{-3}$ on fractions in $[0,1]$, conserves mass to $10^{-7}$, {and evaluates a full sixteen-decade trajectory in ${\\sim}76\\,μ$s per trajectory in batched inference on a single GPU.} A model retrained with whole $(\\nA,\\Te)$ grid points withheld is equally accurate at those unseen conditions.",
+      "published": "2026-11-20T02:58:17Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Xuping Xie",
+        "Xianzhu Tang",
+        "Qi Tang"
+      ]
+    },
+    {
+      "id": "2611.18409v1",
+      "title": "Fuse-PINN: Combining Finite Element Methods and Physics-Informed Neural Networks to enable massively parallel simulations of non-linear PDEs",
+      "pdf_url": "https://arxiv.org/pdf/2611.18409v1",
+      "summary": "Research in the domain of Physics-Informed Neural Networks applied to PDE modelling has advanced significantly in recent years, providing a wide ecosystem of novel methods. However, one frequent limitation is the inability of PINNs to scale out on High-Performance Computing architectures to address more ambitious challenges, particularly non-linear physics models with turbulent dynamics in large spatial domains. Typical studies restrain demonstrations to toy models with simple physics equations, few variables, and rarely any complex non-linear dynamics evolved over long timescales. Part of the AI community has even adopted the idea that \"PINNs don't scale\". This work proves otherwise. We present a mathematically robust formulation of Finite-Element-Method for Neural Networks (FEM-NN) implemented into a comprehensive, modular framework: Fuse-PINN. This formulation provides the basis for a sclable parallelisation of Physics-Informed Neural Networks on GPU-based HPC systems. Furthermore, an Energy Natural Gradient Descent optimiser is implemented to allow high-precision convergence. Fuse-PINN is demonstrated on physics models relevant to Magnetic Confinement Fusion, including non-linear convective models with fine-scale dynamics. Near-perfect scaling is achieved on multi-GPU runs with increasing problem size.",
+      "published": "2026-11-13T16:55:03Z",
+      "comment": "9 pages plus Appendix, 11 figures, 1 table. Rejected at ICLR",
+      "primary_category": "cs.LG",
+      "authors": [
+        "Stanislas Pamela",
+        "Nicolas Pailliez",
+        "Emmanuel Franck",
+        "Victor Michel-Dansac",
+        "Laurent Navoret",
+        "Vignesh Gopakumar"
+      ]
+    },
+    {
+      "id": "2611.15584v2",
+      "title": "AI4Plasma II: Geometry-Aware Surrogate Modeling for Variable Electrode Gap GEC Plasmas",
+      "pdf_url": "https://arxiv.org/pdf/2611.15584v2",
+      "summary": "Industrial plasma process development requires broad exploration of operating and geometric parameters. Geometric parameters, particularly electrode spacing, affect discharge structure and processing uniformity. Exploring these parameter spaces through repeated high-fidelity simulations can be computationally expensive. Surrogate models can offer rapid predictions, but geometric variation complicates their application because the computational domain and discretization may change across samples.   In this work, six geometry-aware surrogate models based on prescribed and learned geometry mappings, extended-domain representation, continuous coordinates, and geometry-native discretizations are compared in terms of their data requirements for accurate predictions of full plasma fields and ion density profiles near the wafer. The simulation dataset spans pressure, voltage, frequency, and electrode gap, with each reference case requiring an average simulation cost of 5.32 CPU h.   To achieve a 2% mean error across the four plasma fields, prescribed-mapping Geo-FNO and Transolver require 100 training cases, compared with 250-1000 for the other models. Predicting ion density profiles near the wafer is more demanding and reveals larger differences among models, with prescribed-mapping Geo-FNO requiring the fewest training cases for the profile accuracy targets considered. To further reduce the data required for accurate predictions near the wafer, we introduce charge-separation weighting into the training loss, which reduces the prescribed-mapping Geo-FNO's minimum tested training requirement for a 5% profile error from 1000 to 100 cases.   These results support prescribed-mapping Geo-FNO as a practical starting point for the variable-gap problem studied here when a suitable geometry mapping is available, while Transolver achieves the highest prediction accuracy with sufficient training data.",
+      "published": "2026-11-11T15:07:21Z",
+      "comment": "29 pages, 13 figures, 11 tables",
+      "primary_category": "cs.LG",
+      "authors": [
+        "Hao Yang",
+        "Zhenyu Zou",
+        "Wenshuai Jie",
+        "Luowei Yin",
+        "Yufeng Wei",
+        "Daniel Zhengyu Huang",
+        "Chun Chen",
+        "Kangxin Liu",
+        "Rubing Han",
+        "Haoran Guan",
+        "Yipei Chen",
+        "Peiting You",
+        "Yuwei Fan"
+      ]
+    },
+    {
+      "id": "2611.15002v2",
+      "title": "AI4Plasma I: Data-Efficient Surrogate Modeling of Capacitively Coupled Plasma Fields",
+      "pdf_url": "https://arxiv.org/pdf/2611.15002v2",
+      "summary": "Reference capacitively coupled plasma (CCP) simulations provide spatially resolved plasma fields but are costly to generate across operating conditions. We compare the data efficiency of five surrogate architectures--Coordinate MLP, PCA-Net, U-Net, Fourier neural operator (FNO), and Transolver--for predicting RF-cycle-averaged electron density, ion density, electric potential, and electron temperature in 1D planar and 2D axisymmetric GEC CCP benchmarks. We assess the number of reference simulations needed to achieve 1% and 2% mean relative L2 error for parameter-interior and parameter-boundary test cases, and examine architecture-specific mechanisms. FNO achieves the lowest or joint-lowest reference-case requirement in seven of eight comparisons. In 1D, FNO reaches 1% interior error with 50 training cases, compared with 100 for Transolver and 200 for U-Net. In 2D, FNO and U-Net each reach 1% interior error with 100 cases; FNO and Transolver each reach 2% parameter-boundary error with 200 cases, compared with 400 for U-Net. At the stricter 1% 2D parameter-boundary target, Transolver requires 400 cases versus 800 for FNO. Additional analyses investigate FNO spectral modes and padding, U-Net skip connections, Transolver adaptive slicing, and PCA-Net projection versus prediction error. The results support FNO as a data-efficient baseline for the tested CCP settings, while showing that the preferred architecture depends on the accuracy target and operating-parameter region.",
+      "published": "2026-11-11T04:00:48Z",
+      "primary_category": "cs.LG",
+      "authors": [
+        "Zhenyu Zou",
+        "Junjue Liao",
+        "Hao Yang",
+        "Luowei Yin",
+        "Chenyu Wang",
+        "Yufeng Wei",
+        "Chun Chen",
+        "Daniel Zhengyu Huang",
+        "Kangxin Liu",
+        "Haoran Guan",
+        "Rubing Han",
+        "Yipei Chen",
+        "Peiting You",
+        "Yuwei Fan"
+      ]
+    },
+    {
+      "id": "2611.06597v1",
+      "title": "A trust layer for fast pedestal-stability surrogates: calibrated error bars, out-of-distribution alarms and few-shot recalibration",
+      "pdf_url": "https://arxiv.org/pdf/2611.06597v1",
+      "summary": "Machine-learning surrogates of linear peeling-ballooning stability now run in milliseconds, but they are mostly deployed as point estimators: they do not say how wrong they may be, or when a query lies outside what they were trained on. For a fusion company designing a new device, every equilibrium of interest is outside the training data of existing surrogates, so this is the case that matters. We describe a model-agnostic trust layer for stability surrogates, made of conformal error bars, out-of-distribution alarms that route doubtful cases to the physics code, and recalibration from a few simulations of a new design, and we test it with pre-registered hypotheses. On a large public dataset of JET-like equilibria with ideal-MHD growth rates, the error bars hold their nominal coverage in distribution and fall short under a shift in plasma shape; a few dozen simulations of the new shape, or routing the cases the alarms flag, restore it. On resistive BOUT++ surrogates, the bars stay calibrated on held-out runs, the alarm flags tokamaks absent from training, and a scenario scan is screened in seconds instead of hours. Across equilibria from the SPARC library and the DIII-D coil set, a surrogate trained on our own graded BOUT++ labels beats the baseline on unseen equilibria, while a surrogate trained elsewhere ranks the same cases backwards and its alarm declines them. Building our own neural-operator surrogate, the harness exposed two input defects whose fix closed its gap to a simple network. For every surrogate tested, the trust layer keeps coverage near target, with a bar width set by that surrogate's own error. Not every pre-registered hypothesis held, and we report those results and the limits of all of them.",
+      "published": "2026-11-04T14:50:51Z",
+      "comment": "9 pages, 6 figures",
+      "primary_category": "cs.LG",
+      "authors": [
+        "Amin Vakhshouri"
+      ]
+    },
+    {
+      "id": "2611.04194v1",
+      "title": "A Two-Dimensional Physics-Informed Neural Network Model of a Hall Effect Thruster Plasma: Self-Consistent Electrostatics and Physical-Consistency Diagnostics",
+      "pdf_url": "https://arxiv.org/pdf/2611.04194v1",
+      "summary": "We present a two-dimensional axisymmetric physics-informed neural network (PINN) of the discharge channel of the P5 Hall thruster at 300 V and 5.4 A, which solves eleven coupled plasma fields and assimilates 145 internal probe measurements per field reconstructed from the data of Haas and Gallimore. The electric potential is obtained from Poisson's equation in charge-separation form, n_e = n_i(1+eta), with eta bounded by construction, which keeps the stiff electrostatic constraint active and trainable. The reference solution agrees with the training profiles to relative L2 errors of 0.017, 0.073 and 0.205 for the potential, electron temperature and ion density, and held-out tests show the potential to be far more robust than the ion density to the withdrawal of measurement lines. We then test the solution against requirements the data fit does not reveal: global particle and current balances, the electron current implied by the momentum equation, the field-aligned electron force balance and the axial ion momentum budget. These expose a neutral inflow six times the measured flow, a bound in the potential representation, and a momentum-implied electron current, more than 99% field-aligned, exceeding the discharge current by orders of magnitude. Correcting these, with a divergence-free magnetic field fitted to measured data, uncertainty-weighted data, the electron pressure gradient and progressively imposed field-aligned and current constraints, yields a solution that conserves particles to within 3%, holds the current between 5.1 and 5.4 A and places 97% of the potential and 88% of the temperature measurements within their uncertainties. Within the tested single-velocity fluid formulation, however, the ion density, potential and ion velocity could not be matched together, and the field-aligned electron balance remains the main obstacle to electron self-consistency.",
+      "published": "2026-11-03T02:28:22Z",
+      "comment": "38 pages, 16 figures, 9 tables",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Josh Adjedj",
+        "Subrata Roy"
+      ]
+    },
+    {
+      "id": "2611.01356v1",
+      "title": "Learned Surrogates of Three-Dimensional Magnetohydrodynamic Turbulence",
+      "pdf_url": "https://arxiv.org/pdf/2611.01356v1",
+      "summary": "Three-dimensional magnetohydrodynamic (MHD) turbulence, the flow of astrophysical and fusion plasmas, is costly to simulate. We present, to our knowledge, the first learned surrogates of three-dimensional resistive MHD turbulence, and compare three standard backbones in that role: a convolutional UNet, a shifted-window transformer and a Fourier neural operator. They are trained as autoregressive emulators of decaying MHD turbulence at a resolution of $128^3$ and Reynolds numbers of 1000, 3000 and 6000, on 500 simulations per Reynolds number, each with one two-stage procedure, single steps and then short rollouts, and stopped by one rule. Over a window of about one large-eddy turnover time, the UNet and the transformer reach relative velocity errors of 0.018 to 0.053 and keep the current sheets, the enstrophy, the current density and the energy spectra of the simulation; which of the two is the more accurate depends on the Reynolds number, the UNet leading at 3000 and 6000 and the transformer at 1000. Applied with the same backbones and training procedure to two public benchmarks, the models reach the lowest error reported to date on the isotropic turbulence set of FactFormer, 39% below the best published model. On the compressible MHD set of The Well, their rollout errors are a third to a half below those of the best of The Well's baselines. They also match a 1.3 B-parameter pretrained foundation model in its rollout windows, with 20-62 times fewer parameters. The code, the configuration of every model, the evaluation scripts and the data generator with the seed of every simulation will be released upon publication.",
+      "published": "2026-10-31T23:54:52Z",
+      "comment": "25 pages, 7 figures, 12 tables",
+      "primary_category": "cs.LG",
+      "authors": [
+        "Semih Kacmaz",
+        "E. A. Huerta"
+      ]
+    },
+    {
+      "id": "2610.41756v1",
+      "title": "Machine learning surrogates for multi-geometry EDGE2D-EIRENE studies of MAST Upgrade",
+      "pdf_url": "https://arxiv.org/pdf/2610.41756v1",
+      "summary": "Two-dimensional edge plasma transport simulations provide a detailed description of divertor plasma behaviour, but their computational cost limits large parameter scans and iterative modelling. We present a database of 23,379 converged EDGE2D-EIRENE simulations for MAST Upgrade (MAST-U), spanning three divertor magnetic configurations, variations in separatrix density and input power, deuterium fuelling locations, and nitrogen seeding rates and locations. Independent multilayer perceptron surrogates are trained for twelve scalar outputs, including divertor front positions, target electron temperature and core-edge boundary quantities. On a held-out test set, the surrogates achieve $0.9462 \\leq R^2 \\leq 0.9994$, substantially outperforming linear regression baselines. Dense surrogate scans quantify the dependence of carbon radiation front motion on separatrix density, divertor geometry and fuelling location. Nitrogen seeding scans reveal a strong dependence on seeding location, with high-field-side seeding rapidly reducing core-boundary electron temperature, while divertor seeding produces little response. Batch inference for all twelve outputs at 786,432 operating points takes 1.76 s on GPU, compared with a median wall time of 2.61 hours using four CPU cores for separate EDGE2D-EIRENE simulations. These models enable rapid comparison of geometry and source-location effects on divertor and core-boundary conditions within the sampled simulation domain.",
+      "published": "2026-10-30T13:58:55Z",
+      "comment": "Abstract shortened for arXiv; see manuscript for full abstract",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "George K. Holt",
+        "Lorenzo Zanisi",
+        "Romain Futtersack",
+        "James Simpson"
+      ]
+    }
+  ]
+}

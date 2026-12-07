@@ -1,0 +1,297 @@
+{
+  "status": "success",
+  "results_count": 15,
+  "papers": [
+    {
+      "id": "2612.01819v1",
+      "title": "Plasma Radiation Studies During Inductively Driven Pellet-Induced Disruption Mitigation Experiments on the ADITYA-U Tokamak",
+      "pdf_url": "https://arxiv.org/pdf/2612.01819v1",
+      "summary": "Disruption mitigation experiments using heavy solid impurities were carried out to investigate the reduction in heat loads on plasma-facing components by radiating the stored plasma energy and externally supplied energy, which is crucial for the safe operation of large tokamaks. Lithium titanate (Li$_2$TiO$_3$) with varying injected quantities, tungsten (W), and their mixture were used to disrupt the plasma. Various diagnostics were employed to investigate impurity-edge plasma interactions, impurity penetration, and the spatio-temporal evolution of impurity distribution across the poloidal cross-section using two multichannel AXUV bolometers. The inside-out thermal quench has also been observed in a few IPI-induced disruptions, which is a favourable condition for disruption mitigation in large-scale tokamaks. The dependence of the thermal quench (TQ) and current quench (CQ) times on the injected impurity quantity was investigated, revealing distinct trends for different impurity species and mixtures. The radiated energy and radiated energy fraction were estimated to quantify the energy dissipation through radiation during disruption mitigation. The results show that the CQ phase contributes approximately 40-50% of the total radiated energy, whereas the TQ phase contributes less than 10%, with the remaining energy radiated during the pre-thermal-quench and current-flattening phases. The total radiated energy fraction during disruption mitigation lies in the range of 35-75% and shows an increasing trend with increasing injected impurity quantity.",
+      "published": "2026-12-01T13:49:02Z",
+      "comment": "19 pages, 12 Figures",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Ashok K. Kumawat",
+        "Santosh P. Pandya",
+        "Praveena Kumari",
+        "Kumarpal Sinh Jadeja",
+        "Shwetang N. Pandya",
+        " Komal",
+        "Injamul Hoque",
+        "Suman Aich",
+        "Soumitra Banerjee",
+        "Bharat Hegde",
+        "Subhojit Bose",
+        "Dipexa Modi",
+        "Rohit Kumar",
+        "Harshita Raj",
+        "Suman Dolui",
+        "Ananya Kundu",
+        " Ruchi",
+        "Vinod H. N.",
+        "Ankit Patel",
+        "Kaushal M. Patel",
+        "Priyanka Verma",
+        "Kunal Shah",
+        "Subhadip Das",
+        "Vishal Sharma",
+        "Nilam Ramaiya",
+        "Vismay Raulji",
+        "Praveenlal E. V.",
+        "Kalpesh Galodiya",
+        "Devilal Kumawat",
+        "Asha Adhiya",
+        "Kumudni Tahiliani",
+        "Malay B. Chowdhuri",
+        "Saroj Kumar Jha",
+        "Neeraj Shiv",
+        "Sambaran Pahari",
+        "Rakesh L. Tanna",
+        "Joydeep Ghosh"
+      ]
+    },
+    {
+      "id": "2611.40936v1",
+      "title": "Efficient Single-Stage Stellarator Optimization via a Modified Alternating Direction Method of Multipliers",
+      "pdf_url": "https://arxiv.org/pdf/2611.40936v1",
+      "summary": "Designing stellarator magnetic fields with favorable confinement properties and practical coils is a challenging task. This design problem can be formulated as either a two-stage or a single-stage numerical optimization problem. The two-stage approach usually fails to satisfy coil engineering constraints while maintaining a sufficient mismatch between the coils and the target magnetic field. The single-stage optimization can suffer from convergence difficulties and high computational cost. This work proposes an efficient single-stage optimization algorithm based on a modified alternating direction method of multipliers (ADMM). By exploiting the variable-separable structure of the objectives, the single-stage problem can be decomposed into an equilibrium subproblem and a coil subproblem, coupled through constraints on the boundary normal field error and plasma-coil separation. This formulation allows existing equilibrium and coil optimization solvers to be incorporated into a common framework. Applications to quasi-isodynamic stellarator design demonstrate favorable trade off among physical constraints, coil complexity, and the computational cost compared with quasi-single-stage and single-stage methods.",
+      "published": "2026-11-30T11:20:20Z",
+      "comment": "16 pages, 3 figures",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Junzhe Liu",
+        "Haotian Chen",
+        "Xishuo Wei"
+      ]
+    },
+    {
+      "id": "2611.39335v1",
+      "title": "Dynamics-Informed Adaptive Offline RL for Real-Time Tokamak Plasma Control",
+      "pdf_url": "https://arxiv.org/pdf/2611.39335v1",
+      "summary": "Tracking plasma profiles, such as electron temperature and rotation, remains a challenging task in tokamak nuclear fusion. While RL-based approaches offer a promising path for multi-input-multi-output control systems, existing frameworks overlook two key obstacles: partial observability of plasma dynamics and the diagnostic mismatch between offline training and online execution. We propose a novel offline RL framework to address these challenges. Specifically, we train the control policy to condition on the latent context extracted from a trained plasma dynamics model. This dynamics-informed latent context encodes information about operating regimes, enabling the policy to adapt as the plasma evolves. To mitigate the gap between offline and real-time observation, we learn a converter that maps offline reconstructed plasma diagnostics to their real-time observable counterparts, thereby exposing policy training to the real-time plasma diagnostics available in live experiments. In offline evaluations, the proposed method substantially improves tracking performance and robustness across a diverse set of discharges. We report real-time deployment results on DIII-D Tokamak Fusion Facility, showing feasibility under challenging actuator conditions.",
+      "published": "2026-11-29T04:48:05Z",
+      "comment": "40th Conference on Neural Information Processing Systems (NeurIPS 2026)",
+      "primary_category": "cs.RO",
+      "authors": [
+        "Rohit Sonker",
+        "Xiaoyan Hu",
+        "Hiro Josep Farre Kaga",
+        "Andrew Rothstein",
+        "Jiayu Chen",
+        "Egemen Kolemen",
+        "Jeff Schneider"
+      ]
+    },
+    {
+      "id": "2611.38335v1",
+      "title": "Free-Boundary Multi-Fluid Tokamak Equilibria with Toroidal Rotation and Species Separation",
+      "pdf_url": "https://arxiv.org/pdf/2611.38335v1",
+      "summary": "We develop MFEQ-FB, an axisymmetric solver that calculates species separation and the plasma boundary self-consistently by extending a reduced rotating multi-fluid model to free-boundary equilibria. Numerical verification recovers static magnetohydrodynamic (MHD) equilibria for nonrotating multi-ion plasmas and rotating MHD equilibria for single-ion plasmas. In an ITER-like pure deuterium--tritium (DT) case at an on-axis angular velocity of 70{krad/s}, the multi-fluid and rotating MHD boundaries nearly coincide, while the outboard T/D density ratio exceeds the inboard value by 4.8\\% on the magnetic surface with normalised poloidal flux x=0.50 at Z=0.50 m. At 15{MA} and 252{krad/s} on axis, separate scans vary the ion composition and ion-to-electron temperature ratio while holding the coil currents, angular-velocity profile and reference profiles of electron density, ion mass density and total thermal pressure fixed. These inputs give a common rotating MHD equilibrium, whereas the multi-fluid equilibria exhibit different species distributions and boundaries. In pure DT, reducing the ion-to-electron temperature-ratio profile, with its on-axis value decreasing from 0.888 to 0.370, increases the root-mean-square distance between the two models' last closed flux surfaces from 36 to 84{mm}. Thus, boundary agreement can coexist with D--T separation on the same magnetic surface, and resolving species-dependent thermal pressures reveals free-boundary responses that are absent from the common rotating MHD reference equilibrium.",
+      "published": "2026-11-27T22:40:45Z",
+      "comment": "34 pages, 12 figures",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Xingyu Li",
+        "Huasheng Xie",
+        "Lai Wei",
+        "Zheng-Xiong Wang"
+      ]
+    },
+    {
+      "id": "2611.36156v1",
+      "title": "UniPlasmaTurb: A Unified Multi-Field Reconstruction and Forecasting Framework for Tokamak Edge Plasma Turbulence",
+      "pdf_url": "https://arxiv.org/pdf/2611.36156v1",
+      "summary": "Observations of tokamak edge turbulence have limited resolution, sparse sampling, or missing physical fields. Reconstruction and forecasting must accommodate these conditions while retaining localized density structures that average field errors can obscure. This work constructs a coupled model of pressure, density, vorticity, and effective potential, including background-gradient driving and scrape-off-layer losses, and introduces UniPlasmaTurb for unified super-resolution, field completion, and forecasting. Observation histories, masks, and task indicators enter a shared network. Output projections preserve reconstruction measurements. Region-balanced supervision constrains the amplitude and local spatial coverage of strong positive density fluctuations while suppressing spurious background responses. Predicted four-field states are fed back for autoregressive forecasting. On simulated plasma trajectories, UniPlasmaTurb achieves lower reconstruction errors than the evaluated baselines and higher strong-density-structure recall at all evaluated forecasting horizons, with the lowest field error at the shortest horizon. Different rankings by field error and structure recall show the need to evaluate both overall accuracy and localized structures. The dataset and code will be publicly released on https://github.com/Event-AHU/OpenFusion",
+      "published": "2026-11-26T14:26:32Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Xinxu Du",
+        "Xiao Wang",
+        "Xiang Gao",
+        "Qingquan Yang",
+        "Yaowei Wang",
+        "Yonghong Tian",
+        "Jin Tang",
+        "Guosheng Xu"
+      ]
+    },
+    {
+      "id": "2611.35663v1",
+      "title": "Model-resilient multivariable tokamak feedback control using reinforcement learning",
+      "pdf_url": "https://arxiv.org/pdf/2611.35663v1",
+      "summary": "Sustaining high-performance plasmas in nuclear fusion reactors requires simultaneous feedback control of multiple plasma parameters to their desired values. However, adjusting individual actuators in tokamaks induces coupled responses in multiple plasma parameters, necessitating coordinated feedback control. To enable intelligent coordination of these shared actuators, we employ reinforcement learning. In this work, we develop a single reinforcement-learning policy that jointly controls the stored energy and safety factor of a plasma in an integrated tokamak simulation environment. The policy coordinates plasma current, heating power, and elongation in response to plasma observations and target values. In particular, the trained policy still responds appropriately to artificially introduced measurement biases and maintains robust control under changes in the underlying physics model. These results indicate that the policy has learned to flexibly regulate the plasma state through observation-based feedback at each control step, rather than simply memorising control trajectories associated with given targets. This suggests that a controller trained entirely in simulation could potentially be transferred to real tokamaks, where measurement noise, biases, and uncertainties in the underlying physics are present. This simulation-based approach offers a route towards developing controllers for future devices such as ITER and for devices with limited experimental data.",
+      "published": "2026-11-26T07:14:09Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "JangWoo Choi",
+        "Hyungkeun Nam",
+        "Jaemin Seo"
+      ]
+    },
+    {
+      "id": "2611.34717v1",
+      "title": "A 2D fluid model in BOUT++/Hermes-3 for simulating detached divertor plasmas in tokamaks",
+      "pdf_url": "https://arxiv.org/pdf/2611.34717v1",
+      "summary": "Detached divertor operation is essential for controlling target heat fluxes in future high-power tokamaks. We present a two-dimensional fluid model implemented in BOUT++/Hermes-3 for simulating detached divertor plasmas with plasma-neutral interactions and fixed-fraction impurity radiation. We report improvements to the PETSc SNES-based steady-state solver used for two-dimensional axisymmetric transport simulations with fluid neutrals and assess the performance of several sparse-solver preconditioning strategies. For the cases considered here, STRUMPACK used as an ILU preconditioner with low-rank compression provides the most favorable performance, reducing the linear-to-nonlinear iteration ratio and achieving approximately a fivefold speedup relative to \\HYPRE{}-based configurations. The optimized solver is then applied to DIII-D shot $\\#174287$ at 4000~ms to characterize detached divertor conditions. Cross-field transport coefficients are adjusted to reproduce upstream experimental profiles, and detachment is modeled using nitrogen fixed-fraction radiation. Steady-state particle and energy balances are evaluated by decomposing the density and pressure equations into their transport and source terms. In the outer divertor, electron energy losses are dominated by ionization and impurity radiation, while ion energy losses occur mainly through collisional transfer to electrons. An upstream separatrix density scan shows decreasing target electron temperature and a rollover of the integrated target ion saturation current at higher $n_{e,\\mathrm{sep}}$ consistent with expected detachment trends. These developments establish a foundation for future multispecies simulations. Hermes-3 is publicly available on GitHub under the GPL-3 open-source license.",
+      "published": "2026-11-25T17:08:44Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Malamas Tsagkaridis",
+        "Ben Dudson",
+        "Mike Kryjak",
+        "Nami Li",
+        "Xueqiao Xu"
+      ]
+    },
+    {
+      "id": "2612.02481v1",
+      "title": "Dimensioning of HTS Toroidal Field Coils Winding Pack for High-Field Tokamaks: Methodology and Application to the SF-Plant",
+      "pdf_url": "https://arxiv.org/pdf/2612.02481v1",
+      "summary": "This paper presents a 0D methodology for the preliminary design of Toroidal Field (TF) coils, with a specific emphasis on Winding Pack (WP) sizing for compact, high-field tokamak devices. In the early stages, when available data are limited, traditional 3D Finite Element (FE) models are often computationally prohibitive for rapid parametric optimization. To address this, a semi-analytical design approach using the MADMACS toolbox, developed by CEA-IRFM, is employed. This work provides an overview of recent updates to MADMACS, specifically the integration of High Temperature Superconductor (HTS) models which are essential to withstand the extreme magnetic fields and operating currents. Two HTS cable configurations (stacked and twisted-tape) are analysed and compared. Finally, this methodology is applied within the framework of the SupraFusion PEPR program to the SF-Plant project, a conceptual high-field fusion device (with P\\_fus~2 GW and B\\_0~8.5 T) aimed at assessing the feasibility of high-field reactors and proposing solutions to the major challenges of economically competitive fusion machines. The paper demonstrates the effectiveness of the proposed tool in dimensioning a viable TF winding pack for the SF-Plant in a bucking configuration.",
+      "published": "2026-11-24T08:37:11Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "L Pittaluga",
+        "A Torre",
+        "T Auclair",
+        "A Stojcheski",
+        "B Boudes",
+        "Q Le Coz",
+        "E Nardon",
+        "F Lebon"
+      ]
+    },
+    {
+      "id": "2611.31616v1",
+      "title": "Toward divertor plasma detachment in pure D-T plasma in fusion reactor with H-mode-like plasma confinement",
+      "pdf_url": "https://arxiv.org/pdf/2611.31616v1",
+      "summary": "The conditions between the separatrix plasma density and the heat flux into the scrape-off layer region allowing reaching an ultimate divertor plasma detachment with H-mode confinement in pure hydrogen (deuterium or the mixture of deuterium and tritium) plasma are obtained. Estimates for a number of present-day tokamaks show that this regime is accessible at separatrix plasma densities below or around the empirical density limit. Moreover, they are in reasonable agreement with the data from the AUG tokamak, where detachment was reached in pure deuterium plasma. However, in future reactors, such as ITER, ARC, and EU-DEMO, it would require densities exceeding this empirical density limit. Therefore, additional measures are needed for future reactors, such as operation above the density limit, which, according to recent experimental data, may not be a hard operational boundary, turbulence induced broadening of the heat flux width and reduction of the parallel heat flux in the long legs of advanced divertor configurations. Their successful implementation would open the possibility for a more efficient reactor design.",
+      "published": "2026-11-23T22:02:54Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "S. I. Krasheninnikov",
+        "R. D. Smirnov",
+        "M. V. Umansky"
+      ]
+    },
+    {
+      "id": "2611.31486v1",
+      "title": "CHORD: Learning Latent Spaces for Constrained Stellarator Design",
+      "pdf_url": "https://arxiv.org/pdf/2611.31486v1",
+      "summary": "In high-dimensional, PDE-constrained design, interpolating between known feasible solutions can reveal trade-offs without repeating expensive optimization campaigns. In stellarator design for fusion energy, direct interpolation of plasma boundary parameters can violate physical constraints even when both endpoints are feasible. Learned latent representations can capture nonlinear relationships among design variables, but latent interpolation can still cross infeasible regions, and conditioning on target metrics can become inconsistent with the decoded design. We introduce CHORD, a conditional variational autoencoder that penalizes predicted constraint violations along decoded latent interpolants during training, paired with self-consistent inference that aligns conditioning with the decoded design's predicted metrics. Geometric benchmarks show the benefit of regularizing latent interpolants. In stellarator interpolation between distinct geometry families, CHORD reaches up to 81% simulator-validated mid-segment feasibility, compared with 50% for an unregularized conditional VAE and 28% for direct interpolation of boundary parameters. Ablations show that both ingredients are needed for this gain. Beyond interpolation, latent-space optimization finds simulator-feasible designs, while self-consistent sampling produces more diverse feasible alternatives. On the ConStellaration benchmark, chord-regularized models with linear conditioning reuse data from five optimization campaigns and simulator-labeled rescalings to populate the Pareto front more densely. After low-fidelity screening, 93% of 1.2k generated candidates pass the benchmark's high-fidelity feasibility test. We release code and over 600k designs for stellarator generation, surrogate training, and front-filling evaluation. These results support feasibility-aware latent learning for exploring constrained design trade-offs.",
+      "published": "2026-11-23T20:00:29Z",
+      "primary_category": "cs.LG",
+      "authors": [
+        "Santiago A. Cadena",
+        "Andrea Merlo"
+      ]
+    },
+    {
+      "id": "2611.29090v2",
+      "title": "Single-Shot Single-Stage Stellarators",
+      "pdf_url": "https://arxiv.org/pdf/2611.29090v2",
+      "summary": "In stellarator design, the plasma and the coils are so geometrically complex that they are usually designed separately, so that a high-performance plasma may be impossible to reproduce with coils that can actually be manufactured and assembled. We present a new method to close this gap. In this framework, the plasma shape is optimized while, for every candidate shape, near-optimal coils that satisfy hard engineering limits are found. Without any manually-tuned weights, the method steers the plasma towards shapes that real coils can produce. Moreover, we demonstrate the first single-shot optimization runs starting from tokamak ``cold-starts''. From a single-shot cold-start, we design a finite-$β$ stellarator comparable to reactor-scaled NCSX, as well as a compact aspect-ratio 2.5 and $\\langleβ\\rangle=2\\%$ quasi-axisymmetric stellarator with one field period and self-consistent bootstrap current. Starting from a boundary derived from W7-X, we design a quasi-isodynamic stellarator with reactor-relevant stability properties. We then use this to warm-start an optimization for a single coil-set solution that produces a high-performance QI stellarator at every pressure value from vacuum to $\\langleβ\\rangle=4\\%$, addressing directly the ``start-up'' phase of a reactor. The self-consistent free-boundary solutions for these stellarators typically have better coils than a traditional separate-design approach, at comparable or better plasma performance, illustrating that robust single-stage methods are possible and providing a direct route to the design of reactor-scale stellarators.",
+      "published": "2026-11-21T23:28:56Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Pedro F. Gil",
+        "Lanke Fu",
+        "Rogério Jorge",
+        "Alan A. Kaptanoglu"
+      ]
+    },
+    {
+      "id": "2611.25571v1",
+      "title": "How zonal states beat-driven by Alfven eigenmodes stabilize micro-turbulence in tokamak plasmas",
+      "pdf_url": "https://arxiv.org/pdf/2611.25571v1",
+      "summary": "The effects of zonal states (ZS) beat-driven by Alfven eigenmodes (AEs) on micro-turbulence stability are investigated; taking toroidal Alfven eigenmode (TAE) and ion temperature gradient mode (ITG) as an example. The analysis is carried out by deriving the nonlinear gyrokinetic equation describing particle response to ITG, in the presence of TAE beat-driven ZS. It is found that, the phase space zonal structure generated by AEs could lead to a significant reduction in the local nonuniformity drive and, thereby, stabilize the local ITG instabilities. The zonal flow induced shearing, on the other hand, contributes only to a real frequency shift and, typically, negligibly small additional stabilization.",
+      "published": "2026-11-19T06:10:58Z",
+      "comment": "submitted to Nuclear Fusion",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Liu Chen",
+        "Zhiyong Qiu",
+        "Tiancheng Liu",
+        "Fulvio Zonca",
+        "Qian Fang"
+      ]
+    },
+    {
+      "id": "2611.23895v1",
+      "title": "DIVO: a direct divertor configuration plasma start-up scheme aimed at tokamak fusion reactors",
+      "pdf_url": "https://arxiv.org/pdf/2611.23895v1",
+      "summary": "The tokamak, one of the mainstream approaches to magnetic confinement in nuclear fusion devices, will be the first approach to reach reactor class prototyping. Plasma start-up is expected to be more challenging in large superconducting next-step tokamaks such as ITER due to the low inductive toroidal electric field and potentially long durations in limiter configuration when plasma-wall interactions lead to easier impurity contamination of the confined plasma. Such limiter start-up is the standard way of early plasma formation in the vast majority of today's experimental devices and is planned on ITER. To mitigate these issues, a novel plasma start-up scheme with divertor geometry only (DIVO start-up) was recently developed for the first time on the EAST superconducting tokamak. The key breakthrough in this work is the use of a non-inductive, electron cyclotron wave generated plasma formed in a poloidal field configuration which is a superposition of a barrel-like geometry around the centre of the vacuum vessel and a mirror-like geometry across the whole vessel cross-section. Such a non-inductive discharge avoids the drawback of low inductive electric field which is unavoidable in large superconducting devices as a consequence of the relatively low voltages which can be applied to the magnet coils. In addition to the low toroidal electric field, the DIVO start-up scheme as demonstrated on EAST significantly reduces impurity sources compared to the conventional limiter phase approach, even in cases with relatively poorly conditioned plasma-facing surfaces. The robustness of the DIVO start-up has also been verified on EAST with varying prefill gas pressure, impurity level and inductive electric field. It thus offers a potential solution to one of the main issues facing routine successful start-up on large tokamak reactors.",
+      "published": "2026-11-18T05:47:24Z",
+      "comment": "13 pages, 6 figures",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Wenbin Liu",
+        "Jinping Qian",
+        "Long Zeng",
+        "Rui Ding",
+        "Yuehang Wang",
+        "Richard A. Pitts",
+        "Ernesto Lerche",
+        "D. B. King",
+        "Bin Zhang",
+        "Xianzu Gong",
+        "Zhengping Luo",
+        "Yao Huang",
+        "Binfu Gao",
+        "Dalong Chen",
+        "Pengfei Zhou",
+        "Fang Ding",
+        "Liqing Xu",
+        "Yanmin Duan",
+        "Chaowei Mai",
+        "Weixi Cao",
+        "Wei Gao",
+        "Shouxin Wang",
+        "Weiye Xu",
+        "Handong Xu",
+        "Bin Cao",
+        "Kedong Li",
+        "Zhe Gao",
+        "Ximan Li",
+        "Ling Zhang",
+        "Yunxin Cheng",
+        "Kangning Geng",
+        "Hailing Zhao"
+      ]
+    },
+    {
+      "id": "2611.23481v1",
+      "title": "Analytic guiding center formulas for bounce-transit motion in a concentric circular, finite inverse aspect ratio tokamak geometry",
+      "pdf_url": "https://arxiv.org/pdf/2611.23481v1",
+      "summary": "Bounce-transit motion in concentric circular magnetic geometry is typically analyzed in the limit that the inverse aspect ratio, $\\varepsilon$, is small. We prove that this approximation is not necessary to study a concentric circular geometry by deriving new analytical formulas while retaining a non-zero $\\varepsilon.$ We use these formulas to demonstrate that the approximation is robust for $\\varepsilon \\lesssim 0.3.$",
+      "published": "2026-11-17T20:33:00Z",
+      "comment": "Version of record, posted with permission of AIP Publishing, 14 pages",
+      "primary_category": "physics.plasm-ph",
+      "journal_ref": "Phys. Plasmas 27, 052504 (2020)",
+      "doi": "10.1063/5.0004811",
+      "authors": [
+        "Cole D. Stephens",
+        "Xavier Garbet",
+        "Frank Jenko"
+      ]
+    },
+    {
+      "id": "2611.21918v1",
+      "title": "Kinetic-Ballooning and Resistive X-Point Dynamics in Quasicontinuous Exhaust Tokamak Plasmas",
+      "pdf_url": "https://arxiv.org/pdf/2611.21918v1",
+      "summary": "We investigate quasicoherent modes (QCMs) and their interaction with scrape-off-layer (SOL) plasma blobs (filaments) in the type-I-ELM-free quasicontinuous exhaust (QCE) regime, extending the analysis in [K. Zhang et al., Phys. Rev. Lett. 137, 055102 (2026)]. Two-fluid electromagnetic turbulence simulations are compared for two self-consistent turbulence states with different separatrix densities. In both cases, a separatrix-spanning QCM resides within the radial-electric-field well, whereas blobs are observed only in the case with higher separatrix density. The QCM exhibits similar kinetic-ballooning-mode (KBM) signatures in both cases, with modest differences in coherence and harmonic content. The primary difference is the presence of an additional resistive X-point mode (RXM), which emerges as the near-X-point collisionality increases. The coexistence of the KBM and RXM shifts the potential--density cross-phase from its KBM-like value toward the interchange value in the SOL, allowing QCM perturbations to be ejected as blobs. These intermittent blobs account for over half of the net radial $E\\times B$ transport in the far SOL. Neither QCM onset nor blob ejection requires an increase in upstream collisionality. The results distinguish the KBM-dominated mechanism that regulates the pedestal from the RXM-assisted blob-launching mechanism that enables intermittent SOL exhaust.",
+      "published": "2026-11-16T21:31:06Z",
+      "primary_category": "physics.plasm-ph",
+      "authors": [
+        "Kaiyu Zhang",
+        "Wladimir Zholobenko",
+        "Andreas Stegmeir",
+        "Michael Faitsch",
+        "Konrad Eder",
+        "Christoph Pitzal",
+        "Frank Jenko",
+        "ASDEX Upgrade Team"
+      ]
+    }
+  ]
+}

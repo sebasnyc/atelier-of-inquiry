@@ -1,0 +1,214 @@
+"""End-to-end verification tests for database, FTS5 search, CLI, HTTP API, and PDFs."""
+
+from __future__ import annotations
+
+import http.client
+import json
+import sys
+import threading
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR))
+
+import db  # noqa: E402
+import server  # noqa: E402
+
+
+def main() -> None:
+    db.init_db()
+
+    # 1. Verify database contents & FTS5 search
+    with db.get_connection() as conn:
+        stats = db.get_stats(conn)
+        assert stats["total_papers"] == 101, f"Expected 101 papers, got {stats['total_papers']}"
+        assert stats["pdfs_downloaded"] == 101, f"Expected 101 PDFs, got {stats['pdfs_downloaded']}"
+
+        rag_hits = db.query_papers(conn, q="retrieval", domain="RAG")
+        assert len(rag_hits) >= 10, f"Expected >= 10 RAG hits, got {len(rag_hits)}"
+
+        local_hits = db.query_papers(conn, q="quantization", domain="Local AI")
+        assert len(local_hits) >= 5, f"Expected >= 5 Local AI quantization hits, got {len(local_hits)}"
+
+        plasma_hits = db.query_papers(conn, q="tokamak", domain="Plasma Physics")
+        assert len(plasma_hits) >= 5, f"Expected >= 5 Plasma Physics tokamak hits, got {len(plasma_hits)}"
+
+        bridge_hits = db.query_papers(conn, domain="Local AI & RAG")
+        assert len(bridge_hits) == 6, f"Expected 6 bridge hits, got {len(bridge_hits)}"
+
+        # Check all local PDFs exist on disk and start with %PDF-
+        all_papers = db.query_papers(conn)
+        missing_pdfs = []
+        for p in all_papers:
+            if p["pdf_downloaded"]:
+                pdf_path = ROOT_DIR / p["local_pdf_path"]
+                if not pdf_path.is_file():
+                    missing_pdfs.append(p["arxiv_id"])
+                else:
+                    with pdf_path.open("rb") as pf:
+                        if pf.read(5) != b"%PDF-":
+                            missing_pdfs.append(p["arxiv_id"])
+        assert not missing_pdfs, f"Invalid/missing PDFs: {missing_pdfs}"
+
+    # 2. Spin up server on ephemeral port and probe endpoints
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.PaperDBHandler)
+    port = httpd.server_address[1]
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
+
+        def req(method: str, path: str, body: dict | None = None):
+            headers = {}
+            raw = None
+            if body is not None:
+                raw = json.dumps(body).encode("utf-8")
+                headers["Content-Type"] = "application/json"
+            conn.request(method, path, body=raw, headers=headers)
+            resp = conn.getresponse()
+            data = resp.read()
+            return resp.status, dict(resp.getheaders()), data
+
+        status, _, data = req("GET", "/")
+        html = data.decode("utf-8")
+        assert status == 200
+        assert "portfolioView" in html
+        assert "oilCanvas" in html
+        assert "symbioteEdgeCanvas" in html
+        assert "./art/wave_glitch.jpg" in html
+
+        for art_name in ("wave_glitch.jpg", "sakura_wave.jpg", "poster_koi.jpg"):
+            status, _, img_bytes = req("GET", f"/art/{art_name}")
+            assert status == 200
+            assert len(img_bytes) > 50000
+
+        status, _, data = req("GET", "/api/portfolio")
+        assert status == 200
+        orig_pf = json.loads(data.decode("utf-8"))
+        assert "name" in orig_pf and "projects" in orig_pf
+
+        status, _, data = req("PUT", "/api/portfolio", {**orig_pf, "location": "Test City"})
+        assert status == 200
+        assert json.loads(data.decode("utf-8"))["location"] == "Test City"
+
+        status, _, _ = req("PUT", "/api/portfolio", orig_pf)
+        assert status == 200
+
+        status, _, data = req("GET", "/api/stats")
+        assert status == 200
+        assert json.loads(data.decode("utf-8"))["total_papers"] == 101
+
+        status, _, data = req("GET", "/api/papers?q=GraphRAG")
+        assert status == 200
+        assert json.loads(data.decode("utf-8"))["count"] >= 3
+
+        status, _, data = req("GET", "/api/export?format=bibtex&domain=Local%20AI")
+        assert status == 200
+        assert "@article{" in data.decode("utf-8")
+
+        status, _, data = req("GET", "/api/export?format=csv")
+        assert status == 200
+        assert "arxiv_id,doi,title" in data.decode("utf-8")
+
+        # Test PATCH round-trip and restore original state
+        status, _, data = req("GET", "/api/papers/1")
+        assert status == 200
+        orig = json.loads(data.decode("utf-8"))
+
+        status, _, data = req(
+            "PATCH",
+            "/api/papers/1",
+            {"reading_status": "favorite", "rating": 5, "notes": "Test note"},
+        )
+        assert status == 200
+        patched = json.loads(data.decode("utf-8"))
+        assert patched["reading_status"] == "favorite"
+        assert patched["rating"] == 5
+        assert patched["notes"] == "Test note"
+
+        status, _, _ = req(
+            "PATCH",
+            "/api/papers/1",
+            {
+                "reading_status": orig["reading_status"],
+                "rating": orig["rating"],
+                "notes": orig["notes"],
+            },
+        )
+        assert status == 200
+
+        # Test serving a downloaded local PDF + text extraction reader endpoint
+        first_pdf_paper = next(p for p in all_papers if p["pdf_downloaded"])
+        pdf_name = Path(first_pdf_paper["local_pdf_path"]).name
+        status, headers, data = req("GET", f"/pdfs/{pdf_name}")
+        assert status == 200
+        assert "inline" in (headers.get("Content-Disposition") or "")
+        assert data[:5] == b"%PDF-"
+
+        status, _, data = req("GET", f"/api/papers/{first_pdf_paper['id']}/text")
+        assert status == 200
+        txt_payload = json.loads(data.decode("utf-8"))
+        assert txt_payload["page_count"] >= 1
+        assert len(txt_payload["pages"]) == txt_payload["page_count"]
+
+        status, _, data = req("GET", f"/api/papers/{first_pdf_paper['id']}/highlights")
+        assert status == 200
+        hl_payload = json.loads(data.decode("utf-8"))
+        assert hl_payload["total_pages"] >= 1
+
+        status, _, data = req("GET", "/api/graph")
+        assert status == 200
+        graph_payload = json.loads(data.decode("utf-8"))
+        assert len(graph_payload["nodes"]) == 101
+        assert len(graph_payload["edges"]) >= 10
+
+        status, _, data = req("GET", "/api/rag/stats")
+        assert status == 200
+        rag_stats = json.loads(data.decode("utf-8"))
+        assert rag_stats["indexed_papers"] == 101
+        assert rag_stats["total_chunks"] > 1000
+
+        status, _, data = req("GET", "/api/rag/search?q=quantization+kv+cache&top_k=5")
+        assert status == 200
+        rag_hits = json.loads(data.decode("utf-8"))
+        assert rag_hits["count"] >= 1
+
+        status, _, data = req(
+            "POST",
+            "/api/rag/ask",
+            {"question": "How does KV-cache compression reduce memory?", "top_k": 4},
+        )
+        assert status == 200
+        rag_ans = json.loads(data.decode("utf-8"))
+        assert rag_ans["mode"] in ("ollama", "extractive")
+        assert len(rag_ans["sources"]) >= 1
+
+        status, _, data = req("GET", "/api/export?format=rss&public=true")
+        assert status == 200
+        rss_xml = data.decode("utf-8")
+        assert "<rss" in rss_xml and "<item>" in rss_xml
+
+        # Verify static build artifacts & zero placeholder markers in portfolio
+        assert "[Sample Project]" not in json.dumps(orig_pf)
+        site_html = Path(ROOT_DIR / "site" / "index.html").read_text(encoding="utf-8")
+        assert "window.__STATIC_CHUNKS__" in site_html
+        static_chunks = json.loads(
+            Path(ROOT_DIR / "site" / "rag_chunks_static.json").read_text(encoding="utf-8")
+        )
+        assert len(static_chunks) >= 100
+
+        conn.close()
+        print(
+            f"VERIFICATION PASSED: {stats['total_papers']} papers, "
+            f"{stats['pdfs_downloaded']} valid local PDFs, "
+            f"{rag_stats['total_chunks']} RAG chunks, {len(graph_payload['edges'])} graph edges, "
+            f"RSS/BibTeX/CSV export + Web UI all verified."
+        )
+    finally:
+        httpd.shutdown()
+
+
+if __name__ == "__main__":
+    main()
