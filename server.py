@@ -442,6 +442,16 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json(note)
             return
 
+        if self.path == "/api/vault/daily/append":
+            txt = (body.get("text") or "").strip()
+            if not txt:
+                self._send_json({"error": "text is required"}, status=400)
+                return
+            with db.get_connection() as conn:
+                note = jarvis_engine.append_daily_note(conn, txt)
+            self._send_json(note)
+            return
+
         if self.path == "/api/vault/rename":
             doc_id = body.get("doc_id")
             new_rel = (body.get("rel_path") or "").strip()

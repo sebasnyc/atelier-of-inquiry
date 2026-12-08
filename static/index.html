@@ -712,6 +712,70 @@
     body.obsidian-compact-chrome .poster-sheet { display: none; }
     body.obsidian-compact-chrome .sheet { max-width: 1520px; padding: 14px 20px 26px; }
     body.obsidian-compact-chrome .top-nav { margin-bottom: 12px; }
+
+    /* ============================================================
+       DESKTOP COMPANION HUD MODE (#companion)
+       ============================================================ */
+    .hud-header-strip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      margin-bottom: 8px;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.025);
+    }
+    .hud-capture-row {
+      display: none;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .hud-rail-block summary {
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
+    }
+    .hud-rail-block summary::-webkit-details-marker { display: none; }
+    body.companion-hud-mode .poster-sheet,
+    body.companion-hud-mode .top-nav,
+    body.companion-hud-mode footer,
+    body.companion-hud-mode .back-to-top-btn,
+    body.companion-hud-mode .jarvis-topbar { display: none !important; }
+    body.companion-hud-mode .sheet { max-width: 100%; padding: 8px; }
+    body.companion-hud-mode .jarvis-shell {
+      padding: 10px 12px;
+      height: calc(100vh - 16px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    body.companion-hud-mode .hud-header-strip,
+    body.companion-hud-mode .hud-capture-row { display: flex; }
+    body.companion-hud-mode .jarvis-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+    body.companion-hud-mode .jarvis-rail {
+      border-right: none;
+      padding-right: 0;
+      border-bottom: 1px solid var(--rule);
+      padding-bottom: 8px;
+      gap: 6px;
+      flex-shrink: 0;
+      max-height: 44vh;
+      overflow-y: auto;
+    }
+    body.companion-hud-mode .jarvis-orb-box { height: 84px; }
+    body.companion-hud-mode .jarvis-chat-stage { flex: 1; min-height: 0; height: auto; }
+    body.companion-hud-mode .jarvis-feed { padding: 8px 4px; }
+    body.companion-hud-mode .jarvis-prompt-chip { font-size: 11px; padding: 3px 7px; }
     .notes-studio {
       background: var(--surface);
       border: 1px solid var(--rule);
@@ -1802,6 +1866,23 @@
     </section>
 
     <section id="jarvisView" class="jarvis-shell studio-mutation" style="display:none;">
+      <div class="hud-header-strip" id="hudHeaderStrip">
+        <div style="display:flex;align-items:baseline;gap:8px;">
+          <span style="font-family:var(--font-display);font-size:16px;font-weight:700;letter-spacing:0.06em;">洄 A.T.E.L.I.E.R.</span>
+          <span style="font-family:var(--font-mono);font-size:9.5px;color:var(--ink-dim);letter-spacing:0.08em;">COMPANION</span>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button type="button" class="btn" id="hudOpenNotesBtn" style="padding:3px 8px;font-size:11.5px;">Obsidian</button>
+          <button type="button" class="btn" id="hudOpenArchiveBtn" style="padding:3px 8px;font-size:11.5px;">Archive</button>
+          <button type="button" class="btn" id="hudOpenFullBtn" style="padding:3px 8px;font-size:11.5px;">Full</button>
+        </div>
+      </div>
+
+      <div class="hud-capture-row" id="hudQuickCaptureRow">
+        <input id="hudCaptureInput" type="text" placeholder="Quick capture to today's Obsidian daily note (Enter)..." style="flex:1;font-size:12.5px;padding:6px 10px;" />
+        <button type="button" class="btn" id="hudCaptureBtn" style="padding:5px 10px;font-size:12px;">+ Daily</button>
+      </div>
+
       <div class="jarvis-grid">
         <aside class="jarvis-rail">
           <div class="jarvis-orb-box">
@@ -1827,8 +1908,8 @@
             <div id="jarvisVersionLine" style="font-family:var(--font-mono);font-size:10px;color:var(--ink-dim);">Build: checking...</div>
           </div>
 
-          <div style="display:grid;gap:6px;">
-            <div class="notes-label" style="margin-top:0;">Personal Markdown Vault</div>
+          <details open class="hud-rail-block" style="display:grid;gap:6px;">
+            <summary class="notes-label" style="margin-top:0;">Personal Markdown Vault ▾</summary>
             <div class="vault-dropzone" id="vaultDropzone">
               Drop <code>.md</code> / <code>.txt</code> files here or click to upload
               <input type="file" id="vaultFileInput" accept=".md,.markdown,.txt,.rst" multiple style="display:none;" />
@@ -1838,10 +1919,10 @@
               <button type="button" class="btn" id="indexVaultFolderBtn">Index</button>
             </div>
             <div class="jarvis-list-box" id="vaultDocsList"></div>
-          </div>
+          </details>
 
-          <div style="display:grid;gap:6px;">
-            <div class="notes-label" style="margin-top:0;">Memory &amp; Reminders</div>
+          <details open class="hud-rail-block" style="display:grid;gap:6px;">
+            <summary class="notes-label" style="margin-top:0;">Memory &amp; Reminders ▾</summary>
             <div style="display:flex;gap:6px;">
               <input id="memContentInput" type="text" placeholder="Save fact or reminder..." style="font-size:12.5px;padding:5px 8px;" />
               <select id="memCatSelect" style="width:auto;font-size:12px;padding:5px 6px;">
@@ -1851,7 +1932,7 @@
               <button type="button" class="btn" id="addMemBtn">+</button>
             </div>
             <div class="jarvis-list-box" id="jarvisMemoryList"></div>
-          </div>
+          </details>
         </aside>
 
         <div class="jarvis-chat-stage">
@@ -3506,21 +3587,25 @@
     let portfolioData = null;
 
     function switchSection(section) {
-      if ((section === "jarvis" || section === "notes" || section === "daily") && state.staticMode) section = "portfolio";
+      if ((section === "jarvis" || section === "companion" || section === "notes" || section === "daily") && state.staticMode) section = "portfolio";
       const wantDaily = section === "daily";
+      const isCompanion = section === "companion";
       if (wantDaily) section = "notes";
-      document.body.classList.toggle("obsidian-compact-chrome", section === "notes" || section === "jarvis");
+      document.body.classList.toggle("companion-hud-mode", isCompanion);
+      document.body.classList.toggle("obsidian-compact-chrome", section === "notes" || section === "jarvis" || isCompanion);
+      document.querySelectorAll(".hud-rail-block").forEach(d => { d.open = !isCompanion; });
       document.getElementById("portfolioView").style.display = section === "portfolio" ? "block" : "none";
       document.getElementById("archiveView").style.display = section === "archive" ? "block" : "none";
       document.getElementById("graphView").style.display = section === "graph" ? "block" : "none";
       document.getElementById("notesView").style.display = section === "notes" ? "flex" : "none";
-      document.getElementById("jarvisView").style.display = section === "jarvis" ? "block" : "none";
+      document.getElementById("jarvisView").style.display = (section === "jarvis" || isCompanion) ? "block" : "none";
+      const activeTab = isCompanion ? "jarvis" : section;
       document.querySelectorAll("#primarySwitch .primary-tab").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.section === section);
+        btn.classList.toggle("active", btn.dataset.section === activeTab);
       });
       if (section === "graph") initConceptGraph();
       if (section === "notes") initNotesStudio(wantDaily);
-      if (section === "jarvis") initJarvisConsole();
+      if (section === "jarvis" || isCompanion) initJarvisConsole();
       if (window.location.hash !== `#${section}` && !wantDaily) {
         history.replaceState(null, "", `#${section}`);
       }
@@ -5143,11 +5228,42 @@
           }
         }, 45000);
       }
+      document.getElementById("hudOpenNotesBtn")?.addEventListener("click", () => switchSection("notes"));
+      document.getElementById("hudOpenArchiveBtn")?.addEventListener("click", () => switchSection("archive"));
+      document.getElementById("hudOpenFullBtn")?.addEventListener("click", () => switchSection("jarvis"));
+
+      async function captureToDailyNote() {
+        const inp = document.getElementById("hudCaptureInput");
+        const txt = (inp?.value || "").trim();
+        if (!txt || state.staticMode) return;
+        const r = await fetch("/api/vault/daily/append", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: txt }),
+        });
+        if (r.ok) {
+          const note = await r.json();
+          inp.value = "";
+          showToast(`Captured to ${note.rel_path}`);
+          refreshJarvisSidebar();
+          if (typeof notesState !== "undefined" && notesState.initialized && typeof refreshNotesTree === "function") {
+            refreshNotesTree();
+          }
+        } else {
+          showToast("Daily capture failed");
+        }
+      }
+      document.getElementById("hudCaptureBtn")?.addEventListener("click", captureToDailyNote);
+      document.getElementById("hudCaptureInput")?.addEventListener("keydown", e => {
+        if (e.key === "Enter") { e.preventDefault(); captureToDailyNote(); }
+      });
+
       const h = window.location.hash;
       if (h === "#archive") switchSection("archive");
       else if (h === "#graph") switchSection("graph");
       else if (h === "#notes" && !state.staticMode) switchSection("notes");
       else if (h === "#daily" && !state.staticMode) switchSection("daily");
+      else if (h === "#companion" && !state.staticMode) switchSection("companion");
       else if ((h === "#jarvis" || h === "#atelier") && !state.staticMode) switchSection("jarvis");
       else switchSection("portfolio");
     })();

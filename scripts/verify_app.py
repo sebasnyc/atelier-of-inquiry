@@ -298,6 +298,17 @@ def main() -> None:
 
         req("DELETE", f"/api/jarvis/vault/{renamed_note['id']}")
 
+        status, _, data = req(
+            "POST",
+            "/api/vault/daily/append",
+            {"text": "Verify companion quick capture entry"},
+        )
+        assert status == 200
+        daily_appended = json.loads(data.decode("utf-8"))
+        assert daily_appended["rel_path"].startswith("Daily/")
+        assert "Verify companion quick capture entry" in daily_appended["content"]
+        req("DELETE", f"/api/jarvis/vault/{daily_appended['id']}")
+
         # Clean up test vault doc and test session
         req("DELETE", f"/api/jarvis/vault/{uploaded_doc_id}")
         with db.get_connection() as c_clean:

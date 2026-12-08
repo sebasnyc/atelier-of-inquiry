@@ -997,12 +997,24 @@ def ensure_daily_note(conn: sqlite3.Connection) -> dict[str, Any]:
     if existing:
         return existing
     template = (
+        f"---\ntags: [daily, briefing]\ndate: {today}\n---\n\n"
         f"# Daily Briefing — {today}\n\n"
-        "## Focus\n- \n\n"
-        "## Reading & Synthesis\n- Linked from [[Home]]\n\n"
-        "## Experiments & Observations\n- \n"
+        "## Focus\n- [ ] Review key papers & notes\n\n"
+        "## Quick Captures\n\n"
+        "## Reading & Synthesis\n- Linked from [[Home]]\n"
     )
     return save_vault_note(conn, rel, template)
+
+
+def append_daily_note(conn: sqlite3.Connection, text: str) -> dict[str, Any]:
+    """Append a timestamped bullet entry straight to today's Daily note & re-index."""
+    import datetime as dt
+
+    note = ensure_daily_note(conn)
+    ts = dt.datetime.now().strftime("%H:%M")
+    line = f"- `{ts}` — {text.strip()}"
+    content = (note.get("content") or "").rstrip() + "\n" + line + "\n"
+    return save_vault_note(conn, note["rel_path"], content)
 
 
 def get_combined_graph(conn: sqlite3.Connection, include_vault: bool = True) -> dict[str, Any]:
