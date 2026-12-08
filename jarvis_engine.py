@@ -679,7 +679,8 @@ def stream_chat_events(
     )
 
     system_prompt = (
-        "You are J.A.R.V.I.S. inside Atelier of Inquiry — a calm, concise, deeply technical local research & personal systems assistant.\n"
+        "You are A.T.E.L.I.E.R. (Autonomous Tool-augmented Engine for Literature, Inference & Experimental Research) "
+        "inside Atelier of Inquiry — a calm, concise, deeply technical local research & personal systems assistant.\n"
         "Use retrieved Personal Vault passages first when answering about the user's own notes/projects, and cite Papers as [Paper #ID, p. N] or Vault notes as [Vault: path].\n\n"
         f"Active Memory & Reminders:\n{memory_block}\n\n"
         f"Personal Markdown Vault Matches:\n{vault_block}\n\n"

@@ -67,10 +67,10 @@ def open_app_window(url: str) -> None:
         webbrowser.open(url)
 
 
-def install_desktop_shortcut(target_hash: str = "#jarvis") -> Path:
+def install_desktop_shortcut(target_hash: str = "#atelier") -> Path:
     desktop = Path.home() / "Desktop"
-    shortcut = desktop / "Atelier J.A.R.V.I.S..lnk"
-    vbs_launcher = ROOT_DIR / "Atelier J.A.R.V.I.S..vbs"
+    shortcut = desktop / "Atelier.lnk"
+    vbs_launcher = ROOT_DIR / "Atelier.vbs"
     ps_script = (
         "$ws = New-Object -ComObject WScript.Shell; "
         f"$s = $ws.CreateShortcut('{str(shortcut)}'); "
@@ -78,7 +78,7 @@ def install_desktop_shortcut(target_hash: str = "#jarvis") -> Path:
         f"$s.Arguments = '\"{str(vbs_launcher)}\"'; "
         f"$s.WorkingDirectory = '{str(ROOT_DIR)}'; "
         f"$s.IconLocation = '{str(ICON_PATH)}'; "
-        "$s.Description = 'Atelier of Inquiry — Local Research Archive & J.A.R.V.I.S.'; "
+        "$s.Description = 'A.T.E.L.I.E.R. — Autonomous Tool-augmented Engine for Literature, Inference & Experimental Research'; "
         "$s.Save()"
     )
     subprocess.run(["powershell", "-NoProfile", "-Command", ps_script], check=True)
@@ -108,19 +108,19 @@ function Launch-View($hash) {{
 
 $tray = New-Object System.Windows.Forms.NotifyIcon
 $tray.Icon = New-Object System.Drawing.Icon('{str(ICON_PATH)}')
-$tray.Text = 'Atelier of Inquiry — J.A.R.V.I.S.'
+$tray.Text = 'A.T.E.L.I.E.R. — Autonomous Research Engine'
 $tray.Visible = $true
 
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
-$mJarvis = $menu.Items.Add('Open J.A.R.V.I.S. (Voice & Chat)')
+$mJarvis = $menu.Items.Add('Open A.T.E.L.I.E.R. Console')
 $mArchive = $menu.Items.Add('Open 101-Paper Archive')
 $mPortfolio = $menu.Items.Add('Open Portfolio Broadsheet')
 $mGraph = $menu.Items.Add('Open Concept Constellation')
 [void]$menu.Items.Add('-')
 $mUpdate = $menu.Items.Add('Check for Updates')
-$mQuit = $menu.Items.Add('Quit Atelier')
+$mQuit = $menu.Items.Add('Quit A.T.E.L.I.E.R.')
 
-$mJarvis.Add_Click({{ Launch-View '#jarvis' }})
+$mJarvis.Add_Click({{ Launch-View '#atelier' }})
 $mArchive.Add_Click({{ Launch-View '#archive' }})
 $mPortfolio.Add_Click({{ Launch-View '#portfolio' }})
 $mGraph.Add_Click({{ Launch-View '#graph' }})
@@ -129,7 +129,7 @@ $mUpdate.Add_Click({{
     $resp = Invoke-RestMethod -Uri "$baseUrl/api/app/update" -Method Post -Body '{{}}' -ContentType 'application/json' -TimeoutSec 15
     $msg = if ($resp.status -eq 'updated') {{ "Updated to commit $($resp.commit). Reloading window..." }} elseif ($resp.status -eq 'up_to_date') {{ "Already up to date ($($resp.commit))." }} else {{ "Update check: $($resp.status)" }}
     $tray.ShowBalloonTip(3500, 'Atelier of Inquiry', $msg, [System.Windows.Forms.ToolTipIcon]::Info)
-    if ($resp.status -eq 'updated') {{ Launch-View '#jarvis' }}
+    if ($resp.status -eq 'updated') {{ Launch-View '#atelier' }}
   }} catch {{
     $tray.ShowBalloonTip(3000, 'Atelier of Inquiry', 'Unable to reach update service.', [System.Windows.Forms.ToolTipIcon]::Warning)
   }}
@@ -141,7 +141,7 @@ $mQuit.Add_Click({{
 }})
 
 $tray.ContextMenuStrip = $menu
-$tray.Add_DoubleClick({{ Launch-View '#jarvis' }})
+$tray.Add_DoubleClick({{ Launch-View '#atelier' }})
 [System.Windows.Forms.Application]::Run()
 """
     proc = subprocess.run(
@@ -155,7 +155,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Launch Atelier of Inquiry / J.A.R.V.I.S. desktop app.")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--hash", default="#jarvis", help="Initial section (#jarvis, #portfolio, #archive, #graph)")
+    parser.add_argument("--hash", default="#atelier", help="Initial section (#atelier, #portfolio, #archive, #graph)")
     parser.add_argument("--no-tray", action="store_true", help="Open desktop window and exit immediately")
     parser.add_argument("--no-auto-update", action="store_true", help="Skip startup git auto-update check")
     parser.add_argument("--install-shortcut", action="store_true", help="Create a Desktop .lnk shortcut")

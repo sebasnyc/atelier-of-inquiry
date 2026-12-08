@@ -1,8 +1,8 @@
 {
-  "name": "Atelier of Inquiry — J.A.R.V.I.S.",
-  "short_name": "Atelier",
-  "description": "Local Research Studio, 101-Monograph Hybrid RAG Archive & Voice Assistant.",
-  "start_url": "/#jarvis",
+  "name": "A.T.E.L.I.E.R. — Atelier of Inquiry",
+  "short_name": "ATELIER",
+  "description": "Autonomous Tool-augmented Engine for Literature, Inference & Experimental Research.",
+  "start_url": "/#atelier",
   "display": "standalone",
   "background_color": "#0a0810",
   "theme_color": "#0a0810",

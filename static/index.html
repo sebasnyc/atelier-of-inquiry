@@ -1316,7 +1316,7 @@
         <button type="button" class="primary-tab active" data-section="portfolio">I. Portfolio</button>
         <button type="button" class="primary-tab" data-section="archive">II. Research Archive</button>
         <button type="button" class="primary-tab" data-section="graph">III. Concept Map</button>
-        <button type="button" class="primary-tab studio-mutation" data-section="jarvis" title="Local J.A.R.V.I.S. Console (Ctrl+J)">IV. J.A.R.V.I.S.</button>
+        <button type="button" class="primary-tab studio-mutation" data-section="jarvis" title="A.T.E.L.I.E.R. Console (Ctrl+J)">IV. A.T.E.L.I.E.R.</button>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         <button type="button" class="text-btn" id="ivoryThemeBtn" title="Switch between Deep Plum &amp; Daylight Ivory">Daylight Ivory</button>
@@ -1518,8 +1518,8 @@
         <div class="jarvis-chat-stage">
           <div class="jarvis-topbar">
             <div>
-              <h2 class="folio-head" style="margin:0;">J.A.R.V.I.S. — Local Research &amp; Systems Briefing</h2>
-              <div style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-dim);">Private loopback mode (`Ctrl+J`) · Searches 101 PDFs + Your Vault + Active Memory</div>
+              <h2 class="folio-head" style="margin:0;">A.T.E.L.I.E.R.</h2>
+              <div style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-dim);">Autonomous Tool-augmented Engine for Literature, Inference &amp; Experimental Research (`Ctrl+J`)</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
               <select id="jarvisSessionSelect" style="width:auto;font-size:12.5px;padding:5px 9px;"></select>
@@ -1529,8 +1529,8 @@
 
           <div class="jarvis-feed" id="jarvisFeed">
             <div class="jarvis-msg assistant">
-              <div class="jarvis-msg-role">J.A.R.V.I.S.</div>
-              <div class="jarvis-msg-body">Standing by on private loopback. Upload or index your Markdown notes on the left, query your 101 PDFs &amp; personal vault together, or say <code>remember ...</code> / <code>remind me to ...</code>.</div>
+              <div class="jarvis-msg-role">A.T.E.L.I.E.R.</div>
+              <div class="jarvis-msg-body">Standing by on private loopback. Drop your Markdown notes into the Vault on the left, query your 101 PDFs &amp; personal notes together, or say <code>remember ...</code> / <code>remind me to ...</code>.</div>
             </div>
           </div>
 
@@ -3879,7 +3879,7 @@
       const feed = document.getElementById("jarvisFeed");
       const div = document.createElement("div");
       div.className = `jarvis-msg ${role}`;
-      div.innerHTML = `<div class="jarvis-msg-role">${role === "user" ? "YOU" : "J.A.R.V.I.S."}</div><div class="jarvis-msg-body"></div><div class="jarvis-meta-mount"></div>`;
+      div.innerHTML = `<div class="jarvis-msg-role">${role === "user" ? "YOU" : "A.T.E.L.I.E.R."}</div><div class="jarvis-msg-body"></div><div class="jarvis-meta-mount"></div>`;
       div.querySelector(".jarvis-msg-body").textContent = bodyText;
       feed.appendChild(div);
       feed.scrollTop = feed.scrollHeight;
@@ -3981,7 +3981,7 @@
         }
         if (buffer.trim()) handleSseBlock(buffer);
       } catch (err) {
-        bodyEl.textContent = `Jarvis stream error: ${err.message}`;
+        bodyEl.textContent = `A.T.E.L.I.E.R. stream error: ${err.message}`;
         setOrbMode("CORE · STANDBY", 0);
       }
     }
@@ -4248,7 +4248,7 @@
       const h = window.location.hash;
       if (h === "#archive") switchSection("archive");
       else if (h === "#graph") switchSection("graph");
-      else if (h === "#jarvis" && !state.staticMode) switchSection("jarvis");
+      else if ((h === "#jarvis" || h === "#atelier") && !state.staticMode) switchSection("jarvis");
       else switchSection("portfolio");
     })();
   </script>

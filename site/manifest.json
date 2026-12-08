@@ -1,7 +1,7 @@
 {
   "name": "Atelier of Inquiry",
-  "short_name": "Atelier",
-  "description": "Local Research Studio, 101-Monograph Hybrid RAG Archive & Voice Assistant.",
+  "short_name": "ATELIER",
+  "description": "Autonomous Tool-augmented Engine for Literature, Inference & Experimental Research.",
   "start_url": "./#portfolio",
   "display": "standalone",
   "background_color": "#0a0810",
