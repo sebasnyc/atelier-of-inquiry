@@ -258,6 +258,37 @@ def main() -> None:
         upd_payload = json.loads(data.decode("utf-8"))
         assert "status" in upd_payload
 
+        # Test Obsidian-style vault tree, note save/read, wikilinks & backlinks, and combined graph
+        status, _, data = req("GET", "/api/vault/tree")
+        assert status == 200
+        tree_payload = json.loads(data.decode("utf-8"))
+        assert len(tree_payload["docs"]) >= 1
+
+        status, _, data = req(
+            "PUT",
+            "/api/vault/note",
+            {
+                "rel_path": "_VerifyTest.md",
+                "content": "# Verify Link Note\nSee [[Home]] and [[Paper #41]].\n",
+            },
+        )
+        assert status == 200
+        test_note = json.loads(data.decode("utf-8"))
+        assert any(p["id"] == 41 for p in test_note["cited_papers"])
+        assert "Home" in test_note["wikilinks"]
+
+        status, _, data = req("GET", "/api/vault/note?title=Home")
+        assert status == 200
+        home_note = json.loads(data.decode("utf-8"))
+        assert any(b["rel_path"] == "_VerifyTest.md" for b in home_note["backlinks"])
+
+        status, _, data = req("GET", "/api/graph?include_vault=true")
+        assert status == 200
+        comb_graph = json.loads(data.decode("utf-8"))
+        assert any(n.get("node_type") == "note" for n in comb_graph["nodes"])
+
+        req("DELETE", f"/api/jarvis/vault/{test_note['id']}")
+
         # Clean up test vault doc and test session
         req("DELETE", f"/api/jarvis/vault/{uploaded_doc_id}")
         with db.get_connection() as c_clean:

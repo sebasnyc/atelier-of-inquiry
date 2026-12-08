@@ -1,6 +1,7 @@
-# Local binary & machine-specific artifacts
+# Local binary & personal vault artifacts
 papers/*.pdf
 papers_db.sqlite
+vault/
 __pycache__/
 *.pyc
 .DS_Store

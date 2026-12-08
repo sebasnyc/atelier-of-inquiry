@@ -22,6 +22,7 @@ import rag_engine
 ALLOWED_VAULT_EXTS = {".md", ".markdown", ".txt", ".rst", ".py", ".ts", ".js", ".json"}
 SKIP_DIR_NAMES = {".git", "node_modules", "__pycache__", ".venv", "venv", "papers", "site"}
 ALLOWED_CONFIRMED_ACTIONS = {"ingest_arxiv", "index_vault_folder", "rebuild_static_public"}
+VAULT_DIR = db.ROOT_DIR / "vault"
 
 _WHISPER_MODEL: Any = None
 
@@ -786,3 +787,262 @@ def transcribe_audio_bytes(audio_bytes: bytes, suffix: str = ".webm") -> dict[st
             tmp_path.unlink(missing_ok=True)
         except OSError:
             pass
+
+
+# ---------------------------------------------------------------------------
+# Obsidian-Compatible Local Note Studio (`vault/`)
+# ---------------------------------------------------------------------------
+_WIKILINK_RE = re.compile(r"\[\[([^\[\]]+?)\]\]")
+_PAPER_REF_RE = re.compile(r"\[\[Paper\s*#(\d+)(?:\s*\|[^\]\n]+)?\]\]", re.I)
+
+
+def ensure_default_vault(conn: sqlite3.Connection) -> dict[str, Any]:
+    """Create local Obsidian-compatible vault/ starter notes on first run and index them."""
+    VAULT_DIR.mkdir(parents=True, exist_ok=True)
+    existing_md = list(VAULT_DIR.rglob("*.md"))
+    if not existing_md:
+        (VAULT_DIR / "Home.md").write_text(
+            "# A.T.E.L.I.E.R. Vault Home\n\n"
+            "Welcome to your local Obsidian-compatible knowledge vault backed by **101 monographs** "
+            "(`11,869` indexed PDF chunks).\n\n"
+            "## Navigation\n"
+            "- [[KV-Cache & Quantization Synthesis]]\n"
+            "- [[Plasma Physics & RAG Bridges]]\n"
+            "- [[Research Log]]\n\n"
+            "## Quick Tips\n"
+            "- Link notes using `[[Note Name]]` to build live backlinks and graph edges.\n"
+            "- Cite any monograph in your database directly with `[[Paper #41]]` (PagedAttention) or use the **Cite Paper** button.\n"
+            "- Drop an existing Obsidian folder into `vault/` anytime — changes auto-sync into **A.T.E.L.I.E.R.** every 45 seconds.\n",
+            encoding="utf-8",
+        )
+        (VAULT_DIR / "KV-Cache & Quantization Synthesis.md").write_text(
+            "# KV-Cache & Quantization Synthesis\n\n"
+            "Architectural notes linking low-bit weights and memory-efficient local LLM serving.\n\n"
+            "## Key Anchor Papers\n"
+            "- [[Paper #41]] — Virtual memory block paging for KV-cache utilization.\n"
+            "- [[Paper #34]] — NF4 double quantization + paged optimizers for 65B workstation tuning.\n"
+            "- [[Paper #32]] — Layer-wise second-order weight quantization (GPTQ).\n"
+            "- [[Paper #55]] — Precomputed KV caches for on-device RAG.\n\n"
+            "## Open Experiments\n"
+            "- Benchmark `Q4_K_M` vs 4-bit KV cache eviction on consumer VRAM.\n"
+            "- Cross-reference with [[Home]] and [[Research Log]].\n",
+            encoding="utf-8",
+        )
+        (VAULT_DIR / "Plasma Physics & RAG Bridges.md").write_text(
+            "# Plasma Physics & RAG Bridges\n\n"
+            "Exploring structural parallels between multiscale physical systems and hierarchical retrieval.\n\n"
+            "## Anchors\n"
+            "- [[Paper #21]] — Leiden community hierarchy in GraphRAG vs fractal cascades.\n"
+            "- [[Paper #77]] — Solar-wind Alfvenic turbulence observations.\n"
+            "- [[Paper #80]] — Small-scale magnetic reconnection driving coronal jets.\n"
+            "- See [[Home]] and [[KV-Cache & Quantization Synthesis]].\n",
+            encoding="utf-8",
+        )
+        (VAULT_DIR / "Research Log.md").write_text(
+            "# Research Log\n\n"
+            "Running lab notebook tied to [[Home]].\n\n"
+            "## Milestones\n"
+            "- Indexed 101 arXiv/OpenAlex PDFs into `papers_db.sqlite` (11,869 page chunks).\n"
+            "- Paired hybrid sparse-dense retrieval with [[Paper #1]] (RAG) and [[Paper #16]] (Self-RAG).\n",
+            encoding="utf-8",
+        )
+    return index_vault_folder(conn, VAULT_DIR, folder_label="vault")
+
+
+def _extract_note_content_from_doc(conn: sqlite3.Connection, doc: sqlite3.Row) -> str:
+    sp = doc["source_path"] or ""
+    if not sp.startswith("upload://"):
+        p = Path(sp)
+        if p.is_file():
+            try:
+                return p.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                pass
+    chunks = conn.execute(
+        "SELECT heading, text FROM vault_chunks WHERE doc_id = ? ORDER BY chunk_index ASC",
+        (doc["id"],),
+    ).fetchall()
+    parts: list[str] = []
+    last_h = None
+    for c in chunks:
+        if c["heading"] and c["heading"] != last_h:
+            parts.append(f"# {c['heading']}\n\n{c['text']}")
+            last_h = c["heading"]
+        else:
+            parts.append(c["text"])
+    return "\n\n".join(parts)
+
+
+def read_vault_note(
+    conn: sqlite3.Connection, *, doc_id: int | None = None, rel_path: str | None = None, title: str | None = None
+) -> dict[str, Any] | None:
+    doc = None
+    if doc_id is not None:
+        doc = conn.execute("SELECT * FROM vault_docs WHERE id = ?", (doc_id,)).fetchone()
+    elif rel_path:
+        doc = conn.execute("SELECT * FROM vault_docs WHERE lower(rel_path) = lower(?)", (rel_path,)).fetchone()
+    elif title:
+        clean = title.strip().removesuffix(".md")
+        doc = conn.execute(
+            "SELECT * FROM vault_docs WHERE lower(title) = lower(?) OR lower(rel_path) = lower(?)",
+            (clean, f"{clean}.md"),
+        ).fetchone()
+    if not doc:
+        return None
+
+    content = _extract_note_content_from_doc(conn, doc)
+    wikilinks: list[str] = []
+    paper_ids: list[int] = []
+    for m in _WIKILINK_RE.finditer(content):
+        target = m.group(1).split("|")[0].strip()
+        pm = re.match(r"^(?:Paper\s*)?#(\d+)$", target, re.I)
+        if pm:
+            pid = int(pm.group(1))
+            if pid not in paper_ids:
+                paper_ids.append(pid)
+        elif target and target not in wikilinks:
+            wikilinks.append(target)
+
+    cited_papers = []
+    if paper_ids:
+        placeholders = ",".join("?" for _ in paper_ids)
+        rows = conn.execute(
+            f"SELECT id, title, domain, year FROM papers WHERE id IN ({placeholders})",
+            tuple(paper_ids),
+        ).fetchall()
+        cited_papers = [dict(r) for r in rows]
+
+    # Compute live backlinks from all other vault docs
+    stem = Path(doc["rel_path"]).stem.lower()
+    note_title = (doc["title"] or "").lower()
+    backlinks: list[dict[str, Any]] = []
+    for other in conn.execute("SELECT * FROM vault_docs WHERE id != ?", (doc["id"],)).fetchall():
+        other_txt = _extract_note_content_from_doc(conn, other)
+        refs = [m.group(1).split("|")[0].strip().lower() for m in _WIKILINK_RE.finditer(other_txt)]
+        if stem in refs or (note_title and note_title in refs) or doc["rel_path"].lower() in refs:
+            backlinks.append({"id": other["id"], "title": other["title"], "rel_path": other["rel_path"]})
+
+    return {
+        "id": doc["id"],
+        "rel_path": doc["rel_path"],
+        "source_path": doc["source_path"],
+        "title": doc["title"],
+        "folder_label": doc["folder_label"],
+        "updated_at": doc["updated_at"],
+        "content": content,
+        "wikilinks": wikilinks,
+        "cited_papers": cited_papers,
+        "backlinks": backlinks,
+    }
+
+
+def save_vault_note(conn: sqlite3.Connection, rel_path: str, content: str) -> dict[str, Any]:
+    VAULT_DIR.mkdir(parents=True, exist_ok=True)
+    clean_rel = rel_path.strip().replace("\\", "/").lstrip("/")
+    if not clean_rel:
+        clean_rel = "Untitled.md"
+    if not any(clean_rel.lower().endswith(ext) for ext in (".md", ".markdown", ".txt")):
+        clean_rel += ".md"
+
+    target = (VAULT_DIR / clean_rel).resolve()
+    if not target.is_relative_to(VAULT_DIR.resolve()):
+        raise ValueError("Note path must reside inside vault/")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content, encoding="utf-8")
+
+    first_h = re.search(r"^#\s+(.+)$", content, flags=re.MULTILINE)
+    title = first_h.group(1).strip() if first_h else target.stem
+    norm_rel = str(target.relative_to(VAULT_DIR)).replace("\\", "/")
+    res = index_markdown_content(
+        conn,
+        source_path=str(target),
+        rel_path=norm_rel,
+        title=title,
+        text=content,
+        folder_label="vault",
+    )
+    return read_vault_note(conn, doc_id=res["doc_id"]) or {"id": res["doc_id"], "rel_path": norm_rel, "title": title, "content": content}
+
+
+def delete_vault_note(conn: sqlite3.Connection, doc_id: int) -> bool:
+    doc = conn.execute("SELECT source_path FROM vault_docs WHERE id = ?", (doc_id,)).fetchone()
+    if not doc:
+        return False
+    sp = doc["source_path"] or ""
+    if not sp.startswith("upload://"):
+        p = Path(sp).resolve()
+        if p.is_relative_to(VAULT_DIR.resolve()) and p.is_file():
+            try:
+                p.unlink()
+            except OSError:
+                pass
+    return delete_vault_doc(conn, doc_id)
+
+
+def ensure_daily_note(conn: sqlite3.Connection) -> dict[str, Any]:
+    import datetime as dt
+
+    today = dt.date.today().isoformat()
+    rel = f"Daily/{today}.md"
+    existing = read_vault_note(conn, rel_path=rel)
+    if existing:
+        return existing
+    template = (
+        f"# Daily Briefing — {today}\n\n"
+        "## Focus\n- \n\n"
+        "## Reading & Synthesis\n- Linked from [[Home]]\n\n"
+        "## Experiments & Observations\n- \n"
+    )
+    return save_vault_note(conn, rel, template)
+
+
+def get_combined_graph(conn: sqlite3.Connection, include_vault: bool = True) -> dict[str, Any]:
+    """Return concept graph enriched with Obsidian vault note nodes & [[wikilink]] / [[Paper]] edges."""
+    base = db.get_concept_graph(conn)
+    if not include_vault:
+        return base
+
+    nodes = [dict(n, node_type="paper") for n in base["nodes"]]
+    edges = [dict(e, edge_type="paper_tag") for e in base["edges"]]
+    docs = conn.execute("SELECT * FROM vault_docs ORDER BY id").fetchall()
+    if not docs:
+        return {"nodes": nodes, "edges": edges}
+
+    note_id_map: dict[str, str] = {}
+    for d in docs:
+        nid = f"note-{d['id']}"
+        stem = Path(d["rel_path"]).stem.lower()
+        note_id_map[stem] = nid
+        note_id_map[(d["title"] or "").lower()] = nid
+        nodes.append(
+            {
+                "id": nid,
+                "doc_id": d["id"],
+                "node_type": "note",
+                "title": d["title"],
+                "rel_path": d["rel_path"],
+                "domain": "Vault Note",
+                "subtopic": d["folder_label"],
+                "cited_by_count": 250,
+                "tags": ["obsidian-note"],
+            }
+        )
+
+    paper_ids = {n["id"] for n in nodes if n["node_type"] == "paper"}
+    for d in docs:
+        src_nid = f"note-{d['id']}"
+        txt = _extract_note_content_from_doc(conn, d)
+        for m in _WIKILINK_RE.finditer(txt):
+            target = m.group(1).split("|")[0].strip()
+            pm = re.match(r"^(?:Paper\s*)?#(\d+)$", target, re.I)
+            if pm:
+                pid = int(pm.group(1))
+                if pid in paper_ids:
+                    edges.append({"source": src_nid, "target": pid, "weight": 3.0, "shared_tags": ["cited"], "cross_domain": True, "edge_type": "paper_ref"})
+            else:
+                tgt_nid = note_id_map.get(target.lower().removesuffix(".md"))
+                if tgt_nid and tgt_nid != src_nid:
+                    edges.append({"source": src_nid, "target": tgt_nid, "weight": 2.5, "shared_tags": ["wikilink"], "cross_domain": False, "edge_type": "wikilink"})
+
+    return {"nodes": nodes, "edges": edges}
+

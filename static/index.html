@@ -707,6 +707,116 @@
     .jarvis-input-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
     /* ============================================================
+       OBSIDIAN-STYLE NOTES STUDIO (IV. Notes Vault)
+       ============================================================ */
+    .notes-studio {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      padding: 18px 20px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.42);
+    }
+    .notes-studio-grid {
+      display: grid;
+      grid-template-columns: 245px 1fr 270px;
+      gap: 18px;
+      min-height: 70vh;
+    }
+    @media (max-width: 1080px) { .notes-studio-grid { grid-template-columns: 220px 1fr; } .notes-right-pane { display: none; } }
+    @media (max-width: 760px) { .notes-studio-grid { grid-template-columns: 1fr; } }
+    .notes-explorer {
+      border-right: 1px solid var(--rule);
+      padding-right: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 76vh;
+    }
+    .notes-file-tree { flex: 1; overflow-y: auto; display: grid; gap: 4px; align-content: start; }
+    .vault-file-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border: 1px solid transparent;
+      font-size: 13.5px;
+      color: var(--ink-soft);
+      cursor: pointer;
+    }
+    .vault-file-row:hover { border-color: var(--rule); color: var(--ink); }
+    .vault-file-row.active { border-color: var(--violet); background: rgba(176, 138, 230, 0.14); color: var(--violet-light); }
+    .notes-editor-main { display: flex; flex-direction: column; min-width: 0; height: 76vh; }
+    .notes-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--rule);
+      margin-bottom: 10px;
+    }
+    .notes-panes { flex: 1; min-height: 0; display: grid; gap: 14px; }
+    .notes-panes.split { grid-template-columns: 1fr 1fr; }
+    .notes-panes.edit-only { grid-template-columns: 1fr; }
+    .notes-panes.preview-only { grid-template-columns: 1fr; }
+    .note-textarea {
+      width: 100%;
+      height: 100%;
+      resize: none;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      line-height: 1.65;
+      padding: 16px;
+      background: rgba(9, 7, 15, 0.72);
+      border: 1px solid var(--rule-strong);
+      color: var(--ink);
+    }
+    body.ivory-theme .note-textarea { background: #fffdf8; color: #241d17; }
+    .note-preview {
+      height: 100%;
+      overflow-y: auto;
+      padding: 16px 22px;
+      border: 1px solid var(--rule);
+      background: rgba(12, 9, 19, 0.54);
+      font-size: 16px;
+      line-height: 1.68;
+    }
+    body.ivory-theme .note-preview { background: #fcf9f2; }
+    .note-preview h1, .note-preview h2, .note-preview h3 { font-family: var(--font-display); color: var(--violet-light); margin: 14px 0 6px; }
+    .note-preview blockquote { border-left: 2px solid var(--violet); margin: 8px 0; padding: 4px 12px; color: var(--ink-soft); }
+    .note-preview code { font-family: var(--font-mono); font-size: 0.86em; background: rgba(176, 138, 230, 0.14); padding: 1px 5px; }
+    .wikilink-pill {
+      display: inline-block;
+      color: var(--violet-light);
+      border-bottom: 1px dashed var(--violet);
+      cursor: pointer;
+      padding: 0 2px;
+    }
+    .wikilink-pill:hover { background: rgba(176, 138, 230, 0.18); }
+    .paperref-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--sage);
+      border: 1px solid rgba(139, 201, 176, 0.45);
+      background: rgba(139, 201, 176, 0.10);
+      padding: 0 6px;
+      cursor: pointer;
+    }
+    .paperref-pill:hover { background: rgba(139, 201, 176, 0.24); }
+    .notes-right-pane {
+      border-left: 1px solid var(--rule);
+      padding-left: 14px;
+      overflow-y: auto;
+      max-height: 76vh;
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+    .cite-picker-list { max-height: 220px; overflow-y: auto; border: 1px solid var(--rule-strong); display: grid; gap: 4px; padding: 6px; background: var(--bg-panel); }
+
+    /* ============================================================
        RESEARCH ARCHIVE (Restful Matte Surface)
        ============================================================ */
     .discipline-bar {
@@ -1316,7 +1426,8 @@
         <button type="button" class="primary-tab active" data-section="portfolio">I. Portfolio</button>
         <button type="button" class="primary-tab" data-section="archive">II. Research Archive</button>
         <button type="button" class="primary-tab" data-section="graph">III. Concept Map</button>
-        <button type="button" class="primary-tab studio-mutation" data-section="jarvis" title="A.T.E.L.I.E.R. Console (Ctrl+J)">IV. A.T.E.L.I.E.R.</button>
+        <button type="button" class="primary-tab studio-mutation" data-section="notes" title="Obsidian-Style Markdown Studio">IV. Notes Vault</button>
+        <button type="button" class="primary-tab studio-mutation" data-section="jarvis" title="A.T.E.L.I.E.R. Console (Ctrl+J)">V. A.T.E.L.I.E.R.</button>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         <button type="button" class="text-btn" id="ivoryThemeBtn" title="Switch between Deep Plum &amp; Daylight Ivory">Daylight Ivory</button>
@@ -1441,9 +1552,14 @@
             <span><i class="legend-dot" style="background:#7db3a8;"></i>Plasma Physics</span>
             <span><i class="legend-dot" style="background:#d2bbf5;"></i>RAG</span>
             <span><i class="legend-dot" style="background:#c490aa;"></i>Local AI &amp; RAG</span>
+            <span class="studio-mutation"><i class="legend-dot" style="background:#e6be7a;"></i>Vault Note</span>
           </div>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+          <label class="check-row studio-mutation" style="margin:0;">
+            <input type="checkbox" id="includeVaultGraphToggle" checked />
+            <span>Include Notes &amp; [[Wikilinks]]</span>
+          </label>
           <label class="check-row" style="margin:0;">
             <input type="checkbox" id="bridgeOnlyToggle" />
             <span>Highlight Cross-Domain Bridges</span>
@@ -1458,6 +1574,62 @@
         <aside class="graph-inspector" id="graphInspector">
           <div class="notes-label" style="margin-top:0;">Node Inspector</div>
           <p style="color:var(--ink-soft);font-size:14.5px;margin:8px 0;">Hover or click any paper node to inspect shared tags, cross-domain links, and open it in the Reading Room.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="notesView" class="notes-studio studio-mutation" style="display:none;">
+      <div class="notes-studio-grid">
+        <aside class="notes-explorer">
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-primary" id="newNoteBtn" style="flex:1;justify-content:center;">+ Note</button>
+            <button type="button" class="btn" id="dailyNoteBtn">Today</button>
+          </div>
+          <input id="noteFilterInput" type="search" placeholder="Filter vault notes..." style="font-size:12.5px;padding:6px 9px;" />
+          <div class="notes-file-tree" id="notesFileTree"></div>
+        </aside>
+
+        <div class="notes-editor-main">
+          <div class="notes-toolbar">
+            <div style="display:flex;gap:8px;align-items:center;flex:1;min-width:220px;">
+              <input id="notePathInput" type="text" placeholder="Note path (e.g. Research/Idea.md)" style="max-width:340px;font-family:var(--font-mono);font-size:12.5px;padding:5px 9px;" />
+              <span id="noteSaveStatus" style="font-family:var(--font-mono);font-size:10.5px;color:var(--sage);">Synced</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <div class="mode-switch" id="notesPaneSwitch">
+                <button type="button" class="mode-btn" data-nmode="edit">Edit</button>
+                <button type="button" class="mode-btn active" data-nmode="split">Split</button>
+                <button type="button" class="mode-btn" data-nmode="preview">Preview</button>
+              </div>
+              <button type="button" class="btn" id="toggleCitePickerBtn">+ Cite Paper</button>
+              <button type="button" class="btn btn-primary" id="askAtelierNoteBtn">Ask A.T.E.L.I.E.R.</button>
+            </div>
+          </div>
+
+          <div id="citePickerBox" style="display:none;margin-bottom:10px;">
+            <input id="citeSearchInput" type="search" placeholder="Search 101 monographs to insert [[Paper #ID]] at cursor..." style="font-size:12.5px;padding:6px 9px;margin-bottom:6px;" />
+            <div class="cite-picker-list" id="citePickerList"></div>
+          </div>
+
+          <div class="notes-panes split" id="notesPanes">
+            <textarea id="noteEditorArea" class="note-textarea" placeholder="# Note Title&#10;&#10;Write Markdown with [[Wikilinks]] and [[Paper #41]] citations..."></textarea>
+            <div id="notePreviewArea" class="note-preview"></div>
+          </div>
+        </div>
+
+        <aside class="notes-right-pane">
+          <div>
+            <div class="notes-label" style="margin-top:0;">Backlinks</div>
+            <div id="noteBacklinksList" style="display:grid;gap:6px;"></div>
+          </div>
+          <div>
+            <div class="notes-label">Cited Monographs</div>
+            <div id="notePapersList" style="display:grid;gap:6px;"></div>
+          </div>
+          <div>
+            <div class="notes-label">Outline</div>
+            <div id="noteOutlineList" style="display:grid;gap:4px;"></div>
+          </div>
         </aside>
       </div>
     </section>
@@ -3134,17 +3306,21 @@
     let portfolioData = null;
 
     function switchSection(section) {
-      if (section === "jarvis" && state.staticMode) section = "portfolio";
+      if ((section === "jarvis" || section === "notes" || section === "daily") && state.staticMode) section = "portfolio";
+      const wantDaily = section === "daily";
+      if (wantDaily) section = "notes";
       document.getElementById("portfolioView").style.display = section === "portfolio" ? "block" : "none";
       document.getElementById("archiveView").style.display = section === "archive" ? "block" : "none";
       document.getElementById("graphView").style.display = section === "graph" ? "block" : "none";
+      document.getElementById("notesView").style.display = section === "notes" ? "block" : "none";
       document.getElementById("jarvisView").style.display = section === "jarvis" ? "block" : "none";
       document.querySelectorAll("#primarySwitch .primary-tab").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.section === section);
       });
       if (section === "graph") initConceptGraph();
+      if (section === "notes") initNotesStudio(wantDaily);
       if (section === "jarvis") initJarvisConsole();
-      if (window.location.hash !== `#${section}`) {
+      if (window.location.hash !== `#${section}` && !wantDaily) {
         history.replaceState(null, "", `#${section}`);
       }
     }
@@ -3602,12 +3778,13 @@
     async function initConceptGraph(forceReset = false) {
       if (graphInitialized && !forceReset) return;
       graphInitialized = true;
-      let graph = window.__STATIC_GRAPH__;
+      const includeVault = !state.staticMode && document.getElementById("includeVaultGraphToggle")?.checked;
+      let graph = state.staticMode ? window.__STATIC_GRAPH__ : null;
       if (!graph) {
         if (state.staticMode) {
           try { const r = await fetch("./graph_data.json"); graph = await r.json(); } catch { graph = { nodes: [], edges: [] }; }
         } else {
-          const r = await fetch("/api/graph");
+          const r = await fetch(`/api/graph?include_vault=${includeVault ? "true" : "false"}`);
           graph = await r.json();
         }
       }
@@ -3626,12 +3803,14 @@
         "RAG": [w * 0.72, h * 0.34],
         "Local AI & RAG": [w * 0.50, h * 0.44],
         "Plasma Physics": [w * 0.50, h * 0.76],
+        ...(includeVault ? { "Vault Note": [w * 0.50, h * 0.16] } : {}),
       };
       const DOMAIN_COLORS = {
         "Local AI": "#b08ae6",
         "Plasma Physics": "#7db3a8",
         "RAG": "#d2bbf5",
         "Local AI & RAG": "#c490aa",
+        "Vault Note": "#e6be7a",
       };
 
       const nodes = (graph.nodes || []).map((n, i) => {
@@ -3684,12 +3863,15 @@
         if (!n) return;
         const neighborEdges = edges.filter(e => e.source === n.id || e.target === n.id);
         const crossCount = neighborEdges.filter(e => e.cross_domain).length;
+        const isNote = n.node_type === "note";
         panel.innerHTML = `
-          <div class="notes-label" style="margin-top:0;">${escapeHtml(n.domain)} · ${escapeHtml(n.year || "n.d.")}</div>
+          <div class="notes-label" style="margin-top:0;">${escapeHtml(n.domain)} · ${escapeHtml(isNote ? n.rel_path : (n.year || "n.d."))}</div>
           <h3 style="margin:4px 0 8px;font-size:17.5px;">${escapeHtml(n.title)}</h3>
           <div style="font-size:13px;color:var(--ink-soft);margin-bottom:8px;">${escapeHtml(n.subtopic)} · ${neighborEdges.length} links (${crossCount} cross-domain)</div>
           <div class="tag-wrap" style="margin-bottom:12px;">${(n.tags || []).map(t => `<span class="tag-btn">#${escapeHtml(t)}</span>`).join("")}</div>
-          <button type="button" class="btn btn-primary" onclick="openReader(${n.id})">Open in Reading Room</button>
+          ${isNote
+            ? `<button type="button" class="btn btn-primary" onclick="openNoteFromGraph(${n.doc_id})">Open in Notes Vault</button>`
+            : `<button type="button" class="btn btn-primary" onclick="openReader(${n.id})">Open in Reading Room</button>`}
         `;
       }
 
@@ -3766,11 +3948,249 @@
         }
       };
       canvas.ondblclick = () => {
-        if (hovered) openReader(hovered.id);
+        if (!hovered) return;
+        if (hovered.node_type === "note") openNoteFromGraph(hovered.doc_id);
+        else openReader(hovered.id);
       };
       drawGraph();
     }
     document.getElementById("recenterGraphBtn").addEventListener("click", () => initConceptGraph(true));
+    document.getElementById("includeVaultGraphToggle")?.addEventListener("change", () => initConceptGraph(true));
+
+    window.openNoteFromGraph = function(docId) {
+      notesState.pendingDocId = docId;
+      switchSection("notes");
+    };
+
+    /* ---- IV. Obsidian-Style Notes Studio ---- */
+    const notesState = { initialized: false, docs: [], activeNote: null, pendingDocId: null, saveTimer: null, mode: "split" };
+
+    function renderObsidianMarkdown(md) {
+      const linkifyInline = (safeHtml) =>
+        safeHtml
+          .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+          .replace(/`([^`]+)`/g, "<code>$1</code>")
+          .replace(/\[\[([^\[\]]+?)\]\]/g, (_, inner) => {
+            const target = inner.split("|")[0].trim();
+            const label = (inner.split("|")[1] || target).trim();
+            const pm = target.match(/^(?:Paper\s*)?#(\d+)$/i);
+            if (pm) {
+              return `<span class="paperref-pill" onclick="openReader(${pm[1]})">${escapeHtml(label)}</span>`;
+            }
+            return `<span class="wikilink-pill" onclick="openOrCreateWikiNote('${escapeHtml(target).replace(/'/g, "&#39;")}')">${escapeHtml(label)}</span>`;
+          });
+
+      const lines = escapeHtml(md || "").split(/\r?\n/);
+      let out = "", inList = false;
+      for (const raw of lines) {
+        const line = linkifyInline(raw);
+        if (raw.startsWith("### ")) { if (inList) { out += "</ul>"; inList = false; } out += `<h3>${linkifyInline(raw.slice(4))}</h3>`; }
+        else if (raw.startsWith("## ")) { if (inList) { out += "</ul>"; inList = false; } out += `<h2>${linkifyInline(raw.slice(3))}</h2>`; }
+        else if (raw.startsWith("# ")) { if (inList) { out += "</ul>"; inList = false; } out += `<h1>${linkifyInline(raw.slice(2))}</h1>`; }
+        else if (raw.startsWith("&gt; ")) { if (inList) { out += "</ul>"; inList = false; } out += `<blockquote>${linkifyInline(raw.slice(5))}</blockquote>`; }
+        else if (raw.startsWith("- ")) { if (!inList) { out += "<ul>"; inList = true; } out += `<li>${linkifyInline(raw.slice(2))}</li>`; }
+        else if (!raw.trim()) { if (inList) { out += "</ul>"; inList = false; } }
+        else { if (inList) { out += "</ul>"; inList = false; } out += `<p>${line}</p>`; }
+      }
+      if (inList) out += "</ul>";
+      return out;
+    }
+
+    function updateNotePreviewAndOutline() {
+      const md = document.getElementById("noteEditorArea").value;
+      document.getElementById("notePreviewArea").innerHTML = renderObsidianMarkdown(md);
+      const headings = md.split(/\r?\n/).filter(l => /^#{1,3}\s+/.test(l)).map(l => l.replace(/^#+\s+/, ""));
+      document.getElementById("noteOutlineList").innerHTML = headings.length
+        ? headings.map(h => `<div style="font-size:13px;color:var(--ink-soft);border-left:1px solid var(--rule-strong);padding-left:8px;">${escapeHtml(h)}</div>`).join("")
+        : `<div style="font-size:12.5px;color:var(--ink-dim);">Add # headings to build outline</div>`;
+    }
+
+    function renderNotesInspector(note) {
+      const backlinks = note?.backlinks || [];
+      document.getElementById("noteBacklinksList").innerHTML = backlinks.length
+        ? backlinks.map(b => `
+          <div class="rag-source-chip" style="padding:7px 10px;" onclick="loadNoteById(${b.id})">
+            <div style="font-weight:600;font-size:13px;">${escapeHtml(b.title)}</div>
+            <div style="font-family:var(--font-mono);font-size:10px;color:var(--ink-dim);">${escapeHtml(b.rel_path)}</div>
+          </div>
+        `).join("")
+        : `<div style="font-size:12.5px;color:var(--ink-dim);">No incoming [[wikilinks]] yet.</div>`;
+
+      const papers = note?.cited_papers || [];
+      document.getElementById("notePapersList").innerHTML = papers.length
+        ? papers.map(pr => `
+          <div class="rag-source-chip" style="padding:7px 10px;" onclick="openReader(${pr.id})">
+            <div style="font-family:var(--font-mono);font-size:10px;color:var(--sage);">Paper #${pr.id} · ${escapeHtml(pr.year || "")}</div>
+            <div style="font-size:13px;font-weight:600;">${escapeHtml(pr.title)}</div>
+          </div>
+        `).join("")
+        : `<div style="font-size:12.5px;color:var(--ink-dim);">Use "+ Cite Paper" or [[Paper #ID]] to link monographs.</div>`;
+    }
+
+    function renderNotesTree() {
+      const q = (document.getElementById("noteFilterInput").value || "").toLowerCase();
+      const filtered = notesState.docs.filter(d => !q || d.title.toLowerCase().includes(q) || d.rel_path.toLowerCase().includes(q));
+      const activeId = notesState.activeNote?.id;
+      document.getElementById("notesFileTree").innerHTML = filtered.map(d => `
+        <div class="vault-file-row ${d.id === activeId ? "active" : ""}" onclick="loadNoteById(${d.id})">
+          <div style="min-width:0;flex:1;">
+            <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;">${escapeHtml(d.title)}</div>
+            <div style="font-family:var(--font-mono);font-size:9.5px;color:var(--ink-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(d.rel_path)}</div>
+          </div>
+          <button type="button" class="btn" style="padding:1px 6px;font-size:10px;" onclick="event.stopPropagation();deleteStudioNote(${d.id})">×</button>
+        </div>
+      `).join("") || `<div style="font-size:12.5px;color:var(--ink-dim);">No matching notes.</div>`;
+    }
+
+    async function refreshNotesTree(selectFirst = false) {
+      if (state.staticMode) return;
+      const r = await fetch("/api/vault/tree");
+      const d = await r.json();
+      notesState.docs = d.docs || [];
+      renderNotesTree();
+      if (notesState.pendingDocId) {
+        const target = notesState.pendingDocId;
+        notesState.pendingDocId = null;
+        await loadNoteById(target);
+      } else if (selectFirst && !notesState.activeNote && notesState.docs.length) {
+        const home = notesState.docs.find(x => x.rel_path === "Home.md") || notesState.docs[0];
+        await loadNoteById(home.id);
+      }
+    }
+
+    window.loadNoteById = async function(id) {
+      const r = await fetch(`/api/vault/note?id=${id}`);
+      if (!r.ok) return;
+      const note = await r.json();
+      notesState.activeNote = note;
+      document.getElementById("notePathInput").value = note.rel_path || "";
+      document.getElementById("noteEditorArea").value = note.content || "";
+      document.getElementById("noteSaveStatus").textContent = "Saved · Indexed";
+      updateNotePreviewAndOutline();
+      renderNotesInspector(note);
+      renderNotesTree();
+    };
+
+    window.openOrCreateWikiNote = async function(title) {
+      const r = await fetch(`/api/vault/note?title=${encodeURIComponent(title)}`);
+      if (r.ok) {
+        const note = await r.json();
+        await loadNoteById(note.id);
+        return;
+      }
+      const clean = title.replace(/[\\:*?"<>|]/g, "").trim() || "Untitled";
+      const created = await (await fetch("/api/vault/note", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rel_path: `${clean}.md`, content: `# ${clean}\n\nLinked from [[${notesState.activeNote?.title || "Home"}]].\n` }),
+      })).json();
+      await refreshNotesTree();
+      await loadNoteById(created.id);
+      showToast(`Created ${clean}.md`);
+    };
+
+    window.deleteStudioNote = async function(id) {
+      await fetch(`/api/jarvis/vault/${id}`, { method: "DELETE" });
+      if (notesState.activeNote && notesState.activeNote.id === id) notesState.activeNote = null;
+      await refreshNotesTree(true);
+    };
+
+    async function saveCurrentVaultNote() {
+      const rel = document.getElementById("notePathInput").value.trim() || "Untitled.md";
+      const content = document.getElementById("noteEditorArea").value;
+      document.getElementById("noteSaveStatus").textContent = "Saving & indexing...";
+      const r = await fetch("/api/vault/note", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rel_path: rel, content }),
+      });
+      if (r.ok) {
+        const saved = await r.json();
+        notesState.activeNote = saved;
+        document.getElementById("notePathInput").value = saved.rel_path;
+        document.getElementById("noteSaveStatus").textContent = "Saved · Indexed";
+        renderNotesInspector(saved);
+        await refreshNotesTree();
+        graphInitialized = false;
+      }
+    }
+
+    async function openDailyStudioNote() {
+      const r = await fetch("/api/vault/daily", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      if (!r.ok) return;
+      const note = await r.json();
+      await refreshNotesTree();
+      await loadNoteById(note.id);
+    }
+
+    function renderCitePickerList(q = "") {
+      const pool = state.papers || [];
+      const tok = q.toLowerCase();
+      const matches = pool.filter(p => !tok || p.title.toLowerCase().includes(tok) || (p.domain || "").toLowerCase().includes(tok)).slice(0, 25);
+      document.getElementById("citePickerList").innerHTML = matches.map(p => `
+        <div class="vault-file-row" onclick="insertPaperCitation(${p.id})">
+          <span style="font-family:var(--font-mono);color:var(--sage);font-size:11px;">#${p.id}</span>
+          <span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.title)}</span>
+        </div>
+      `).join("");
+    }
+
+    window.insertPaperCitation = function(pid) {
+      const ed = document.getElementById("noteEditorArea");
+      const snippet = `[[Paper #${pid}]]`;
+      const start = ed.selectionStart ?? ed.value.length;
+      const end = ed.selectionEnd ?? start;
+      ed.setRangeText(snippet, start, end, "end");
+      document.getElementById("citePickerBox").style.display = "none";
+      updateNotePreviewAndOutline();
+      clearTimeout(notesState.saveTimer);
+      notesState.saveTimer = setTimeout(saveCurrentVaultNote, 300);
+    };
+
+    async function initNotesStudio(openDaily = false) {
+      if (!notesState.initialized) {
+        notesState.initialized = true;
+        document.getElementById("noteFilterInput").addEventListener("input", renderNotesTree);
+        document.getElementById("noteEditorArea").addEventListener("input", () => {
+          updateNotePreviewAndOutline();
+          document.getElementById("noteSaveStatus").textContent = "Unsaved...";
+          clearTimeout(notesState.saveTimer);
+          notesState.saveTimer = setTimeout(saveCurrentVaultNote, 650);
+        });
+        document.getElementById("notePathInput").addEventListener("change", saveCurrentVaultNote);
+        document.getElementById("newNoteBtn").addEventListener("click", () => {
+          const slug = `Note-${new Date().toISOString().slice(11, 19).replace(/:/g, "")}`;
+          openOrCreateWikiNote(slug);
+        });
+        document.getElementById("dailyNoteBtn").addEventListener("click", openDailyStudioNote);
+        document.getElementById("toggleCitePickerBtn").addEventListener("click", () => {
+          const box = document.getElementById("citePickerBox");
+          const show = box.style.display === "none";
+          box.style.display = show ? "block" : "none";
+          if (show) { renderCitePickerList(); document.getElementById("citeSearchInput").focus(); }
+        });
+        document.getElementById("citeSearchInput").addEventListener("input", (e) => renderCitePickerList(e.target.value));
+        document.getElementById("askAtelierNoteBtn").addEventListener("click", () => {
+          const title = notesState.activeNote?.title || "current note";
+          switchSection("jarvis");
+          sendJarvisMessage(`Synthesize my note "${title}" alongside supporting papers from the 101-PDF archive.`);
+        });
+        document.querySelectorAll("#notesPaneSwitch .mode-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const m = btn.dataset.nmode;
+            document.querySelectorAll("#notesPaneSwitch .mode-btn").forEach(b => b.classList.toggle("active", b === btn));
+            const panes = document.getElementById("notesPanes");
+            const ed = document.getElementById("noteEditorArea");
+            const pv = document.getElementById("notePreviewArea");
+            panes.className = `notes-panes ${m === "split" ? "split" : m === "edit" ? "edit-only" : "preview-only"}`;
+            ed.style.display = m === "preview" ? "none" : "block";
+            pv.style.display = m === "edit" ? "none" : "block";
+          });
+        });
+      }
+      if (openDaily) await openDailyStudioNote();
+      else await refreshNotesTree(true);
+    }
 
     /* ---- IV. Local J.A.R.V.I.S. Console Controller ---- */
     let jarvisState = { initialized: false, sessionId: null, listening: false };
@@ -4248,6 +4668,8 @@
       const h = window.location.hash;
       if (h === "#archive") switchSection("archive");
       else if (h === "#graph") switchSection("graph");
+      else if (h === "#notes" && !state.staticMode) switchSection("notes");
+      else if (h === "#daily" && !state.staticMode) switchSection("daily");
       else if ((h === "#jarvis" || h === "#atelier") && !state.staticMode) switchSection("jarvis");
       else switchSection("portfolio");
     })();

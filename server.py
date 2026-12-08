@@ -134,8 +134,14 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/graph":
+            inc_vault = qs.get("include_vault", ["false"])[0].lower() == "true"
             with db.get_connection() as conn:
-                self._send_json(db.get_concept_graph(conn))
+                data = (
+                    jarvis_engine.get_combined_graph(conn, include_vault=True)
+                    if inc_vault
+                    else db.get_concept_graph(conn)
+                )
+            self._send_json(data)
             return
 
         if path == "/api/rag/stats":
@@ -310,6 +316,30 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json({"items": items})
             return
 
+        if path == "/api/vault/tree":
+            with db.get_connection() as conn:
+                jarvis_engine.ensure_default_vault(conn)
+                docs = jarvis_engine.list_vault_docs(conn)
+            self._send_json({"vault_dir": str(jarvis_engine.VAULT_DIR), "docs": docs})
+            return
+
+        if path == "/api/vault/note":
+            id_raw = qs.get("id", [""])[0]
+            title_q = qs.get("title", [""])[0]
+            rel_q = qs.get("rel_path", [""])[0]
+            with db.get_connection() as conn:
+                note = jarvis_engine.read_vault_note(
+                    conn,
+                    doc_id=int(id_raw) if id_raw.isdigit() else None,
+                    title=title_q or None,
+                    rel_path=rel_q or None,
+                )
+            if not note:
+                self._send_json({"error": "Note not found"}, status=404)
+                return
+            self._send_json(note)
+            return
+
         if path == "/api/jarvis/vault":
             q = qs.get("q", [""])[0].strip()
             with db.get_connection() as conn:
@@ -388,7 +418,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         m_vault = re.match(r"^/api/jarvis/vault/(\d+)$", self.path)
         if m_vault:
             with db.get_connection() as conn:
-                ok = jarvis_engine.delete_vault_doc(conn, int(m_vault.group(1)))
+                ok = jarvis_engine.delete_vault_note(conn, int(m_vault.group(1)))
             self._send_json({"deleted": ok}, status=200 if ok else 404)
             return
         self._send_json({"error": "Not found"}, status=404)
@@ -404,6 +434,12 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             apply_flag = bool(body.get("apply", True)) if isinstance(body, dict) else True
             res = updater.check_and_pull_update(apply=apply_flag)
             self._send_json(res)
+            return
+
+        if self.path == "/api/vault/daily":
+            with db.get_connection() as conn:
+                note = jarvis_engine.ensure_daily_note(conn)
+            self._send_json(note)
             return
 
         if self.path == "/api/jarvis/chat":
@@ -634,6 +670,25 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         self._send_json(paper, status=201)
 
     def do_PUT(self) -> None:
+        if self.path == "/api/vault/note":
+            try:
+                body = self._read_json_body()
+            except json.JSONDecodeError:
+                self._send_json({"error": "Invalid JSON"}, status=400)
+                return
+            rel_path = (body.get("rel_path") or "").strip()
+            content = body.get("content")
+            if not rel_path or content is None:
+                self._send_json({"error": "rel_path and content are required"}, status=400)
+                return
+            try:
+                with db.get_connection() as conn:
+                    note = jarvis_engine.save_vault_note(conn, rel_path, str(content))
+                self._send_json(note)
+            except ValueError as exc:
+                self._send_json({"error": str(exc)}, status=400)
+            return
+
         if self.path != "/api/portfolio":
             self._send_json({"error": "Not found"}, status=404)
             return
@@ -688,6 +743,8 @@ def main() -> None:
     args = parser.parse_args()
 
     db.init_db()
+    with db.get_connection() as conn:
+        jarvis_engine.ensure_default_vault(conn)
     start_background_sync()
     server = ThreadingHTTPServer((args.host, args.port), PaperDBHandler)
     print(f"Serving Local AI & RAG Paper Database at http://{args.host}:{args.port}")

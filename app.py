@@ -112,18 +112,25 @@ $tray.Text = 'A.T.E.L.I.E.R. — Autonomous Research Engine'
 $tray.Visible = $true
 
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
-$mJarvis = $menu.Items.Add('Open A.T.E.L.I.E.R. Console')
-$mArchive = $menu.Items.Add('Open 101-Paper Archive')
-$mPortfolio = $menu.Items.Add('Open Portfolio Broadsheet')
-$mGraph = $menu.Items.Add('Open Concept Constellation')
+$mNotes = $menu.Items.Add('Open Notes Studio (Obsidian App)')
+$mDaily = $menu.Items.Add("Open Today's Daily Note")
+$mAtelier = $menu.Items.Add('Open A.T.E.L.I.E.R. Companion')
+[void]$menu.Items.Add('-')
+$mArchive = $menu.Items.Add('Open 101-Paper Archive (App)')
+$mGraph = $menu.Items.Add('Open Knowledge Graph (App)')
+$mWeb = $menu.Items.Add('Open Website in Browser')
+$mVaultDir = $menu.Items.Add('Open Local Vault Folder')
 [void]$menu.Items.Add('-')
 $mUpdate = $menu.Items.Add('Check for Updates')
 $mQuit = $menu.Items.Add('Quit A.T.E.L.I.E.R.')
 
-$mJarvis.Add_Click({{ Launch-View '#atelier' }})
+$mNotes.Add_Click({{ Launch-View '#notes' }})
+$mDaily.Add_Click({{ Launch-View '#daily' }})
+$mAtelier.Add_Click({{ Launch-View '#atelier' }})
 $mArchive.Add_Click({{ Launch-View '#archive' }})
-$mPortfolio.Add_Click({{ Launch-View '#portfolio' }})
 $mGraph.Add_Click({{ Launch-View '#graph' }})
+$mWeb.Add_Click({{ Start-Process "$baseUrl/" }})
+$mVaultDir.Add_Click({{ Start-Process 'explorer.exe' '{str(ROOT_DIR / "vault")}' }})
 $mUpdate.Add_Click({{
   try {{
     $resp = Invoke-RestMethod -Uri "$baseUrl/api/app/update" -Method Post -Body '{{}}' -ContentType 'application/json' -TimeoutSec 15
@@ -176,6 +183,10 @@ def main() -> None:
             pass
 
     db.init_db()
+    with db.get_connection() as conn:
+        import jarvis_engine
+
+        jarvis_engine.ensure_default_vault(conn)
     server.start_background_sync()
     httpd: ThreadingHTTPServer | None = None
     if not _port_open(args.host, args.port):
