@@ -979,6 +979,15 @@ def delete_vault_note(conn: sqlite3.Connection, doc_id: int) -> bool:
     return delete_vault_doc(conn, doc_id)
 
 
+def rename_vault_note(conn: sqlite3.Connection, doc_id: int, new_rel_path: str) -> dict[str, Any]:
+    existing = read_vault_note(conn, doc_id=doc_id)
+    if not existing:
+        raise FileNotFoundError("Note not found")
+    content = existing["content"]
+    delete_vault_note(conn, doc_id)
+    return save_vault_note(conn, new_rel_path, content)
+
+
 def ensure_daily_note(conn: sqlite3.Connection) -> dict[str, Any]:
     import datetime as dt
 

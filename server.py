@@ -442,6 +442,20 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json(note)
             return
 
+        if self.path == "/api/vault/rename":
+            doc_id = body.get("doc_id")
+            new_rel = (body.get("rel_path") or "").strip()
+            if not doc_id or not new_rel:
+                self._send_json({"error": "doc_id and rel_path are required"}, status=400)
+                return
+            try:
+                with db.get_connection() as conn:
+                    renamed = jarvis_engine.rename_vault_note(conn, int(doc_id), new_rel)
+                self._send_json(renamed)
+            except (FileNotFoundError, ValueError) as exc:
+                self._send_json({"error": str(exc)}, status=400)
+            return
+
         if self.path == "/api/jarvis/chat":
             msg = (body.get("message") or "").strip()
             if not msg:

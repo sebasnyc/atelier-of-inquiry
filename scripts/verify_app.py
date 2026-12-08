@@ -287,7 +287,16 @@ def main() -> None:
         comb_graph = json.loads(data.decode("utf-8"))
         assert any(n.get("node_type") == "note" for n in comb_graph["nodes"])
 
-        req("DELETE", f"/api/jarvis/vault/{test_note['id']}")
+        status, _, data = req(
+            "POST",
+            "/api/vault/rename",
+            {"doc_id": test_note["id"], "rel_path": "_VerifyRenamed.md"},
+        )
+        assert status == 200
+        renamed_note = json.loads(data.decode("utf-8"))
+        assert renamed_note["rel_path"] == "_VerifyRenamed.md"
+
+        req("DELETE", f"/api/jarvis/vault/{renamed_note['id']}")
 
         # Clean up test vault doc and test session
         req("DELETE", f"/api/jarvis/vault/{uploaded_doc_id}")
