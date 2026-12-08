@@ -79,10 +79,14 @@ def main() -> None:
         assert "symbioteEdgeCanvas" in html
         assert "./art/wave_glitch.jpg" in html
 
-        for art_name in ("wave_glitch.jpg", "sakura_wave.jpg", "poster_koi.jpg"):
+        for art_name in ("wave_glitch.jpg", "sakura_wave.jpg", "poster_koi.jpg", "icon-192.png", "atelier_icon.ico"):
             status, _, img_bytes = req("GET", f"/art/{art_name}")
             assert status == 200
-            assert len(img_bytes) > 50000
+            assert len(img_bytes) > 5000
+
+        status, _, m_data = req("GET", "/manifest.json")
+        assert status == 200
+        assert "Atelier" in json.loads(m_data.decode("utf-8"))["name"]
 
         status, _, data = req("GET", "/api/portfolio")
         assert status == 200

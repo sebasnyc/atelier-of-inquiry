@@ -1,0 +1,21 @@
+{
+  "name": "Atelier of Inquiry",
+  "short_name": "Atelier",
+  "description": "Local Research Studio, 101-Monograph Hybrid RAG Archive & Voice Assistant.",
+  "start_url": "./#portfolio",
+  "display": "standalone",
+  "background_color": "#0a0810",
+  "theme_color": "#0a0810",
+  "icons": [
+    {
+      "src": "./art/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./art/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

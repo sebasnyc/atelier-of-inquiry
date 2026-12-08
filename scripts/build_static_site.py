@@ -75,6 +75,12 @@ def main() -> None:
         for img_file in art_src.iterdir():
             if img_file.is_file():
                 shutil.copy2(img_file, art_dst / img_file.name)
+    manifest_src = ROOT_DIR / "static" / "manifest.json"
+    if manifest_src.is_file():
+        m_data = json.loads(manifest_src.read_text(encoding="utf-8"))
+        m_data["name"] = "Atelier of Inquiry"
+        m_data["start_url"] = "./#portfolio"
+        (site_dir / "manifest.json").write_text(json.dumps(m_data, indent=2), encoding="utf-8")
 
     json_str = json.dumps(papers, ensure_ascii=False)
     portfolio_str = json.dumps(portfolio, ensure_ascii=False)

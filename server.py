@@ -91,6 +91,10 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_file(STATIC_DIR / "index.html", "text/html; charset=utf-8")
             return
 
+        if path == "/manifest.json":
+            self._send_file(STATIC_DIR / "manifest.json", "application/manifest+json; charset=utf-8")
+            return
+
         if path.startswith("/art/"):
             rel_name = urllib.parse.unquote(path[len("/art/"):])
             safe_name = Path(rel_name).name
