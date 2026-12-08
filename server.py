@@ -7,6 +7,8 @@ import base64
 import json
 import mimetypes
 import re
+import threading
+import time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -18,6 +20,9 @@ from typing import Any
 import db
 import jarvis_engine
 import rag_engine
+import updater
+
+_SYNC_STARTED = False
 
 STATIC_DIR = db.ROOT_DIR / "static"
 PORTFOLIO_PATH = db.ROOT_DIR / "portfolio.json"
@@ -70,6 +75,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
+        if path.suffix.lower() in (".html", ".json", ".webmanifest"):
+            self.send_header("Cache-Control", "no-store")
         if inline_name:
             self.send_header("Content-Disposition", f'inline; filename="{inline_name}"')
         self.end_headers()
@@ -275,6 +282,10 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                 )
             return
 
+        if path == "/api/app/version":
+            self._send_json(updater.get_app_version())
+            return
+
         if path == "/api/jarvis/status":
             ollama_url = qs.get("ollama_url", ["http://127.0.0.1:11434"])[0]
             with db.get_connection() as conn:
@@ -387,6 +398,12 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             body = self._read_json_body()
         except json.JSONDecodeError:
             self._send_json({"error": "Invalid JSON"}, status=400)
+            return
+
+        if self.path == "/api/app/update":
+            apply_flag = bool(body.get("apply", True)) if isinstance(body, dict) else True
+            res = updater.check_and_pull_update(apply=apply_flag)
+            self._send_json(res)
             return
 
         if self.path == "/api/jarvis/chat":
@@ -634,6 +651,36 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         self._send_json(body)
 
 
+def start_background_sync(
+    *, vault_interval_sec: int = 45, update_interval_sec: int = 1800
+) -> None:
+    """Start idempotent daemon thread syncing watched Markdown vaults & checking git updates."""
+    global _SYNC_STARTED
+    if _SYNC_STARTED:
+        return
+    _SYNC_STARTED = True
+
+    def _loop() -> None:
+        last_update_check = time.monotonic()
+        while True:
+            time.sleep(vault_interval_sec)
+            try:
+                with db.get_connection() as conn:
+                    jarvis_engine.sync_watched_vaults(conn)
+            except Exception:
+                pass
+            now = time.monotonic()
+            if now - last_update_check >= update_interval_sec:
+                last_update_check = now
+                try:
+                    updater.check_and_pull_update(apply=True, timeout=6)
+                except Exception:
+                    pass
+
+    t = threading.Thread(target=_loop, daemon=True, name="atelier-bg-sync")
+    t.start()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Local AI & RAG Paper Database Web UI")
     parser.add_argument("--host", default="127.0.0.1")
@@ -641,6 +688,7 @@ def main() -> None:
     args = parser.parse_args()
 
     db.init_db()
+    start_background_sync()
     server = ThreadingHTTPServer((args.host, args.port), PaperDBHandler)
     print(f"Serving Local AI & RAG Paper Database at http://{args.host}:{args.port}")
     try:

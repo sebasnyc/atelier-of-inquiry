@@ -188,6 +188,17 @@ def index_vault_folder(
         else:
             skipped_files += 1
 
+    conn.execute(
+        """
+        INSERT INTO vault_folders (folder_path, folder_label, last_synced_at)
+        VALUES (?, ?, ?)
+        ON CONFLICT(folder_path) DO UPDATE SET
+            folder_label = excluded.folder_label,
+            last_synced_at = excluded.last_synced_at
+        """,
+        (str(root), label, db._now_iso()),
+    )
+    conn.commit()
     total_docs = conn.execute("SELECT COUNT(*) FROM vault_docs").fetchone()[0]
     total_chunks = conn.execute("SELECT COUNT(*) FROM vault_chunks").fetchone()[0]
     return {
@@ -198,6 +209,21 @@ def index_vault_folder(
         "total_docs": total_docs,
         "total_chunks": total_chunks,
     }
+
+
+def sync_watched_vaults(conn: sqlite3.Connection) -> dict[str, int]:
+    """Incremental SHA-256 sync for all registered Markdown vault folders."""
+    rows = conn.execute("SELECT folder_path, folder_label FROM vault_folders").fetchall()
+    total_updated = 0
+    total_chunks = 0
+    for r in rows:
+        p = Path(r["folder_path"])
+        if not p.is_dir():
+            continue
+        res = index_vault_folder(conn, p, folder_label=r["folder_label"])
+        total_updated += res["indexed_files"]
+        total_chunks += res["new_chunks"]
+    return {"folders": len(rows), "indexed_files": total_updated, "new_chunks": total_chunks}
 
 
 def list_vault_docs(conn: sqlite3.Connection) -> list[dict[str, Any]]:

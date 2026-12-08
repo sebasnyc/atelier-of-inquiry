@@ -247,6 +247,17 @@ def main() -> None:
         assert "event: meta" in sse_raw and "event: token" in sse_raw and "event: done" in sse_raw
         assert "verify_note.md" in sse_raw
 
+        # Test auto-updater & live asset signature endpoints
+        status, _, data = req("GET", "/api/app/version")
+        assert status == 200
+        ver_payload = json.loads(data.decode("utf-8"))
+        assert "commit" in ver_payload and len(ver_payload.get("ui_sig") or "") >= 8
+
+        status, _, data = req("POST", "/api/app/update", {"apply": False})
+        assert status == 200
+        upd_payload = json.loads(data.decode("utf-8"))
+        assert "status" in upd_payload
+
         # Clean up test vault doc and test session
         req("DELETE", f"/api/jarvis/vault/{uploaded_doc_id}")
         with db.get_connection() as c_clean:

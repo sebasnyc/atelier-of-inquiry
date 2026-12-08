@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT_DIR))
 
 import db  # noqa: E402
 import server  # noqa: E402
+import updater  # noqa: E402
 
 ICON_PATH = ROOT_DIR / "static" / "art" / "atelier_icon.ico"
 
@@ -116,12 +117,23 @@ $mArchive = $menu.Items.Add('Open 101-Paper Archive')
 $mPortfolio = $menu.Items.Add('Open Portfolio Broadsheet')
 $mGraph = $menu.Items.Add('Open Concept Constellation')
 [void]$menu.Items.Add('-')
+$mUpdate = $menu.Items.Add('Check for Updates')
 $mQuit = $menu.Items.Add('Quit Atelier')
 
 $mJarvis.Add_Click({{ Launch-View '#jarvis' }})
 $mArchive.Add_Click({{ Launch-View '#archive' }})
 $mPortfolio.Add_Click({{ Launch-View '#portfolio' }})
 $mGraph.Add_Click({{ Launch-View '#graph' }})
+$mUpdate.Add_Click({{
+  try {{
+    $resp = Invoke-RestMethod -Uri "$baseUrl/api/app/update" -Method Post -Body '{{}}' -ContentType 'application/json' -TimeoutSec 15
+    $msg = if ($resp.status -eq 'updated') {{ "Updated to commit $($resp.commit). Reloading window..." }} elseif ($resp.status -eq 'up_to_date') {{ "Already up to date ($($resp.commit))." }} else {{ "Update check: $($resp.status)" }}
+    $tray.ShowBalloonTip(3500, 'Atelier of Inquiry', $msg, [System.Windows.Forms.ToolTipIcon]::Info)
+    if ($resp.status -eq 'updated') {{ Launch-View '#jarvis' }}
+  }} catch {{
+    $tray.ShowBalloonTip(3000, 'Atelier of Inquiry', 'Unable to reach update service.', [System.Windows.Forms.ToolTipIcon]::Warning)
+  }}
+}})
 $mQuit.Add_Click({{
   $tray.Visible = $false
   $tray.Dispose()
@@ -145,6 +157,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--hash", default="#jarvis", help="Initial section (#jarvis, #portfolio, #archive, #graph)")
     parser.add_argument("--no-tray", action="store_true", help="Open desktop window and exit immediately")
+    parser.add_argument("--no-auto-update", action="store_true", help="Skip startup git auto-update check")
     parser.add_argument("--install-shortcut", action="store_true", help="Create a Desktop .lnk shortcut")
     args = parser.parse_args()
 
@@ -153,7 +166,17 @@ def main() -> None:
         print(f"Created shortcut: {lnk}")
         return
 
+    if not args.no_auto_update:
+        try:
+            upd = updater.check_and_pull_update(apply=True, timeout=4)
+            if upd.get("status") == "updated":
+                print(f"[updater] Updated to {upd.get('commit')}; restarting launcher...")
+                os.execv(sys.executable, [sys.executable, str(Path(__file__).resolve()), *sys.argv[1:], "--no-auto-update"])
+        except Exception:
+            pass
+
     db.init_db()
+    server.start_background_sync()
     httpd: ThreadingHTTPServer | None = None
     if not _port_open(args.host, args.port):
         httpd = ThreadingHTTPServer((args.host, args.port), server.PaperDBHandler)

@@ -1483,7 +1483,9 @@
                 <option value="llama3.2">llama3.2 (Ollama)</option>
                 <option value="qwen2.5:7b">qwen2.5:7b (Ollama)</option>
               </select>
+              <button type="button" class="btn" id="jarvisCheckUpdateBtn" title="Pull latest updates from GitHub origin/main">Check Update</button>
             </div>
+            <div id="jarvisVersionLine" style="font-family:var(--font-mono);font-size:10px;color:var(--ink-dim);">Build: checking...</div>
           </div>
 
           <div style="display:grid;gap:6px;">
@@ -1576,6 +1578,7 @@
         </div>
       </div>
       <button type="button" class="text-btn studio-mutation" id="openPortfolioEditorBtn">Edit Portfolio</button>
+      <button type="button" class="text-btn studio-mutation" id="reloadUpdateBtn" style="display:none;border-color:var(--violet);color:var(--violet-light);" onclick="window.location.reload()">↻ App Updated — Reload</button>
     </div>
   </footer>
 
@@ -4182,11 +4185,66 @@
       });
     }
 
+    async function refreshVersionStatus() {
+      if (state.staticMode) return null;
+      try {
+        const r = await fetch("/api/app/version");
+        const v = await r.json();
+        const el = document.getElementById("jarvisVersionLine");
+        if (el) el.textContent = `Build: ${v.branch || "main"} @ ${v.commit || "local"}${v.dirty ? " (local edits)" : ""}`;
+        return v;
+      } catch { return null; }
+    }
+
+    document.getElementById("jarvisCheckUpdateBtn").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = "Checking...";
+      try {
+        const r = await fetch("/api/app/update", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ apply: true }),
+        });
+        const d = await r.json();
+        await refreshVersionStatus();
+        if (d.status === "updated") {
+          showToast(`Updated to ${d.commit} — reloading...`);
+          setTimeout(() => window.location.reload(), 900);
+        } else if (d.status === "up_to_date") {
+          showToast(`Already up to date (${d.commit})`);
+        } else if (d.status === "dirty_skipped") {
+          showToast(`Update ready (${d.ahead} behind) — commit local edits first`);
+        } else {
+          showToast(`Update status: ${d.status}`);
+        }
+      } catch {
+        showToast("Update check failed");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Check Update";
+      }
+    });
+
     (async function boot() {
       await initDataSource();
       await loadStats();
       await loadPapers();
       await loadPortfolio();
+      const initVer = await refreshVersionStatus();
+      if (!state.staticMode && initVer && initVer.ui_sig) {
+        let notified = false;
+        setInterval(async () => {
+          if (document.hidden) return;
+          const v = await refreshVersionStatus();
+          if (v && v.ui_sig && v.ui_sig !== initVer.ui_sig && !notified) {
+            notified = true;
+            const rb = document.getElementById("reloadUpdateBtn");
+            if (rb) rb.style.display = "inline-flex";
+            showToast("New update synced — click Reload in footer");
+          }
+        }, 45000);
+      }
       const h = window.location.hash;
       if (h === "#archive") switchSection("archive");
       else if (h === "#graph") switchSection("graph");

@@ -197,6 +197,13 @@ CREATE TRIGGER IF NOT EXISTS vault_chunks_ad AFTER DELETE ON vault_chunks BEGIN
     INSERT INTO vault_chunks_fts(vault_chunks_fts, rowid, heading, text)
     VALUES ('delete', old.id, old.heading, old.text);
 END;
+
+CREATE TABLE IF NOT EXISTS vault_folders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    folder_path TEXT UNIQUE NOT NULL,
+    folder_label TEXT NOT NULL DEFAULT 'vault',
+    last_synced_at TEXT NOT NULL
+);
 """
 
 
