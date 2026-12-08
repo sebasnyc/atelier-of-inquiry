@@ -130,6 +130,73 @@ END;
 CREATE TRIGGER IF NOT EXISTS chunks_ad AFTER DELETE ON paper_chunks BEGIN
     INSERT INTO chunks_fts(chunks_fts, rowid, text) VALUES ('delete', old.id, old.text);
 END;
+
+CREATE TABLE IF NOT EXISTS jarvis_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL DEFAULT 'New Briefing',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS jarvis_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id INTEGER NOT NULL REFERENCES jarvis_sessions(id) ON DELETE CASCADE,
+    role TEXT NOT NULL CHECK (role IN ('user', 'assistant', 'tool')),
+    content TEXT NOT NULL DEFAULT '',
+    meta_json TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_jarvis_msg_session ON jarvis_messages(session_id);
+
+CREATE TABLE IF NOT EXISTS jarvis_memory (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    category TEXT NOT NULL DEFAULT 'fact' CHECK (category IN ('fact', 'preference', 'reminder', 'project')),
+    key TEXT NOT NULL DEFAULT '',
+    content TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'done')),
+    due_at TEXT DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS vault_docs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source_path TEXT UNIQUE NOT NULL,
+    rel_path TEXT NOT NULL DEFAULT '',
+    title TEXT NOT NULL,
+    folder_label TEXT NOT NULL DEFAULT 'vault',
+    sha256 TEXT NOT NULL DEFAULT '',
+    char_count INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS vault_chunks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    doc_id INTEGER NOT NULL REFERENCES vault_docs(id) ON DELETE CASCADE,
+    chunk_index INTEGER NOT NULL,
+    heading TEXT NOT NULL DEFAULT '',
+    text TEXT NOT NULL,
+    vec BLOB NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_vault_chunks_doc ON vault_chunks(doc_id);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS vault_chunks_fts USING fts5(
+    heading,
+    text,
+    content='vault_chunks',
+    content_rowid='id'
+);
+
+CREATE TRIGGER IF NOT EXISTS vault_chunks_ai AFTER INSERT ON vault_chunks BEGIN
+    INSERT INTO vault_chunks_fts(rowid, heading, text) VALUES (new.id, new.heading, new.text);
+END;
+
+CREATE TRIGGER IF NOT EXISTS vault_chunks_ad AFTER DELETE ON vault_chunks BEGIN
+    INSERT INTO vault_chunks_fts(vault_chunks_fts, rowid, heading, text)
+    VALUES ('delete', old.id, old.heading, old.text);
+END;
 """
 
 

@@ -194,10 +194,60 @@ def main() -> None:
         assert "[Sample Project]" not in json.dumps(orig_pf)
         site_html = Path(ROOT_DIR / "site" / "index.html").read_text(encoding="utf-8")
         assert "window.__STATIC_CHUNKS__" in site_html
+        assert "static-public-mode" in site_html
         static_chunks = json.loads(
             Path(ROOT_DIR / "site" / "rag_chunks_static.json").read_text(encoding="utf-8")
         )
         assert len(static_chunks) >= 100
+
+        # Verify Jarvis status, memory CRUD, Markdown vault upload/search, and SSE chat
+        status, _, data = req("GET", "/api/jarvis/status")
+        assert status == 200
+        j_st = json.loads(data.decode("utf-8"))
+        assert "whisper_installed" in j_st and j_st["paper_chunks"] == rag_stats["total_chunks"]
+
+        status, _, data = req("POST", "/api/jarvis/memory", {"content": "Test Jarvis fact", "category": "fact"})
+        assert status == 201
+        mem_item = json.loads(data.decode("utf-8"))
+        status, _, data = req("PATCH", f"/api/jarvis/memory/{mem_item['id']}", {"status": "done"})
+        assert status == 200 and json.loads(data.decode("utf-8"))["status"] == "done"
+        status, _, _ = req("DELETE", f"/api/jarvis/memory/{mem_item['id']}")
+        assert status == 200
+
+        status, _, data = req(
+            "POST",
+            "/api/jarvis/vault/upload",
+            {"label": "verify", "files": [{"name": "verify_note.md", "content": "# Cryo Torus Note\nTokamak divertor heat flux mitigation via detached plasma test."}]},
+        )
+        assert status == 200
+        assert json.loads(data.decode("utf-8"))["indexed_files"] == 1
+
+        status, _, data = req("GET", "/api/jarvis/vault?q=divertor+heat+flux")
+        assert status == 200
+        v_payload = json.loads(data.decode("utf-8"))
+        assert len(v_payload["hits"]) >= 1
+        uploaded_doc_id = next(d["id"] for d in v_payload["docs"] if d["rel_path"] == "verify_note.md")
+
+        # Test SSE chat streaming (closes cleanly on Connection: close)
+        sse_conn = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
+        sse_conn.request(
+            "POST",
+            "/api/jarvis/chat",
+            body=json.dumps({"message": "divertor heat flux test"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        sse_resp = sse_conn.getresponse()
+        assert sse_resp.status == 200
+        sse_raw = sse_resp.read().decode("utf-8")
+        sse_conn.close()
+        assert "event: meta" in sse_raw and "event: token" in sse_raw and "event: done" in sse_raw
+        assert "verify_note.md" in sse_raw
+
+        # Clean up test vault doc and test session
+        req("DELETE", f"/api/jarvis/vault/{uploaded_doc_id}")
+        with db.get_connection() as c_clean:
+            c_clean.execute("DELETE FROM jarvis_sessions WHERE title LIKE 'divertor heat flux%'")
+            c_clean.commit()
 
         conn.close()
         print(

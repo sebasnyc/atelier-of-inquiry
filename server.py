@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import mimetypes
 import re
@@ -15,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import db
+import jarvis_engine
 import rag_engine
 
 STATIC_DIR = db.ROOT_DIR / "static"
@@ -269,9 +271,57 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                 )
             return
 
+        if path == "/api/jarvis/status":
+            ollama_url = qs.get("ollama_url", ["http://127.0.0.1:11434"])[0]
+            with db.get_connection() as conn:
+                st = jarvis_engine.get_jarvis_status(conn, ollama_url=ollama_url)
+            self._send_json(st)
+            return
+
+        if path == "/api/jarvis/sessions":
+            sid = qs.get("id", [""])[0]
+            with db.get_connection() as conn:
+                if sid.isdigit():
+                    msgs = jarvis_engine.get_session_messages(conn, int(sid))
+                    self._send_json({"session_id": int(sid), "messages": msgs})
+                else:
+                    self._send_json({"sessions": jarvis_engine.list_sessions(conn)})
+            return
+
+        if path == "/api/jarvis/memory":
+            st_filter = qs.get("status", [""])[0]
+            with db.get_connection() as conn:
+                items = jarvis_engine.list_memory(conn, status=st_filter)
+            self._send_json({"items": items})
+            return
+
+        if path == "/api/jarvis/vault":
+            q = qs.get("q", [""])[0].strip()
+            with db.get_connection() as conn:
+                docs = jarvis_engine.list_vault_docs(conn)
+                hits = jarvis_engine.hybrid_search_vault(conn, q, top_k=8) if q else []
+            self._send_json({"docs": docs, "hits": hits})
+            return
+
         self.send_error(HTTPStatus.NOT_FOUND, "Endpoint not found")
 
     def do_PATCH(self) -> None:
+        m_mem = re.match(r"^/api/jarvis/memory/(\d+)$", self.path)
+        if m_mem:
+            try:
+                body = self._read_json_body()
+            except json.JSONDecodeError:
+                self._send_json({"error": "Invalid JSON"}, status=400)
+                return
+            st = body.get("status", "done")
+            with db.get_connection() as conn:
+                updated = jarvis_engine.update_memory_status(conn, int(m_mem.group(1)), st)
+            if not updated:
+                self._send_json({"error": "Memory item not found"}, status=404)
+                return
+            self._send_json(updated)
+            return
+
         m = re.match(r"^/api/papers/(\d+)$", self.path)
         if not m:
             self._send_json({"error": "Not found"}, status=404)
@@ -313,11 +363,141 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             return
         self._send_json(updated)
 
+    def do_DELETE(self) -> None:
+        m_mem = re.match(r"^/api/jarvis/memory/(\d+)$", self.path)
+        if m_mem:
+            with db.get_connection() as conn:
+                ok = jarvis_engine.delete_memory(conn, int(m_mem.group(1)))
+            self._send_json({"deleted": ok}, status=200 if ok else 404)
+            return
+        m_vault = re.match(r"^/api/jarvis/vault/(\d+)$", self.path)
+        if m_vault:
+            with db.get_connection() as conn:
+                ok = jarvis_engine.delete_vault_doc(conn, int(m_vault.group(1)))
+            self._send_json({"deleted": ok}, status=200 if ok else 404)
+            return
+        self._send_json({"error": "Not found"}, status=404)
+
     def do_POST(self) -> None:
         try:
             body = self._read_json_body()
         except json.JSONDecodeError:
             self._send_json({"error": "Invalid JSON"}, status=400)
+            return
+
+        if self.path == "/api/jarvis/chat":
+            msg = (body.get("message") or "").strip()
+            if not msg:
+                self._send_json({"error": "message is required"}, status=400)
+                return
+            session_id = body.get("session_id")
+            ollama_model = (body.get("ollama_model") or "llama3.2").strip()
+            ollama_url = (body.get("ollama_url") or "http://127.0.0.1:11434").strip()
+
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Connection", "close")
+            self.close_connection = True
+            self.end_headers()
+            try:
+                with db.get_connection() as conn:
+                    for ev_name, payload in jarvis_engine.stream_chat_events(
+                        conn,
+                        session_id=int(session_id) if session_id else None,
+                        message=msg,
+                        ollama_model=ollama_model,
+                        ollama_url=ollama_url,
+                    ):
+                        chunk = f"event: {ev_name}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n".encode("utf-8")
+                        self.wfile.write(chunk)
+                        self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                pass
+            return
+
+        if self.path == "/api/jarvis/memory":
+            content = (body.get("content") or "").strip()
+            if not content:
+                self._send_json({"error": "content is required"}, status=400)
+                return
+            with db.get_connection() as conn:
+                item = jarvis_engine.add_memory(
+                    conn,
+                    content,
+                    category=body.get("category") or "fact",
+                    key=body.get("key") or "",
+                    due_at=body.get("due_at") or "",
+                )
+            self._send_json(item, status=201)
+            return
+
+        if self.path == "/api/jarvis/vault/index":
+            folder = (body.get("folder") or "").strip()
+            if not folder:
+                self._send_json({"error": "folder path is required"}, status=400)
+                return
+            try:
+                with db.get_connection() as conn:
+                    res = jarvis_engine.index_vault_folder(conn, folder, folder_label=body.get("label"))
+                self._send_json(res)
+            except FileNotFoundError as exc:
+                self._send_json({"error": str(exc)}, status=404)
+            return
+
+        if self.path == "/api/jarvis/vault/upload":
+            files = body.get("files") or []
+            if not isinstance(files, list) or not files:
+                self._send_json({"error": "files array is required"}, status=400)
+                return
+            folder_label = (body.get("label") or "uploaded-notes").strip()
+            indexed = 0
+            total_chunks = 0
+            with db.get_connection() as conn:
+                for f in files[:200]:
+                    name = str(f.get("name") or "note.md").strip()
+                    text = str(f.get("content") or "")
+                    if not text.strip():
+                        continue
+                    title_m = re.search(r"^#\s+(.+)$", text, flags=re.MULTILINE)
+                    title = title_m.group(1).strip() if title_m else Path(name).stem
+                    res = jarvis_engine.index_markdown_content(
+                        conn,
+                        source_path=f"upload://{folder_label}/{name}",
+                        rel_path=name,
+                        title=title,
+                        text=text,
+                        folder_label=folder_label,
+                    )
+                    if res["status"] == "indexed":
+                        indexed += 1
+                        total_chunks += res["chunks"]
+            self._send_json({"indexed_files": indexed, "new_chunks": total_chunks})
+            return
+
+        if self.path == "/api/jarvis/confirm-action":
+            action = (body.get("action") or "").strip()
+            params = body.get("params") or {}
+            try:
+                with db.get_connection() as conn:
+                    result = jarvis_engine.execute_confirmed_action(conn, action, params)
+                self._send_json({"ok": True, "action": action, "result": result})
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=400)
+            return
+
+        if self.path == "/api/jarvis/transcribe":
+            b64 = body.get("audio_base64") or ""
+            if not b64:
+                self._send_json({"error": "audio_base64 is required"}, status=400)
+                return
+            try:
+                raw_audio = base64.b64decode(b64.split(",")[-1])
+            except Exception:
+                self._send_json({"error": "Invalid base64 audio"}, status=400)
+                return
+            res = jarvis_engine.transcribe_audio_bytes(raw_audio, suffix=body.get("suffix") or ".webm")
+            self._send_json(res)
             return
 
         if self.path == "/api/rag/ask":

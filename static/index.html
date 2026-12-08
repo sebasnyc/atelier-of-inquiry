@@ -579,6 +579,131 @@
     }
 
     /* ============================================================
+       IV. LOCAL J.A.R.V.I.S. CONSOLE & AUDIO-REACTIVE ORB
+       ============================================================ */
+    .jarvis-shell {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      padding: 24px 26px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.42);
+    }
+    .jarvis-grid {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 980px) { .jarvis-grid { grid-template-columns: 1fr; } }
+    .jarvis-rail {
+      border-right: 1px solid var(--rule);
+      padding-right: 20px;
+      display: grid;
+      gap: 16px;
+    }
+    @media (max-width: 980px) { .jarvis-rail { border-right: none; padding-right: 0; border-bottom: 1px solid var(--rule); padding-bottom: 18px; } }
+    .jarvis-orb-box {
+      position: relative;
+      height: 146px;
+      border: 1px solid var(--rule-strong);
+      background: radial-gradient(circle at 50% 50%, rgba(176, 138, 230, 0.22) 0%, #07050c 78%);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .jarvis-orb-goo { position: absolute; inset: 0; filter: url(#venom-goo); }
+    .jarvis-orb-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .jarvis-orb-status {
+      position: relative;
+      z-index: 2;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--violet-light);
+      background: rgba(8, 6, 12, 0.72);
+      border: 1px solid rgba(176, 138, 230, 0.35);
+      padding: 3px 9px;
+      pointer-events: none;
+    }
+    .vault-dropzone {
+      border: 1px dashed var(--violet);
+      background: rgba(176, 138, 230, 0.05);
+      padding: 12px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--ink-soft);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .vault-dropzone.dragover { background: rgba(176, 138, 230, 0.16); }
+    .jarvis-list-box { max-height: 170px; overflow-y: auto; display: grid; gap: 6px; }
+    .jarvis-list-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 6px 8px;
+      border: 1px solid var(--rule);
+      background: rgba(12, 9, 19, 0.55);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    body.ivory-theme .jarvis-list-row { background: #fbf7ee; }
+    .jarvis-chat-stage { display: flex; flex-direction: column; min-height: 620px; height: 72vh; }
+    .jarvis-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--rule);
+      margin-bottom: 12px;
+    }
+    .jarvis-feed {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-right: 6px;
+      margin-bottom: 14px;
+    }
+    .jarvis-msg {
+      padding: 13px 16px;
+      border: 1px solid var(--rule);
+      background: rgba(12, 9, 19, 0.62);
+      max-width: 92%;
+    }
+    body.ivory-theme .jarvis-msg { background: #fbf7ee; }
+    .jarvis-msg.user { align-self: flex-end; border-color: var(--violet); background: rgba(176, 138, 230, 0.10); }
+    .jarvis-msg.assistant { align-self: flex-start; width: 100%; }
+    .jarvis-msg-role {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--violet);
+      margin-bottom: 5px;
+    }
+    .jarvis-msg-body { white-space: pre-wrap; font-size: 15.5px; line-height: 1.62; color: var(--ink); }
+    .jarvis-meta-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .jarvis-confirm-card {
+      margin-top: 10px;
+      border: 1px solid var(--violet);
+      background: rgba(176, 138, 230, 0.08);
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .jarvis-composer { display: grid; gap: 8px; border-top: 1px solid var(--rule); padding-top: 12px; }
+    .jarvis-input-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    /* ============================================================
        RESEARCH ARCHIVE (Restful Matte Surface)
        ============================================================ */
     .discipline-bar {
@@ -1188,6 +1313,7 @@
         <button type="button" class="primary-tab active" data-section="portfolio">I. Portfolio</button>
         <button type="button" class="primary-tab" data-section="archive">II. Research Archive</button>
         <button type="button" class="primary-tab" data-section="graph">III. Concept Map</button>
+        <button type="button" class="primary-tab studio-mutation" data-section="jarvis" title="Local J.A.R.V.I.S. Console (Ctrl+J)">IV. J.A.R.V.I.S.</button>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         <button type="button" class="text-btn" id="ivoryThemeBtn" title="Switch between Deep Plum &amp; Daylight Ivory">Daylight Ivory</button>
@@ -1330,6 +1456,92 @@
           <div class="notes-label" style="margin-top:0;">Node Inspector</div>
           <p style="color:var(--ink-soft);font-size:14.5px;margin:8px 0;">Hover or click any paper node to inspect shared tags, cross-domain links, and open it in the Reading Room.</p>
         </aside>
+      </div>
+    </section>
+
+    <section id="jarvisView" class="jarvis-shell studio-mutation" style="display:none;">
+      <div class="jarvis-grid">
+        <aside class="jarvis-rail">
+          <div class="jarvis-orb-box">
+            <div class="jarvis-orb-goo"><canvas id="jarvisOrbGoo"></canvas></div>
+            <canvas id="jarvisOrbSheen"></canvas>
+            <span class="jarvis-orb-status" id="jarvisOrbStatus">CORE · STANDBY</span>
+          </div>
+
+          <div style="display:grid;gap:6px;">
+            <div class="notes-label" style="margin-top:0;">Local Runtime &amp; Voice</div>
+            <div id="jarvisSysMetrics" style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-soft);line-height:1.55;">Checking Ollama, Whisper &amp; Vault...</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn btn-primary" id="jarvisMicBtn" style="flex:1;justify-content:center;">🎙 Hold / Click Mic</button>
+              <label class="check-row" style="font-size:12.5px;"><input type="checkbox" id="jarvisAutoSpeak" /><span>Speak</span></label>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <select id="jarvisModelSelect" style="flex:1;font-size:12.5px;padding:5px 8px;">
+                <option value="llama3.2">llama3.2 (Ollama)</option>
+                <option value="qwen2.5:7b">qwen2.5:7b (Ollama)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:grid;gap:6px;">
+            <div class="notes-label" style="margin-top:0;">Personal Markdown Vault</div>
+            <div class="vault-dropzone" id="vaultDropzone">
+              Drop <code>.md</code> / <code>.txt</code> files here or click to upload
+              <input type="file" id="vaultFileInput" accept=".md,.markdown,.txt,.rst" multiple style="display:none;" />
+            </div>
+            <div style="display:flex;gap:6px;">
+              <input id="vaultFolderInput" type="text" placeholder="Or local vault folder path..." style="font-size:12.5px;padding:5px 8px;" />
+              <button type="button" class="btn" id="indexVaultFolderBtn">Index</button>
+            </div>
+            <div class="jarvis-list-box" id="vaultDocsList"></div>
+          </div>
+
+          <div style="display:grid;gap:6px;">
+            <div class="notes-label" style="margin-top:0;">Memory &amp; Reminders</div>
+            <div style="display:flex;gap:6px;">
+              <input id="memContentInput" type="text" placeholder="Save fact or reminder..." style="font-size:12.5px;padding:5px 8px;" />
+              <select id="memCatSelect" style="width:auto;font-size:12px;padding:5px 6px;">
+                <option value="fact">Fact</option>
+                <option value="reminder">Reminder</option>
+              </select>
+              <button type="button" class="btn" id="addMemBtn">+</button>
+            </div>
+            <div class="jarvis-list-box" id="jarvisMemoryList"></div>
+          </div>
+        </aside>
+
+        <div class="jarvis-chat-stage">
+          <div class="jarvis-topbar">
+            <div>
+              <h2 class="folio-head" style="margin:0;">J.A.R.V.I.S. — Local Research &amp; Systems Briefing</h2>
+              <div style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-dim);">Private loopback mode (`Ctrl+J`) · Searches 101 PDFs + Your Vault + Active Memory</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <select id="jarvisSessionSelect" style="width:auto;font-size:12.5px;padding:5px 9px;"></select>
+              <button type="button" class="btn" id="newJarvisSessionBtn">+ Briefing</button>
+            </div>
+          </div>
+
+          <div class="jarvis-feed" id="jarvisFeed">
+            <div class="jarvis-msg assistant">
+              <div class="jarvis-msg-role">J.A.R.V.I.S.</div>
+              <div class="jarvis-msg-body">Standing by on private loopback. Upload or index your Markdown notes on the left, query your 101 PDFs &amp; personal vault together, or say <code>remember ...</code> / <code>remind me to ...</code>.</div>
+            </div>
+          </div>
+
+          <div class="jarvis-composer">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="tag-btn jarvis-prompt-chip">Compare KV-cache papers with my notes</button>
+              <button type="button" class="tag-btn jarvis-prompt-chip">What workspace files are in this project?</button>
+              <button type="button" class="tag-btn jarvis-prompt-chip">Remind me to run verification after edits</button>
+              <button type="button" class="tag-btn jarvis-prompt-chip">Rebuild public site</button>
+            </div>
+            <div class="jarvis-input-row">
+              <input id="jarvisInput" type="text" style="flex:1;min-width:220px;" placeholder="Ask across PDFs, your Markdown vault, workspace tools, or speak with the mic..." />
+              <button type="button" class="btn btn-primary" id="jarvisSendBtn">Send</button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </div>
@@ -1515,6 +1727,7 @@
     }
 
     window.__SKY_CFG__ = { curlStrength: 1.0, driftSpeed: 1.0, cursorPull: 1.0, dropScale: 1.0 };
+    window.__JARVIS_ENERGY__ = 0;
 
     function skyFlowVector(x, y, w, h) {
       const curl = window.__SKY_CFG__.curlStrength || 1.0;
@@ -1727,11 +1940,12 @@
         ectx.clearRect(0, 0, w, h);
         sctx.clearRect(0, 0, w, h);
         const cfg = window.__SKY_CFG__;
+        const jBoost = 1 + (window.__JARVIS_ENERGY__ || 0) * 1.45;
 
         for (const p of streams) {
           const f = skyFlowVector(p.x, p.y, w, h);
-          let tvx = f.vx * p.speed * cfg.driftSpeed;
-          let tvy = f.vy * p.speed * cfg.driftSpeed;
+          let tvx = f.vx * p.speed * cfg.driftSpeed * jBoost;
+          let tvy = f.vy * p.speed * cfg.driftSpeed * jBoost;
 
           // Subtle organic curl wobble
           tvx += Math.cos(t * 0.9 + p.phase) * 0.14 * cfg.curlStrength;
@@ -1849,11 +2063,65 @@
         }
       }
 
+      const jarvisOrbNodes = Array.from({ length: 26 }, (_, k) => ({
+        ang: (k / 26) * Math.PI * 2,
+        r: k === 0 ? 26 : 5 + (k % 5) * 2.2,
+        baseDist: k === 0 ? 0 : 18 + (k % 6) * 5,
+        sp: (k % 2 === 0 ? 1 : -1) * (0.45 + (k % 4) * 0.25),
+      }));
+
+      function stepJarvisOrb(t) {
+        const gc = document.getElementById("jarvisOrbGoo");
+        const sc = document.getElementById("jarvisOrbSheen");
+        if (!gc || !sc || document.getElementById("jarvisView").style.display === "none") return;
+        const rect = gc.parentElement.getBoundingClientRect();
+        const ow = Math.max(180, Math.floor(rect.width));
+        const oh = Math.max(120, Math.floor(rect.height));
+        if (gc.width !== ow * dpr) {
+          gc.width = ow * dpr; gc.height = oh * dpr;
+          sc.width = ow * dpr; sc.height = oh * dpr;
+        }
+        const g = gc.getContext("2d");
+        const s = sc.getContext("2d");
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        s.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.clearRect(0, 0, ow, oh);
+        s.clearRect(0, 0, ow, oh);
+
+        const energy = window.__JARVIS_ENERGY__ || 0;
+        const cx = ow * 0.5, cy = oh * 0.5;
+        const pulse = 1 + energy * 0.65;
+
+        s.beginPath();
+        s.arc(cx, cy, 34 * pulse, 0, Math.PI * 2);
+        s.strokeStyle = `rgba(216, 195, 247, ${0.22 + energy * 0.5})`;
+        s.lineWidth = 1.2 + energy * 1.4;
+        s.stroke();
+
+        for (let i = 0; i < jarvisOrbNodes.length; i++) {
+          const n = jarvisOrbNodes[i];
+          const x = i === 0 ? cx : cx + Math.cos(n.ang + t * n.sp * pulse) * n.baseDist * pulse;
+          const y = i === 0 ? cy : cy + Math.sin(n.ang + t * n.sp * pulse) * n.baseDist * 0.72 * pulse;
+          g.beginPath();
+          g.arc(x, y, n.r * (i === 0 ? (1 + energy * 0.28) : 1), 0, Math.PI * 2);
+          g.fillStyle = "#030206";
+          g.fill();
+          if (i % 3 === 0) {
+            s.beginPath();
+            s.arc(x - n.r * 0.15, y - n.r * 0.15, n.r * 0.55, Math.PI, Math.PI * 1.65);
+            s.strokeStyle = `rgba(216, 195, 247, ${0.35 + energy * 0.45})`;
+            s.lineWidth = 1.2;
+            s.stroke();
+          }
+        }
+      }
+
       function animate(now) {
         if (!document.hidden) {
           const t = now * 0.001;
           stepBackgroundFlow(t);
           stepSpecs(t);
+          stepJarvisOrb(t);
         }
         requestAnimationFrame(animate);
       }
@@ -2724,6 +2992,13 @@
       const tag = (e.target && e.target.tagName) || "";
       const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(tag) || (e.target && e.target.isContentEditable);
 
+      if (e.key === "j" && (e.ctrlKey || e.metaKey) && !state.staticMode) {
+        e.preventDefault();
+        const isJarvis = document.getElementById("jarvisView").style.display !== "none";
+        switchSection(isJarvis ? "portfolio" : "jarvis");
+        if (!isJarvis) document.getElementById("jarvisInput").focus();
+        return;
+      }
       if (e.key === "Escape") {
         if (els.readerBackdrop.classList.contains("open")) { closeReader(); return; }
         document.getElementById("ragBackdrop").classList.remove("open");
@@ -2853,13 +3128,16 @@
     let portfolioData = null;
 
     function switchSection(section) {
+      if (section === "jarvis" && state.staticMode) section = "portfolio";
       document.getElementById("portfolioView").style.display = section === "portfolio" ? "block" : "none";
       document.getElementById("archiveView").style.display = section === "archive" ? "block" : "none";
       document.getElementById("graphView").style.display = section === "graph" ? "block" : "none";
+      document.getElementById("jarvisView").style.display = section === "jarvis" ? "block" : "none";
       document.querySelectorAll("#primarySwitch .primary-tab").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.section === section);
       });
       if (section === "graph") initConceptGraph();
+      if (section === "jarvis") initJarvisConsole();
       if (window.location.hash !== `#${section}`) {
         history.replaceState(null, "", `#${section}`);
       }
@@ -3168,6 +3446,7 @@
     });
     document.getElementById("resetFieldBtn").addEventListener("click", () => {
       window.__SKY_CFG__ = { curlStrength: 1.0, driftSpeed: 1.0, cursorPull: 1.0, dropScale: 1.0 };
+    window.__JARVIS_ENERGY__ = 0;
       [["ctrlCurl","valCurl"],["ctrlSpeed","valSpeed"],["ctrlMagnet","valMagnet"],["ctrlScale","valScale"]]
         .forEach(([i, l]) => { document.getElementById(i).value = "1.0"; document.getElementById(l).textContent = "1.0x"; });
     });
@@ -3487,6 +3766,419 @@
     }
     document.getElementById("recenterGraphBtn").addEventListener("click", () => initConceptGraph(true));
 
+    /* ---- IV. Local J.A.R.V.I.S. Console Controller ---- */
+    let jarvisState = { initialized: false, sessionId: null, listening: false };
+
+    function setOrbMode(label, energy) {
+      const el = document.getElementById("jarvisOrbStatus");
+      if (el) el.textContent = label;
+      window.__JARVIS_ENERGY__ = energy;
+    }
+
+    function speakJarvisReply(text) {
+      if (!document.getElementById("jarvisAutoSpeak").checked || !("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const clean = text.replace(/\[[^\]]+\]/g, "").replace(/[*#`]/g, "").slice(0, 650);
+        const utt = new SpeechSynthesisUtterance(clean);
+        utt.rate = 1.03;
+        utt.pitch = 0.94;
+        let pulseId = null;
+        utt.onstart = () => {
+          pulseId = setInterval(() => setOrbMode("CORE · SPEAKING", 0.35 + Math.random() * 0.45), 90);
+        };
+        utt.onend = utt.onerror = () => {
+          if (pulseId) clearInterval(pulseId);
+          setOrbMode("CORE · STANDBY", 0);
+        };
+        window.speechSynthesis.speak(utt);
+      } catch {}
+    }
+
+    async function refreshJarvisSidebar() {
+      if (state.staticMode) return;
+      try {
+        const [stRes, memRes, vaultRes, sessRes] = await Promise.all([
+          fetch("/api/jarvis/status"),
+          fetch("/api/jarvis/memory"),
+          fetch("/api/jarvis/vault"),
+          fetch("/api/jarvis/sessions"),
+        ]);
+        const st = await stRes.json();
+        document.getElementById("jarvisSysMetrics").innerHTML =
+          `Ollama: <b>${st.ollama_online ? "ONLINE" : "OFFLINE (extractive ready)"}</b> · Whisper STT: <b>${st.whisper_installed ? "READY" : "WEB SPEECH"}</b><br/>` +
+          `Library: <b>${st.paper_chunks.toLocaleString()}</b> PDF chunks · Vault: <b>${st.vault_docs}</b> docs (<b>${st.vault_chunks}</b> chunks)<br/>` +
+          `Memory: <b>${st.active_facts}</b> facts · <b>${st.active_reminders}</b> active reminders`;
+        if (st.ollama_models && st.ollama_models.length) {
+          const sel = document.getElementById("jarvisModelSelect");
+          sel.innerHTML = st.ollama_models.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)} (Ollama)</option>`).join("");
+        }
+
+        const memData = await memRes.json();
+        document.getElementById("jarvisMemoryList").innerHTML = (memData.items || []).length
+          ? memData.items.map(it => `
+            <div class="jarvis-list-row" style="${it.status === "done" ? "opacity:0.55;text-decoration:line-through;" : ""}">
+              <div style="flex:1;">
+                <span class="hl-badge">${escapeHtml(it.category)}</span>
+                <label style="display:inline;cursor:pointer;">
+                  <input type="checkbox" ${it.status === "done" ? "checked" : ""} onchange="toggleJarvisMem(${it.id}, this.checked)" />
+                  ${escapeHtml(it.content)}
+                </label>
+              </div>
+              <button type="button" class="btn" style="padding:1px 6px;font-size:10px;" onclick="deleteJarvisMem(${it.id})">×</button>
+            </div>
+          `).join("")
+          : `<div style="font-size:12.5px;color:var(--ink-dim);">No saved facts or reminders yet.</div>`;
+
+        const vData = await vaultRes.json();
+        document.getElementById("vaultDocsList").innerHTML = (vData.docs || []).length
+          ? vData.docs.map(d => `
+            <div class="jarvis-list-row">
+              <div style="flex:1;">
+                <div style="font-weight:600;font-size:12.5px;">${escapeHtml(d.title)}</div>
+                <div style="font-family:var(--font-mono);font-size:10px;color:var(--ink-dim);">${escapeHtml(d.rel_path)} · ${d.chunk_count} chunks</div>
+              </div>
+              <button type="button" class="btn" style="padding:1px 6px;font-size:10px;" onclick="deleteVaultDoc(${d.id})">×</button>
+            </div>
+          `).join("")
+          : `<div style="font-size:12.5px;color:var(--ink-dim);">Drop your .md files above or index a folder when ready.</div>`;
+
+        const sData = await sessRes.json();
+        const sessSel = document.getElementById("jarvisSessionSelect");
+        const cur = jarvisState.sessionId;
+        sessSel.innerHTML = '<option value="">Active Briefing</option>' +
+          (sData.sessions || []).map(s => `<option value="${s.id}">#${s.id}: ${escapeHtml(s.title)}</option>`).join("");
+        if (cur) sessSel.value = String(cur);
+      } catch {}
+    }
+
+    window.toggleJarvisMem = async function(id, isDone) {
+      await fetch(`/api/jarvis/memory/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: isDone ? "done" : "active" }),
+      });
+      refreshJarvisSidebar();
+    };
+    window.deleteJarvisMem = async function(id) {
+      await fetch(`/api/jarvis/memory/${id}`, { method: "DELETE" });
+      refreshJarvisSidebar();
+    };
+    window.deleteVaultDoc = async function(id) {
+      await fetch(`/api/jarvis/vault/${id}`, { method: "DELETE" });
+      refreshJarvisSidebar();
+    };
+
+    function appendJarvisMsg(role, bodyText = "") {
+      const feed = document.getElementById("jarvisFeed");
+      const div = document.createElement("div");
+      div.className = `jarvis-msg ${role}`;
+      div.innerHTML = `<div class="jarvis-msg-role">${role === "user" ? "YOU" : "J.A.R.V.I.S."}</div><div class="jarvis-msg-body"></div><div class="jarvis-meta-mount"></div>`;
+      div.querySelector(".jarvis-msg-body").textContent = bodyText;
+      feed.appendChild(div);
+      feed.scrollTop = feed.scrollHeight;
+      return div;
+    }
+
+    async function sendJarvisMessage(msgText) {
+      const msg = (msgText ?? document.getElementById("jarvisInput").value).trim();
+      if (!msg || state.staticMode) return;
+      document.getElementById("jarvisInput").value = "";
+      appendJarvisMsg("user", msg);
+      const botDiv = appendJarvisMsg("assistant", "");
+      const bodyEl = botDiv.querySelector(".jarvis-msg-body");
+      const metaEl = botDiv.querySelector(".jarvis-meta-mount");
+      const feed = document.getElementById("jarvisFeed");
+      setOrbMode("CORE · THINKING", 0.42);
+
+      try {
+        const res = await fetch("/api/jarvis/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            session_id: jarvisState.sessionId,
+            message: msg,
+            ollama_model: document.getElementById("jarvisModelSelect").value || "llama3.2",
+          }),
+        });
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let fullText = "";
+
+        const handleSseBlock = (block) => {
+          const lines = block.split("\n");
+          let evName = "message";
+          let dataStr = "";
+          for (const l of lines) {
+            if (l.startsWith("event:")) evName = l.slice(6).trim();
+            else if (l.startsWith("data:")) dataStr += l.slice(5).trim();
+          }
+          if (!dataStr) return;
+          const payload = JSON.parse(dataStr);
+          if (evName === "meta") {
+            jarvisState.sessionId = payload.session_id;
+            for (const ua of payload.ui_actions || []) {
+              if (ua.type === "set_theme") {
+                const wantIvory = ua.value === "ivory";
+                document.body.classList.toggle("ivory-theme", wantIvory);
+                state.nightPdf = !wantIvory;
+              } else if (ua.type === "open_paper" && ua.paper_id) {
+                openReader(ua.paper_id);
+              }
+            }
+            const badges = [];
+            for (const te of payload.tool_events || []) {
+              badges.push(`<span class="tag-btn">Tool: ${escapeHtml(te.tool)} (${escapeHtml(te.summary)})</span>`);
+            }
+            for (const vs of (payload.vault_sources || []).slice(0, 3)) {
+              badges.push(`<span class="tag-btn">Vault: ${escapeHtml(vs.rel_path)}</span>`);
+            }
+            for (const ps of (payload.paper_sources || []).slice(0, 4)) {
+              badges.push(`<button type="button" class="tag-btn" onclick="openReader(${ps.paper_id}, ${ps.page_number}, 'text')">Paper #${ps.paper_id} p.${ps.page_number}</button>`);
+            }
+            let html = badges.length ? `<div class="jarvis-meta-row">${badges.join("")}</div>` : "";
+            for (const pa of payload.pending_actions || []) {
+              const pJson = escapeHtml(JSON.stringify(pa));
+              html += `
+                <div class="jarvis-confirm-card">
+                  <div style="font-size:13.5px;"><strong>Confirm Action:</strong> ${escapeHtml(pa.label)}</div>
+                  <div style="display:flex;gap:6px;">
+                    <button type="button" class="btn btn-primary" onclick="confirmJarvisAction(this, '${pJson}')">Confirm &amp; Execute</button>
+                    <button type="button" class="btn" onclick="this.closest('.jarvis-confirm-card').remove()">Dismiss</button>
+                  </div>
+                </div>
+              `;
+            }
+            metaEl.innerHTML = html;
+          } else if (evName === "token") {
+            fullText += payload.delta || "";
+            bodyEl.textContent = fullText;
+            feed.scrollTop = feed.scrollHeight;
+            setOrbMode("CORE · STREAMING", 0.25 + (fullText.length % 5) * 0.1);
+          } else if (evName === "done") {
+            setOrbMode("CORE · STANDBY", 0);
+            speakJarvisReply(fullText);
+            refreshJarvisSidebar();
+          }
+        };
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split("\n\n");
+          buffer = parts.pop() || "";
+          for (const part of parts) {
+            if (part.trim()) handleSseBlock(part);
+          }
+        }
+        if (buffer.trim()) handleSseBlock(buffer);
+      } catch (err) {
+        bodyEl.textContent = `Jarvis stream error: ${err.message}`;
+        setOrbMode("CORE · STANDBY", 0);
+      }
+    }
+
+    window.confirmJarvisAction = async function(btn, encodedJson) {
+      const pa = JSON.parse(encodedJson);
+      btn.disabled = true;
+      btn.textContent = "Running...";
+      try {
+        const res = await fetch("/api/jarvis/confirm-action", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: pa.action, params: pa.params }),
+        });
+        const data = await res.json();
+        const card = btn.closest(".jarvis-confirm-card");
+        if (data.ok) {
+          card.innerHTML = `<div style="font-size:13px;color:var(--sage);">✓ Executed: ${escapeHtml(pa.label)} — ${escapeHtml(JSON.stringify(data.result))}</div>`;
+          refreshJarvisSidebar();
+          loadStats();
+          loadPapers();
+        } else {
+          card.innerHTML = `<div style="font-size:13px;color:var(--rose);">✗ Failed: ${escapeHtml(data.error)}</div>`;
+        }
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = "Retry";
+      }
+    };
+
+    async function uploadVaultFiles(fileList) {
+      const payload = [];
+      for (const f of fileList) {
+        const content = await f.text();
+        payload.push({ name: f.webkitRelativePath || f.name, content });
+      }
+      if (!payload.length) return;
+      const r = await fetch("/api/jarvis/vault/upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ label: "markdown-upload", files: payload }),
+      });
+      const res = await r.json();
+      showToast(`Vault: ${res.indexed_files} file(s), ${res.new_chunks} chunks indexed`);
+      refreshJarvisSidebar();
+    }
+
+    function initJarvisConsole() {
+      refreshJarvisSidebar();
+      if (jarvisState.initialized) return;
+      jarvisState.initialized = true;
+
+      document.getElementById("jarvisSendBtn").addEventListener("click", () => sendJarvisMessage());
+      document.getElementById("jarvisInput").addEventListener("keydown", e => {
+        if (e.key === "Enter") sendJarvisMessage();
+      });
+      document.querySelectorAll(".jarvis-prompt-chip").forEach(btn => {
+        btn.addEventListener("click", () => sendJarvisMessage(btn.textContent));
+      });
+      document.getElementById("newJarvisSessionBtn").addEventListener("click", () => {
+        jarvisState.sessionId = null;
+        document.getElementById("jarvisFeed").innerHTML = "";
+        appendJarvisMsg("assistant", "Started a fresh briefing thread. Ready.");
+      });
+      document.getElementById("jarvisSessionSelect").addEventListener("change", async (e) => {
+        const sid = e.target.value;
+        if (!sid) return;
+        jarvisState.sessionId = Number(sid);
+        const r = await fetch(`/api/jarvis/sessions?id=${sid}`);
+        const d = await r.json();
+        document.getElementById("jarvisFeed").innerHTML = "";
+        for (const m of d.messages || []) {
+          if (m.role === "user" || m.role === "assistant") appendJarvisMsg(m.role, m.content);
+        }
+      });
+
+      document.getElementById("addMemBtn").addEventListener("click", async () => {
+        const txt = document.getElementById("memContentInput").value.trim();
+        if (!txt) return;
+        await fetch("/api/jarvis/memory", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content: txt, category: document.getElementById("memCatSelect").value }),
+        });
+        document.getElementById("memContentInput").value = "";
+        refreshJarvisSidebar();
+      });
+
+      const dz = document.getElementById("vaultDropzone");
+      const fi = document.getElementById("vaultFileInput");
+      dz.addEventListener("click", () => fi.click());
+      fi.addEventListener("change", () => uploadVaultFiles(fi.files));
+      dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+      dz.addEventListener("drop", e => {
+        e.preventDefault();
+        dz.classList.remove("dragover");
+        if (e.dataTransfer && e.dataTransfer.files) uploadVaultFiles(e.dataTransfer.files);
+      });
+
+      document.getElementById("indexVaultFolderBtn").addEventListener("click", async () => {
+        const folder = document.getElementById("vaultFolderInput").value.trim();
+        if (!folder) return;
+        const r = await fetch("/api/jarvis/vault/index", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ folder }),
+        });
+        const res = await r.json();
+        if (r.ok) {
+          showToast(`Indexed ${res.indexed_files} files (${res.new_chunks} chunks)`);
+          refreshJarvisSidebar();
+        } else {
+          showToast(res.error || "Folder index failed");
+        }
+      });
+
+      // Voice Push-to-Talk (Web Speech API + MediaRecorder Whisper fallback)
+      let activeRec = null;
+      let activeStream = null;
+      let meterTimer = null;
+      document.getElementById("jarvisMicBtn").addEventListener("click", async () => {
+        const btn = document.getElementById("jarvisMicBtn");
+        if (jarvisState.listening) {
+          jarvisState.listening = false;
+          btn.textContent = "🎙 Hold / Click Mic";
+          setOrbMode("CORE · PROCESSING", 0.3);
+          if (meterTimer) clearInterval(meterTimer);
+          if (activeRec && activeRec.state !== "inactive") activeRec.stop();
+          if (activeStream) activeStream.getTracks().forEach(t => t.stop());
+          return;
+        }
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRec) {
+          const rec = new SpeechRec();
+          rec.lang = "en-US";
+          rec.interimResults = true;
+          jarvisState.listening = true;
+          btn.textContent = "⏹ Stop Mic";
+          setOrbMode("CORE · LISTENING", 0.55);
+          let finalTxt = "";
+          rec.onresult = (ev) => {
+            let interim = "";
+            for (let i = ev.resultIndex; i < ev.results.length; i++) {
+              const t = ev.results[i][0].transcript;
+              if (ev.results[i].isFinal) finalTxt += t + " ";
+              else interim += t;
+            }
+            document.getElementById("jarvisInput").value = (finalTxt + interim).trim();
+            setOrbMode("CORE · LISTENING", 0.5 + Math.random() * 0.4);
+          };
+          rec.onend = () => {
+            jarvisState.listening = false;
+            btn.textContent = "🎙 Hold / Click Mic";
+            setOrbMode("CORE · STANDBY", 0);
+            const txt = document.getElementById("jarvisInput").value.trim();
+            if (txt) sendJarvisMessage(txt);
+          };
+          rec.start();
+          return;
+        }
+        try {
+          activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const actx = new (window.AudioContext || window.webkitAudioContext)();
+          const src = actx.createMediaStreamSource(activeStream);
+          const analyser = actx.createAnalyser();
+          src.connect(analyser);
+          const buf = new Uint8Array(analyser.frequencyBinCount);
+          meterTimer = setInterval(() => {
+            analyser.getByteFrequencyData(buf);
+            const avg = buf.reduce((a, b) => a + b, 0) / (buf.length * 140);
+            setOrbMode("CORE · LISTENING", Math.min(1, avg));
+          }, 60);
+
+          const chunks = [];
+          activeRec = new MediaRecorder(activeStream);
+          activeRec.ondataavailable = ev => { if (ev.data.size) chunks.push(ev.data); };
+          activeRec.onstop = async () => {
+            const blob = new Blob(chunks, { type: "audio/webm" });
+            const reader = new FileReader();
+            reader.onloadend = async () => {
+              const r = await fetch("/api/jarvis/transcribe", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ audio_base64: reader.result, suffix: ".webm" }),
+              });
+              const d = await r.json();
+              setOrbMode("CORE · STANDBY", 0);
+              if (d.text) sendJarvisMessage(d.text);
+              else showToast(d.error || "No speech detected");
+            };
+            reader.readAsDataURL(blob);
+          };
+          jarvisState.listening = true;
+          btn.textContent = "⏹ Stop Mic";
+          activeRec.start();
+        } catch (err) {
+          showToast("Mic access unavailable: " + err.message);
+          setOrbMode("CORE · STANDBY", 0);
+        }
+      });
+    }
+
     (async function boot() {
       await initDataSource();
       await loadStats();
@@ -3495,6 +4187,7 @@
       const h = window.location.hash;
       if (h === "#archive") switchSection("archive");
       else if (h === "#graph") switchSection("graph");
+      else if (h === "#jarvis" && !state.staticMode) switchSection("jarvis");
       else switchSection("portfolio");
     })();
   </script>
