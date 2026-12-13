@@ -1,29 +1,53 @@
-# Atelier of Inquiry (`洄游`)
+# A.T.E.L.I.E.R. — Atelier of Inquiry (`洄游`)
 
-Offline-first personal research portfolio, curated **101-monograph library** (`285.0 MB` local PDFs across Local AI, Retrieval-Augmented Generation, and Plasma Physics), hybrid full-PDF RAG engine, interactive concept map, and in-browser Reading Room.
+**A**utonomous **T**ool-augmented **E**ngine for **L**iterature, **I**nference & **E**xperimental **R**esearch.
+
+This repository hosts **both**:
+1. **The Public Research Website (`site/`)** — deployed automatically to GitHub Pages via `.github/workflows/pages.yml` (`101`-monograph library across Local AI, Retrieval-Augmented Generation, and Plasma Physics, client-side semantic chunk search + cited extractive Q&A, cross-domain knowledge graph, Reading Room previews, and RSS feed, with private notes/vault stripped).
+   - Live Site: **https://sebasnyc.github.io/atelier-of-inquiry/**
+2. **The A.T.E.L.I.E.R. Desktop Companion & Obsidian Vault Studio (`app.py`, `server.py`, `jarvis_engine.py`, `rag_engine.py`, `updater.py`)** — a local-first Windows desktop companion + Obsidian-style Markdown workstation powered by SQLite `FTS5` + signed feature-hashed vectors + optional local Ollama & Whisper voice.
+
+---
 
 ## Key Capabilities
 
-- **Personal Portfolio & Case Studies (`portfolio.json`)**: Editorial broadsheet with inline Markdown case studies, Reading Room paper highlights & personal marginalia, and live studio configuration (`Edit Portfolio` in local server mode).
-- **Hybrid PDF RAG (`rag_engine.py` + `db.py`)**: Indexes all 101 PDFs into **11,869** page-anchored chunks inside a single `28.5 MB` SQLite file (`papers_db.sqlite`), fusing SQLite `FTS5` BM25 scores with L2-normalized 256-dim signed feature-hashed vectors via Reciprocal Rank Fusion (`RRF`). Supports optional local Ollama synthesis or cited extractive answers.
-- **In-Browser Reading Room**: Streams local PDFs with a Soft Night PDF filter, extracted page-by-page text reader, automated Figure/Table/Equation indexing (`/api/papers/<id>/highlights`), click-to-clip quotes with `(p. N)` citations into SQLite Margin Notes, and `+ arXiv` ingestion.
-- **Cross-Domain Concept Map**: Force-directed constellation computing tag-overlap & cross-domain bridge edges (`270` edges) across Local AI, RAG, and Plasma Physics.
-- **Generative Sky & Eye-Comfort Ergonomics**: Coupled curl vorticity Van Gogh oil sky (`#oilCanvas`), fluid `#venom-goo` ferrofluid streams, drifting sakura petals, Daylight Ivory theme toggle, Calm Sky dimming, and `document.hidden` battery pause.
+- **Desktop Companion HUD (`#companion` via `app.py`)**:
+  - Frameless `470×840` right-docked app window (`Edge --app`) paired with a Windows notification tray icon (`Atelier.bat` / `Atelier.vbs` / `python app.py`).
+  - Right-click the tray icon to switch between **Companion HUD (`#companion`)**, **Obsidian Notes Studio (`#notes`)**, **Today's Daily Note (`#daily`)**, **101-Paper Archive (`#archive`)**, **Knowledge Graph (`#graph`)**, **Browser Website**, **Local `vault/` Folder**, and **Check for Updates**.
+  - **Quick Capture (`+ Daily`)**: Append timestamped bullets directly into today's Obsidian note (`Daily/YYYY-MM-DD.md`).
+  - **Voice Orb & Memory**: Ferrofluid orb, push-to-talk mic (Web Speech / Whisper), auto-speak toggle, persistent facts/reminders, and streaming RAG/workspace tool execution (`Ctrl+J`).
+- **Obsidian-Mode Notes Studio (`#notes`)**:
+  - Left icon ribbon, collapsible folder tree, multi-tab workspace, Live Preview / Source / Split reading modes, `Ctrl+O` quick switcher, `Ctrl+P` command palette, `[[` wikilink & `[[Paper #N]]` autocomplete, YAML frontmatter properties, Obsidian callouts, interactive task checkboxes, incoming backlinks, and file renaming (`POST /api/vault/rename`).
+- **Hybrid Full-PDF RAG (`rag_engine.py` + `db.py`)**:
+  - Indexes `101` local PDFs into **11,869** page-anchored chunks inside `papers_db.sqlite` (FTS5 BM25 + 256-dim signed feature-hashed vectors fused with RRF).
+  - Supports Figure/Table/Equation indexing, soft night PDF viewing, click-to-clip quotes with `(p. N)` citations, and `+ arXiv` ingestion.
+- **Cross-Domain Concept Map (`#graph`)**:
+  - Interactive force-directed constellation (`270` tag-overlap & cross-domain bridge edges, plus live Markdown `vault/` note links in local Studio mode).
+- **Auto-Updater (`updater.py`)**:
+  - Background `origin/main` update checks and UI update notifications for the local desktop app, plus GitHub Actions auto-deploy (`pages.yml`) for `site/`.
+
+---
 
 ## Quick Start
 
 ```powershell
-# Run local server (API + PDF streaming + RAG + live editing)
+# Launch the A.T.E.L.I.E.R. Desktop Companion + Windows System Tray + Local Server
+python app.py
+
+# Or double-click Atelier.bat / Atelier.vbs on Windows
+
+# Run backend + static web UI directly without launching tray window
 python server.py --host 127.0.0.1 --port 8765
 
-# Re-index local PDFs into page chunks
+# Re-index local PDFs and Markdown vault
 python scripts/index_library.py
+python scripts/index_vault.py
 
-# Build standalone static site in site/ (strips private notes/ratings when --public is set)
+# Rebuild standalone public static website in site/ (strips private notes & studio UI)
 python scripts/build_static_site.py --public
 
-# Verify full HTTP API, static bundle, exports, PDFs, RAG, and graph endpoints
+# Verify full HTTP API, vault endpoints, exports, PDFs, RAG, and graph
 python scripts/verify_app.py
 ```
 
-The standalone `site/index.html` snapshot bundles static JSON datasets, artworks (`site/art/`), an RSS feed (`site/reading_list.xml`), and representative PDF excerpts (`window.__STATIC_CHUNKS__`) so client-side semantic chunk search and extractive cited Q&A work even without a backend process.
+> **Privacy Note**: Personal Markdown files (`vault/`), local PDF binaries (`papers/*.pdf`), and your private SQLite workspace (`papers_db.sqlite`) are excluded by `.gitignore` and never committed or published to `site/`.

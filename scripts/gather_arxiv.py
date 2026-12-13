@@ -8,10 +8,17 @@ import sys
 import time
 from pathlib import Path
 
-PYTHON_EXE = r"C:\Users\marti\AppData\Local\Python\bin\python.exe"
-SEARCH_SCRIPT = (
-    r"C:\Users\marti\.gemini\config\plugins\scientific-literature\skills"
-    r"\literature_search_arxiv\scripts\search_arxiv.py"
+PYTHON_EXE = sys.executable
+SEARCH_SCRIPT = str(
+    Path.home()
+    / ".gemini"
+    / "config"
+    / "plugins"
+    / "scientific-literature"
+    / "skills"
+    / "literature_search_arxiv"
+    / "scripts"
+    / "search_arxiv.py"
 )
 OUT_DIR = Path(__file__).resolve().parent.parent / "data" / "raw_arxiv"
 

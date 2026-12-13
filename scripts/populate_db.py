@@ -14,10 +14,17 @@ sys.path.insert(0, str(ROOT_DIR))
 
 import db  # noqa: E402
 
-PYTHON_EXE = r"C:\Users\marti\AppData\Local\Python\bin\python.exe"
-OPENALEX_SCRIPT = (
-    r"C:\Users\marti\.gemini\config\plugins\scientific-literature\skills"
-    r"\literature_search_openalex\scripts\openalex_cli.py"
+PYTHON_EXE = sys.executable
+OPENALEX_SCRIPT = str(
+    Path.home()
+    / ".gemini"
+    / "config"
+    / "plugins"
+    / "scientific-literature"
+    / "skills"
+    / "literature_search_openalex"
+    / "scripts"
+    / "openalex_cli.py"
 )
 
 # Curated catalog: base arXiv ID -> (domain, subtopic, tags, optional curated key_takeaway)

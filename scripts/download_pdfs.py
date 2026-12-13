@@ -13,10 +13,17 @@ sys.path.insert(0, str(ROOT_DIR))
 
 import db  # noqa: E402
 
-PYTHON_EXE = r"C:\Users\marti\AppData\Local\Python\bin\python.exe"
-DOWNLOAD_SCRIPT = (
-    r"C:\Users\marti\.gemini\config\plugins\scientific-literature\skills"
-    r"\literature_search_arxiv\scripts\download_paper.py"
+PYTHON_EXE = sys.executable
+DOWNLOAD_SCRIPT = str(
+    Path.home()
+    / ".gemini"
+    / "config"
+    / "plugins"
+    / "scientific-literature"
+    / "skills"
+    / "literature_search_arxiv"
+    / "scripts"
+    / "download_paper.py"
 )
 
 
