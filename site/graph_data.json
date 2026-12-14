@@ -2906,13 +2906,15 @@
     {
       "id": 58,
       "title": "Signed but Steerable: Measuring and Closing the Text-Vector Integrity Gap in Offline Retrieval-Augmented Generation",
-      "domain": "Local AI & RAG",
+      "domain": "RAG",
       "subtopic": "On-Device & Private RAG",
       "resource_type": "paper",
       "year": 2026,
       "cited_by_count": 1,
       "tags": [
+        "local-ai",
         "offline-rag",
+        "rag",
         "security",
         "vector-integrity"
       ]
@@ -3441,7 +3443,7 @@
     {
       "id": 55,
       "title": "MemLLM: End-to-end In-Storage Acceleration of On-device Retrieval-Augmented Generation using Precomputed KV Caches",
-      "domain": "Local AI & RAG",
+      "domain": "RAG",
       "subtopic": "On-Device & Private RAG",
       "resource_type": "paper",
       "year": 2026,
@@ -3450,13 +3452,15 @@
         "acceleration",
         "in-storage",
         "kv-cache",
-        "on-device-rag"
+        "local-ai",
+        "on-device-rag",
+        "rag"
       ]
     },
     {
       "id": 56,
       "title": "Benchmarking Small Language Models for Legal Retrieval-Augmented Generation: Structural Validity, Citation Compliance, and Inference Efficiency",
-      "domain": "Local AI & RAG",
+      "domain": "RAG",
       "subtopic": "On-Device & Private RAG",
       "resource_type": "paper",
       "year": 2026,
@@ -3464,6 +3468,7 @@
       "tags": [
         "benchmark",
         "efficiency",
+        "local-ai",
         "rag",
         "slm"
       ]
@@ -3471,7 +3476,7 @@
     {
       "id": 57,
       "title": "ZeroRAG: Adaptive Semantic Peer Routing for Decentralized Retrieval-Augmented Generation",
-      "domain": "Local AI & RAG",
+      "domain": "RAG",
       "subtopic": "On-Device & Private RAG",
       "resource_type": "paper",
       "year": 2026,
@@ -3479,27 +3484,30 @@
       "tags": [
         "decentralized-rag",
         "local-ai",
-        "p2p"
+        "p2p",
+        "rag"
       ]
     },
     {
       "id": 59,
       "title": "Private Retrieval Augmented Generation via Random Projection",
-      "domain": "Local AI & RAG",
+      "domain": "RAG",
       "subtopic": "On-Device & Private RAG",
       "resource_type": "paper",
       "year": 2026,
       "cited_by_count": 0,
       "tags": [
+        "local-ai",
         "privacy",
         "private-rag",
+        "rag",
         "random-projection"
       ]
     },
     {
       "id": 60,
       "title": "Measurement-Driven Sub-Network Selection for On-Premise Retrieval-Augmented Factory Agents",
-      "domain": "Local AI & RAG",
+      "domain": "RAG",
       "subtopic": "On-Device & Private RAG",
       "resource_type": "paper",
       "year": 2026,
@@ -3507,6 +3515,7 @@
       "tags": [
         "agents",
         "edge",
+        "local-ai",
         "on-premise",
         "rag"
       ]
@@ -4985,7 +4994,7 @@
       "id": 387,
       "title": "Speech and Language Processing (3rd Edition Draft)",
       "domain": "AI & Machine Learning",
-      "subtopic": "generative-ai",
+      "subtopic": "Generative AI",
       "resource_type": "textbook",
       "year": 2026,
       "cited_by_count": 0,
@@ -5029,7 +5038,7 @@
       "id": 357,
       "title": "ESP-IDF Programming Guide (ESP32)",
       "domain": "Microcontrollers & Embedded Systems",
-      "subtopic": "esp32",
+      "subtopic": "ESP32",
       "resource_type": "textbook",
       "year": 2025,
       "cited_by_count": 0,
@@ -5038,6 +5047,64 @@
         "c",
         "c-plusplus",
         "esp32"
+      ]
+    },
+    {
+      "id": 406,
+      "title": "Blender Reference Manual",
+      "domain": "Materials, Electrical & Applied Engineering",
+      "subtopic": "Blender",
+      "resource_type": "textbook",
+      "year": 2025,
+      "cited_by_count": 0,
+      "tags": [
+        "3d-printing",
+        "blender",
+        "cosplay"
+      ]
+    },
+    {
+      "id": 409,
+      "title": "NVIDIA Jetson Linux Developer Guide",
+      "domain": "Microcontrollers & Embedded Systems",
+      "subtopic": "NVIDIA Jetson",
+      "resource_type": "textbook",
+      "year": 2025,
+      "cited_by_count": 0,
+      "tags": [
+        "linux",
+        "local-ai",
+        "nvidia-jetson"
+      ]
+    },
+    {
+      "id": 410,
+      "title": "Arduino Documentation & Embedded Hardware Reference",
+      "domain": "Microcontrollers & Embedded Systems",
+      "subtopic": "Arduino",
+      "resource_type": "textbook",
+      "year": 2025,
+      "cited_by_count": 0,
+      "tags": [
+        "arduino",
+        "c",
+        "c-plusplus",
+        "circuits"
+      ]
+    },
+    {
+      "id": 427,
+      "title": "Machine Learning Systems: Principles and Practice of Engineering AI Systems",
+      "domain": "Local AI",
+      "subtopic": "Small Models & Edge Agents",
+      "resource_type": "textbook",
+      "year": 2025,
+      "cited_by_count": 0,
+      "tags": [
+        "edge-ai",
+        "inference",
+        "local-ai",
+        "quantization"
       ]
     },
     {
@@ -5058,7 +5125,7 @@
       "id": 355,
       "title": "Raspberry Pi Pico C/C++ SDK: Libraries and Tools for C/C++ Development on RP2040",
       "domain": "Microcontrollers & Embedded Systems",
-      "subtopic": "raspberry-pi",
+      "subtopic": "Raspberry Pi",
       "resource_type": "textbook",
       "year": 2024,
       "cited_by_count": 0,
@@ -5072,7 +5139,7 @@
       "id": 356,
       "title": "Raspberry Pi Pico Python SDK: A MicroPython Environment for RP2040",
       "domain": "Microcontrollers & Embedded Systems",
-      "subtopic": "raspberry-pi",
+      "subtopic": "Raspberry Pi",
       "resource_type": "textbook",
       "year": 2024,
       "cited_by_count": 0,
@@ -5085,7 +5152,7 @@
       "id": 366,
       "title": "Underactuated Robotics: Algorithms for Walking, Running, Swimming, Flying, and Manipulation",
       "domain": "Robotics & Mechatronics",
-      "subtopic": "isaac-sim",
+      "subtopic": "Isaac Sim",
       "resource_type": "textbook",
       "year": 2024,
       "cited_by_count": 0,
@@ -5100,7 +5167,7 @@
       "id": 368,
       "title": "The Rust Programming Language",
       "domain": "Coding Languages",
-      "subtopic": "rust",
+      "subtopic": "Rust",
       "resource_type": "textbook",
       "year": 2024,
       "cited_by_count": 0,
@@ -5113,7 +5180,7 @@
       "id": 370,
       "title": "Beej's Guide to C Programming",
       "domain": "Coding Languages",
-      "subtopic": "c",
+      "subtopic": "C",
       "resource_type": "textbook",
       "year": 2024,
       "cited_by_count": 0,
@@ -5126,7 +5193,7 @@
       "id": 372,
       "title": "The Fuzzing Book: Tools and Techniques for Generating Software Tests",
       "domain": "Coding Languages",
-      "subtopic": "software-testing",
+      "subtopic": "Software Testing",
       "resource_type": "textbook",
       "year": 2024,
       "cited_by_count": 0,
@@ -5143,7 +5210,7 @@
       "id": 374,
       "title": "An Introduction to Computer Networks",
       "domain": "Cybersecurity",
-      "subtopic": "network-and-systems",
+      "subtopic": "Network & Systems",
       "resource_type": "textbook",
       "year": 2024,
       "cited_by_count": 0,
@@ -5157,7 +5224,7 @@
       "id": 380,
       "title": "Notes on Diffy Qs: Differential Equations for Engineers",
       "domain": "Engineering Fundamentals",
-      "subtopic": "diff-equations",
+      "subtopic": "Differential Equations",
       "resource_type": "textbook",
       "year": 2024,
       "cited_by_count": 0,
@@ -5165,6 +5232,64 @@
         "calculus-2",
         "calculus-3",
         "diff-equations"
+      ]
+    },
+    {
+      "id": 405,
+      "title": "Introduction to Programming with Ruby",
+      "domain": "Coding Languages",
+      "subtopic": "Ruby",
+      "resource_type": "textbook",
+      "year": 2024,
+      "cited_by_count": 0,
+      "tags": [
+        "ruby",
+        "software-testing"
+      ]
+    },
+    {
+      "id": 416,
+      "title": "ROS 2 Documentation (Humble Hawksbill)",
+      "domain": "Robotics & Mechatronics",
+      "subtopic": "ROS 2",
+      "resource_type": "textbook",
+      "year": 2024,
+      "cited_by_count": 0,
+      "tags": [
+        "c-plusplus",
+        "general-robotics",
+        "python",
+        "robotics",
+        "ros-2"
+      ]
+    },
+    {
+      "id": 418,
+      "title": "Computer Networks: A Systems Approach (6th Edition)",
+      "domain": "Cybersecurity",
+      "subtopic": "Network & Systems",
+      "resource_type": "textbook",
+      "year": 2024,
+      "cited_by_count": 0,
+      "tags": [
+        "fundamentals",
+        "network-and-systems",
+        "threats-and-attack-vectors"
+      ]
+    },
+    {
+      "id": 430,
+      "title": "Deep Learning Systems: Algorithms and Implementation (CMU 10-714)",
+      "domain": "Local AI",
+      "subtopic": "Inference & KV Cache",
+      "resource_type": "textbook",
+      "year": 2024,
+      "cited_by_count": 0,
+      "tags": [
+        "c-plusplus",
+        "inference",
+        "local-ai",
+        "python"
       ]
     },
     {
@@ -5200,7 +5325,7 @@
       "id": 358,
       "title": "ECE319K: Introduction to Embedded Systems (ARM Cortex-M)",
       "domain": "Microcontrollers & Embedded Systems",
-      "subtopic": "arduino",
+      "subtopic": "Arduino",
       "resource_type": "textbook",
       "year": 2023,
       "cited_by_count": 0,
@@ -5215,7 +5340,7 @@
       "id": 373,
       "title": "A Graduate Course in Applied Cryptography",
       "domain": "Cybersecurity",
-      "subtopic": "cryptography",
+      "subtopic": "Cryptography",
       "resource_type": "textbook",
       "year": 2023,
       "cited_by_count": 0,
@@ -5229,7 +5354,7 @@
       "id": 384,
       "title": "Dive into Deep Learning",
       "domain": "AI & Machine Learning",
-      "subtopic": "machine-learning",
+      "subtopic": "Machine Learning",
       "resource_type": "textbook",
       "year": 2023,
       "cited_by_count": 0,
@@ -5243,7 +5368,7 @@
       "id": 388,
       "title": "Understanding Deep Learning",
       "domain": "AI & Machine Learning",
-      "subtopic": "generative-ai",
+      "subtopic": "Generative AI",
       "resource_type": "textbook",
       "year": 2023,
       "cited_by_count": 0,
@@ -5255,10 +5380,52 @@
       ]
     },
     {
+      "id": 419,
+      "title": "OWASP Web Security Testing Guide (v4.2)",
+      "domain": "Cybersecurity",
+      "subtopic": "Ethical Hacking & Pen Testing",
+      "resource_type": "textbook",
+      "year": 2023,
+      "cited_by_count": 0,
+      "tags": [
+        "cloud-and-application-security",
+        "ethical-hacking-and-pen-testing",
+        "threats-and-attack-vectors"
+      ]
+    },
+    {
+      "id": 420,
+      "title": "The Joy of Cryptography",
+      "domain": "Cybersecurity",
+      "subtopic": "Cryptography",
+      "resource_type": "textbook",
+      "year": 2023,
+      "cited_by_count": 0,
+      "tags": [
+        "cryptography",
+        "fundamentals",
+        "identity-and-access-management"
+      ]
+    },
+    {
+      "id": 423,
+      "title": "Artificial Intelligence: Foundations of Computational Agents (3rd Edition)",
+      "domain": "AI & Machine Learning",
+      "subtopic": "Artificial Intelligence",
+      "resource_type": "textbook",
+      "year": 2023,
+      "cited_by_count": 0,
+      "tags": [
+        "artificial-intelligence",
+        "machine-learning",
+        "robotics"
+      ]
+    },
+    {
       "id": 351,
       "title": "Troubleshooting Motors and Controls",
       "domain": "Motors & Actuators",
-      "subtopic": "dc-motors",
+      "subtopic": "DC Motors",
       "resource_type": "textbook",
       "year": 2022,
       "cited_by_count": 0,
@@ -5272,7 +5439,7 @@
       "id": 359,
       "title": "Lessons in Industrial Instrumentation",
       "domain": "Sensors & Perception",
-      "subtopic": "tactile-and-force",
+      "subtopic": "Tactile & Force",
       "resource_type": "textbook",
       "year": 2022,
       "cited_by_count": 0,
@@ -5287,7 +5454,7 @@
       "id": 360,
       "title": "Computer Vision: Algorithms and Applications (2nd Edition)",
       "domain": "Sensors & Perception",
-      "subtopic": "vision-and-cameras",
+      "subtopic": "Vision & Cameras",
       "resource_type": "textbook",
       "year": 2022,
       "cited_by_count": 0,
@@ -5300,7 +5467,7 @@
       "id": 365,
       "title": "Introduction to Autonomous Robots: Mechanisms, Sensors, Actuators, and Algorithms",
       "domain": "Robotics & Mechatronics",
-      "subtopic": "general-robotics",
+      "subtopic": "General Robotics",
       "resource_type": "textbook",
       "year": 2022,
       "cited_by_count": 0,
@@ -5316,7 +5483,7 @@
       "id": 371,
       "title": "Introduction to Programming Using Java (Javanotes 9, JavaFX Edition)",
       "domain": "Coding Languages",
-      "subtopic": "java",
+      "subtopic": "Java",
       "resource_type": "textbook",
       "year": 2022,
       "cited_by_count": 0,
@@ -5329,7 +5496,7 @@
       "id": 391,
       "title": "Engineering Statics: Open and Interactive",
       "domain": "Materials, Electrical & Applied Engineering",
-      "subtopic": "materials",
+      "subtopic": "Materials",
       "resource_type": "textbook",
       "year": 2022,
       "cited_by_count": 0,
@@ -5341,10 +5508,39 @@
       ]
     },
     {
+      "id": 407,
+      "title": "Mechanics Map: Engineering Statics and Dynamics",
+      "domain": "Materials, Electrical & Applied Engineering",
+      "subtopic": "Materials",
+      "resource_type": "textbook",
+      "year": 2022,
+      "cited_by_count": 0,
+      "tags": [
+        "autocad",
+        "drones",
+        "fusion",
+        "materials"
+      ]
+    },
+    {
+      "id": 429,
+      "title": "Efficiently Scaling Transformer Inference",
+      "domain": "Local AI",
+      "subtopic": "Inference & KV Cache",
+      "resource_type": "textbook",
+      "year": 2022,
+      "cited_by_count": 0,
+      "tags": [
+        "inference",
+        "kv-cache",
+        "local-ai"
+      ]
+    },
+    {
       "id": 352,
       "title": "Hydraulics and Electrical Control of Hydraulic Systems",
       "domain": "Motors & Actuators",
-      "subtopic": "linear-actuators",
+      "subtopic": "Linear Actuators",
       "resource_type": "textbook",
       "year": 2021,
       "cited_by_count": 0,
@@ -5358,7 +5554,7 @@
       "id": 390,
       "title": "Physical Modeling in MATLAB (4th Edition)",
       "domain": "Materials, Electrical & Applied Engineering",
-      "subtopic": "matlab",
+      "subtopic": "MATLAB",
       "resource_type": "textbook",
       "year": 2021,
       "cited_by_count": 0,
@@ -5371,7 +5567,7 @@
       "id": 393,
       "title": "Fluid Mechanics",
       "domain": "Materials, Electrical & Applied Engineering",
-      "subtopic": "turbine",
+      "subtopic": "Turbine",
       "resource_type": "textbook",
       "year": 2021,
       "cited_by_count": 0,
@@ -5382,10 +5578,80 @@
       ]
     },
     {
+      "id": 400,
+      "title": "Precalculus 2e (OpenStax)",
+      "domain": "Engineering Fundamentals",
+      "subtopic": "Precalculus",
+      "resource_type": "textbook",
+      "year": 2021,
+      "cited_by_count": 0,
+      "tags": [
+        "algebra-and-precalculus",
+        "calculus-1",
+        "precalculus"
+      ]
+    },
+    {
+      "id": 413,
+      "title": "DC Electrical Circuit Analysis: A Practical Approach",
+      "domain": "Motors & Actuators",
+      "subtopic": "DC Motors",
+      "resource_type": "textbook",
+      "year": 2021,
+      "cited_by_count": 0,
+      "tags": [
+        "circuits",
+        "dc-motors",
+        "electrical-engineering"
+      ]
+    },
+    {
+      "id": 425,
+      "title": "Pretrained Transformers for Text Ranking: BERT and Beyond",
+      "domain": "RAG",
+      "subtopic": "Hybrid Retrieval & Reranking",
+      "resource_type": "textbook",
+      "year": 2021,
+      "cited_by_count": 0,
+      "tags": [
+        "hybrid-retrieval",
+        "rag",
+        "reranking"
+      ]
+    },
+    {
+      "id": 426,
+      "title": "Knowledge Graphs",
+      "domain": "RAG",
+      "subtopic": "GraphRAG",
+      "resource_type": "textbook",
+      "year": 2021,
+      "cited_by_count": 0,
+      "tags": [
+        "graphrag",
+        "knowledge-graphs",
+        "rag"
+      ]
+    },
+    {
+      "id": 428,
+      "title": "A Survey of Quantization Methods for Efficient Neural Network Inference",
+      "domain": "Local AI",
+      "subtopic": "Quantization & Compression",
+      "resource_type": "textbook",
+      "year": 2021,
+      "cited_by_count": 0,
+      "tags": [
+        "compression",
+        "local-ai",
+        "quantization"
+      ]
+    },
+    {
       "id": 350,
       "title": "Introduction to Electric Power Systems",
       "domain": "Motors & Actuators",
-      "subtopic": "rotary-actuators",
+      "subtopic": "Rotary Actuators",
       "resource_type": "textbook",
       "year": 2020,
       "cited_by_count": 0,
@@ -5400,7 +5666,7 @@
       "id": 353,
       "title": "Lessons in Electric Circuits, Volume II: AC",
       "domain": "Motors & Actuators",
-      "subtopic": "servo-motors",
+      "subtopic": "Servo Motors",
       "resource_type": "textbook",
       "year": 2020,
       "cited_by_count": 0,
@@ -5415,7 +5681,7 @@
       "id": 362,
       "title": "Feedback Systems: An Introduction for Scientists and Engineers (2nd Edition)",
       "domain": "Sensors & Perception",
-      "subtopic": "position-and-rotation-encoders",
+      "subtopic": "Position & Rotation Encoders",
       "resource_type": "textbook",
       "year": 2020,
       "cited_by_count": 0,
@@ -5429,7 +5695,7 @@
       "id": 367,
       "title": "Lessons in Electric Circuits, Volume I: DC",
       "domain": "Robotics & Mechatronics",
-      "subtopic": "circuits",
+      "subtopic": "Circuits",
       "resource_type": "textbook",
       "year": 2020,
       "cited_by_count": 0,
@@ -5444,7 +5710,7 @@
       "id": 375,
       "title": "NIST SP 800-53 Rev. 5: Security and Privacy Controls for Information Systems and Organizations",
       "domain": "Cybersecurity",
-      "subtopic": "grc",
+      "subtopic": "GRC",
       "resource_type": "textbook",
       "year": 2020,
       "cited_by_count": 0,
@@ -5459,7 +5725,7 @@
       "id": 378,
       "title": "Security Engineering: A Guide to Building Dependable Distributed Systems (3rd Edition)",
       "domain": "Cybersecurity",
-      "subtopic": "fundamentals",
+      "subtopic": "Fundamentals",
       "resource_type": "textbook",
       "year": 2020,
       "cited_by_count": 0,
@@ -5474,7 +5740,7 @@
       "id": 379,
       "title": "Linear Algebra (4th Edition)",
       "domain": "Engineering Fundamentals",
-      "subtopic": "linear-algebra",
+      "subtopic": "Linear Algebra",
       "resource_type": "textbook",
       "year": 2020,
       "cited_by_count": 0,
@@ -5487,7 +5753,7 @@
       "id": 385,
       "title": "Mathematics for Machine Learning",
       "domain": "AI & Machine Learning",
-      "subtopic": "machine-learning",
+      "subtopic": "Machine Learning",
       "resource_type": "textbook",
       "year": 2020,
       "cited_by_count": 0,
@@ -5501,7 +5767,7 @@
       "id": 394,
       "title": "Lessons in Electric Circuits, Volume III: Semiconductors",
       "domain": "Materials, Electrical & Applied Engineering",
-      "subtopic": "electrical-engineering",
+      "subtopic": "Electrical Engineering",
       "resource_type": "textbook",
       "year": 2020,
       "cited_by_count": 0,
@@ -5515,7 +5781,7 @@
       "id": 396,
       "title": "Introduction to Plasma Physics (CERN Accelerator School Lecture Notes)",
       "domain": "Plasma Physics",
-      "subtopic": "plasma-physics",
+      "subtopic": "Inertial Confinement & Laser-Plasma",
       "resource_type": "textbook",
       "year": 2020,
       "cited_by_count": 0,
@@ -5524,10 +5790,38 @@
       ]
     },
     {
+      "id": 408,
+      "title": "Lessons in Electric Circuits, Volume IV: Digital",
+      "domain": "Materials, Electrical & Applied Engineering",
+      "subtopic": "Electrical Engineering",
+      "resource_type": "textbook",
+      "year": 2020,
+      "cited_by_count": 0,
+      "tags": [
+        "appliances",
+        "circuits",
+        "electrical-engineering"
+      ]
+    },
+    {
+      "id": 412,
+      "title": "Deep Learning for 3D Point Clouds: A Survey",
+      "domain": "Sensors & Perception",
+      "subtopic": "LiDAR Sensors",
+      "resource_type": "textbook",
+      "year": 2020,
+      "cited_by_count": 0,
+      "tags": [
+        "lidar-sensors",
+        "machine-learning",
+        "vision-and-cameras"
+      ]
+    },
+    {
       "id": 363,
       "title": "Modern Robotics: Mechanics, Planning, and Control",
       "domain": "Robotics & Mechatronics",
-      "subtopic": "kinematics",
+      "subtopic": "Kinematics",
       "resource_type": "textbook",
       "year": 2019,
       "cited_by_count": 0,
@@ -5541,7 +5835,7 @@
       "id": 383,
       "title": "Chemistry 2e (OpenStax)",
       "domain": "Engineering Fundamentals",
-      "subtopic": "general-chemistry",
+      "subtopic": "General Chemistry",
       "resource_type": "textbook",
       "year": 2019,
       "cited_by_count": 0,
@@ -5554,7 +5848,7 @@
       "id": 389,
       "title": "The Linux Command Line (5th Internet Edition)",
       "domain": "Materials, Electrical & Applied Engineering",
-      "subtopic": "linux",
+      "subtopic": "Linux",
       "resource_type": "textbook",
       "year": 2019,
       "cited_by_count": 0,
@@ -5567,7 +5861,7 @@
       "id": 395,
       "title": "NRL Plasma Formulary",
       "domain": "Plasma Physics",
-      "subtopic": "plasma-physics",
+      "subtopic": "Magnetic Confinement & Tokamaks",
       "resource_type": "textbook",
       "year": 2019,
       "cited_by_count": 0,
@@ -5576,10 +5870,38 @@
       ]
     },
     {
+      "id": 431,
+      "title": "Basics of Laser-Plasma Interaction: A Selection of Topics",
+      "domain": "Plasma Physics",
+      "subtopic": "Inertial Confinement & Laser-Plasma",
+      "resource_type": "textbook",
+      "year": 2019,
+      "cited_by_count": 0,
+      "tags": [
+        "inertial-confinement",
+        "laser-plasma",
+        "plasma-physics"
+      ]
+    },
+    {
+      "id": 432,
+      "title": "The Material Properties of Weakly Collisional, High-Beta Plasmas",
+      "domain": "Plasma Physics",
+      "subtopic": "Space & Astrophysical Plasmas",
+      "resource_type": "textbook",
+      "year": 2019,
+      "cited_by_count": 0,
+      "tags": [
+        "astrophysical-plasmas",
+        "gyrokinetics",
+        "plasma-physics"
+      ]
+    },
+    {
       "id": 386,
       "title": "Reinforcement Learning: An Introduction (2nd Edition)",
       "domain": "AI & Machine Learning",
-      "subtopic": "artificial-intelligence",
+      "subtopic": "Artificial Intelligence",
       "resource_type": "textbook",
       "year": 2018,
       "cited_by_count": 0,
@@ -5593,7 +5915,7 @@
       "id": 392,
       "title": "Introduction to Aerospace Structures and Materials",
       "domain": "Materials, Electrical & Applied Engineering",
-      "subtopic": "drones",
+      "subtopic": "Drones",
       "resource_type": "textbook",
       "year": 2018,
       "cited_by_count": 0,
@@ -5609,7 +5931,7 @@
       "id": 354,
       "title": "Introduction to Embedded Systems: A Cyber-Physical Systems Approach",
       "domain": "Microcontrollers & Embedded Systems",
-      "subtopic": "esp32",
+      "subtopic": "ESP32",
       "resource_type": "textbook",
       "year": 2017,
       "cited_by_count": 0,
@@ -5624,7 +5946,7 @@
       "id": 361,
       "title": "State Estimation for Robotics",
       "domain": "Sensors & Perception",
-      "subtopic": "imu",
+      "subtopic": "IMU",
       "resource_type": "textbook",
       "year": 2017,
       "cited_by_count": 0,
@@ -5639,7 +5961,7 @@
       "id": 377,
       "title": "NIST SP 800-63-3: Digital Identity Guidelines",
       "domain": "Cybersecurity",
-      "subtopic": "identity-and-access-management",
+      "subtopic": "Identity & Access Management",
       "resource_type": "textbook",
       "year": 2017,
       "cited_by_count": 0,
@@ -5653,7 +5975,7 @@
       "id": 369,
       "title": "Think Python: How to Think Like a Computer Scientist (2nd Edition)",
       "domain": "Coding Languages",
-      "subtopic": "python",
+      "subtopic": "Python",
       "resource_type": "textbook",
       "year": 2016,
       "cited_by_count": 0,
@@ -5666,7 +5988,7 @@
       "id": 381,
       "title": "Calculus Volume 1 (OpenStax)",
       "domain": "Engineering Fundamentals",
-      "subtopic": "calculus-1",
+      "subtopic": "Calculus 1",
       "resource_type": "textbook",
       "year": 2016,
       "cited_by_count": 0,
@@ -5681,7 +6003,7 @@
       "id": 382,
       "title": "University Physics Volume 1, 2 & 3 (OpenStax)",
       "domain": "Engineering Fundamentals",
-      "subtopic": "physics-1",
+      "subtopic": "Physics 1",
       "resource_type": "textbook",
       "year": 2016,
       "cited_by_count": 0,
@@ -5692,15 +6014,71 @@
       ]
     },
     {
+      "id": 401,
+      "title": "Calculus Volume 2 (OpenStax)",
+      "domain": "Engineering Fundamentals",
+      "subtopic": "Calculus 2",
+      "resource_type": "textbook",
+      "year": 2016,
+      "cited_by_count": 0,
+      "tags": [
+        "calculus-1",
+        "calculus-2",
+        "diff-equations"
+      ]
+    },
+    {
+      "id": 402,
+      "title": "Calculus Volume 3 (OpenStax)",
+      "domain": "Engineering Fundamentals",
+      "subtopic": "Calculus 3",
+      "resource_type": "textbook",
+      "year": 2016,
+      "cited_by_count": 0,
+      "tags": [
+        "calculus-3",
+        "linear-algebra",
+        "physics-2"
+      ]
+    },
+    {
+      "id": 422,
+      "title": "Deep Learning",
+      "domain": "AI & Machine Learning",
+      "subtopic": "Generative AI",
+      "resource_type": "textbook",
+      "year": 2016,
+      "cited_by_count": 0,
+      "tags": [
+        "artificial-intelligence",
+        "generative-ai",
+        "machine-learning"
+      ]
+    },
+    {
       "id": 397,
       "title": "Kinetic Theory and Magnetohydrodynamics of Plasmas",
       "domain": "Plasma Physics",
-      "subtopic": "plasma-physics",
+      "subtopic": "Magnetic Confinement & Tokamaks",
       "resource_type": "textbook",
       "year": 2015,
       "cited_by_count": 0,
       "tags": [
         "plasma-physics"
+      ]
+    },
+    {
+      "id": 424,
+      "title": "Search Engines: Information Retrieval in Practice",
+      "domain": "RAG",
+      "subtopic": "Foundational RAG",
+      "resource_type": "textbook",
+      "year": 2015,
+      "cited_by_count": 0,
+      "tags": [
+        "foundational-rag",
+        "hybrid-retrieval",
+        "rag"
       ]
     },
     {
@@ -5721,12 +6099,53 @@
       "id": 398,
       "title": "Plasma Physics: An Introduction",
       "domain": "Plasma Physics",
-      "subtopic": "plasma-physics",
+      "subtopic": "Magnetic Confinement & Tokamaks",
       "resource_type": "textbook",
       "year": 2014,
       "cited_by_count": 0,
       "tags": [
         "plasma-physics"
+      ]
+    },
+    {
+      "id": 403,
+      "title": "Think C++: How to Think Like a Computer Scientist (C++ Version)",
+      "domain": "Coding Languages",
+      "subtopic": "C++",
+      "resource_type": "textbook",
+      "year": 2014,
+      "cited_by_count": 0,
+      "tags": [
+        "c",
+        "c-plusplus",
+        "software-testing"
+      ]
+    },
+    {
+      "id": 404,
+      "title": "Fundamentals of Computer Programming with C#",
+      "domain": "Coding Languages",
+      "subtopic": "C#",
+      "resource_type": "textbook",
+      "year": 2013,
+      "cited_by_count": 0,
+      "tags": [
+        "c-sharp",
+        "software-testing"
+      ]
+    },
+    {
+      "id": 417,
+      "title": "Swarm Robotics: A Review from the Swarm Engineering Perspective",
+      "domain": "Robotics & Mechatronics",
+      "subtopic": "Swarm Robotics",
+      "resource_type": "textbook",
+      "year": 2013,
+      "cited_by_count": 0,
+      "tags": [
+        "drones",
+        "robotics",
+        "swarm-robotics"
       ]
     },
     {
@@ -5748,7 +6167,7 @@
       "id": 376,
       "title": "NIST SP 800-61 Rev. 2: Computer Security Incident Handling Guide",
       "domain": "Cybersecurity",
-      "subtopic": "incident-response",
+      "subtopic": "Incident Response",
       "resource_type": "textbook",
       "year": 2012,
       "cited_by_count": 0,
@@ -5759,10 +6178,65 @@
       ]
     },
     {
+      "id": 411,
+      "title": "Computer Vision: Models, Learning, and Inference",
+      "domain": "Sensors & Perception",
+      "subtopic": "Vision & Cameras",
+      "resource_type": "textbook",
+      "year": 2012,
+      "cited_by_count": 0,
+      "tags": [
+        "machine-learning",
+        "vision-and-cameras"
+      ]
+    },
+    {
+      "id": 414,
+      "title": "Dynamic Systems and Control",
+      "domain": "Motors & Actuators",
+      "subtopic": "Servo Motors",
+      "resource_type": "textbook",
+      "year": 2011,
+      "cited_by_count": 0,
+      "tags": [
+        "linear-actuators",
+        "linear-algebra",
+        "rotary-actuators",
+        "servo-motors"
+      ]
+    },
+    {
+      "id": 433,
+      "title": "Sizing of Hall Effect Thrusters with Input Power and Thrust Level: An Empirical Approach",
+      "domain": "Plasma Physics",
+      "subtopic": "Low-Temperature & Propulsion Plasmas",
+      "resource_type": "textbook",
+      "year": 2011,
+      "cited_by_count": 0,
+      "tags": [
+        "electric-propulsion",
+        "low-temperature-plasma",
+        "plasma-physics"
+      ]
+    },
+    {
+      "id": 421,
+      "title": "The Elements of Statistical Learning (2nd Edition)",
+      "domain": "AI & Machine Learning",
+      "subtopic": "Machine Learning",
+      "resource_type": "textbook",
+      "year": 2009,
+      "cited_by_count": 0,
+      "tags": [
+        "artificial-intelligence",
+        "machine-learning"
+      ]
+    },
+    {
       "id": 364,
       "title": "Planning Algorithms",
       "domain": "Robotics & Mechatronics",
-      "subtopic": "robotics",
+      "subtopic": "Robotics",
       "resource_type": "textbook",
       "year": 2006,
       "cited_by_count": 0,
@@ -5777,12 +6251,26 @@
       "id": 399,
       "title": "Introduction to Plasma Physics I (MIT 22.611J)",
       "domain": "Plasma Physics",
-      "subtopic": "plasma-physics",
+      "subtopic": "Magnetic Confinement & Tokamaks",
       "resource_type": "textbook",
       "year": 2003,
       "cited_by_count": 0,
       "tags": [
         "plasma-physics"
+      ]
+    },
+    {
+      "id": 415,
+      "title": "A Mathematical Introduction to Robotic Manipulation",
+      "domain": "Robotics & Mechatronics",
+      "subtopic": "Kinematics",
+      "resource_type": "textbook",
+      "year": 1994,
+      "cited_by_count": 0,
+      "tags": [
+        "general-robotics",
+        "kinematics",
+        "robotics"
       ]
     }
   ],
@@ -5870,30 +6358,30 @@
     },
     {
       "source": 1,
-      "target": 56,
-      "weight": 3.5,
-      "shared_tags": [
-        "rag"
-      ],
-      "cross_domain": true
-    },
-    {
-      "source": 1,
-      "target": 60,
-      "weight": 3.5,
-      "shared_tags": [
-        "rag"
-      ],
-      "cross_domain": true
-    },
-    {
-      "source": 1,
       "target": 387,
       "weight": 3.5,
       "shared_tags": [
         "rag"
       ],
       "cross_domain": true
+    },
+    {
+      "source": 1,
+      "target": 4,
+      "weight": 2.6,
+      "shared_tags": [
+        "foundational"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 1,
+      "target": 3,
+      "weight": 2.6,
+      "shared_tags": [
+        "foundational"
+      ],
+      "cross_domain": false
     },
     {
       "source": 2,
@@ -6239,11 +6727,11 @@
     },
     {
       "source": 309,
-      "target": 317,
-      "weight": 4.0,
+      "target": 416,
+      "weight": 4.6,
       "shared_tags": [
-        "arxiv",
-        "robotics"
+        "robotics",
+        "ros-2"
       ],
       "cross_domain": false
     },
@@ -6272,17 +6760,17 @@
       "cross_domain": false
     },
     {
-      "source": 303,
-      "target": 313,
-      "weight": 4.0,
+      "source": 313,
+      "target": 366,
+      "weight": 4.6,
       "shared_tags": [
-        "arxiv",
-        "general-robotics"
+        "general-robotics",
+        "isaac-sim"
       ],
       "cross_domain": false
     },
     {
-      "source": 302,
+      "source": 303,
       "target": 313,
       "weight": 4.0,
       "shared_tags": [
@@ -6333,6 +6821,16 @@
     },
     {
       "source": 221,
+      "target": 406,
+      "weight": 4.0,
+      "shared_tags": [
+        "blender",
+        "cosplay"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 221,
       "target": 222,
       "weight": 2.6,
       "shared_tags": [
@@ -6346,15 +6844,6 @@
       "weight": 2.6,
       "shared_tags": [
         "cosplay"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 204,
-      "target": 221,
-      "weight": 2.0,
-      "shared_tags": [
-        "blender"
       ],
       "cross_domain": false
     },
@@ -6499,6 +6988,13 @@
     {
       "source": 5,
       "target": 8,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 5,
+      "target": 424,
       "weight": 0.6,
       "shared_tags": [],
       "cross_domain": false
@@ -6780,16 +7276,16 @@
       "cross_domain": false
     },
     {
-      "source": 210,
-      "target": 219,
-      "weight": 2.0,
+      "source": 219,
+      "target": 393,
+      "weight": 2.6,
       "shared_tags": [
-        "materials"
+        "turbine"
       ],
       "cross_domain": false
     },
     {
-      "source": 209,
+      "source": 210,
       "target": 219,
       "weight": 2.0,
       "shared_tags": [
@@ -7003,17 +7499,17 @@
       "cross_domain": false
     },
     {
-      "source": 303,
-      "target": 317,
-      "weight": 4.0,
+      "source": 317,
+      "target": 417,
+      "weight": 4.6,
       "shared_tags": [
-        "arxiv",
-        "robotics"
+        "robotics",
+        "swarm-robotics"
       ],
       "cross_domain": false
     },
     {
-      "source": 302,
+      "source": 303,
       "target": 317,
       "weight": 4.0,
       "shared_tags": [
@@ -7204,21 +7700,21 @@
     },
     {
       "source": 303,
-      "target": 316,
-      "weight": 4.0,
+      "target": 365,
+      "weight": 4.6,
       "shared_tags": [
-        "arxiv",
+        "general-robotics",
         "robotics"
       ],
       "cross_domain": false
     },
     {
       "source": 303,
-      "target": 312,
+      "target": 316,
       "weight": 4.0,
       "shared_tags": [
         "arxiv",
-        "general-robotics"
+        "robotics"
       ],
       "cross_domain": false
     },
@@ -7259,6 +7755,16 @@
       "cross_domain": true
     },
     {
+      "source": 183,
+      "target": 427,
+      "weight": 5.5,
+      "shared_tags": [
+        "edge-ai",
+        "local-ai"
+      ],
+      "cross_domain": true
+    },
+    {
       "source": 182,
       "target": 183,
       "weight": 4.6,
@@ -7289,16 +7795,6 @@
       "cross_domain": false
     },
     {
-      "source": 183,
-      "target": 187,
-      "weight": 4.6,
-      "shared_tags": [
-        "edge-ai",
-        "local-ai"
-      ],
-      "cross_domain": false
-    },
-    {
       "source": 215,
       "target": 217,
       "weight": 4.6,
@@ -7319,18 +7815,18 @@
       "cross_domain": false
     },
     {
-      "source": 194,
-      "target": 217,
-      "weight": 2.0,
+      "source": 217,
+      "target": 417,
+      "weight": 3.5,
       "shared_tags": [
         "drones"
       ],
-      "cross_domain": false
+      "cross_domain": true
     },
     {
       "source": 217,
-      "target": 393,
-      "weight": 2.0,
+      "target": 392,
+      "weight": 2.6,
       "shared_tags": [
         "drones"
       ],
@@ -7349,6 +7845,16 @@
       "cross_domain": false
     },
     {
+      "source": 316,
+      "target": 417,
+      "weight": 4.6,
+      "shared_tags": [
+        "robotics",
+        "swarm-robotics"
+      ],
+      "cross_domain": false
+    },
+    {
       "source": 302,
       "target": 316,
       "weight": 4.0,
@@ -7361,16 +7867,6 @@
     {
       "source": 316,
       "target": 319,
-      "weight": 4.0,
-      "shared_tags": [
-        "arxiv",
-        "robotics"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 310,
-      "target": 316,
       "weight": 4.0,
       "shared_tags": [
         "arxiv",
@@ -7430,6 +7926,22 @@
       "shared_tags": [
         "reranking"
       ],
+      "cross_domain": false
+    },
+    {
+      "source": 8,
+      "target": 425,
+      "weight": 2.0,
+      "shared_tags": [
+        "reranking"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 8,
+      "target": 424,
+      "weight": 0.6,
+      "shared_tags": [],
       "cross_domain": false
     },
     {
@@ -7579,26 +8091,26 @@
       "cross_domain": false
     },
     {
-      "source": 194,
-      "target": 215,
-      "weight": 2.0,
-      "shared_tags": [
-        "drones"
-      ],
-      "cross_domain": false
-    },
-    {
       "source": 215,
-      "target": 393,
-      "weight": 2.0,
+      "target": 417,
+      "weight": 3.5,
       "shared_tags": [
         "drones"
       ],
-      "cross_domain": false
+      "cross_domain": true
     },
     {
       "source": 215,
       "target": 392,
+      "weight": 2.6,
+      "shared_tags": [
+        "drones"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 194,
+      "target": 215,
       "weight": 2.0,
       "shared_tags": [
         "drones"
@@ -7709,11 +8221,11 @@
     {
       "source": 9,
       "target": 56,
-      "weight": 3.5,
+      "weight": 2.0,
       "shared_tags": [
         "efficiency"
       ],
-      "cross_domain": true
+      "cross_domain": false
     },
     {
       "source": 9,
@@ -7789,8 +8301,8 @@
     },
     {
       "source": 152,
-      "target": 375,
-      "weight": 2.0,
+      "target": 419,
+      "weight": 2.6,
       "shared_tags": [
         "ethical-hacking-and-pen-testing"
       ],
@@ -7798,7 +8310,7 @@
     },
     {
       "source": 152,
-      "target": 378,
+      "target": 375,
       "weight": 2.0,
       "shared_tags": [
         "ethical-hacking-and-pen-testing"
@@ -7822,6 +8334,13 @@
     {
       "source": 10,
       "target": 14,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 10,
+      "target": 425,
       "weight": 0.6,
       "shared_tags": [],
       "cross_domain": false
@@ -7992,6 +8511,16 @@
     },
     {
       "source": 302,
+      "target": 365,
+      "weight": 4.6,
+      "shared_tags": [
+        "general-robotics",
+        "robotics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 302,
       "target": 312,
       "weight": 4.0,
       "shared_tags": [
@@ -8003,16 +8532,6 @@
     {
       "source": 302,
       "target": 319,
-      "weight": 4.0,
-      "shared_tags": [
-        "arxiv",
-        "robotics"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 302,
-      "target": 310,
       "weight": 4.0,
       "shared_tags": [
         "arxiv",
@@ -8092,7 +8611,7 @@
     {
       "source": 210,
       "target": 391,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "materials"
       ],
@@ -8182,6 +8701,15 @@
       "cross_domain": false
     },
     {
+      "source": 154,
+      "target": 419,
+      "weight": 2.6,
+      "shared_tags": [
+        "ethical-hacking-and-pen-testing"
+      ],
+      "cross_domain": false
+    },
+    {
       "source": 135,
       "target": 154,
       "weight": 2.0,
@@ -8193,15 +8721,6 @@
     {
       "source": 154,
       "target": 375,
-      "weight": 2.0,
-      "shared_tags": [
-        "ethical-hacking-and-pen-testing"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 154,
-      "target": 378,
       "weight": 2.0,
       "shared_tags": [
         "ethical-hacking-and-pen-testing"
@@ -8229,7 +8748,7 @@
     {
       "source": 209,
       "target": 391,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "materials"
       ],
@@ -8237,8 +8756,8 @@
     },
     {
       "source": 209,
-      "target": 392,
-      "weight": 2.0,
+      "target": 407,
+      "weight": 2.6,
       "shared_tags": [
         "materials"
       ],
@@ -8282,6 +8801,15 @@
         "arxiv"
       ],
       "cross_domain": true
+    },
+    {
+      "source": 153,
+      "target": 419,
+      "weight": 2.6,
+      "shared_tags": [
+        "ethical-hacking-and-pen-testing"
+      ],
+      "cross_domain": false
     },
     {
       "source": 153,
@@ -8377,11 +8905,11 @@
       "cross_domain": true
     },
     {
-      "source": 36,
+      "source": 58,
       "target": 181,
       "weight": 3.5,
       "shared_tags": [
-        "survey"
+        "local-ai"
       ],
       "cross_domain": true
     },
@@ -8398,22 +8926,22 @@
       "cross_domain": false
     },
     {
+      "source": 312,
+      "target": 366,
+      "weight": 4.6,
+      "shared_tags": [
+        "general-robotics",
+        "isaac-sim"
+      ],
+      "cross_domain": false
+    },
+    {
       "source": 304,
       "target": 312,
       "weight": 4.0,
       "shared_tags": [
         "arxiv",
         "general-robotics"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 312,
-      "target": 366,
-      "weight": 4.0,
-      "shared_tags": [
-        "general-robotics",
-        "isaac-sim"
       ],
       "cross_domain": false
     },
@@ -8433,6 +8961,15 @@
       "shared_tags": [
         "3d-printing",
         "additive-manufacturing"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 207,
+      "target": 406,
+      "weight": 2.0,
+      "shared_tags": [
+        "3d-printing"
       ],
       "cross_domain": false
     },
@@ -8631,17 +9168,17 @@
     },
     {
       "source": 310,
-      "target": 320,
-      "weight": 4.0,
+      "target": 416,
+      "weight": 4.6,
       "shared_tags": [
-        "arxiv",
-        "robotics"
+        "robotics",
+        "ros-2"
       ],
       "cross_domain": false
     },
     {
       "source": 310,
-      "target": 315,
+      "target": 320,
       "weight": 4.0,
       "shared_tags": [
         "arxiv",
@@ -9023,6 +9560,24 @@
       "cross_domain": true
     },
     {
+      "source": 216,
+      "target": 417,
+      "weight": 3.5,
+      "shared_tags": [
+        "drones"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 216,
+      "target": 392,
+      "weight": 2.6,
+      "shared_tags": [
+        "drones"
+      ],
+      "cross_domain": false
+    },
+    {
       "source": 194,
       "target": 216,
       "weight": 2.0,
@@ -9033,16 +9588,7 @@
     },
     {
       "source": 216,
-      "target": 393,
-      "weight": 2.0,
-      "shared_tags": [
-        "drones"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 216,
-      "target": 392,
+      "target": 407,
       "weight": 2.0,
       "shared_tags": [
         "drones"
@@ -9134,6 +9680,16 @@
       "cross_domain": false
     },
     {
+      "source": 315,
+      "target": 417,
+      "weight": 4.6,
+      "shared_tags": [
+        "robotics",
+        "swarm-robotics"
+      ],
+      "cross_domain": false
+    },
+    {
       "source": 307,
       "target": 315,
       "weight": 4.0,
@@ -9156,16 +9712,6 @@
     {
       "source": 315,
       "target": 318,
-      "weight": 4.0,
-      "shared_tags": [
-        "arxiv",
-        "robotics"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 305,
-      "target": 315,
       "weight": 4.0,
       "shared_tags": [
         "arxiv",
@@ -9236,12 +9782,12 @@
     },
     {
       "source": 193,
-      "target": 389,
-      "weight": 2.0,
+      "target": 409,
+      "weight": 3.5,
       "shared_tags": [
         "linux"
       ],
-      "cross_domain": false
+      "cross_domain": true
     },
     {
       "source": 76,
@@ -9418,20 +9964,20 @@
     },
     {
       "source": 307,
-      "target": 311,
-      "weight": 4.0,
+      "target": 363,
+      "weight": 4.6,
       "shared_tags": [
-        "arxiv",
+        "kinematics",
         "robotics"
       ],
       "cross_domain": false
     },
     {
       "source": 307,
-      "target": 318,
-      "weight": 4.0,
+      "target": 415,
+      "weight": 4.6,
       "shared_tags": [
-        "arxiv",
+        "kinematics",
         "robotics"
       ],
       "cross_domain": false
@@ -9447,6 +9993,25 @@
       "cross_domain": true
     },
     {
+      "source": 60,
+      "target": 184,
+      "weight": 5.5,
+      "shared_tags": [
+        "agents",
+        "local-ai"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 58,
+      "target": 184,
+      "weight": 3.5,
+      "shared_tags": [
+        "local-ai"
+      ],
+      "cross_domain": true
+    },
+    {
       "source": 44,
       "target": 184,
       "weight": 3.5,
@@ -9456,22 +10021,14 @@
       "cross_domain": true
     },
     {
-      "source": 45,
-      "target": 184,
-      "weight": 3.5,
+      "source": 314,
+      "target": 366,
+      "weight": 4.6,
       "shared_tags": [
-        "on-device"
+        "general-robotics",
+        "isaac-sim"
       ],
-      "cross_domain": true
-    },
-    {
-      "source": 49,
-      "target": 184,
-      "weight": 3.5,
-      "shared_tags": [
-        "agents"
-      ],
-      "cross_domain": true
+      "cross_domain": false
     },
     {
       "source": 304,
@@ -9480,16 +10037,6 @@
       "shared_tags": [
         "arxiv",
         "general-robotics"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 314,
-      "target": 366,
-      "weight": 4.0,
-      "shared_tags": [
-        "general-robotics",
-        "isaac-sim"
       ],
       "cross_domain": false
     },
@@ -9609,6 +10156,16 @@
     },
     {
       "source": 311,
+      "target": 416,
+      "weight": 4.6,
+      "shared_tags": [
+        "robotics",
+        "ros-2"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 311,
       "target": 318,
       "weight": 4.0,
       "shared_tags": [
@@ -9619,16 +10176,6 @@
     },
     {
       "source": 305,
-      "target": 311,
-      "weight": 4.0,
-      "shared_tags": [
-        "arxiv",
-        "robotics"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 304,
       "target": 311,
       "weight": 4.0,
       "shared_tags": [
@@ -9666,9 +10213,11 @@
     },
     {
       "source": 83,
-      "target": 88,
-      "weight": 0.6,
-      "shared_tags": [],
+      "target": 432,
+      "weight": 2.0,
+      "shared_tags": [
+        "gyrokinetics"
+      ],
       "cross_domain": false
     },
     {
@@ -9728,8 +10277,17 @@
     },
     {
       "source": 191,
+      "target": 409,
+      "weight": 3.5,
+      "shared_tags": [
+        "linux"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 191,
       "target": 389,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "linux"
       ],
@@ -9802,6 +10360,34 @@
       "cross_domain": false
     },
     {
+      "source": 76,
+      "target": 432,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 185,
+      "target": 427,
+      "weight": 7.5,
+      "shared_tags": [
+        "edge-ai",
+        "local-ai",
+        "quantization"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 185,
+      "target": 428,
+      "weight": 5.5,
+      "shared_tags": [
+        "local-ai",
+        "quantization"
+      ],
+      "cross_domain": true
+    },
+    {
       "source": 185,
       "target": 187,
       "weight": 4.6,
@@ -9817,24 +10403,6 @@
       "weight": 3.5,
       "shared_tags": [
         "edge-ai"
-      ],
-      "cross_domain": true
-    },
-    {
-      "source": 185,
-      "target": 268,
-      "weight": 3.5,
-      "shared_tags": [
-        "edge-ai"
-      ],
-      "cross_domain": true
-    },
-    {
-      "source": 36,
-      "target": 185,
-      "weight": 3.5,
-      "shared_tags": [
-        "quantization"
       ],
       "cross_domain": true
     },
@@ -9886,6 +10454,13 @@
     {
       "source": 79,
       "target": 82,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 79,
+      "target": 432,
       "weight": 0.6,
       "shared_tags": [],
       "cross_domain": false
@@ -9972,31 +10547,31 @@
       "cross_domain": false
     },
     {
+      "source": 305,
+      "target": 363,
+      "weight": 4.6,
+      "shared_tags": [
+        "kinematics",
+        "robotics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 305,
+      "target": 415,
+      "weight": 4.6,
+      "shared_tags": [
+        "kinematics",
+        "robotics"
+      ],
+      "cross_domain": false
+    },
+    {
       "source": 304,
       "target": 305,
       "weight": 4.0,
       "shared_tags": [
         "arxiv",
-        "robotics"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 305,
-      "target": 308,
-      "weight": 4.0,
-      "shared_tags": [
-        "arxiv",
-        "robotics"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 305,
-      "target": 366,
-      "weight": 4.0,
-      "shared_tags": [
-        "kinematics",
         "robotics"
       ],
       "cross_domain": false
@@ -10129,6 +10704,16 @@
     },
     {
       "source": 304,
+      "target": 365,
+      "weight": 4.6,
+      "shared_tags": [
+        "general-robotics",
+        "robotics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 304,
       "target": 306,
       "weight": 4.0,
       "shared_tags": [
@@ -10150,16 +10735,6 @@
     {
       "source": 304,
       "target": 366,
-      "weight": 4.0,
-      "shared_tags": [
-        "general-robotics",
-        "robotics"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 304,
-      "target": 365,
       "weight": 4.0,
       "shared_tags": [
         "general-robotics",
@@ -10225,8 +10800,8 @@
     },
     {
       "source": 165,
-      "target": 387,
-      "weight": 2.0,
+      "target": 423,
+      "weight": 2.6,
       "shared_tags": [
         "artificial-intelligence"
       ],
@@ -10234,8 +10809,8 @@
     },
     {
       "source": 165,
-      "target": 384,
-      "weight": 2.0,
+      "target": 386,
+      "weight": 2.6,
       "shared_tags": [
         "artificial-intelligence"
       ],
@@ -10282,6 +10857,26 @@
     },
     {
       "source": 306,
+      "target": 363,
+      "weight": 4.6,
+      "shared_tags": [
+        "kinematics",
+        "robotics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 306,
+      "target": 415,
+      "weight": 4.6,
+      "shared_tags": [
+        "kinematics",
+        "robotics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 306,
       "target": 308,
       "weight": 4.0,
       "shared_tags": [
@@ -10293,26 +10888,6 @@
     {
       "source": 306,
       "target": 366,
-      "weight": 4.0,
-      "shared_tags": [
-        "kinematics",
-        "robotics"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 306,
-      "target": 365,
-      "weight": 4.0,
-      "shared_tags": [
-        "kinematics",
-        "robotics"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 306,
-      "target": 363,
       "weight": 4.0,
       "shared_tags": [
         "kinematics",
@@ -10342,19 +10917,28 @@
     },
     {
       "source": 194,
+      "target": 417,
+      "weight": 3.5,
+      "shared_tags": [
+        "drones"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 194,
       "target": 390,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "matlab"
       ],
       "cross_domain": false
     },
     {
-      "source": 194,
-      "target": 393,
+      "source": 206,
+      "target": 406,
       "weight": 2.0,
       "shared_tags": [
-        "drones"
+        "3d-printing"
       ],
       "cross_domain": false
     },
@@ -10463,6 +11047,15 @@
     },
     {
       "source": 189,
+      "target": 413,
+      "weight": 3.5,
+      "shared_tags": [
+        "electrical-engineering"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 189,
       "target": 350,
       "weight": 3.5,
       "shared_tags": [
@@ -10473,15 +11066,6 @@
     {
       "source": 189,
       "target": 353,
-      "weight": 3.5,
-      "shared_tags": [
-        "electrical-engineering"
-      ],
-      "cross_domain": true
-    },
-    {
-      "source": 189,
-      "target": 367,
       "weight": 3.5,
       "shared_tags": [
         "electrical-engineering"
@@ -10588,6 +11172,15 @@
       "cross_domain": false
     },
     {
+      "source": 72,
+      "target": 431,
+      "weight": 2.6,
+      "shared_tags": [
+        "laser-plasma"
+      ],
+      "cross_domain": false
+    },
+    {
       "source": 71,
       "target": 72,
       "weight": 0.6,
@@ -10597,13 +11190,6 @@
     {
       "source": 72,
       "target": 74,
-      "weight": 0.6,
-      "shared_tags": [],
-      "cross_domain": false
-    },
-    {
-      "source": 72,
-      "target": 75,
       "weight": 0.6,
       "shared_tags": [],
       "cross_domain": false
@@ -10716,7 +11302,7 @@
     },
     {
       "source": 201,
-      "target": 392,
+      "target": 407,
       "weight": 2.0,
       "shared_tags": [
         "fusion"
@@ -10735,6 +11321,15 @@
     {
       "source": 203,
       "target": 205,
+      "weight": 2.6,
+      "shared_tags": [
+        "blender"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 203,
+      "target": 406,
       "weight": 2.6,
       "shared_tags": [
         "blender"
@@ -10929,6 +11524,16 @@
     },
     {
       "source": 308,
+      "target": 416,
+      "weight": 4.6,
+      "shared_tags": [
+        "robotics",
+        "ros-2"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 308,
       "target": 365,
       "weight": 4.0,
       "shared_tags": [
@@ -10948,15 +11553,6 @@
     },
     {
       "source": 249,
-      "target": 308,
-      "weight": 3.5,
-      "shared_tags": [
-        "arxiv"
-      ],
-      "cross_domain": true
-    },
-    {
-      "source": 229,
       "target": 308,
       "weight": 3.5,
       "shared_tags": [
@@ -11520,6 +12116,15 @@
       "cross_domain": true
     },
     {
+      "source": 98,
+      "target": 433,
+      "weight": 2.6,
+      "shared_tags": [
+        "low-temperature-plasma"
+      ],
+      "cross_domain": false
+    },
+    {
       "source": 96,
       "target": 98,
       "weight": 0.6,
@@ -11529,13 +12134,6 @@
     {
       "source": 98,
       "target": 101,
-      "weight": 0.6,
-      "shared_tags": [],
-      "cross_domain": false
-    },
-    {
-      "source": 98,
-      "target": 100,
       "weight": 0.6,
       "shared_tags": [],
       "cross_domain": false
@@ -11580,6 +12178,15 @@
       "shared_tags": [
         "cosplay",
         "wearables"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 222,
+      "target": 406,
+      "weight": 2.0,
+      "shared_tags": [
+        "cosplay"
       ],
       "cross_domain": false
     },
@@ -11759,6 +12366,24 @@
       "cross_domain": false
     },
     {
+      "source": 223,
+      "target": 406,
+      "weight": 2.0,
+      "shared_tags": [
+        "cosplay"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 205,
+      "target": 406,
+      "weight": 2.6,
+      "shared_tags": [
+        "blender"
+      ],
+      "cross_domain": false
+    },
+    {
       "source": 205,
       "target": 392,
       "weight": 2.0,
@@ -11829,14 +12454,16 @@
     },
     {
       "source": 87,
-      "target": 88,
-      "weight": 0.6,
-      "shared_tags": [],
+      "target": 432,
+      "weight": 2.0,
+      "shared_tags": [
+        "gyrokinetics"
+      ],
       "cross_domain": false
     },
     {
       "source": 87,
-      "target": 89,
+      "target": 88,
       "weight": 0.6,
       "shared_tags": [],
       "cross_domain": false
@@ -11947,6 +12574,15 @@
     {
       "source": 213,
       "target": 394,
+      "weight": 2.0,
+      "shared_tags": [
+        "appliances"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 213,
+      "target": 408,
       "weight": 2.0,
       "shared_tags": [
         "appliances"
@@ -12300,6 +12936,15 @@
     },
     {
       "source": 85,
+      "target": 432,
+      "weight": 2.0,
+      "shared_tags": [
+        "gyrokinetics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 85,
       "target": 88,
       "weight": 0.6,
       "shared_tags": [],
@@ -12334,11 +12979,20 @@
     {
       "source": 196,
       "target": 390,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "matlab"
       ],
       "cross_domain": false
+    },
+    {
+      "source": 190,
+      "target": 413,
+      "weight": 3.5,
+      "shared_tags": [
+        "electrical-engineering"
+      ],
+      "cross_domain": true
     },
     {
       "source": 190,
@@ -12368,17 +13022,18 @@
       "cross_domain": true
     },
     {
-      "source": 188,
-      "target": 190,
-      "weight": 2.6,
+      "source": 200,
+      "target": 391,
+      "weight": 4.0,
       "shared_tags": [
-        "electrical-engineering"
+        "autocad",
+        "fusion"
       ],
       "cross_domain": false
     },
     {
       "source": 200,
-      "target": 391,
+      "target": 407,
       "weight": 4.0,
       "shared_tags": [
         "autocad",
@@ -12397,15 +13052,6 @@
     },
     {
       "source": 197,
-      "target": 200,
-      "weight": 2.0,
-      "shared_tags": [
-        "autocad"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 198,
       "target": 200,
       "weight": 2.0,
       "shared_tags": [
@@ -12506,6 +13152,13 @@
       "shared_tags": [
         "collisionless-shocks"
       ],
+      "cross_domain": false
+    },
+    {
+      "source": 78,
+      "target": 432,
+      "weight": 0.6,
+      "shared_tags": [],
       "cross_domain": false
     },
     {
@@ -12637,6 +13290,13 @@
       "cross_domain": false
     },
     {
+      "source": 96,
+      "target": 433,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
       "source": 110,
       "target": 192,
       "weight": 3.5,
@@ -12647,10 +13307,37 @@
     },
     {
       "source": 192,
-      "target": 389,
-      "weight": 2.0,
+      "target": 409,
+      "weight": 3.5,
       "shared_tags": [
         "linux"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 192,
+      "target": 389,
+      "weight": 2.6,
+      "shared_tags": [
+        "linux"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 166,
+      "target": 423,
+      "weight": 2.6,
+      "shared_tags": [
+        "artificial-intelligence"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 166,
+      "target": 386,
+      "weight": 2.6,
+      "shared_tags": [
+        "artificial-intelligence"
       ],
       "cross_domain": false
     },
@@ -12666,24 +13353,6 @@
     {
       "source": 166,
       "target": 384,
-      "weight": 2.0,
-      "shared_tags": [
-        "artificial-intelligence"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 166,
-      "target": 388,
-      "weight": 2.0,
-      "shared_tags": [
-        "artificial-intelligence"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 166,
-      "target": 385,
       "weight": 2.0,
       "shared_tags": [
         "artificial-intelligence"
@@ -13018,11 +13687,11 @@
     {
       "source": 30,
       "target": 58,
-      "weight": 3.5,
+      "weight": 2.0,
       "shared_tags": [
         "security"
       ],
-      "cross_domain": true
+      "cross_domain": false
     },
     {
       "source": 12,
@@ -13041,36 +13710,57 @@
       "cross_domain": false
     },
     {
+      "source": 58,
+      "target": 387,
+      "weight": 5.5,
+      "shared_tags": [
+        "local-ai",
+        "rag"
+      ],
+      "cross_domain": true
+    },
+    {
       "source": 55,
       "target": 58,
-      "weight": 0.6,
-      "shared_tags": [],
+      "weight": 4.6,
+      "shared_tags": [
+        "local-ai",
+        "rag"
+      ],
       "cross_domain": false
     },
     {
       "source": 56,
       "target": 58,
-      "weight": 0.6,
-      "shared_tags": [],
+      "weight": 4.6,
+      "shared_tags": [
+        "local-ai",
+        "rag"
+      ],
       "cross_domain": false
     },
     {
       "source": 57,
       "target": 58,
-      "weight": 0.6,
-      "shared_tags": [],
-      "cross_domain": false
-    },
-    {
-      "source": 58,
-      "target": 59,
-      "weight": 0.6,
-      "shared_tags": [],
+      "weight": 4.6,
+      "shared_tags": [
+        "local-ai",
+        "rag"
+      ],
       "cross_domain": false
     },
     {
       "source": 202,
       "target": 391,
+      "weight": 2.0,
+      "shared_tags": [
+        "fusion"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 202,
+      "target": 407,
       "weight": 2.0,
       "shared_tags": [
         "fusion"
@@ -13089,6 +13779,15 @@
     {
       "source": 214,
       "target": 394,
+      "weight": 2.0,
+      "shared_tags": [
+        "appliances"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 214,
+      "target": 408,
       "weight": 2.0,
       "shared_tags": [
         "appliances"
@@ -13334,22 +14033,22 @@
       "cross_domain": true
     },
     {
+      "source": 220,
+      "target": 393,
+      "weight": 4.6,
+      "shared_tags": [
+        "ansys",
+        "turbine"
+      ],
+      "cross_domain": false
+    },
+    {
       "source": 199,
       "target": 220,
       "weight": 4.0,
       "shared_tags": [
         "ansys",
         "cfd"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 220,
-      "target": 393,
-      "weight": 4.0,
-      "shared_tags": [
-        "ansys",
-        "turbine"
       ],
       "cross_domain": false
     },
@@ -13498,12 +14197,35 @@
       "cross_domain": false
     },
     {
+      "source": 12,
+      "target": 425,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
       "source": 13,
       "target": 14,
       "weight": 2.6,
       "shared_tags": [
         "knowledge-conflict"
       ],
+      "cross_domain": false
+    },
+    {
+      "source": 13,
+      "target": 425,
+      "weight": 2.6,
+      "shared_tags": [
+        "reranking"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 14,
+      "target": 425,
+      "weight": 0.6,
+      "shared_tags": [],
       "cross_domain": false
     },
     {
@@ -13557,6 +14279,15 @@
       "cross_domain": false
     },
     {
+      "source": 23,
+      "target": 426,
+      "weight": 2.6,
+      "shared_tags": [
+        "graphrag"
+      ],
+      "cross_domain": false
+    },
+    {
       "source": 24,
       "target": 25,
       "weight": 2.6,
@@ -13575,17 +14306,44 @@
       "cross_domain": false
     },
     {
-      "source": 25,
-      "target": 59,
-      "weight": 3.5,
+      "source": 24,
+      "target": 426,
+      "weight": 2.6,
       "shared_tags": [
-        "privacy"
+        "graphrag"
       ],
-      "cross_domain": true
+      "cross_domain": false
     },
     {
       "source": 25,
       "target": 26,
+      "weight": 2.6,
+      "shared_tags": [
+        "graphrag"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 25,
+      "target": 426,
+      "weight": 2.6,
+      "shared_tags": [
+        "graphrag"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 25,
+      "target": 59,
+      "weight": 2.0,
+      "shared_tags": [
+        "privacy"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 26,
+      "target": 426,
       "weight": 2.6,
       "shared_tags": [
         "graphrag"
@@ -13604,11 +14362,11 @@
     {
       "source": 29,
       "target": 56,
-      "weight": 3.5,
+      "weight": 2.0,
       "shared_tags": [
         "benchmark"
       ],
-      "cross_domain": true
+      "cross_domain": false
     },
     {
       "source": 36,
@@ -13650,6 +14408,42 @@
       "source": 37,
       "target": 38,
       "weight": 2.6,
+      "shared_tags": [
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 37,
+      "target": 428,
+      "weight": 2.6,
+      "shared_tags": [
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 37,
+      "target": 427,
+      "weight": 2.0,
+      "shared_tags": [
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 38,
+      "target": 428,
+      "weight": 2.6,
+      "shared_tags": [
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 38,
+      "target": 427,
+      "weight": 2.0,
       "shared_tags": [
         "quantization"
       ],
@@ -13721,9 +14515,11 @@
     },
     {
       "source": 43,
-      "target": 45,
-      "weight": 0.6,
-      "shared_tags": [],
+      "target": 429,
+      "weight": 2.6,
+      "shared_tags": [
+        "kv-cache"
+      ],
       "cross_domain": false
     },
     {
@@ -13756,10 +14552,10 @@
     },
     {
       "source": 44,
-      "target": 49,
-      "weight": 2.0,
+      "target": 429,
+      "weight": 2.6,
       "shared_tags": [
-        "agents"
+        "kv-cache"
       ],
       "cross_domain": false
     },
@@ -13779,6 +14575,13 @@
       "shared_tags": [
         "on-device"
       ],
+      "cross_domain": false
+    },
+    {
+      "source": 45,
+      "target": 430,
+      "weight": 0.6,
+      "shared_tags": [],
       "cross_domain": false
     },
     {
@@ -13908,6 +14711,13 @@
       "cross_domain": false
     },
     {
+      "source": 52,
+      "target": 427,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
       "source": 53,
       "target": 54,
       "weight": 0.6,
@@ -13922,6 +14732,22 @@
       "cross_domain": false
     },
     {
+      "source": 53,
+      "target": 427,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 54,
+      "target": 428,
+      "weight": 2.0,
+      "shared_tags": [
+        "compression"
+      ],
+      "cross_domain": false
+    },
+    {
       "source": 48,
       "target": 54,
       "weight": 0.6,
@@ -13929,65 +14755,120 @@
       "cross_domain": false
     },
     {
-      "source": 40,
-      "target": 55,
-      "weight": 3.5,
+      "source": 54,
+      "target": 427,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 55,
+      "target": 387,
+      "weight": 5.5,
       "shared_tags": [
-        "kv-cache"
+        "local-ai",
+        "rag"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 55,
+      "target": 429,
+      "weight": 5.5,
+      "shared_tags": [
+        "kv-cache",
+        "local-ai"
       ],
       "cross_domain": true
     },
     {
       "source": 55,
       "target": 56,
-      "weight": 0.6,
-      "shared_tags": [],
+      "weight": 4.6,
+      "shared_tags": [
+        "local-ai",
+        "rag"
+      ],
       "cross_domain": false
     },
     {
       "source": 55,
       "target": 57,
-      "weight": 0.6,
-      "shared_tags": [],
-      "cross_domain": false
-    },
-    {
-      "source": 55,
-      "target": 59,
-      "weight": 0.6,
-      "shared_tags": [],
+      "weight": 4.6,
+      "shared_tags": [
+        "local-ai",
+        "rag"
+      ],
       "cross_domain": false
     },
     {
       "source": 56,
       "target": 387,
-      "weight": 3.5,
+      "weight": 5.5,
       "shared_tags": [
+        "local-ai",
         "rag"
       ],
       "cross_domain": true
     },
     {
       "source": 56,
-      "target": 60,
-      "weight": 2.6,
+      "target": 57,
+      "weight": 4.6,
       "shared_tags": [
+        "local-ai",
         "rag"
       ],
       "cross_domain": false
     },
     {
       "source": 56,
-      "target": 57,
-      "weight": 0.6,
-      "shared_tags": [],
+      "target": 59,
+      "weight": 4.6,
+      "shared_tags": [
+        "local-ai",
+        "rag"
+      ],
       "cross_domain": false
     },
     {
       "source": 56,
+      "target": 60,
+      "weight": 4.6,
+      "shared_tags": [
+        "local-ai",
+        "rag"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 57,
+      "target": 387,
+      "weight": 5.5,
+      "shared_tags": [
+        "local-ai",
+        "rag"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 57,
       "target": 59,
-      "weight": 0.6,
-      "shared_tags": [],
+      "weight": 4.6,
+      "shared_tags": [
+        "local-ai",
+        "rag"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 57,
+      "target": 60,
+      "weight": 4.6,
+      "shared_tags": [
+        "local-ai",
+        "rag"
+      ],
       "cross_domain": false
     },
     {
@@ -14000,26 +14881,28 @@
       "cross_domain": true
     },
     {
-      "source": 57,
-      "target": 187,
-      "weight": 3.5,
-      "shared_tags": [
-        "local-ai"
-      ],
-      "cross_domain": true
-    },
-    {
-      "source": 57,
+      "source": 59,
       "target": 387,
-      "weight": 3.5,
+      "weight": 5.5,
       "shared_tags": [
-        "local-ai"
+        "local-ai",
+        "rag"
       ],
       "cross_domain": true
     },
     {
-      "source": 57,
-      "target": 388,
+      "source": 59,
+      "target": 60,
+      "weight": 4.6,
+      "shared_tags": [
+        "local-ai",
+        "rag"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 59,
+      "target": 186,
       "weight": 3.5,
       "shared_tags": [
         "local-ai"
@@ -14028,17 +14911,47 @@
     },
     {
       "source": 59,
-      "target": 60,
-      "weight": 0.6,
-      "shared_tags": [],
-      "cross_domain": false
+      "target": 187,
+      "weight": 3.5,
+      "shared_tags": [
+        "local-ai"
+      ],
+      "cross_domain": true
     },
     {
       "source": 60,
       "target": 387,
+      "weight": 5.5,
+      "shared_tags": [
+        "local-ai",
+        "rag"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 60,
+      "target": 186,
       "weight": 3.5,
       "shared_tags": [
-        "rag"
+        "local-ai"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 60,
+      "target": 187,
+      "weight": 3.5,
+      "shared_tags": [
+        "local-ai"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 60,
+      "target": 409,
+      "weight": 3.5,
+      "shared_tags": [
+        "local-ai"
       ],
       "cross_domain": true
     },
@@ -14092,6 +15005,13 @@
       "cross_domain": false
     },
     {
+      "source": 66,
+      "target": 395,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
       "source": 64,
       "target": 67,
       "weight": 2.6,
@@ -14108,8 +15028,43 @@
       "cross_domain": false
     },
     {
+      "source": 67,
+      "target": 395,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 67,
+      "target": 397,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
       "source": 64,
       "target": 68,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 68,
+      "target": 395,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 68,
+      "target": 397,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 68,
+      "target": 398,
       "weight": 0.6,
       "shared_tags": [],
       "cross_domain": false
@@ -14140,6 +15095,13 @@
       "cross_domain": false
     },
     {
+      "source": 74,
+      "target": 396,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
       "source": 69,
       "target": 75,
       "weight": 2.6,
@@ -14151,6 +15113,27 @@
     {
       "source": 73,
       "target": 75,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 75,
+      "target": 396,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 75,
+      "target": 431,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 82,
+      "target": 432,
       "weight": 0.6,
       "shared_tags": [],
       "cross_domain": false
@@ -14308,6 +15291,13 @@
       "cross_domain": false
     },
     {
+      "source": 101,
+      "target": 433,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
       "source": 102,
       "target": 103,
       "weight": 4.6,
@@ -14423,6 +15413,16 @@
     },
     {
       "source": 112,
+      "target": 410,
+      "weight": 5.5,
+      "shared_tags": [
+        "c",
+        "c-plusplus"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 112,
       "target": 355,
       "weight": 5.5,
       "shared_tags": [
@@ -14442,18 +15442,17 @@
       "cross_domain": false
     },
     {
-      "source": 110,
-      "target": 112,
-      "weight": 4.0,
+      "source": 114,
+      "target": 357,
+      "weight": 3.5,
       "shared_tags": [
-        "c",
-        "static-analysis"
+        "c-plusplus"
       ],
-      "cross_domain": false
+      "cross_domain": true
     },
     {
       "source": 114,
-      "target": 357,
+      "target": 410,
       "weight": 3.5,
       "shared_tags": [
         "c-plusplus"
@@ -14470,22 +15469,13 @@
       "cross_domain": true
     },
     {
-      "source": 113,
-      "target": 114,
-      "weight": 2.6,
+      "source": 114,
+      "target": 416,
+      "weight": 3.5,
       "shared_tags": [
         "c-plusplus"
       ],
-      "cross_domain": false
-    },
-    {
-      "source": 114,
-      "target": 126,
-      "weight": 2.0,
-      "shared_tags": [
-        "memory-safety"
-      ],
-      "cross_domain": false
+      "cross_domain": true
     },
     {
       "source": 155,
@@ -14507,8 +15497,8 @@
     },
     {
       "source": 157,
-      "target": 158,
-      "weight": 2.0,
+      "target": 376,
+      "weight": 2.6,
       "shared_tags": [
         "incident-response"
       ],
@@ -14516,7 +15506,7 @@
     },
     {
       "source": 157,
-      "target": 376,
+      "target": 158,
       "weight": 2.0,
       "shared_tags": [
         "incident-response"
@@ -14542,20 +15532,20 @@
       "cross_domain": false
     },
     {
-      "source": 150,
-      "target": 158,
-      "weight": 2.0,
+      "source": 158,
+      "target": 375,
+      "weight": 2.6,
       "shared_tags": [
         "grc"
       ],
       "cross_domain": false
     },
     {
-      "source": 155,
+      "source": 150,
       "target": 158,
       "weight": 2.0,
       "shared_tags": [
-        "incident-response"
+        "grc"
       ],
       "cross_domain": false
     },
@@ -14570,9 +15560,9 @@
       "cross_domain": false
     },
     {
-      "source": 150,
-      "target": 159,
-      "weight": 4.0,
+      "source": 159,
+      "target": 375,
+      "weight": 4.6,
       "shared_tags": [
         "cloud-and-application-security",
         "grc"
@@ -14580,8 +15570,8 @@
       "cross_domain": false
     },
     {
-      "source": 159,
-      "target": 375,
+      "source": 150,
+      "target": 159,
       "weight": 4.0,
       "shared_tags": [
         "cloud-and-application-security",
@@ -14769,174 +15759,175 @@
     },
     {
       "source": 186,
-      "target": 187,
+      "target": 409,
+      "weight": 3.5,
+      "shared_tags": [
+        "local-ai"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 186,
+      "target": 427,
+      "weight": 3.5,
+      "shared_tags": [
+        "local-ai"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 186,
+      "target": 430,
+      "weight": 3.5,
+      "shared_tags": [
+        "local-ai"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 187,
+      "target": 427,
+      "weight": 5.5,
+      "shared_tags": [
+        "edge-ai",
+        "local-ai"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 187,
+      "target": 387,
+      "weight": 4.0,
+      "shared_tags": [
+        "generative-ai",
+        "local-ai"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 187,
+      "target": 388,
+      "weight": 4.0,
+      "shared_tags": [
+        "generative-ai",
+        "local-ai"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 187,
+      "target": 264,
+      "weight": 3.5,
+      "shared_tags": [
+        "edge-ai"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 227,
+      "target": 257,
+      "weight": 3.5,
+      "shared_tags": [
+        "arxiv"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 227,
+      "target": 258,
+      "weight": 3.5,
+      "shared_tags": [
+        "arxiv"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 227,
+      "target": 264,
+      "weight": 3.5,
+      "shared_tags": [
+        "arxiv"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 227,
+      "target": 265,
+      "weight": 3.5,
+      "shared_tags": [
+        "arxiv"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 236,
+      "target": 257,
+      "weight": 3.5,
+      "shared_tags": [
+        "arxiv"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 236,
+      "target": 258,
+      "weight": 3.5,
+      "shared_tags": [
+        "arxiv"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 236,
+      "target": 264,
+      "weight": 3.5,
+      "shared_tags": [
+        "arxiv"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 236,
+      "target": 265,
+      "weight": 3.5,
+      "shared_tags": [
+        "arxiv"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 257,
+      "target": 340,
+      "weight": 3.5,
+      "shared_tags": [
+        "arxiv"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 257,
+      "target": 343,
+      "weight": 3.5,
+      "shared_tags": [
+        "arxiv"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 257,
+      "target": 273,
+      "weight": 3.5,
+      "shared_tags": [
+        "arxiv"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 257,
+      "target": 355,
       "weight": 2.6,
       "shared_tags": [
-        "local-ai"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 186,
-      "target": 387,
-      "weight": 2.0,
-      "shared_tags": [
-        "local-ai"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 186,
-      "target": 388,
-      "weight": 2.0,
-      "shared_tags": [
-        "local-ai"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 187,
-      "target": 387,
-      "weight": 4.0,
-      "shared_tags": [
-        "generative-ai",
-        "local-ai"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 187,
-      "target": 388,
-      "weight": 4.0,
-      "shared_tags": [
-        "generative-ai",
-        "local-ai"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 187,
-      "target": 264,
-      "weight": 3.5,
-      "shared_tags": [
-        "edge-ai"
-      ],
-      "cross_domain": true
-    },
-    {
-      "source": 187,
-      "target": 265,
-      "weight": 3.5,
-      "shared_tags": [
-        "edge-ai"
-      ],
-      "cross_domain": true
-    },
-    {
-      "source": 227,
-      "target": 257,
-      "weight": 3.5,
-      "shared_tags": [
-        "arxiv"
-      ],
-      "cross_domain": true
-    },
-    {
-      "source": 227,
-      "target": 258,
-      "weight": 3.5,
-      "shared_tags": [
-        "arxiv"
-      ],
-      "cross_domain": true
-    },
-    {
-      "source": 227,
-      "target": 264,
-      "weight": 3.5,
-      "shared_tags": [
-        "arxiv"
-      ],
-      "cross_domain": true
-    },
-    {
-      "source": 227,
-      "target": 265,
-      "weight": 3.5,
-      "shared_tags": [
-        "arxiv"
-      ],
-      "cross_domain": true
-    },
-    {
-      "source": 236,
-      "target": 257,
-      "weight": 3.5,
-      "shared_tags": [
-        "arxiv"
-      ],
-      "cross_domain": true
-    },
-    {
-      "source": 236,
-      "target": 258,
-      "weight": 3.5,
-      "shared_tags": [
-        "arxiv"
-      ],
-      "cross_domain": true
-    },
-    {
-      "source": 236,
-      "target": 264,
-      "weight": 3.5,
-      "shared_tags": [
-        "arxiv"
-      ],
-      "cross_domain": true
-    },
-    {
-      "source": 236,
-      "target": 265,
-      "weight": 3.5,
-      "shared_tags": [
-        "arxiv"
-      ],
-      "cross_domain": true
-    },
-    {
-      "source": 257,
-      "target": 340,
-      "weight": 3.5,
-      "shared_tags": [
-        "arxiv"
-      ],
-      "cross_domain": true
-    },
-    {
-      "source": 257,
-      "target": 343,
-      "weight": 3.5,
-      "shared_tags": [
-        "arxiv"
-      ],
-      "cross_domain": true
-    },
-    {
-      "source": 257,
-      "target": 273,
-      "weight": 3.5,
-      "shared_tags": [
-        "arxiv"
-      ],
-      "cross_domain": true
-    },
-    {
-      "source": 257,
-      "target": 258,
-      "weight": 2.0,
-      "shared_tags": [
-        "arxiv"
+        "raspberry-pi"
       ],
       "cross_domain": false
     },
@@ -14969,10 +15960,10 @@
     },
     {
       "source": 258,
-      "target": 264,
-      "weight": 2.0,
+      "target": 357,
+      "weight": 2.6,
       "shared_tags": [
-        "arxiv"
+        "esp32"
       ],
       "cross_domain": false
     },
@@ -15131,12 +16122,12 @@
     },
     {
       "source": 269,
-      "target": 358,
-      "weight": 2.0,
+      "target": 427,
+      "weight": 3.5,
       "shared_tags": [
-        "nvidia-jetson"
+        "edge-ai"
       ],
-      "cross_domain": false
+      "cross_domain": true
     },
     {
       "source": 273,
@@ -15149,19 +16140,19 @@
     },
     {
       "source": 340,
-      "target": 343,
-      "weight": 2.0,
+      "target": 382,
+      "weight": 2.6,
       "shared_tags": [
-        "arxiv"
+        "physics-1"
       ],
       "cross_domain": false
     },
     {
       "source": 340,
-      "target": 382,
+      "target": 343,
       "weight": 2.0,
       "shared_tags": [
-        "physics-1"
+        "arxiv"
       ],
       "cross_domain": false
     },
@@ -15177,6 +16168,15 @@
     {
       "source": 343,
       "target": 382,
+      "weight": 2.0,
+      "shared_tags": [
+        "physics-2"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 343,
+      "target": 402,
       "weight": 2.0,
       "shared_tags": [
         "physics-2"
@@ -15203,21 +16203,21 @@
     },
     {
       "source": 106,
-      "target": 107,
-      "weight": 2.6,
+      "target": 416,
+      "weight": 3.5,
       "shared_tags": [
         "python"
       ],
-      "cross_domain": false
+      "cross_domain": true
     },
     {
       "source": 106,
-      "target": 108,
-      "weight": 2.6,
+      "target": 430,
+      "weight": 3.5,
       "shared_tags": [
         "python"
       ],
-      "cross_domain": false
+      "cross_domain": true
     },
     {
       "source": 107,
@@ -15239,25 +16239,35 @@
     },
     {
       "source": 107,
-      "target": 108,
-      "weight": 2.6,
+      "target": 416,
+      "weight": 3.5,
       "shared_tags": [
         "python"
       ],
-      "cross_domain": false
+      "cross_domain": true
     },
     {
-      "source": 105,
-      "target": 107,
-      "weight": 2.6,
+      "source": 107,
+      "target": 430,
+      "weight": 3.5,
       "shared_tags": [
         "python"
       ],
-      "cross_domain": false
+      "cross_domain": true
     },
     {
       "source": 113,
       "target": 357,
+      "weight": 5.5,
+      "shared_tags": [
+        "c",
+        "c-plusplus"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 113,
+      "target": 410,
       "weight": 5.5,
       "shared_tags": [
         "c",
@@ -15277,22 +16287,13 @@
     },
     {
       "source": 113,
-      "target": 370,
-      "weight": 4.0,
+      "target": 403,
+      "weight": 4.6,
       "shared_tags": [
         "c",
         "c-plusplus"
       ],
       "cross_domain": false
-    },
-    {
-      "source": 113,
-      "target": 358,
-      "weight": 3.5,
-      "shared_tags": [
-        "c"
-      ],
-      "cross_domain": true
     },
     {
       "source": 116,
@@ -15314,16 +16315,16 @@
     },
     {
       "source": 116,
-      "target": 124,
-      "weight": 2.0,
+      "target": 404,
+      "weight": 2.6,
       "shared_tags": [
-        "type-systems"
+        "c-sharp"
       ],
       "cross_domain": false
     },
     {
       "source": 116,
-      "target": 121,
+      "target": 124,
       "weight": 2.0,
       "shared_tags": [
         "type-systems"
@@ -15341,6 +16342,15 @@
       "cross_domain": false
     },
     {
+      "source": 117,
+      "target": 404,
+      "weight": 2.6,
+      "shared_tags": [
+        "c-sharp"
+      ],
+      "cross_domain": false
+    },
+    {
       "source": 110,
       "target": 117,
       "weight": 2.0,
@@ -15352,15 +16362,6 @@
     {
       "source": 117,
       "target": 119,
-      "weight": 2.0,
-      "shared_tags": [
-        "static-analysis"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 109,
-      "target": 117,
       "weight": 2.0,
       "shared_tags": [
         "static-analysis"
@@ -15396,7 +16397,7 @@
     },
     {
       "source": 118,
-      "target": 355,
+      "target": 410,
       "weight": 3.5,
       "shared_tags": [
         "c"
@@ -15491,7 +16492,7 @@
     {
       "source": 138,
       "target": 374,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "network-and-systems"
       ],
@@ -15499,8 +16500,8 @@
     },
     {
       "source": 138,
-      "target": 376,
-      "weight": 2.0,
+      "target": 418,
+      "weight": 2.6,
       "shared_tags": [
         "network-and-systems"
       ],
@@ -15537,9 +16538,9 @@
       "cross_domain": false
     },
     {
-      "source": 133,
-      "target": 140,
-      "weight": 2.0,
+      "source": 140,
+      "target": 373,
+      "weight": 2.6,
       "shared_tags": [
         "cryptography"
       ],
@@ -15565,9 +16566,9 @@
       "cross_domain": false
     },
     {
-      "source": 133,
-      "target": 141,
-      "weight": 2.0,
+      "source": 141,
+      "target": 373,
+      "weight": 2.6,
       "shared_tags": [
         "cryptography"
       ],
@@ -15575,8 +16576,8 @@
     },
     {
       "source": 141,
-      "target": 373,
-      "weight": 2.0,
+      "target": 420,
+      "weight": 2.6,
       "shared_tags": [
         "cryptography"
       ],
@@ -15604,19 +16605,19 @@
     },
     {
       "source": 143,
-      "target": 151,
-      "weight": 2.0,
+      "target": 377,
+      "weight": 2.6,
       "shared_tags": [
         "identity-and-access-management"
       ],
       "cross_domain": false
     },
     {
-      "source": 137,
-      "target": 143,
+      "source": 143,
+      "target": 151,
       "weight": 2.0,
       "shared_tags": [
-        "zero-trust"
+        "identity-and-access-management"
       ],
       "cross_domain": false
     },
@@ -15632,6 +16633,15 @@
     },
     {
       "source": 144,
+      "target": 377,
+      "weight": 2.6,
+      "shared_tags": [
+        "identity-and-access-management"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 144,
       "target": 151,
       "weight": 2.0,
       "shared_tags": [
@@ -15641,15 +16651,6 @@
     },
     {
       "source": 137,
-      "target": 144,
-      "weight": 2.0,
-      "shared_tags": [
-        "zero-trust"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 134,
       "target": 144,
       "weight": 2.0,
       "shared_tags": [
@@ -15688,7 +16689,7 @@
     },
     {
       "source": 147,
-      "target": 378,
+      "target": 418,
       "weight": 2.0,
       "shared_tags": [
         "threats-and-attack-vectors"
@@ -15784,7 +16785,7 @@
     {
       "source": 155,
       "target": 376,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "incident-response"
       ],
@@ -15793,7 +16794,7 @@
     {
       "source": 160,
       "target": 375,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "grc"
       ],
@@ -15875,7 +16876,7 @@
     {
       "source": 174,
       "target": 387,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "generative-ai"
       ],
@@ -15905,7 +16906,7 @@
     {
       "source": 176,
       "target": 387,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "generative-ai"
       ],
@@ -15913,8 +16914,8 @@
     },
     {
       "source": 176,
-      "target": 384,
-      "weight": 2.0,
+      "target": 388,
+      "weight": 2.6,
       "shared_tags": [
         "generative-ai"
       ],
@@ -15933,16 +16934,7 @@
     {
       "source": 177,
       "target": 387,
-      "weight": 2.0,
-      "shared_tags": [
-        "generative-ai"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 177,
-      "target": 384,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "generative-ai"
       ],
@@ -15951,11 +16943,29 @@
     {
       "source": 177,
       "target": 388,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "generative-ai"
       ],
       "cross_domain": false
+    },
+    {
+      "source": 177,
+      "target": 422,
+      "weight": 2.6,
+      "shared_tags": [
+        "generative-ai"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 188,
+      "target": 413,
+      "weight": 3.5,
+      "shared_tags": [
+        "electrical-engineering"
+      ],
+      "cross_domain": true
     },
     {
       "source": 188,
@@ -15983,15 +16993,6 @@
         "electrical-engineering"
       ],
       "cross_domain": true
-    },
-    {
-      "source": 188,
-      "target": 394,
-      "weight": 2.0,
-      "shared_tags": [
-        "electrical-engineering"
-      ],
-      "cross_domain": false
     },
     {
       "source": 108,
@@ -16049,6 +17050,15 @@
     },
     {
       "source": 197,
+      "target": 407,
+      "weight": 2.0,
+      "shared_tags": [
+        "autocad"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 197,
       "target": 199,
       "weight": 0.6,
       "shared_tags": [],
@@ -16056,8 +17066,8 @@
     },
     {
       "source": 273,
-      "target": 359,
-      "weight": 2.0,
+      "target": 362,
+      "weight": 2.6,
       "shared_tags": [
         "position-and-rotation-encoders"
       ],
@@ -16065,7 +17075,7 @@
     },
     {
       "source": 273,
-      "target": 362,
+      "target": 359,
       "weight": 2.0,
       "shared_tags": [
         "position-and-rotation-encoders"
@@ -16102,7 +17112,16 @@
     },
     {
       "source": 110,
-      "target": 355,
+      "target": 409,
+      "weight": 3.5,
+      "shared_tags": [
+        "linux"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 110,
+      "target": 410,
       "weight": 3.5,
       "shared_tags": [
         "c"
@@ -16110,13 +17129,13 @@
       "cross_domain": true
     },
     {
-      "source": 110,
-      "target": 358,
-      "weight": 3.5,
+      "source": 115,
+      "target": 404,
+      "weight": 2.6,
       "shared_tags": [
-        "c"
+        "c-sharp"
       ],
-      "cross_domain": true
+      "cross_domain": false
     },
     {
       "source": 115,
@@ -16157,7 +17176,7 @@
     {
       "source": 120,
       "target": 371,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "java"
       ],
@@ -16182,17 +17201,17 @@
       "cross_domain": false
     },
     {
-      "source": 108,
-      "target": 128,
-      "weight": 2.0,
+      "source": 128,
+      "target": 372,
+      "weight": 2.6,
       "shared_tags": [
         "software-testing"
       ],
       "cross_domain": false
     },
     {
-      "source": 128,
-      "target": 368,
+      "source": 108,
+      "target": 128,
       "weight": 2.0,
       "shared_tags": [
         "software-testing"
@@ -16210,6 +17229,15 @@
       "cross_domain": false
     },
     {
+      "source": 129,
+      "target": 372,
+      "weight": 2.6,
+      "shared_tags": [
+        "software-testing"
+      ],
+      "cross_domain": false
+    },
+    {
       "source": 108,
       "target": 129,
       "weight": 2.0,
@@ -16228,17 +17256,26 @@
       "cross_domain": false
     },
     {
-      "source": 129,
-      "target": 372,
-      "weight": 2.0,
+      "source": 136,
+      "target": 137,
+      "weight": 2.6,
       "shared_tags": [
-        "software-testing"
+        "network-and-systems"
       ],
       "cross_domain": false
     },
     {
-      "source": 136,
-      "target": 137,
+      "source": 137,
+      "target": 374,
+      "weight": 2.6,
+      "shared_tags": [
+        "network-and-systems"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 137,
+      "target": 418,
       "weight": 2.6,
       "shared_tags": [
         "network-and-systems"
@@ -16255,24 +17292,6 @@
       "cross_domain": false
     },
     {
-      "source": 137,
-      "target": 145,
-      "weight": 2.0,
-      "shared_tags": [
-        "zero-trust"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 137,
-      "target": 374,
-      "weight": 2.0,
-      "shared_tags": [
-        "network-and-systems"
-      ],
-      "cross_domain": false
-    },
-    {
       "source": 139,
       "target": 142,
       "weight": 2.6,
@@ -16282,18 +17301,9 @@
       "cross_domain": false
     },
     {
-      "source": 133,
-      "target": 139,
-      "weight": 2.0,
-      "shared_tags": [
-        "cryptography"
-      ],
-      "cross_domain": false
-    },
-    {
       "source": 139,
       "target": 373,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "cryptography"
       ],
@@ -16301,7 +17311,16 @@
     },
     {
       "source": 139,
-      "target": 377,
+      "target": 420,
+      "weight": 2.6,
+      "shared_tags": [
+        "cryptography"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 133,
+      "target": 139,
       "weight": 2.0,
       "shared_tags": [
         "cryptography"
@@ -16329,7 +17348,7 @@
     },
     {
       "source": 148,
-      "target": 378,
+      "target": 418,
       "weight": 2.0,
       "shared_tags": [
         "threats-and-attack-vectors"
@@ -16338,7 +17357,7 @@
     },
     {
       "source": 148,
-      "target": 376,
+      "target": 419,
       "weight": 2.0,
       "shared_tags": [
         "threats-and-attack-vectors"
@@ -16348,9 +17367,19 @@
     {
       "source": 156,
       "target": 376,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "incident-response"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 108,
+      "target": 369,
+      "weight": 4.6,
+      "shared_tags": [
+        "python",
+        "software-testing"
       ],
       "cross_domain": false
     },
@@ -16367,16 +17396,6 @@
     {
       "source": 108,
       "target": 372,
-      "weight": 4.0,
-      "shared_tags": [
-        "python",
-        "software-testing"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 108,
-      "target": 369,
       "weight": 4.0,
       "shared_tags": [
         "python",
@@ -16404,6 +17423,15 @@
     },
     {
       "source": 119,
+      "target": 410,
+      "weight": 3.5,
+      "shared_tags": [
+        "c-plusplus"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 119,
       "target": 355,
       "weight": 3.5,
       "shared_tags": [
@@ -16412,22 +17440,13 @@
       "cross_domain": true
     },
     {
-      "source": 109,
-      "target": 119,
-      "weight": 2.0,
-      "shared_tags": [
-        "static-analysis"
-      ],
-      "cross_domain": false
-    },
-    {
       "source": 119,
-      "target": 370,
-      "weight": 2.0,
+      "target": 416,
+      "weight": 3.5,
       "shared_tags": [
         "c-plusplus"
       ],
-      "cross_domain": false
+      "cross_domain": true
     },
     {
       "source": 130,
@@ -16458,6 +17477,15 @@
     },
     {
       "source": 134,
+      "target": 378,
+      "weight": 2.6,
+      "shared_tags": [
+        "fundamentals"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 134,
       "target": 145,
       "weight": 2.0,
       "shared_tags": [
@@ -16466,17 +17494,26 @@
       "cross_domain": false
     },
     {
-      "source": 134,
+      "source": 146,
       "target": 374,
       "weight": 2.0,
       "shared_tags": [
-        "fundamentals"
+        "threats-and-attack-vectors"
       ],
       "cross_domain": false
     },
     {
       "source": 146,
-      "target": 374,
+      "target": 418,
+      "weight": 2.0,
+      "shared_tags": [
+        "threats-and-attack-vectors"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 146,
+      "target": 419,
       "weight": 2.0,
       "shared_tags": [
         "threats-and-attack-vectors"
@@ -16486,15 +17523,6 @@
     {
       "source": 146,
       "target": 378,
-      "weight": 2.0,
-      "shared_tags": [
-        "threats-and-attack-vectors"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 146,
-      "target": 376,
       "weight": 2.0,
       "shared_tags": [
         "threats-and-attack-vectors"
@@ -16533,12 +17561,12 @@
     },
     {
       "source": 167,
-      "target": 171,
-      "weight": 2.6,
+      "target": 412,
+      "weight": 3.5,
       "shared_tags": [
         "machine-learning"
       ],
-      "cross_domain": false
+      "cross_domain": true
     },
     {
       "source": 133,
@@ -16570,7 +17598,7 @@
     {
       "source": 175,
       "target": 387,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "generative-ai"
       ],
@@ -16587,26 +17615,26 @@
     },
     {
       "source": 105,
-      "target": 127,
-      "weight": 2.0,
+      "target": 416,
+      "weight": 3.5,
       "shared_tags": [
         "python"
       ],
-      "cross_domain": false
+      "cross_domain": true
     },
     {
       "source": 105,
-      "target": 372,
-      "weight": 2.0,
+      "target": 430,
+      "weight": 3.5,
       "shared_tags": [
         "python"
       ],
-      "cross_domain": false
+      "cross_domain": true
     },
     {
       "source": 105,
       "target": 369,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "python"
       ],
@@ -16615,6 +17643,15 @@
     {
       "source": 109,
       "target": 357,
+      "weight": 3.5,
+      "shared_tags": [
+        "c"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 109,
+      "target": 410,
       "weight": 3.5,
       "shared_tags": [
         "c"
@@ -16640,15 +17677,6 @@
       "cross_domain": true
     },
     {
-      "source": 109,
-      "target": 125,
-      "weight": 2.0,
-      "shared_tags": [
-        "memory-safety"
-      ],
-      "cross_domain": false
-    },
-    {
       "source": 123,
       "target": 125,
       "weight": 4.6,
@@ -16670,7 +17698,7 @@
     {
       "source": 125,
       "target": 368,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "rust"
       ],
@@ -16679,7 +17707,7 @@
     {
       "source": 127,
       "target": 372,
-      "weight": 4.0,
+      "weight": 4.6,
       "shared_tags": [
         "python",
         "software-testing"
@@ -16707,16 +17735,34 @@
     },
     {
       "source": 127,
-      "target": 368,
-      "weight": 2.0,
+      "target": 416,
+      "weight": 3.5,
       "shared_tags": [
-        "software-testing"
+        "python"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 145,
+      "target": 377,
+      "weight": 2.6,
+      "shared_tags": [
+        "identity-and-access-management"
       ],
       "cross_domain": false
     },
     {
       "source": 145,
       "target": 373,
+      "weight": 2.0,
+      "shared_tags": [
+        "identity-and-access-management"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 145,
+      "target": 420,
       "weight": 2.0,
       "shared_tags": [
         "identity-and-access-management"
@@ -16733,13 +17779,22 @@
       "cross_domain": false
     },
     {
-      "source": 145,
-      "target": 377,
-      "weight": 2.0,
+      "source": 170,
+      "target": 412,
+      "weight": 3.5,
       "shared_tags": [
-        "identity-and-access-management"
+        "machine-learning"
       ],
-      "cross_domain": false
+      "cross_domain": true
+    },
+    {
+      "source": 170,
+      "target": 411,
+      "weight": 3.5,
+      "shared_tags": [
+        "machine-learning"
+      ],
+      "cross_domain": true
     },
     {
       "source": 169,
@@ -16754,24 +17809,6 @@
       "source": 170,
       "target": 171,
       "weight": 2.6,
-      "shared_tags": [
-        "machine-learning"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 168,
-      "target": 170,
-      "weight": 2.6,
-      "shared_tags": [
-        "machine-learning"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 170,
-      "target": 384,
-      "weight": 2.0,
       "shared_tags": [
         "machine-learning"
       ],
@@ -16798,16 +17835,16 @@
     },
     {
       "source": 198,
-      "target": 390,
+      "target": 407,
       "weight": 2.0,
       "shared_tags": [
-        "ansys"
+        "autocad"
       ],
       "cross_domain": false
     },
     {
       "source": 198,
-      "target": 393,
+      "target": 390,
       "weight": 2.0,
       "shared_tags": [
         "ansys"
@@ -16852,6 +17889,15 @@
     },
     {
       "source": 122,
+      "target": 405,
+      "weight": 2.6,
+      "shared_tags": [
+        "ruby"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 122,
       "target": 372,
       "weight": 2.0,
       "shared_tags": [
@@ -16871,7 +17917,7 @@
     {
       "source": 123,
       "target": 368,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "rust"
       ],
@@ -16889,26 +17935,26 @@
     },
     {
       "source": 169,
+      "target": 412,
+      "weight": 3.5,
+      "shared_tags": [
+        "machine-learning"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 169,
+      "target": 411,
+      "weight": 3.5,
+      "shared_tags": [
+        "machine-learning"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 169,
       "target": 171,
       "weight": 2.6,
-      "shared_tags": [
-        "machine-learning"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 169,
-      "target": 384,
-      "weight": 2.0,
-      "shared_tags": [
-        "machine-learning"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 169,
-      "target": 388,
-      "weight": 2.0,
       "shared_tags": [
         "machine-learning"
       ],
@@ -16926,28 +17972,37 @@
     },
     {
       "source": 171,
+      "target": 412,
+      "weight": 3.5,
+      "shared_tags": [
+        "machine-learning"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 171,
+      "target": 411,
+      "weight": 3.5,
+      "shared_tags": [
+        "machine-learning"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 171,
       "target": 384,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "machine-learning"
       ],
       "cross_domain": false
     },
     {
-      "source": 171,
-      "target": 388,
-      "weight": 2.0,
+      "source": 124,
+      "target": 368,
+      "weight": 2.6,
       "shared_tags": [
-        "machine-learning"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 171,
-      "target": 385,
-      "weight": 2.0,
-      "shared_tags": [
-        "machine-learning"
+        "rust"
       ],
       "cross_domain": false
     },
@@ -16961,17 +18016,18 @@
       "cross_domain": false
     },
     {
-      "source": 124,
-      "target": 368,
-      "weight": 2.0,
+      "source": 133,
+      "target": 373,
+      "weight": 4.0,
       "shared_tags": [
-        "rust"
+        "cryptography",
+        "fundamentals"
       ],
       "cross_domain": false
     },
     {
       "source": 133,
-      "target": 373,
+      "target": 420,
       "weight": 4.0,
       "shared_tags": [
         "cryptography",
@@ -16990,25 +18046,34 @@
     },
     {
       "source": 133,
-      "target": 142,
-      "weight": 2.0,
+      "target": 378,
+      "weight": 2.6,
       "shared_tags": [
-        "cryptography"
+        "fundamentals"
       ],
       "cross_domain": false
     },
     {
-      "source": 133,
-      "target": 149,
-      "weight": 2.0,
+      "source": 135,
+      "target": 378,
+      "weight": 2.6,
       "shared_tags": [
-        "survey"
+        "fundamentals"
       ],
       "cross_domain": false
     },
     {
       "source": 135,
       "target": 374,
+      "weight": 2.0,
+      "shared_tags": [
+        "fundamentals"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 135,
+      "target": 418,
       "weight": 2.0,
       "shared_tags": [
         "fundamentals"
@@ -17025,27 +18090,27 @@
       "cross_domain": false
     },
     {
-      "source": 135,
-      "target": 378,
-      "weight": 2.0,
+      "source": 168,
+      "target": 412,
+      "weight": 3.5,
       "shared_tags": [
-        "fundamentals"
+        "machine-learning"
       ],
-      "cross_domain": false
+      "cross_domain": true
+    },
+    {
+      "source": 168,
+      "target": 411,
+      "weight": 3.5,
+      "shared_tags": [
+        "machine-learning"
+      ],
+      "cross_domain": true
     },
     {
       "source": 168,
       "target": 384,
-      "weight": 2.0,
-      "shared_tags": [
-        "machine-learning"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 168,
-      "target": 388,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "machine-learning"
       ],
@@ -17054,18 +18119,18 @@
     {
       "source": 168,
       "target": 385,
-      "weight": 2.0,
+      "weight": 2.6,
       "shared_tags": [
         "machine-learning"
       ],
       "cross_domain": false
     },
     {
-      "source": 168,
-      "target": 386,
-      "weight": 2.0,
+      "source": 121,
+      "target": 405,
+      "weight": 2.6,
       "shared_tags": [
-        "machine-learning"
+        "ruby"
       ],
       "cross_domain": false
     },
@@ -17081,7 +18146,16 @@
     {
       "source": 142,
       "target": 373,
-      "weight": 2.0,
+      "weight": 2.6,
+      "shared_tags": [
+        "cryptography"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 142,
+      "target": 420,
+      "weight": 2.6,
       "shared_tags": [
         "cryptography"
       ],
@@ -17102,6 +18176,15 @@
       "weight": 2.0,
       "shared_tags": [
         "survey"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 149,
+      "target": 419,
+      "weight": 2.0,
+      "shared_tags": [
+        "cloud-and-application-security"
       ],
       "cross_domain": false
     },
@@ -17124,18 +18207,18 @@
       "cross_domain": false
     },
     {
-      "source": 149,
-      "target": 377,
-      "weight": 2.0,
+      "source": 136,
+      "target": 374,
+      "weight": 2.6,
       "shared_tags": [
-        "cloud-and-application-security"
+        "network-and-systems"
       ],
       "cross_domain": false
     },
     {
       "source": 136,
-      "target": 374,
-      "weight": 2.0,
+      "target": 418,
+      "weight": 2.6,
       "shared_tags": [
         "network-and-systems"
       ],
@@ -17162,6 +18245,16 @@
       "cross_domain": false
     },
     {
+      "source": 387,
+      "target": 422,
+      "weight": 4.6,
+      "shared_tags": [
+        "artificial-intelligence",
+        "generative-ai"
+      ],
+      "cross_domain": false
+    },
+    {
       "source": 384,
       "target": 387,
       "weight": 4.0,
@@ -17172,21 +18265,33 @@
       "cross_domain": false
     },
     {
-      "source": 385,
-      "target": 387,
-      "weight": 2.0,
+      "source": 387,
+      "target": 409,
+      "weight": 3.5,
       "shared_tags": [
-        "artificial-intelligence"
+        "local-ai"
       ],
+      "cross_domain": true
+    },
+    {
+      "source": 48,
+      "target": 427,
+      "weight": 0.6,
+      "shared_tags": [],
       "cross_domain": false
     },
     {
-      "source": 386,
-      "target": 387,
-      "weight": 2.0,
-      "shared_tags": [
-        "artificial-intelligence"
-      ],
+      "source": 73,
+      "target": 396,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 73,
+      "target": 431,
+      "weight": 0.6,
+      "shared_tags": [],
       "cross_domain": false
     },
     {
@@ -17194,6 +18299,17 @@
       "target": 73,
       "weight": 0.6,
       "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 357,
+      "target": 410,
+      "weight": 6.0,
+      "shared_tags": [
+        "arduino",
+        "c",
+        "c-plusplus"
+      ],
       "cross_domain": false
     },
     {
@@ -17218,18 +18334,94 @@
       "cross_domain": true
     },
     {
-      "source": 354,
-      "target": 357,
+      "source": 357,
+      "target": 403,
+      "weight": 5.5,
+      "shared_tags": [
+        "c",
+        "c-plusplus"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 392,
+      "target": 406,
+      "weight": 4.0,
+      "shared_tags": [
+        "3d-printing",
+        "blender"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 409,
+      "target": 427,
+      "weight": 3.5,
+      "shared_tags": [
+        "local-ai"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 409,
+      "target": 430,
+      "weight": 3.5,
+      "shared_tags": [
+        "local-ai"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 388,
+      "target": 409,
+      "weight": 3.5,
+      "shared_tags": [
+        "local-ai"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 409,
+      "target": 429,
+      "weight": 3.5,
+      "shared_tags": [
+        "local-ai"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 370,
+      "target": 410,
+      "weight": 5.5,
+      "shared_tags": [
+        "c",
+        "c-plusplus"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 403,
+      "target": 410,
+      "weight": 5.5,
+      "shared_tags": [
+        "c",
+        "c-plusplus"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 358,
+      "target": 410,
       "weight": 4.6,
       "shared_tags": [
         "arduino",
-        "esp32"
+        "c"
       ],
       "cross_domain": false
     },
     {
       "source": 355,
-      "target": 357,
+      "target": 410,
       "weight": 4.0,
       "shared_tags": [
         "c",
@@ -17238,8 +18430,85 @@
       "cross_domain": false
     },
     {
+      "source": 427,
+      "target": 430,
+      "weight": 4.0,
+      "shared_tags": [
+        "inference",
+        "local-ai"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 427,
+      "target": 429,
+      "weight": 4.0,
+      "shared_tags": [
+        "inference",
+        "local-ai"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 427,
+      "target": 428,
+      "weight": 4.0,
+      "shared_tags": [
+        "local-ai",
+        "quantization"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 388,
+      "target": 427,
+      "weight": 3.5,
+      "shared_tags": [
+        "local-ai"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 64,
+      "target": 395,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 64,
+      "target": 397,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 64,
+      "target": 398,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
+      "source": 64,
+      "target": 399,
+      "weight": 0.6,
+      "shared_tags": [],
+      "cross_domain": false
+    },
+    {
       "source": 355,
       "target": 370,
+      "weight": 5.5,
+      "shared_tags": [
+        "c",
+        "c-plusplus"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 355,
+      "target": 403,
       "weight": 5.5,
       "shared_tags": [
         "c",
@@ -17258,25 +18527,34 @@
     },
     {
       "source": 355,
-      "target": 356,
-      "weight": 2.6,
+      "target": 416,
+      "weight": 3.5,
       "shared_tags": [
-        "raspberry-pi"
+        "c-plusplus"
       ],
-      "cross_domain": false
-    },
-    {
-      "source": 355,
-      "target": 358,
-      "weight": 2.0,
-      "shared_tags": [
-        "c"
-      ],
-      "cross_domain": false
+      "cross_domain": true
     },
     {
       "source": 356,
       "target": 372,
+      "weight": 3.5,
+      "shared_tags": [
+        "python"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 356,
+      "target": 416,
+      "weight": 3.5,
+      "shared_tags": [
+        "python"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 356,
+      "target": 430,
       "weight": 3.5,
       "shared_tags": [
         "python"
@@ -17291,15 +18569,6 @@
         "python"
       ],
       "cross_domain": true
-    },
-    {
-      "source": 354,
-      "target": 356,
-      "weight": 2.0,
-      "shared_tags": [
-        "raspberry-pi"
-      ],
-      "cross_domain": false
     },
     {
       "source": 365,
@@ -17336,16 +18605,27 @@
     },
     {
       "source": 366,
-      "target": 386,
-      "weight": 3.5,
+      "target": 415,
+      "weight": 6.0,
       "shared_tags": [
+        "general-robotics",
+        "kinematics",
         "robotics"
       ],
-      "cross_domain": true
+      "cross_domain": false
     },
     {
       "source": 368,
       "target": 372,
+      "weight": 2.0,
+      "shared_tags": [
+        "software-testing"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 368,
+      "target": 405,
       "weight": 2.0,
       "shared_tags": [
         "software-testing"
@@ -17371,6 +18651,34 @@
       "cross_domain": false
     },
     {
+      "source": 370,
+      "target": 403,
+      "weight": 4.0,
+      "shared_tags": [
+        "c",
+        "c-plusplus"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 370,
+      "target": 416,
+      "weight": 3.5,
+      "shared_tags": [
+        "c-plusplus"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 370,
+      "target": 430,
+      "weight": 3.5,
+      "shared_tags": [
+        "c-plusplus"
+      ],
+      "cross_domain": true
+    },
+    {
       "source": 358,
       "target": 370,
       "weight": 3.5,
@@ -17380,11 +18688,12 @@
       "cross_domain": true
     },
     {
-      "source": 370,
-      "target": 372,
-      "weight": 2.0,
+      "source": 372,
+      "target": 405,
+      "weight": 4.0,
       "shared_tags": [
-        "c"
+        "ruby",
+        "software-testing"
       ],
       "cross_domain": false
     },
@@ -17399,20 +18708,33 @@
       "cross_domain": false
     },
     {
-      "source": 358,
-      "target": 372,
-      "weight": 3.5,
+      "source": 372,
+      "target": 403,
+      "weight": 4.0,
       "shared_tags": [
-        "c"
+        "c",
+        "software-testing"
       ],
-      "cross_domain": true
+      "cross_domain": false
     },
     {
-      "source": 371,
-      "target": 372,
-      "weight": 2.0,
+      "source": 372,
+      "target": 404,
+      "weight": 4.0,
       "shared_tags": [
+        "c-sharp",
         "software-testing"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 374,
+      "target": 418,
+      "weight": 6.6,
+      "shared_tags": [
+        "fundamentals",
+        "network-and-systems",
+        "threats-and-attack-vectors"
       ],
       "cross_domain": false
     },
@@ -17456,6 +18778,195 @@
       "cross_domain": false
     },
     {
+      "source": 380,
+      "target": 401,
+      "weight": 4.0,
+      "shared_tags": [
+        "calculus-2",
+        "diff-equations"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 380,
+      "target": 402,
+      "weight": 2.0,
+      "shared_tags": [
+        "calculus-3"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 371,
+      "target": 405,
+      "weight": 2.0,
+      "shared_tags": [
+        "software-testing"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 369,
+      "target": 405,
+      "weight": 2.0,
+      "shared_tags": [
+        "software-testing"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 403,
+      "target": 405,
+      "weight": 2.0,
+      "shared_tags": [
+        "software-testing"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 404,
+      "target": 405,
+      "weight": 2.0,
+      "shared_tags": [
+        "software-testing"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 365,
+      "target": 416,
+      "weight": 6.0,
+      "shared_tags": [
+        "general-robotics",
+        "robotics",
+        "ros-2"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 416,
+      "target": 430,
+      "weight": 5.5,
+      "shared_tags": [
+        "c-plusplus",
+        "python"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 363,
+      "target": 416,
+      "weight": 4.0,
+      "shared_tags": [
+        "general-robotics",
+        "robotics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 364,
+      "target": 416,
+      "weight": 4.0,
+      "shared_tags": [
+        "general-robotics",
+        "robotics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 378,
+      "target": 418,
+      "weight": 4.0,
+      "shared_tags": [
+        "fundamentals",
+        "threats-and-attack-vectors"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 376,
+      "target": 418,
+      "weight": 4.0,
+      "shared_tags": [
+        "network-and-systems",
+        "threats-and-attack-vectors"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 373,
+      "target": 418,
+      "weight": 2.0,
+      "shared_tags": [
+        "fundamentals"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 418,
+      "target": 419,
+      "weight": 2.0,
+      "shared_tags": [
+        "threats-and-attack-vectors"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 429,
+      "target": 430,
+      "weight": 4.6,
+      "shared_tags": [
+        "inference",
+        "local-ai"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 388,
+      "target": 430,
+      "weight": 3.5,
+      "shared_tags": [
+        "local-ai"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 369,
+      "target": 430,
+      "weight": 3.5,
+      "shared_tags": [
+        "python"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 403,
+      "target": 430,
+      "weight": 3.5,
+      "shared_tags": [
+        "c-plusplus"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 40,
+      "target": 429,
+      "weight": 2.6,
+      "shared_tags": [
+        "kv-cache"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 100,
+      "target": 433,
+      "weight": 2.6,
+      "shared_tags": [
+        "electric-propulsion"
+      ],
+      "cross_domain": false
+    },
+    {
       "source": 354,
       "target": 358,
       "weight": 6.0,
@@ -17463,6 +18974,26 @@
         "arduino",
         "esp32",
         "nvidia-jetson"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 358,
+      "target": 403,
+      "weight": 3.5,
+      "shared_tags": [
+        "c"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 373,
+      "target": 420,
+      "weight": 6.6,
+      "shared_tags": [
+        "cryptography",
+        "fundamentals",
+        "identity-and-access-management"
       ],
       "cross_domain": false
     },
@@ -17507,6 +19038,17 @@
     },
     {
       "source": 384,
+      "target": 422,
+      "weight": 6.0,
+      "shared_tags": [
+        "artificial-intelligence",
+        "generative-ai",
+        "machine-learning"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 384,
       "target": 385,
       "weight": 4.6,
       "shared_tags": [
@@ -17517,7 +19059,28 @@
     },
     {
       "source": 384,
-      "target": 386,
+      "target": 421,
+      "weight": 4.6,
+      "shared_tags": [
+        "artificial-intelligence",
+        "machine-learning"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 388,
+      "target": 422,
+      "weight": 6.6,
+      "shared_tags": [
+        "artificial-intelligence",
+        "generative-ai",
+        "machine-learning"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 388,
+      "target": 423,
       "weight": 4.0,
       "shared_tags": [
         "artificial-intelligence",
@@ -17538,6 +19101,114 @@
     {
       "source": 386,
       "target": 388,
+      "weight": 4.0,
+      "shared_tags": [
+        "artificial-intelligence",
+        "machine-learning"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 378,
+      "target": 419,
+      "weight": 6.0,
+      "shared_tags": [
+        "cloud-and-application-security",
+        "ethical-hacking-and-pen-testing",
+        "threats-and-attack-vectors"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 375,
+      "target": 419,
+      "weight": 4.0,
+      "shared_tags": [
+        "cloud-and-application-security",
+        "ethical-hacking-and-pen-testing"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 377,
+      "target": 419,
+      "weight": 2.0,
+      "shared_tags": [
+        "cloud-and-application-security"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 376,
+      "target": 419,
+      "weight": 2.0,
+      "shared_tags": [
+        "threats-and-attack-vectors"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 377,
+      "target": 420,
+      "weight": 4.0,
+      "shared_tags": [
+        "cryptography",
+        "identity-and-access-management"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 375,
+      "target": 420,
+      "weight": 2.0,
+      "shared_tags": [
+        "identity-and-access-management"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 378,
+      "target": 420,
+      "weight": 2.0,
+      "shared_tags": [
+        "fundamentals"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 386,
+      "target": 423,
+      "weight": 6.6,
+      "shared_tags": [
+        "artificial-intelligence",
+        "machine-learning",
+        "robotics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 385,
+      "target": 423,
+      "weight": 4.0,
+      "shared_tags": [
+        "artificial-intelligence",
+        "machine-learning"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 422,
+      "target": 423,
+      "weight": 4.0,
+      "shared_tags": [
+        "artificial-intelligence",
+        "machine-learning"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 421,
+      "target": 423,
       "weight": 4.0,
       "shared_tags": [
         "artificial-intelligence",
@@ -17578,6 +19249,16 @@
       "cross_domain": false
     },
     {
+      "source": 351,
+      "target": 414,
+      "weight": 4.0,
+      "shared_tags": [
+        "rotary-actuators",
+        "servo-motors"
+      ],
+      "cross_domain": false
+    },
+    {
       "source": 359,
       "target": 362,
       "weight": 4.0,
@@ -17598,10 +19279,29 @@
     },
     {
       "source": 360,
+      "target": 412,
+      "weight": 4.0,
+      "shared_tags": [
+        "lidar-sensors",
+        "vision-and-cameras"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 360,
       "target": 361,
       "weight": 4.0,
       "shared_tags": [
         "lidar-sensors",
+        "vision-and-cameras"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 360,
+      "target": 411,
+      "weight": 2.6,
+      "shared_tags": [
         "vision-and-cameras"
       ],
       "cross_domain": false
@@ -17631,19 +19331,22 @@
     },
     {
       "source": 365,
-      "target": 386,
-      "weight": 3.5,
+      "target": 415,
+      "weight": 6.0,
       "shared_tags": [
+        "general-robotics",
+        "kinematics",
         "robotics"
       ],
-      "cross_domain": true
+      "cross_domain": false
     },
     {
       "source": 365,
-      "target": 367,
-      "weight": 2.0,
+      "target": 417,
+      "weight": 4.0,
       "shared_tags": [
-        "robotics"
+        "robotics",
+        "swarm-robotics"
       ],
       "cross_domain": false
     },
@@ -17653,6 +19356,35 @@
       "weight": 2.0,
       "shared_tags": [
         "software-testing"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 371,
+      "target": 403,
+      "weight": 2.0,
+      "shared_tags": [
+        "software-testing"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 371,
+      "target": 404,
+      "weight": 2.0,
+      "shared_tags": [
+        "software-testing"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 391,
+      "target": 407,
+      "weight": 6.6,
+      "shared_tags": [
+        "autocad",
+        "fusion",
+        "materials"
       ],
       "cross_domain": false
     },
@@ -17685,11 +19417,60 @@
       "cross_domain": false
     },
     {
-      "source": 391,
-      "target": 393,
+      "source": 392,
+      "target": 407,
+      "weight": 6.0,
+      "shared_tags": [
+        "drones",
+        "fusion",
+        "materials"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 383,
+      "target": 407,
+      "weight": 3.5,
+      "shared_tags": [
+        "materials"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 407,
+      "target": 417,
+      "weight": 3.5,
+      "shared_tags": [
+        "drones"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 393,
+      "target": 407,
       "weight": 2.0,
       "shared_tags": [
-        "ansys"
+        "drones"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 428,
+      "target": 429,
+      "weight": 2.0,
+      "shared_tags": [
+        "local-ai"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 352,
+      "target": 414,
+      "weight": 6.0,
+      "shared_tags": [
+        "linear-actuators",
+        "rotary-actuators",
+        "servo-motors"
       ],
       "cross_domain": false
     },
@@ -17723,11 +19504,116 @@
       "cross_domain": false
     },
     {
+      "source": 393,
+      "target": 417,
+      "weight": 3.5,
+      "shared_tags": [
+        "drones"
+      ],
+      "cross_domain": true
+    },
+    {
       "source": 392,
       "target": 393,
       "weight": 2.0,
       "shared_tags": [
         "drones"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 381,
+      "target": 400,
+      "weight": 4.0,
+      "shared_tags": [
+        "algebra-and-precalculus",
+        "calculus-1"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 379,
+      "target": 400,
+      "weight": 2.0,
+      "shared_tags": [
+        "algebra-and-precalculus"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 400,
+      "target": 401,
+      "weight": 2.0,
+      "shared_tags": [
+        "calculus-1"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 367,
+      "target": 413,
+      "weight": 5.5,
+      "shared_tags": [
+        "circuits",
+        "electrical-engineering"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 394,
+      "target": 413,
+      "weight": 5.5,
+      "shared_tags": [
+        "circuits",
+        "electrical-engineering"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 408,
+      "target": 413,
+      "weight": 5.5,
+      "shared_tags": [
+        "circuits",
+        "electrical-engineering"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 350,
+      "target": 413,
+      "weight": 4.0,
+      "shared_tags": [
+        "dc-motors",
+        "electrical-engineering"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 424,
+      "target": 425,
+      "weight": 4.0,
+      "shared_tags": [
+        "hybrid-retrieval",
+        "rag"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 425,
+      "target": 426,
+      "weight": 2.0,
+      "shared_tags": [
+        "rag"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 424,
+      "target": 426,
+      "weight": 2.0,
+      "shared_tags": [
+        "rag"
       ],
       "cross_domain": false
     },
@@ -17738,6 +19624,16 @@
       "shared_tags": [
         "dc-motors",
         "electrical-engineering",
+        "rotary-actuators",
+        "servo-motors"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 350,
+      "target": 414,
+      "weight": 4.0,
+      "shared_tags": [
         "rotary-actuators",
         "servo-motors"
       ],
@@ -17763,6 +19659,16 @@
     },
     {
       "source": 353,
+      "target": 414,
+      "weight": 4.6,
+      "shared_tags": [
+        "rotary-actuators",
+        "servo-motors"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 353,
       "target": 367,
       "weight": 3.5,
       "shared_tags": [
@@ -17773,6 +19679,15 @@
     {
       "source": 353,
       "target": 394,
+      "weight": 3.5,
+      "shared_tags": [
+        "electrical-engineering"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 353,
+      "target": 408,
       "weight": 3.5,
       "shared_tags": [
         "electrical-engineering"
@@ -17801,6 +19716,16 @@
     },
     {
       "source": 367,
+      "target": 408,
+      "weight": 5.5,
+      "shared_tags": [
+        "circuits",
+        "electrical-engineering"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 367,
       "target": 386,
       "weight": 3.5,
       "shared_tags": [
@@ -17810,15 +19735,6 @@
     },
     {
       "source": 363,
-      "target": 367,
-      "weight": 2.0,
-      "shared_tags": [
-        "robotics"
-      ],
-      "cross_domain": false
-    },
-    {
-      "source": 364,
       "target": 367,
       "weight": 2.0,
       "shared_tags": [
@@ -17875,10 +19791,38 @@
     },
     {
       "source": 379,
+      "target": 414,
+      "weight": 3.5,
+      "shared_tags": [
+        "linear-algebra"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 379,
       "target": 381,
       "weight": 2.0,
       "shared_tags": [
         "algebra-and-precalculus"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 379,
+      "target": 402,
+      "weight": 2.0,
+      "shared_tags": [
+        "linear-algebra"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 385,
+      "target": 421,
+      "weight": 4.6,
+      "shared_tags": [
+        "artificial-intelligence",
+        "machine-learning"
       ],
       "cross_domain": false
     },
@@ -17893,6 +19837,36 @@
       "cross_domain": false
     },
     {
+      "source": 385,
+      "target": 422,
+      "weight": 4.0,
+      "shared_tags": [
+        "artificial-intelligence",
+        "machine-learning"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 385,
+      "target": 412,
+      "weight": 3.5,
+      "shared_tags": [
+        "machine-learning"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 394,
+      "target": 408,
+      "weight": 6.6,
+      "shared_tags": [
+        "appliances",
+        "circuits",
+        "electrical-engineering"
+      ],
+      "cross_domain": false
+    },
+    {
       "source": 389,
       "target": 394,
       "weight": 2.0,
@@ -17902,9 +19876,27 @@
       "cross_domain": false
     },
     {
+      "source": 396,
+      "target": 431,
+      "weight": 2.6,
+      "shared_tags": [
+        "plasma-physics"
+      ],
+      "cross_domain": false
+    },
+    {
       "source": 395,
       "target": 396,
-      "weight": 2.6,
+      "weight": 2.0,
+      "shared_tags": [
+        "plasma-physics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 396,
+      "target": 432,
+      "weight": 2.0,
       "shared_tags": [
         "plasma-physics"
       ],
@@ -17913,27 +19905,67 @@
     {
       "source": 396,
       "target": 397,
-      "weight": 2.6,
+      "weight": 2.0,
       "shared_tags": [
         "plasma-physics"
       ],
       "cross_domain": false
     },
     {
-      "source": 396,
-      "target": 398,
-      "weight": 2.6,
+      "source": 389,
+      "target": 408,
+      "weight": 2.0,
       "shared_tags": [
-        "plasma-physics"
+        "appliances"
       ],
       "cross_domain": false
     },
     {
-      "source": 396,
-      "target": 399,
-      "weight": 2.6,
+      "source": 361,
+      "target": 412,
+      "weight": 4.0,
       "shared_tags": [
-        "plasma-physics"
+        "lidar-sensors",
+        "vision-and-cameras"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 411,
+      "target": 412,
+      "weight": 4.0,
+      "shared_tags": [
+        "machine-learning",
+        "vision-and-cameras"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 386,
+      "target": 412,
+      "weight": 3.5,
+      "shared_tags": [
+        "machine-learning"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 412,
+      "target": 422,
+      "weight": 3.5,
+      "shared_tags": [
+        "machine-learning"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 363,
+      "target": 415,
+      "weight": 6.6,
+      "shared_tags": [
+        "general-robotics",
+        "kinematics",
+        "robotics"
       ],
       "cross_domain": false
     },
@@ -17956,6 +19988,15 @@
         "robotics"
       ],
       "cross_domain": true
+    },
+    {
+      "source": 363,
+      "target": 417,
+      "weight": 2.0,
+      "shared_tags": [
+        "robotics"
+      ],
+      "cross_domain": false
     },
     {
       "source": 383,
@@ -17994,11 +20035,213 @@
       "cross_domain": false
     },
     {
-      "source": 364,
-      "target": 386,
+      "source": 395,
+      "target": 431,
+      "weight": 2.0,
+      "shared_tags": [
+        "plasma-physics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 431,
+      "target": 432,
+      "weight": 2.0,
+      "shared_tags": [
+        "plasma-physics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 397,
+      "target": 431,
+      "weight": 2.0,
+      "shared_tags": [
+        "plasma-physics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 398,
+      "target": 431,
+      "weight": 2.0,
+      "shared_tags": [
+        "plasma-physics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 431,
+      "target": 433,
+      "weight": 2.0,
+      "shared_tags": [
+        "plasma-physics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 397,
+      "target": 432,
+      "weight": 2.0,
+      "shared_tags": [
+        "plasma-physics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 84,
+      "target": 432,
+      "weight": 2.0,
+      "shared_tags": [
+        "gyrokinetics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 398,
+      "target": 432,
+      "weight": 2.0,
+      "shared_tags": [
+        "plasma-physics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 432,
+      "target": 433,
+      "weight": 2.0,
+      "shared_tags": [
+        "plasma-physics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 386,
+      "target": 422,
+      "weight": 4.0,
+      "shared_tags": [
+        "artificial-intelligence",
+        "machine-learning"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 386,
+      "target": 421,
+      "weight": 4.0,
+      "shared_tags": [
+        "artificial-intelligence",
+        "machine-learning"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 386,
+      "target": 417,
       "weight": 3.5,
       "shared_tags": [
         "robotics"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 386,
+      "target": 411,
+      "weight": 3.5,
+      "shared_tags": [
+        "machine-learning"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 392,
+      "target": 417,
+      "weight": 3.5,
+      "shared_tags": [
+        "drones"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 361,
+      "target": 411,
+      "weight": 2.0,
+      "shared_tags": [
+        "vision-and-cameras"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 369,
+      "target": 403,
+      "weight": 2.0,
+      "shared_tags": [
+        "software-testing"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 369,
+      "target": 404,
+      "weight": 2.0,
+      "shared_tags": [
+        "software-testing"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 381,
+      "target": 401,
+      "weight": 4.0,
+      "shared_tags": [
+        "calculus-1",
+        "calculus-2"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 381,
+      "target": 402,
+      "weight": 2.0,
+      "shared_tags": [
+        "calculus-3"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 382,
+      "target": 402,
+      "weight": 2.0,
+      "shared_tags": [
+        "physics-2"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 402,
+      "target": 414,
+      "weight": 3.5,
+      "shared_tags": [
+        "linear-algebra"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 421,
+      "target": 422,
+      "weight": 4.0,
+      "shared_tags": [
+        "artificial-intelligence",
+        "machine-learning"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 411,
+      "target": 422,
+      "weight": 3.5,
+      "shared_tags": [
+        "machine-learning"
       ],
       "cross_domain": true
     },
@@ -18021,11 +20264,86 @@
       "cross_domain": false
     },
     {
+      "source": 397,
+      "target": 433,
+      "weight": 2.0,
+      "shared_tags": [
+        "plasma-physics"
+      ],
+      "cross_domain": false
+    },
+    {
       "source": 398,
       "target": 399,
       "weight": 2.6,
       "shared_tags": [
         "plasma-physics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 398,
+      "target": 433,
+      "weight": 2.0,
+      "shared_tags": [
+        "plasma-physics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 403,
+      "target": 404,
+      "weight": 2.0,
+      "shared_tags": [
+        "software-testing"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 364,
+      "target": 417,
+      "weight": 4.0,
+      "shared_tags": [
+        "robotics",
+        "swarm-robotics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 415,
+      "target": 417,
+      "weight": 2.0,
+      "shared_tags": [
+        "robotics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 411,
+      "target": 421,
+      "weight": 3.5,
+      "shared_tags": [
+        "machine-learning"
+      ],
+      "cross_domain": true
+    },
+    {
+      "source": 399,
+      "target": 433,
+      "weight": 2.0,
+      "shared_tags": [
+        "plasma-physics"
+      ],
+      "cross_domain": false
+    },
+    {
+      "source": 364,
+      "target": 415,
+      "weight": 6.0,
+      "shared_tags": [
+        "general-robotics",
+        "kinematics",
+        "robotics"
       ],
       "cross_domain": false
     }

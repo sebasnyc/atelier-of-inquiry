@@ -51,8 +51,8 @@ def main() -> None:
         plasma_hits = db.query_papers(conn, q="tokamak", domain="Plasma Physics")
         assert len(plasma_hits) >= 5, f"Expected >= 5 Plasma Physics tokamak hits, got {len(plasma_hits)}"
 
-        bridge_hits = db.query_papers(conn, domain="Local AI & RAG")
-        assert len(bridge_hits) == 6, f"Expected 6 bridge hits, got {len(bridge_hits)}"
+        bridge_hits = db.query_papers(conn, subtopic="On-Device & Private RAG")
+        assert len(bridge_hits) >= 6, f"Expected >= 6 On-Device & Private RAG bridge hits, got {len(bridge_hits)}"
 
         # Check all local PDFs exist on disk and start with %PDF-
         all_papers = db.query_papers(conn)
@@ -97,7 +97,22 @@ def main() -> None:
         assert "./art/wave_glitch.jpg" in html
         assert "resourceTypeFilter" in html
         assert "typeFilterPills" in html
+        assert "stageFilterPills" in html
+        assert "subtopicJumpBar" in html
+        assert "collapseAllBtn" in html and "expandAllBtn" in html
         assert "graphLegend" in html
+        assert "graphSearchInput" in html
+
+        vercel_path = ROOT_DIR / "vercel.json"
+        assert vercel_path.is_file(), "Missing vercel.json at repo root"
+        vercel_cfg = json.loads(vercel_path.read_text(encoding="utf-8"))
+        assert vercel_cfg.get("outputDirectory") == "site"
+        assert vercel_cfg.get("cleanUrls") is True
+        assert any(
+            h.get("source") == "/knowledge_bundle.json.gz"
+            and any(hdr.get("key") == "Content-Type" and hdr.get("value") == "application/gzip" for hdr in h.get("headers", []))
+            for h in vercel_cfg.get("headers", [])
+        ), "vercel.json must configure Content-Type: application/gzip for /knowledge_bundle.json.gz"
 
         for art_name in ("wave_glitch.jpg", "sakura_wave.jpg", "poster_koi.jpg", "icon-192.png", "atelier_icon.ico"):
             status, _, img_bytes = req("GET", f"/art/{art_name}")
@@ -133,6 +148,12 @@ def main() -> None:
         status, _, data = req("GET", "/api/papers?resource_type=textbook")
         assert status == 200
         assert json.loads(data.decode("utf-8"))["count"] == stats["by_type"]["textbook"]
+
+        status, _, data = req("GET", "/api/papers?stage=1")
+        assert status == 200
+        stage1_payload = json.loads(data.decode("utf-8"))
+        assert stage1_payload["count"] >= 10, f"Expected >= 10 Foundation (stage=1) entries, got {stage1_payload['count']}"
+        assert all(p.get("learning_stage") == 1 for p in stage1_payload["papers"])
 
         status, _, data = req("GET", "/api/export?format=json&resource_type=paper")
         assert status == 200

@@ -29,10 +29,18 @@
     <description>Symmetry plays a central role in accelerating symbolic computation involving polynomials.</description>
   </item>
   <item>
+    <title>Precalculus 2e (OpenStax)</title>
+    <link>https://openstax.org/details/books/precalculus-2e</link>
+    <guid isPermaLink="false">paper-400</guid>
+    <category>Engineering Fundamentals / Precalculus</category>
+    <pubDate>2021</pubDate>
+    <description>Establishes function analysis, trigonometry, vectors, and analytic geometry foundations for STEM calculus sequences.</description>
+  </item>
+  <item>
     <title>Calculus Volume 1 (OpenStax)</title>
     <link>https://openstax.org/details/books/calculus-volume-1</link>
     <guid isPermaLink="false">paper-381</guid>
-    <category>Engineering Fundamentals / calculus-1</category>
+    <category>Engineering Fundamentals / Calculus 1</category>
     <pubDate>2016</pubDate>
     <description>Establishes differential and introductory integral calculus with rigorous limit foundations and STEM engineering applications.</description>
   </item>
@@ -53,6 +61,14 @@
     <description>Automatic differentiation, as implemented today, does not have a simple mathematical model adapted to the needs of modern machine learning.</description>
   </item>
   <item>
+    <title>Calculus Volume 2 (OpenStax)</title>
+    <link>https://openstax.org/details/books/calculus-volume-2</link>
+    <guid isPermaLink="false">paper-401</guid>
+    <category>Engineering Fundamentals / Calculus 2</category>
+    <pubDate>2016</pubDate>
+    <description>Covers integration by parts, trigonometric substitution, Taylor/power series convergence, and polar/parametric calculus.</description>
+  </item>
+  <item>
     <title>Tanh-sinh quadrature for single and multiple integration using floating-point arithmetic</title>
     <link>https://arxiv.org/abs/2007.15057</link>
     <guid isPermaLink="false">paper-326</guid>
@@ -67,6 +83,14 @@
     <category>Engineering Fundamentals / Calculus 2</category>
     <pubDate>2021-01-01</pubDate>
     <description>We present an algorithm for the efficient numerical evaluation of integrals of the form $I(\omega) = \int_0^1 F( x,\e^{\i \omega x}; \omega) \, \d x$ for sufficiently smooth but otherwise arbitrary $F$ and $\omega \gg 1$.</description>
+  </item>
+  <item>
+    <title>Calculus Volume 3 (OpenStax)</title>
+    <link>https://openstax.org/details/books/calculus-volume-3</link>
+    <guid isPermaLink="false">paper-402</guid>
+    <category>Engineering Fundamentals / Calculus 3</category>
+    <pubDate>2016</pubDate>
+    <description>Develops multivariable differentiation, multiple integration, line/surface integrals, and Green&#x27;s, Stokes&#x27;, and Divergence theorems.</description>
   </item>
   <item>
     <title>Helmholtz-Hodge Decomposition on Graphs</title>
@@ -88,7 +112,7 @@
     <title>Linear Algebra (4th Edition)</title>
     <link>https://hefferon.net/linearalgebra/</link>
     <guid isPermaLink="false">paper-379</guid>
-    <category>Engineering Fundamentals / linear-algebra</category>
+    <category>Engineering Fundamentals / Linear Algebra</category>
     <pubDate>2020</pubDate>
     <description>Builds rigorous mastery of vector spaces, linear transformations, determinants, and eigendecomposition with complete worked solutions.</description>
   </item>
@@ -115,6 +139,14 @@
     <category>Engineering Fundamentals / Linear Algebra</category>
     <pubDate>2018-11-15</pubDate>
     <description>This chapter is based on lectures on Randomized Numerical Linear Algebra from the 2016 Park City Mathematics Institute summer school on The Mathematics of Data.</description>
+  </item>
+  <item>
+    <title>Notes on Diffy Qs: Differential Equations for Engineers</title>
+    <link>https://www.jirka.org/diffyqs/</link>
+    <guid isPermaLink="false">paper-380</guid>
+    <category>Engineering Fundamentals / Differential Equations</category>
+    <pubDate>2024</pubDate>
+    <description>Covers ordinary differential equations, phase-plane stability, Laplace transforms, Fourier series, and canonical engineering PDEs.</description>
   </item>
   <item>
     <title>Partial Differential Equations Meet Deep Neural Networks: A Survey</title>
@@ -144,7 +176,7 @@
     <title>Chemistry 2e (OpenStax)</title>
     <link>https://openstax.org/details/books/chemistry-2e</link>
     <guid isPermaLink="false">paper-383</guid>
-    <category>Engineering Fundamentals / general-chemistry</category>
+    <category>Engineering Fundamentals / General Chemistry</category>
     <pubDate>2019</pubDate>
     <description>Covers stoichiometry, quantum bonding, thermodynamics, kinetics, and electrochemistry for science and engineering foundations.</description>
   </item>
@@ -176,7 +208,7 @@
     <title>University Physics Volume 1, 2 &amp; 3 (OpenStax)</title>
     <link>https://openstax.org/details/books/university-physics-volume-1</link>
     <guid isPermaLink="false">paper-382</guid>
-    <category>Engineering Fundamentals / physics-1</category>
+    <category>Engineering Fundamentals / Physics 1</category>
     <pubDate>2016</pubDate>
     <description>Delivers a complete calculus-based physics curriculum from Newtonian mechanics and electromagnetism through quantum and nuclear physics.</description>
   </item>
@@ -253,14 +285,6 @@
     <description>We propose an extended quantum theory, in which the number K of parameters necessary to characterize a quantum state behaves as fourth power of the number N of distinguishable states.</description>
   </item>
   <item>
-    <title>Notes on Diffy Qs: Differential Equations for Engineers</title>
-    <link>https://www.jirka.org/diffyqs/</link>
-    <guid isPermaLink="false">paper-380</guid>
-    <category>Engineering Fundamentals / diff-equations</category>
-    <pubDate>2024</pubDate>
-    <description>Covers ordinary differential equations, phase-plane stability, Laplace transforms, Fourier series, and canonical engineering PDEs.</description>
-  </item>
-  <item>
     <title>Experiences from declarative markup to improve the accessibility of HTML</title>
     <link>https://hdl.handle.net/11585/933375</link>
     <guid isPermaLink="false">paper-104</guid>
@@ -288,7 +312,7 @@
     <title>Think Python: How to Think Like a Computer Scientist (2nd Edition)</title>
     <link>https://greenteapress.com/wp/think-python-2e/</link>
     <guid isPermaLink="false">paper-369</guid>
-    <category>Coding Languages / python</category>
+    <category>Coding Languages / Python</category>
     <pubDate>2016</pubDate>
     <description>Cultivates clean Python 3 problem-solving habits, data-structure fluency, and systematic debugging from first principles.</description>
   </item>
@@ -328,7 +352,7 @@
     <title>Beej&#x27;s Guide to C Programming</title>
     <link>https://beej.us/guide/bgc/</link>
     <guid isPermaLink="false">paper-370</guid>
-    <category>Coding Languages / c</category>
+    <category>Coding Languages / C</category>
     <pubDate>2024</pubDate>
     <description>Demystifies C pointers, manual memory management, structs, and modern ISO C standard features for systems and embedded programmers.</description>
   </item>
@@ -341,14 +365,6 @@
     <description>Owing to the continued use of C (and C++), spatial safety violations (e.g., buffer overflows) still constitute one of today&#x27;s most dangerous and prevalent security vulnerabilities.</description>
   </item>
   <item>
-    <title>Support of Visual Basic .NET in SharpChecker Static Analyzer</title>
-    <link>https://doi.org/10.15514/ispras-2024-36(3)-4</link>
-    <guid isPermaLink="false">paper-115</guid>
-    <category>Coding Languages / C#</category>
-    <pubDate>2024-01-01</pubDate>
-    <description>This paper presents the implementation of static analysis for Visual Basic .NET (VB.NET) within the industrial tool SharpChecker.</description>
-  </item>
-  <item>
     <title>A Static Analysis of Popular C Packages in Linux</title>
     <link>https://arxiv.org/abs/2409.18530</link>
     <guid isPermaLink="false">paper-110</guid>
@@ -357,12 +373,20 @@
     <description>Static analysis is a classical technique for improving software security and software quality in general.</description>
   </item>
   <item>
-    <title>Xades: Static Taint Analysis Framework for C#-Based Multilingual Applications</title>
-    <link>https://doi.org/10.1109/access.2025.3608237</link>
-    <guid isPermaLink="false">paper-117</guid>
-    <category>Coding Languages / C#</category>
-    <pubDate>2025-01-01</pubDate>
-    <description>The C# development ecosystem, centered around the .NET Framework, underpins various platforms for mobile, desktop, and web application development.</description>
+    <title>Tool-Guided Retrieval-Augmented Repair for Securing LLM-Generated C Code</title>
+    <link>https://arxiv.org/abs/2607.21641</link>
+    <guid isPermaLink="false">paper-111</guid>
+    <category>Coding Languages / C</category>
+    <pubDate>2026-07-21</pubDate>
+    <description>Large language models can generate C code from natural-language descriptions, but resulting programs often contain security vulnerabilities and compilation errors, posing risks for embedded and resource-constrained systems.</description>
+  </item>
+  <item>
+    <title>Think C++: How to Think Like a Computer Scientist (C++ Version)</title>
+    <link>https://greenteapress.com/wp/think-c/</link>
+    <guid isPermaLink="false">paper-403</guid>
+    <category>Coding Languages / C++</category>
+    <pubDate>2014</pubDate>
+    <description>Introduces C++ syntax, structs, object-oriented methods, vectors, and structured debugging habits from first principles.</description>
   </item>
   <item>
     <title>CXXCrafter: An LLM-Based Agent for Automated C/C++ Open Source Software Building</title>
@@ -373,36 +397,12 @@
     <description>Project building is pivotal to support various program analysis tasks, such as generating intermediate rep- resentation code for static analysis and preparing binary code for vulnerability reproduction.</description>
   </item>
   <item>
-    <title>Implementing traits in C# using Roslyn Source Generators</title>
-    <link>https://doi.org/10.35784/iapgos.8488</link>
-    <guid isPermaLink="false">paper-116</guid>
-    <category>Coding Languages / C#</category>
-    <pubDate>2025-12-20</pubDate>
-    <description>The paper presents an approach to implementing traits functionality in the C# programming language through the use of Roslyn Source Generators, a compile-time metaprogramming tool introduced in .NET5.</description>
-  </item>
-  <item>
     <title>Phoenix: A Modular and Versatile Framework for C/C++ Pointer Analysis</title>
     <link>https://arxiv.org/abs/2602.01720</link>
     <guid isPermaLink="false">paper-112</guid>
     <category>Coding Languages / C++</category>
     <pubDate>2026-02-02</pubDate>
     <description>We present Phoenix, a modular pointer analysis framework for C/C++ that unifies multiple alias analysis algorithms behind a single, stable interface.</description>
-  </item>
-  <item>
-    <title>The Illusion of Safety: Multi-Tier Verification of AI vs. Human C++ Code</title>
-    <link>https://arxiv.org/abs/2607.00107</link>
-    <guid isPermaLink="false">paper-114</guid>
-    <category>Coding Languages / C++</category>
-    <pubDate>2026-06-30</pubDate>
-    <description>As large language models (LLMs) are increasingly deployed for systems programming, their ability to generate secure C++ code remains a critical concern.</description>
-  </item>
-  <item>
-    <title>Tool-Guided Retrieval-Augmented Repair for Securing LLM-Generated C Code</title>
-    <link>https://arxiv.org/abs/2607.21641</link>
-    <guid isPermaLink="false">paper-111</guid>
-    <category>Coding Languages / C</category>
-    <pubDate>2026-07-21</pubDate>
-    <description>Large language models can generate C code from natural-language descriptions, but resulting programs often contain security vulnerabilities and compilation errors, posing risks for embedded and resource-constrained systems.</description>
   </item>
 </channel>
 </rss>

@@ -27,7 +27,6 @@ DOMAIN_ROADMAP_ORDER: list[str] = [
     "AI & Machine Learning",
     "RAG",
     "Local AI",
-    "Local AI & RAG",
     "Plasma Physics",
 ]
 
@@ -125,14 +124,12 @@ SUBTOPIC_ROADMAP_ORDER: dict[str, list[str]] = {
         "RAG Evaluation & Security",
         "Agentic & Active RAG",
         "GraphRAG",
+        "On-Device & Private RAG",
     ],
     "Local AI": [
         "Quantization & Compression",
         "Inference & KV Cache",
         "Small Models & Edge Agents",
-    ],
-    "Local AI & RAG": [
-        "On-Device & Private RAG",
     ],
     "Plasma Physics": [
         "Plasma Theory & Gyrokinetics",
@@ -152,11 +149,42 @@ LEARNING_STAGE_LABELS: dict[int, str] = {
 }
 
 
+SUBTOPIC_ALIASES: dict[str, str] = {
+    "diff equations": "differential equations",
+    "differential eq": "differential equations",
+    "calculus i": "calculus 1",
+    "calculus ii": "calculus 2",
+    "calculus iii": "calculus 3",
+    "physics i": "physics 1",
+    "physics ii": "physics 2",
+    "pre calculus": "precalculus",
+    "ros2": "ros 2",
+    "kv cache": "inference and kv cache",
+    "quantization": "quantization and compression",
+    "gyrokinetics": "plasma theory and gyrokinetics",
+    "tokamaks": "magnetic confinement and tokamaks",
+    "laser plasma": "inertial confinement and laser plasma",
+    "astrophysical plasmas": "space and astrophysical plasmas",
+    "propulsion plasmas": "low temperature and propulsion plasmas",
+    "plasma physics": "plasma theory and gyrokinetics",
+    "pen testing": "ethical hacking and pen testing",
+    "iam": "identity and access management",
+    "applied engineering": "electrical engineering",
+    "on device rag": "on device and private rag",
+    "private rag": "on device and private rag",
+}
+
+
 def _norm_topic(s: str) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", (s or "").lower().replace("&", " and ")).strip()
+    txt = (s or "").lower().strip()
+    txt = txt.replace("c++", "cpp").replace("c#", "csharp").replace("&", " and ")
+    norm = re.sub(r"[^a-z0-9]+", " ", txt).strip()
+    return SUBTOPIC_ALIASES.get(norm, norm)
 
 
 def domain_sort_key(domain: str) -> tuple[int, str]:
+    if domain == "Local AI & RAG":
+        return (DOMAIN_ROADMAP_ORDER.index("RAG"), "rag_bridge")
     try:
         return (DOMAIN_ROADMAP_ORDER.index(domain), domain.lower())
     except ValueError:
@@ -165,24 +193,25 @@ def domain_sort_key(domain: str) -> tuple[int, str]:
 
 def subtopic_sort_key(domain: str, subtopic: str) -> tuple[int, int, str]:
     norm_sub = _norm_topic(subtopic)
-    ordered = SUBTOPIC_ROADMAP_ORDER.get(domain, [])
+    eff_domain = "RAG" if domain == "Local AI & RAG" else domain
+    ordered = SUBTOPIC_ROADMAP_ORDER.get(eff_domain, [])
     for idx, cand in enumerate(ordered):
         nc = _norm_topic(cand)
         if norm_sub == nc:
             return (0, idx, norm_sub)
     for idx, cand in enumerate(ordered):
         nc = _norm_topic(cand)
-        if nc and (nc in norm_sub or norm_sub in nc):
+        if len(nc) >= 3 and len(norm_sub) >= 3 and (nc in norm_sub or norm_sub in nc):
             return (1, idx, norm_sub)
 
     # Keyword difficulty fallback for custom subtopics
     if any(k in norm_sub for k in ("fundamental", "intro", "precalculus", "algebra", "calculus 1", "physics 1", "basic", "html", "python", "dc motor", "circuit")):
         return (2, 0, norm_sub)
-    if any(k in norm_sub for k in ("calculus 2", "physics 2", "linear algebra", "crypto", "network", "encoder", "imu", "core", "theory", "c ", "arduino")):
+    if any(k in norm_sub for k in ("calculus 2", "physics 2", "linear algebra", "crypto", "network", "encoder", "imu", "core", "theory", "arduino")) or norm_sub == "c":
         return (2, 1, norm_sub)
     if any(k in norm_sub for k in ("calculus 3", "diff", "kinematics", "ros", "lidar", "vision", "servo", "hybrid", "quantization", "evaluation", "applied")):
         return (2, 2, norm_sub)
-    if any(k in norm_sub for k in ("modern", "swarm", "agent", "graphrag", "surrogate", "generative", "jetson", "isaac", "frontier", "incident", "grc")):
+    if any(k in norm_sub for k in ("modern", "swarm", "agent", "graphrag", "surrogate", "generative", "jetson", "isaac", "frontier", "incident", "grc", "on device")):
         return (2, 3, norm_sub)
     return (2, 2, norm_sub)
 
@@ -191,26 +220,29 @@ def classify_learning_stage(item: dict[str, Any]) -> tuple[int, str]:
     """Classify an archive item into 1: Foundation, 2: Core, 3: Applied, 4: Frontier."""
     title = (item.get("title") or "").lower()
     subtopic = (item.get("subtopic") or "").lower()
+    subtopic_norm = _norm_topic(subtopic)
     abstract = (item.get("abstract") or "").lower()
     takeaway = (item.get("key_takeaway") or "").lower()
     tags = {str(t).lower() for t in (item.get("tags") or [])}
     rtype = (item.get("resource_type") or "paper").lower()
     year = item.get("year") or 0
     cites = item.get("cited_by_count") or 0
-    text_head = f"{title} {subtopic}"
+    text_head = f"{title} {subtopic} {subtopic_norm}"
     text_all = f"{text_head} {takeaway} {abstract}"
 
     if rtype == "textbook":
-        if any(k in text_head for k in ("volume 1", "vol. 1", "vol 1", "vol i", "precalculus", "algebra", "calculus 1", "physics 1", "fundamentals", "introduction to", "think python", "think java", "beej", "linux command line", "lessons in electric circuits")):
+        if any(k in text_head for k in ("volume 1", "vol. 1", "vol 1", "vol i", "precalculus", "algebra", "calculus 1", "physics 1", "general chemistry", "fundamentals", "introduction to", "for beginners", "think python", "think java", "beej", "linux command line", "lessons in electric circuits")):
             return 1, LEARNING_STAGE_LABELS[1]
-        if any(k in text_head for k in ("graduate", "advanced", "underactuated", "probabilistic", "understanding deep learning", "applied cryptography", "modern robotics", "planning algorithms", "gyrokinetic", "volume 3", "vol. 3", "calculus 3", "modern physics")):
+        if any(k in text_head for k in ("cookbook", "hands-on", "hands on", "practical", "kicad", "blender", "autocad", "fusion", "3d printing", "arduino", "esp32", "raspberry pi", "ros 2", "ros2", "owasp", "testing guide", "penetration", "mlsys", "tinyml", "machine learning systems")):
+            return 3, LEARNING_STAGE_LABELS[3]
+        if any(k in text_head for k in ("graduate", "advanced", "underactuated", "probabilistic", "understanding deep learning", "applied cryptography", "modern robotics", "planning algorithms", "state estimation", "gyrokinetic", "magnetohydrodynamic", "mhd", "security engineering", "computer networks", "information retrieval", "speech and language processing", "thermodynamics", "engineering dynamics", "volume 2", "vol. 2", "vol 2", "vol ii", "volume 3", "vol. 3", "vol 3", "vol iii", "calculus 2", "calculus 3", "physics 2", "physics 3", "linear algebra", "differential equations", "modern physics")):
             return 2, LEARNING_STAGE_LABELS[2]
         return 1, LEARNING_STAGE_LABELS[1]
 
     # Papers: surveys/tutorials/foundational classics -> Foundation (1)
     if any(k in text_head for k in ("survey", "tutorial", "primer", "overview", "introduction to", "comprehensive review", "foundational", "best practices")) or "survey" in tags or "foundational" in tags:
         return 1, LEARNING_STAGE_LABELS[1]
-    if 0 < year <= 2020 and (cites >= 400 or "foundational" in subtopic):
+    if 0 < year <= 2020 and (cites >= 400 or "foundational" in subtopic_norm):
         return 1, LEARNING_STAGE_LABELS[1]
 
     # Frontier (4): cutting-edge paradigms or 2025+ non-survey frontier research
@@ -703,6 +735,7 @@ def query_papers(
     status: str = "",
     tag: str = "",
     has_pdf: bool | None = None,
+    stage: int = 0,
     sort: str = "roadmap",
 ) -> list[dict[str, Any]]:
     where: list[str] = []
@@ -755,6 +788,8 @@ def query_papers(
 
     rows = conn.execute(sql, params).fetchall()
     items = [_row_to_dict(conn, r) for r in rows]
+    if stage in (1, 2, 3, 4):
+        items = [it for it in items if int(it.get("learning_stage") or 0) == stage]
     if sort == "roadmap" or sort not in order_map:
         items.sort(key=roadmap_sort_key)
     for idx, item in enumerate(items, start=1):

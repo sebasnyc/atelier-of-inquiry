@@ -150,12 +150,18 @@ Remove-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\
 
 
 def _hydrate_knowledge(install_dir: Path, *, offline_only: bool = False) -> None:
-    code = (
-        "import json; from pathlib import Path; import db, jarvis_engine, updater; "
-        "db.init_db(); "
-        "with db.get_connection() as c: jarvis_engine.ensure_default_vault(c); "
-        f"res = updater.sync_knowledge_from_website(local_site_dir=(Path('site') if {offline_only!r} else None), force=True, timeout=20); "
-        "print('[installer] Knowledge sync:', json.dumps(res))"
+    code = "\n".join(
+        [
+            "import json",
+            "from pathlib import Path",
+            "import db, jarvis_engine, updater",
+            "db.init_db()",
+            "with db.get_connection() as c:",
+            "    jarvis_engine.ensure_default_vault(c)",
+            f"local_dir = Path('site') if {offline_only!r} else None",
+            "res = updater.sync_knowledge_from_website(local_site_dir=local_dir, force=True, timeout=20)",
+            "print('[installer] Knowledge sync:', json.dumps(res))",
+        ]
     )
     subprocess.run([sys.executable, "-c", code], cwd=str(install_dir), check=True)
 

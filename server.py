@@ -173,6 +173,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                 year_val = int(qs["year"][0])
             has_pdf_raw = qs.get("has_pdf", [""])[0].lower()
             has_pdf = True if has_pdf_raw == "true" else (False if has_pdf_raw == "false" else None)
+            stage_raw = qs.get("stage", [""])[0].strip()
+            stage_val = int(stage_raw) if stage_raw in ("1", "2", "3", "4") else 0
             with db.get_connection() as conn:
                 papers = db.query_papers(
                     conn,
@@ -184,6 +186,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                     status=qs.get("status", [""])[0],
                     tag=qs.get("tag", [""])[0],
                     has_pdf=has_pdf,
+                    stage=stage_val,
                     sort=qs.get("sort", ["roadmap"])[0],
                 )
             self._send_json({"count": len(papers), "papers": papers})
@@ -255,6 +258,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         if path == "/api/export":
             fmt = qs.get("format", ["json"])[0].lower()
             year_val = int(qs["year"][0]) if qs.get("year", [""])[0].isdigit() else None
+            stage_raw = qs.get("stage", [""])[0].strip()
+            stage_val = int(stage_raw) if stage_raw in ("1", "2", "3", "4") else 0
             public_only = qs.get("public", [""])[0].lower() == "true"
             with db.get_connection() as conn:
                 papers = db.query_papers(
@@ -266,6 +271,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                     year=year_val,
                     status=qs.get("status", [""])[0],
                     tag=qs.get("tag", [""])[0],
+                    stage=stage_val,
                 )
             if public_only:
                 for p in papers:
@@ -764,13 +770,23 @@ class PaperDBHandler(BaseHTTPRequestHandler):
 
 
 def start_background_sync(
-    *, vault_interval_sec: int = 45, update_interval_sec: int = 1800
+    *, vault_interval_sec: int = 45, update_interval_sec: int = 300
 ) -> None:
-    """Start idempotent daemon thread syncing watched Markdown vaults & checking git updates."""
+    """Start idempotent daemon threads syncing watched Markdown vaults & checking updates."""
     global _SYNC_STARTED
     if _SYNC_STARTED:
         return
     _SYNC_STARTED = True
+
+    def _run_update_check() -> None:
+        try:
+            updater.check_and_pull_update(apply=True, timeout=8)
+        except Exception:
+            pass
+
+    def _initial_boot_sync() -> None:
+        time.sleep(12)
+        _run_update_check()
 
     def _loop() -> None:
         last_update_check = time.monotonic()
@@ -784,13 +800,10 @@ def start_background_sync(
             now = time.monotonic()
             if now - last_update_check >= update_interval_sec:
                 last_update_check = now
-                try:
-                    updater.check_and_pull_update(apply=True, timeout=6)
-                except Exception:
-                    pass
+                _run_update_check()
 
-    t = threading.Thread(target=_loop, daemon=True, name="atelier-bg-sync")
-    t.start()
+    threading.Thread(target=_initial_boot_sync, daemon=True, name="atelier-boot-update").start()
+    threading.Thread(target=_loop, daemon=True, name="atelier-bg-sync").start()
 
 
 def main() -> None:

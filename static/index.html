@@ -1290,7 +1290,7 @@
       margin-left: 4px;
     }
     .type-pill-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .type-pill {
+    .type-pill, .stage-pill {
       font-family: var(--font-mono);
       font-size: 10.5px;
       letter-spacing: 0.05em;
@@ -1303,15 +1303,61 @@
       cursor: pointer;
       transition: color 0.15s, border-color 0.15s, background 0.15s;
     }
-    .type-pill:hover { color: var(--ink); border-color: var(--rule-strong); }
-    .type-pill.active {
+    .type-pill:hover, .stage-pill:hover { color: var(--ink); border-color: var(--rule-strong); }
+    .type-pill.active, .stage-pill.active {
       color: var(--violet-light);
       border-color: var(--violet);
       background: rgba(176, 138, 230, 0.15);
     }
-    body.ivory-theme .type-pill.active {
+    .stage-pill[data-stage="1"].active { color: #8bc9b0; border-color: rgba(139, 201, 176, 0.65); background: rgba(139, 201, 176, 0.14); }
+    .stage-pill[data-stage="2"].active { color: #74b9e8; border-color: rgba(116, 185, 232, 0.65); background: rgba(116, 185, 232, 0.14); }
+    .stage-pill[data-stage="3"].active { color: #d8c3f7; border-color: rgba(176, 138, 230, 0.65); background: rgba(176, 138, 230, 0.16); }
+    .stage-pill[data-stage="4"].active { color: #e29ab5; border-color: rgba(217, 139, 162, 0.65); background: rgba(217, 139, 162, 0.15); }
+    body.ivory-theme .type-pill.active,
+    body.ivory-theme .stage-pill.active {
       background: rgba(109, 74, 163, 0.12);
     }
+    body.ivory-theme .stage-pill[data-stage="1"].active { color: #1d644d; border-color: rgba(29, 100, 77, 0.55); background: rgba(139, 201, 176, 0.24); }
+    body.ivory-theme .stage-pill[data-stage="2"].active { color: #1d5785; border-color: rgba(29, 87, 133, 0.55); background: rgba(116, 185, 232, 0.22); }
+    body.ivory-theme .stage-pill[data-stage="3"].active { color: #4b2d7d; border-color: rgba(109, 74, 163, 0.55); background: rgba(176, 138, 230, 0.20); }
+    body.ivory-theme .stage-pill[data-stage="4"].active { color: #8c2c4d; border-color: rgba(140, 44, 77, 0.55); background: rgba(217, 139, 162, 0.22); }
+
+    .subtopic-jump-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 12px;
+      margin: -8px 0 18px;
+      background: rgba(12, 9, 19, 0.45);
+      border: 1px solid var(--rule);
+    }
+    body.ivory-theme .subtopic-jump-bar { background: rgba(243, 236, 221, 0.72); }
+    .subtopic-jump-bar:empty { display: none; }
+    .jump-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+      margin-right: 4px;
+    }
+    .jump-chip {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 3px 9px;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink-soft);
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+    .jump-chip:hover { border-color: var(--violet); color: var(--violet-light); background: rgba(176, 138, 230, 0.08); }
+    .jump-chip.active { border-color: var(--violet); color: var(--violet-light); background: rgba(176, 138, 230, 0.18); font-weight: 500; }
+    body.ivory-theme .jump-chip.active { background: rgba(109, 74, 163, 0.14); }
+    .collapse-toggle-group { display: inline-flex; gap: 4px; align-items: center; }
+    .btn-xs { padding: 3px 8px; font-size: 10px; letter-spacing: 0.04em; }
 
     .archive-grid {
       display: grid;
@@ -1500,32 +1546,46 @@
     .subnav-link { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-soft); text-decoration: none; border-bottom: 1px dotted var(--rule-strong); }
     .subnav-link:hover { color: var(--violet-light); border-bottom-color: var(--violet); }
 
-    .subtopic-block { margin-bottom: 28px; }
+    .subtopic-block { margin-bottom: 30px; }
     .subtopic-bar {
       display: flex;
       align-items: baseline;
       gap: 12px;
-      padding: 6px 0;
-      margin: 14px 0 12px;
+      padding: 8px 6px;
+      margin: 16px 0 14px;
       border-bottom: 1px solid var(--rule-strong);
       cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
+    .subtopic-bar:hover {
+      background: rgba(176, 138, 230, 0.06);
+      border-bottom-color: var(--violet);
+    }
+    body.ivory-theme .subtopic-bar:hover { background: rgba(109, 74, 163, 0.06); }
     .subtopic-idx { font-family: var(--font-mono); font-size: 11.5px; color: var(--violet); }
-    .subtopic-title { font-family: var(--font-display); font-size: 24px; font-weight: 400; margin: 0; color: var(--ink); }
-    .subtopic-tally { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--ink-dim); }
+    .subtopic-title { font-family: var(--font-display); font-size: 25px; font-weight: 400; margin: 0; color: var(--ink); letter-spacing: 0.01em; }
+    .subtopic-tally { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--ink-dim); display: inline-flex; align-items: center; gap: 8px; }
+    .subtopic-chevron { display: inline-block; transition: transform 0.16s ease; color: var(--violet); font-size: 11px; }
+    .subtopic-bar.is-collapsed .subtopic-chevron { transform: rotate(-90deg); }
 
-    .plates-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+    .plates-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; }
     @media (max-width: 820px) { .plates-grid { grid-template-columns: 1fr; } }
 
     .plate-item {
-      padding: 15px 17px;
+      padding: 16px 18px;
       border: 1px solid var(--rule);
-      background: rgba(12, 9, 19, 0.56);
+      border-left: 2.5px solid rgba(176, 138, 230, 0.28);
+      background: rgba(12, 9, 19, 0.58);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      gap: 10px;
       cursor: pointer;
       transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .plate-item.is-textbook {
+      border-left-color: rgba(230, 190, 122, 0.62);
+      background: linear-gradient(135deg, rgba(230, 190, 122, 0.05) 0%, rgba(12, 9, 19, 0.62) 48%);
     }
     .plate-item:hover {
       border-color: var(--violet);
@@ -1534,7 +1594,14 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
     }
     .plate-item:hover .plate-title { color: var(--violet-light); }
-    body.ivory-theme .plate-item { background: rgba(255, 252, 245, 0.84); }
+    body.ivory-theme .plate-item {
+      background: rgba(255, 252, 245, 0.88);
+      border-left-color: rgba(109, 74, 163, 0.28);
+    }
+    body.ivory-theme .plate-item.is-textbook {
+      border-left-color: rgba(145, 92, 6, 0.58);
+      background: linear-gradient(135deg, rgba(230, 190, 122, 0.13) 0%, rgba(255, 252, 245, 0.92) 52%);
+    }
     body.ivory-theme .plate-item:hover { box-shadow: 0 8px 22px rgba(75, 45, 125, 0.09); }
 
     .plate-top {
@@ -1545,12 +1612,12 @@
       font-family: var(--font-mono);
       font-size: 10.5px;
       color: var(--ink-dim);
-      margin-bottom: 5px;
+      margin-bottom: 6px;
     }
-    .plate-ref { color: var(--violet); }
-    .plate-flags { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
-    .flag-pdf { color: var(--sage); }
-    .flag-fav { color: var(--rose); }
+    .plate-ref { color: var(--violet); letter-spacing: 0.02em; }
+    .plate-flags { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+    .flag-pdf { color: var(--sage); font-weight: 500; }
+    .flag-fav { color: var(--rose); font-weight: 500; }
     .flag-domain {
       font-family: var(--font-mono);
       font-size: 9.5px;
@@ -1570,16 +1637,32 @@
       letter-spacing: 0.06em;
       padding: 1px 7px;
       border-radius: 3px;
-      border: 1px solid rgba(230, 190, 122, 0.45);
-      color: #e6be7a;
-      background: rgba(230, 190, 122, 0.12);
+      border: 1px solid rgba(230, 190, 122, 0.55);
+      color: #f0ca86;
+      background: rgba(230, 190, 122, 0.14);
       font-weight: 500;
       white-space: nowrap;
     }
+    .flag-paper {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.06em;
+      padding: 1px 6px;
+      border-radius: 3px;
+      border: 1px solid rgba(176, 138, 230, 0.25);
+      color: var(--ink-dim);
+      background: rgba(176, 138, 230, 0.05);
+      white-space: nowrap;
+    }
     body.ivory-theme .flag-textbook {
-      color: #8a5600;
-      border-color: rgba(138, 86, 0, 0.35);
-      background: rgba(230, 190, 122, 0.24);
+      color: #7a4b00;
+      border-color: rgba(138, 86, 0, 0.42);
+      background: rgba(230, 190, 122, 0.28);
+    }
+    body.ivory-theme .flag-paper {
+      color: #5b4d70;
+      border-color: rgba(109, 74, 163, 0.24);
+      background: rgba(109, 74, 163, 0.06);
     }
     .flag-stage {
       font-family: var(--font-mono);
@@ -1600,13 +1683,14 @@
     body.ivory-theme .flag-stage.stage-3 { color: #4b2d7d; border-color: rgba(109, 74, 163, 0.35); background: rgba(176, 138, 230, 0.18); }
     body.ivory-theme .flag-stage.stage-4 { color: #8c2c4d; border-color: rgba(140, 44, 77, 0.35); background: rgba(217, 139, 162, 0.20); }
 
-    .plate-title { font-family: var(--font-body); font-size: 18.5px; font-weight: 600; line-height: 1.28; margin: 0 0 4px; color: var(--ink); transition: color 0.15s; }
-    .plate-authors { font-style: italic; font-size: 14px; color: var(--ink-dim); margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .plate-title { font-family: var(--font-body); font-size: 18px; font-weight: 600; line-height: 1.32; margin: 0 0 5px; color: var(--ink); transition: color 0.15s; }
+    .plate-authors { font-style: italic; font-size: 13.8px; color: var(--ink-dim); margin-bottom: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .plate-synopsis {
-      font-size: 14.5px;
-      line-height: 1.52;
+      font-size: 14.3px;
+      line-height: 1.56;
+      max-width: 65ch;
       color: var(--ink-soft);
-      margin: 0 0 12px;
+      margin: 0 0 6px;
       border-left: 1.5px solid var(--violet-dim);
       padding-left: 11px;
       display: -webkit-box;
@@ -1807,26 +1891,155 @@
       border-bottom: 1px solid var(--rule);
       margin-bottom: 16px;
     }
-    .graph-legend { display: flex; flex-wrap: wrap; gap: 14px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-soft); }
+    .graph-controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .graph-search-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .graph-search-wrap input {
+      width: 215px;
+      padding: 5px 52px 5px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+    }
+    .graph-search-count {
+      position: absolute;
+      right: 10px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--violet-light);
+      pointer-events: none;
+    }
+    .graph-legend { display: flex; flex-wrap: wrap; gap: 10px 14px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-soft); align-items: center; }
     .legend-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
-    .graph-layout { display: grid; grid-template-columns: 1fr 310px; gap: 18px; align-items: start; }
-    @media (max-width: 940px) { .graph-layout { grid-template-columns: 1fr; } }
+    .legend-key-sep { opacity: 0.35; margin: 0 2px; }
+    .graph-layout { display: grid; grid-template-columns: 1fr 330px; gap: 18px; align-items: start; }
+    @media (max-width: 960px) { .graph-layout { grid-template-columns: 1fr; } }
     .graph-canvas-wrap {
       border: 1px solid var(--rule-strong);
-      background: rgba(10, 8, 16, 0.72);
+      background:
+        radial-gradient(ellipse 80% 70% at 50% 45%, rgba(44, 28, 72, 0.38) 0%, rgba(9, 7, 15, 0.92) 78%),
+        rgba(8, 6, 14, 0.92);
       position: relative;
-      height: 580px;
+      height: 620px;
       overflow: hidden;
     }
-    body.ivory-theme .graph-canvas-wrap { background: rgba(244, 238, 224, 0.85); }
-    #conceptGraphCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    body.ivory-theme .graph-canvas-wrap {
+      background:
+        radial-gradient(ellipse 80% 70% at 50% 45%, rgba(235, 223, 200, 0.52) 0%, rgba(246, 240, 226, 0.95) 80%),
+        rgba(244, 238, 224, 0.92);
+    }
+    #conceptGraphCanvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    .graph-hud-bottom {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      gap: 10px;
+    }
+    .graph-hint-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      color: var(--ink-dim);
+      background: rgba(10, 8, 16, 0.72);
+      border: 1px solid var(--rule);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    body.ivory-theme .graph-hint-pill { background: rgba(252, 249, 242, 0.88); }
+    .graph-zoom-hud {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      background: rgba(10, 8, 16, 0.84);
+      border: 1px solid var(--rule-strong);
+      border-radius: 999px;
+      padding: 2px 4px;
+    }
+    body.ivory-theme .graph-zoom-hud { background: rgba(252, 249, 242, 0.92); }
+    .graph-zoom-hud button {
+      background: transparent;
+      border: none;
+      color: var(--ink-soft);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 7px;
+      cursor: pointer;
+    }
+    .graph-zoom-hud button:hover { color: var(--violet-light); }
+    .graph-zoom-readout {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--violet-light);
+      padding: 0 5px;
+      min-width: 38px;
+      text-align: center;
+    }
     .graph-inspector {
       border: 1px solid var(--rule);
-      background: rgba(14, 11, 22, 0.76);
+      background: rgba(14, 11, 22, 0.80);
       padding: 16px;
       min-height: 220px;
+      max-height: 620px;
+      overflow-y: auto;
     }
-    body.ivory-theme .graph-inspector { background: rgba(251, 247, 238, 0.9); }
+    body.ivory-theme .graph-inspector { background: rgba(251, 247, 238, 0.94); }
+    .inspector-neighbors {
+      display: grid;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .neighbor-item {
+      display: grid;
+      gap: 3px;
+      padding: 7px 9px;
+      border: 1px solid var(--rule);
+      background: rgba(176, 138, 230, 0.04);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .neighbor-item:hover {
+      border-color: var(--violet);
+      background: rgba(176, 138, 230, 0.11);
+    }
+    body.ivory-theme .neighbor-item { background: rgba(109, 74, 163, 0.04); }
+    body.ivory-theme .neighbor-item:hover { background: rgba(109, 74, 163, 0.10); }
+    .neighbor-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--ink-dim);
+    }
+    .neighbor-bridge-badge {
+      color: #e6be7a;
+      border: 1px solid rgba(230, 190, 122, 0.42);
+      background: rgba(230, 190, 122, 0.12);
+      padding: 0 5px;
+      border-radius: 3px;
+    }
+    body.ivory-theme .neighbor-bridge-badge { color: #8a5600; border-color: rgba(138, 86, 0, 0.35); }
+    .neighbor-title {
+      font-size: 13.5px;
+      line-height: 1.32;
+      color: var(--ink);
+      font-weight: 500;
+    }
 
     /* Highlights (Figures/Tables/Equations) & Case Study Prose */
     .highlights-strip { display: grid; gap: 8px; margin-top: 10px; }
@@ -1996,11 +2209,20 @@
         <div class="discipline-tabs" id="domainTabs">
           <button class="disc-tab active" data-domain="">All Disciplines</button>
         </div>
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;width:100%;justify-content:space-between;padding-top:8px;border-top:1px solid var(--rule);">
-          <div class="type-pill-bar" id="typeFilterPills" role="group" aria-label="Filter by resource type">
-            <button type="button" class="type-pill active" data-rtype="">All Resources</button>
-            <button type="button" class="type-pill" data-rtype="textbook">Open Textbooks</button>
-            <button type="button" class="type-pill" data-rtype="paper">Research Papers</button>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;width:100%;justify-content:space-between;padding-top:8px;border-top:1px solid var(--rule);">
+          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+            <div class="type-pill-bar" id="typeFilterPills" role="group" aria-label="Filter by resource type">
+              <button type="button" class="type-pill active" data-rtype="">All Resources</button>
+              <button type="button" class="type-pill" data-rtype="textbook">Open Textbooks</button>
+              <button type="button" class="type-pill" data-rtype="paper">Research Papers</button>
+            </div>
+            <div class="type-pill-bar" id="stageFilterPills" role="group" aria-label="Filter by learning stage">
+              <button type="button" class="stage-pill active" data-stage="">All Stages</button>
+              <button type="button" class="stage-pill" data-stage="1">Foundation</button>
+              <button type="button" class="stage-pill" data-stage="2">Core</button>
+              <button type="button" class="stage-pill" data-stage="3">Applied</button>
+              <button type="button" class="stage-pill" data-stage="4">Frontier</button>
+            </div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <a class="btn" id="exportBib" href="/api/export?format=bibtex">BibTeX</a>
@@ -2100,10 +2322,15 @@
                   <option value="flat">Unified List</option>
                 </select>
                 <span style="font-family:var(--font-mono);font-size:11px;color:var(--violet-light);" id="resultCount">…</span>
+                <div class="collapse-toggle-group">
+                  <button type="button" class="btn btn-xs" id="collapseAllBtn" title="Collapse all subtopic sections">Collapse All</button>
+                  <button type="button" class="btn btn-xs" id="expandAllBtn" title="Expand all subtopic sections">Expand All</button>
+                </div>
               </div>
             </div>
           </div>
 
+          <nav id="subtopicJumpBar" class="subtopic-jump-bar" aria-label="Subtopic quick jump"></nav>
           <div id="catalogueRoot"></div>
         </main>
       </div>
@@ -2117,7 +2344,11 @@
             <span><i class="legend-dot" style="background:#b08ae6;"></i>Loading domains…</span>
           </div>
         </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+        <div class="graph-controls">
+          <div class="graph-search-wrap">
+            <input id="graphSearchInput" type="search" placeholder="Highlight nodes or #tags..." aria-label="Search concept graph nodes" />
+            <span class="graph-search-count" id="graphSearchCount"></span>
+          </div>
           <label class="check-row studio-mutation" style="margin:0;">
             <input type="checkbox" id="includeVaultGraphToggle" checked />
             <span>Include Notes &amp; [[Wikilinks]]</span>
@@ -2132,10 +2363,19 @@
       <div class="graph-layout">
         <div class="graph-canvas-wrap">
           <canvas id="conceptGraphCanvas"></canvas>
+          <div class="graph-hud-bottom">
+            <span class="graph-hint-pill">Drag to pan · Scroll to zoom · Click to inspect · Double-click to open</span>
+            <div class="graph-zoom-hud">
+              <button type="button" id="graphZoomOutBtn" title="Zoom out">−</button>
+              <span class="graph-zoom-readout" id="graphZoomReadout">1.0×</span>
+              <button type="button" id="graphZoomInBtn" title="Zoom in">+</button>
+              <button type="button" id="graphZoomResetBtn" title="Reset camera">1:1</button>
+            </div>
+          </div>
         </div>
         <aside class="graph-inspector" id="graphInspector">
           <div class="notes-label" style="margin-top:0;">Node Inspector</div>
-          <p style="color:var(--ink-soft);font-size:14.5px;margin:8px 0;">Hover or click any paper node to inspect shared tags, cross-domain links, and open it in the Reading Room.</p>
+          <p style="color:var(--ink-soft);font-size:14.5px;margin:8px 0;">Hover or click any star node to inspect shared tags, cross-domain bridges, and open it in the Reading Room.</p>
         </aside>
       </div>
     </section>
@@ -2465,7 +2705,6 @@
               <option value="Local AI">Local AI</option>
               <option value="Plasma Physics">Plasma Physics</option>
               <option value="RAG">RAG</option>
-              <option value="Local AI & RAG">Local AI &amp; RAG</option>
             </select>
           </div>
           <div class="field-group studio-mutation">
@@ -2501,7 +2740,6 @@
             <select id="arxivDomainInput">
               <option value="Local AI">Local AI</option>
               <option value="RAG">RAG</option>
-              <option value="Local AI & RAG">Local AI &amp; RAG</option>
               <option value="Plasma Physics">Plasma Physics</option>
             </select>
           </div>
@@ -2984,16 +3222,9 @@
       "RAG": {
         roman: "III",
         title: "Retrieval-Augmented Generation",
-        desc: "Dense & late-interaction indexing, hierarchical trees, GraphRAG, agentic critique, and faithfulness evaluation.",
-        subtopics: ["Foundational RAG", "Hybrid Retrieval & Reranking", "Agentic & Active RAG", "GraphRAG", "RAG Evaluation & Security"],
+        desc: "Dense & late-interaction indexing, hierarchical trees, GraphRAG, agentic critique, on-device private RAG, and faithfulness evaluation.",
+        subtopics: ["Foundational RAG", "Hybrid Retrieval & Reranking", "RAG Evaluation & Security", "Agentic & Active RAG", "GraphRAG", "On-Device & Private RAG"],
         art: `<svg viewBox="0 0 220 120" fill="none"><circle cx="42" cy="60" r="8" stroke="#D8C3F7" stroke-width="1.4"/><circle cx="104" cy="30" r="6" stroke="#B08AE6" stroke-width="1.2"/><circle cx="104" cy="60" r="6" stroke="#B08AE6" stroke-width="1.2"/><circle cx="104" cy="90" r="6" stroke="#B08AE6" stroke-width="1.2"/><rect x="150" y="34" width="46" height="52" stroke="#D8C3F7" stroke-width="1.2"/><path d="M50 58 L98 32 M50 60 L98 60 M50 62 L98 88 M110 32 L150 48 M110 60 L150 60 M110 88 L150 72" stroke="#7B62A6" stroke-width="1.1" stroke-dasharray="5 3"/></svg>`
-      },
-      "Local AI & RAG": {
-        roman: "IV",
-        title: "On-Device & Private RAG",
-        desc: "Where local inference meets retrieval: in-storage KV-cached RAG, SLM benchmarks, offline security, and private embeddings.",
-        subtopics: ["On-Device & Private RAG"],
-        art: `<svg viewBox="0 0 220 120" fill="none"><circle cx="88" cy="60" r="34" stroke="#B08AE6" stroke-width="1.5" stroke-dasharray="8 3"/><circle cx="132" cy="60" r="34" stroke="#D8C3F7" stroke-width="1.5"/><path d="M110 34 C118 46, 118 74, 110 86 C102 74, 102 46, 110 34 Z" fill="rgba(176,138,230,0.18)" stroke="#D8C3F7" stroke-width="1.1"/></svg>`
       }
     };
 
@@ -3009,7 +3240,6 @@
       "AI & Machine Learning",
       "RAG",
       "Local AI",
-      "Local AI & RAG",
       "Plasma Physics",
     ];
     const SUBTOPIC_ROADMAP_ORDER = {
@@ -3022,29 +3252,59 @@
       "Robotics & Mechatronics": ["Circuits", "KiCad", "General Robotics", "Kinematics", "ROS 2", "Isaac Sim", "Swarm Robotics", "Robotics"],
       "Cybersecurity": ["Fundamentals", "Network & Systems", "Cryptography", "Identity & Access Management", "Threats & Attack Vectors", "Cloud & Application Security", "Ethical Hacking & Pen Testing", "Incident Response", "GRC"],
       "AI & Machine Learning": ["Artificial Intelligence", "Machine Learning", "Generative AI", "Local AI"],
-      "RAG": ["Foundational RAG", "Hybrid Retrieval & Reranking", "RAG Evaluation & Security", "Agentic & Active RAG", "GraphRAG"],
+      "RAG": ["Foundational RAG", "Hybrid Retrieval & Reranking", "RAG Evaluation & Security", "Agentic & Active RAG", "GraphRAG", "On-Device & Private RAG"],
       "Local AI": ["Quantization & Compression", "Inference & KV Cache", "Small Models & Edge Agents"],
-      "Local AI & RAG": ["On-Device & Private RAG"],
       "Plasma Physics": ["Plasma Theory & Gyrokinetics", "Space & Astrophysical Plasmas", "Low-Temperature & Propulsion Plasmas", "Magnetic Confinement & Tokamaks", "Inertial Confinement & Laser-Plasma", "AI & Surrogates for Plasma"],
     };
     const DOMAIN_ORDER = [...DOMAIN_ROADMAP_ORDER];
     const STAGE_LABELS = { 1: "Foundation", 2: "Core", 3: "Applied", 4: "Frontier" };
+    const SUBTOPIC_ALIASES = {
+      "diff equations": "differential equations",
+      "differential eq": "differential equations",
+      "calculus i": "calculus 1",
+      "calculus ii": "calculus 2",
+      "calculus iii": "calculus 3",
+      "physics i": "physics 1",
+      "physics ii": "physics 2",
+      "pre calculus": "precalculus",
+      "ros2": "ros 2",
+      "kv cache": "inference and kv cache",
+      "quantization": "quantization and compression",
+      "gyrokinetics": "plasma theory and gyrokinetics",
+      "tokamaks": "magnetic confinement and tokamaks",
+      "laser plasma": "inertial confinement and laser plasma",
+      "astrophysical plasmas": "space and astrophysical plasmas",
+      "propulsion plasmas": "low temperature and propulsion plasmas",
+      "plasma physics": "plasma theory and gyrokinetics",
+      "pen testing": "ethical hacking and pen testing",
+      "iam": "identity and access management",
+      "applied engineering": "electrical engineering",
+      "on device rag": "on device and private rag",
+      "private rag": "on device and private rag",
+    };
     function normTopic(s) {
-      return String(s || "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
+      const txt = String(s || "").toLowerCase().trim()
+        .replace(/c\+\+/g, "cpp")
+        .replace(/c#/g, "csharp")
+        .replace(/&/g, " and ");
+      const norm = txt.replace(/[^a-z0-9]+/g, " ").trim();
+      return SUBTOPIC_ALIASES[norm] || norm;
     }
     function domainOrderIdx(domain) {
+      if (domain === "Local AI & RAG") return DOMAIN_ROADMAP_ORDER.indexOf("RAG");
       const idx = DOMAIN_ROADMAP_ORDER.indexOf(domain);
       return idx === -1 ? DOMAIN_ROADMAP_ORDER.length : idx;
     }
     function subtopicOrderKey(domain, subtopic) {
       const n = normTopic(subtopic);
-      const list = SUBTOPIC_ROADMAP_ORDER[domain] || DOMAIN_META[domain]?.subtopics || [];
+      const effDomain = domain === "Local AI & RAG" ? "RAG" : domain;
+      const list = SUBTOPIC_ROADMAP_ORDER[effDomain] || DOMAIN_META[effDomain]?.subtopics || [];
       for (let i = 0; i < list.length; i++) {
         if (n === normTopic(list[i])) return i;
       }
       for (let i = 0; i < list.length; i++) {
         const nc = normTopic(list[i]);
-        if (nc && (n.includes(nc) || nc.includes(n))) return 100 + i;
+        if (nc.length >= 3 && n.length >= 3 && (n.includes(nc) || nc.includes(n))) return 100 + i;
       }
       return 500;
     }
@@ -3054,8 +3314,19 @@
     function getPaperStage(p) {
       if (p.learning_stage && p.learning_label) return { stage: Number(p.learning_stage), label: p.learning_label };
       const rtype = (p.resource_type || "paper").toLowerCase();
-      if (rtype === "textbook") return { stage: 1, label: "Foundation" };
-      const hay = `${p.title || ""} ${p.subtopic || ""}`.toLowerCase();
+      const hay = `${p.title || ""} ${p.subtopic || ""} ${normTopic(p.subtopic)}`.toLowerCase();
+      if (rtype === "textbook") {
+        if (/(volume 1|vol\.?\s*1|vol i\b|precalculus|algebra|calculus 1|physics 1|general chemistry|fundamentals|introduction to|for beginners|think python|think java|beej|linux command line|lessons in electric circuits)/.test(hay)) {
+          return { stage: 1, label: "Foundation" };
+        }
+        if (/(cookbook|hands-on|hands on|practical|kicad|blender|autocad|fusion|3d printing|arduino|esp32|raspberry pi|ros\s*2|owasp|testing guide|penetration|mlsys|tinyml|machine learning systems)/.test(hay)) {
+          return { stage: 3, label: "Applied" };
+        }
+        if (/(graduate|advanced|underactuated|probabilistic|understanding deep learning|applied cryptography|modern robotics|planning algorithms|state estimation|gyrokinetic|magnetohydrodynamic|\bmhd\b|security engineering|computer networks|information retrieval|speech and language processing|thermodynamics|engineering dynamics|volume [23]|vol\.?\s*[23]|vol (ii|iii)\b|calculus [23]|physics [23]|linear algebra|differential equations|modern physics)/.test(hay)) {
+          return { stage: 2, label: "Core" };
+        }
+        return { stage: 1, label: "Foundation" };
+      }
       if (/(survey|tutorial|primer|overview|foundational|best practices)/.test(hay)) return { stage: 1, label: "Foundation" };
       if ((p.year || 0) >= 2025) return { stage: 4, label: "Frontier" };
       if ((p.year || 0) >= 2022) return { stage: 3, label: "Applied" };
@@ -3124,6 +3395,7 @@
       domain: "",
       subtopic: "",
       resource_type: "",
+      stage: "",
       year: "",
       status: "",
       tag: "",
@@ -3148,6 +3420,10 @@
       statsBar: document.getElementById("statsBar"),
       domainTabs: document.getElementById("domainTabs"),
       typeFilterPills: document.getElementById("typeFilterPills"),
+      stageFilterPills: document.getElementById("stageFilterPills"),
+      subtopicJumpBar: document.getElementById("subtopicJumpBar"),
+      collapseAllBtn: document.getElementById("collapseAllBtn"),
+      expandAllBtn: document.getElementById("expandAllBtn"),
       resourceTypeFilter: document.getElementById("resourceTypeFilter"),
       subtopicFilter: document.getElementById("subtopicFilter"),
       yearFilter: document.getElementById("yearFilter"),
@@ -3204,6 +3480,7 @@
       if (state.domain) p.set("domain", state.domain);
       if (state.subtopic) p.set("subtopic", state.subtopic);
       if (state.resource_type) p.set("resource_type", state.resource_type);
+      if (state.stage) p.set("stage", state.stage);
       if (state.year) p.set("year", state.year);
       if (state.status) p.set("status", state.status);
       if (state.tag) p.set("tag", state.tag);
@@ -3278,6 +3555,7 @@
         if (state.domain && p.domain !== state.domain) return false;
         if (state.subtopic && p.subtopic !== state.subtopic) return false;
         if (state.resource_type && (p.resource_type || "paper") !== state.resource_type) return false;
+        if (state.stage && String(getPaperStage(p).stage) !== String(state.stage)) return false;
         if (state.year && String(p.year) !== String(state.year)) return false;
         if (state.status && p.reading_status !== state.status) return false;
         if (state.has_pdf && !p.pdf_downloaded) return false;
@@ -3442,6 +3720,7 @@
     }
 
     function renderChunkResults(hits) {
+      if (els.subtopicJumpBar) els.subtopicJumpBar.innerHTML = "";
       if (!hits.length) {
         els.catalogueRoot.innerHTML = `<div class="empty-state">No matching PDF passages found in the full-text vector index.</div>`;
         return;
@@ -3477,6 +3756,7 @@
       if (state.domain) pills.push(["domain", state.domain]);
       if (state.subtopic) pills.push(["subtopic", state.subtopic]);
       if (state.resource_type) pills.push(["resource_type", state.resource_type === "textbook" ? "Open Textbooks" : "Research Papers"]);
+      if (state.stage) pills.push(["stage", `L${state.stage} ${STAGE_LABELS[state.stage] || ""}`.trim()]);
       if (state.year) pills.push(["year", `Year ${state.year}`]);
       if (state.status) pills.push(["status", `Status: ${state.status}`]);
       if (state.tag) pills.push(["tag", `#${state.tag}`]);
@@ -3495,6 +3775,7 @@
           if (k === "domain") state.domain = "";
           else if (k === "subtopic") { state.subtopic = ""; els.subtopicFilter.value = ""; }
           else if (k === "resource_type") { state.resource_type = ""; syncResourceTypeUI(); }
+          else if (k === "stage") { state.stage = ""; syncStageUI(); }
           else if (k === "year") { state.year = ""; els.yearFilter.value = ""; }
           else if (k === "status") { state.status = ""; els.statusFilter.value = ""; }
           else if (k === "tag") state.tag = "";
@@ -3614,14 +3895,14 @@
       const extLabel = p.arxiv_id ? "arXiv" : (isTextbook ? "Open Book" : "Source");
       const stepDisplay = String(numStr).endsWith(".") ? String(numStr) : `${numStr}.`;
       return `
-        <article class="plate-item" data-id="${p.id}">
+        <article class="plate-item ${isTextbook ? "is-textbook" : "is-paper"}" data-id="${p.id}">
           <div>
             <div class="plate-top">
               <span class="plate-ref">${stepDisplay} · ${escapeHtml(p.year || "n.d.")}${refId ? ` · ${escapeHtml(refId)}` : ""}</span>
               <span class="plate-flags">
                 <span class="flag-stage stage-${stage}" title="Learning Roadmap Stage">L${stage} ${escapeHtml(label.toUpperCase())}</span>
                 <span class="flag-domain" title="${escapeHtml(p.domain)}">${escapeHtml(p.domain)}</span>
-                ${isTextbook ? `<span class="flag-textbook">OPEN TEXTBOOK</span>` : ""}
+                ${isTextbook ? `<span class="flag-textbook">OPEN TEXTBOOK</span>` : `<span class="flag-paper">PAPER</span>`}
                 ${localPdf ? `<span class="flag-pdf">PDF</span>` : ""}
                 ${p.reading_status !== "unread" ? `<span class="${p.reading_status === "favorite" ? "flag-fav" : ""}">${escapeHtml(p.reading_status.toUpperCase())}</span>` : ""}
               </span>
@@ -3643,7 +3924,92 @@
       `;
     }
 
+    window.toggleSubtopicBar = function(barEl, forceOpen = null) {
+      const grid = barEl?.nextElementSibling;
+      if (!grid) return;
+      const shouldOpen = forceOpen !== null ? forceOpen : (grid.style.display === "none");
+      grid.style.display = shouldOpen ? "grid" : "none";
+      barEl.classList.toggle("is-collapsed", !shouldOpen);
+    };
+
+    function setAllSubtopicsCollapsed(collapsed) {
+      els.catalogueRoot.querySelectorAll(".subtopic-bar").forEach(bar => {
+        window.toggleSubtopicBar(bar, !collapsed);
+      });
+    }
+
+    function renderSubtopicJumpBar(byDomain, domainsToRender) {
+      const bar = els.subtopicJumpBar;
+      if (!bar) return;
+      if (!state.papers.length) {
+        bar.innerHTML = "";
+        return;
+      }
+      if (state.domain) {
+        const subMap = byDomain[state.domain] || {};
+        const orderedSubs = orderSubtopicsForDomain(state.domain, Object.keys(subMap));
+        if (!orderedSubs.length) { bar.innerHTML = ""; return; }
+        bar.innerHTML = `<span class="jump-label">Subtopics</span>` + orderedSubs.map((sub, idx) => `
+          <button type="button" class="jump-chip ${state.subtopic === sub ? "active" : ""}" data-jump-domain="${escapeHtml(state.domain)}" data-jump-sub="${escapeHtml(sub)}">
+            ${String(idx + 1).padStart(2, "0")} · ${escapeHtml(sub)} (${subMap[sub].length})
+          </button>
+        `).join("");
+      } else {
+        if (!domainsToRender.length) { bar.innerHTML = ""; return; }
+        bar.innerHTML = `<span class="jump-label">Pillars</span>` + domainsToRender.map((dom, idx) => {
+          const cnt = Object.values(byDomain[dom] || {}).reduce((acc, arr) => acc + arr.length, 0);
+          return `
+            <button type="button" class="jump-chip" data-jump-domain="${escapeHtml(dom)}" data-jump-sub="">
+              ${String(idx + 1).padStart(2, "0")} · ${escapeHtml(dom)} (${cnt})
+            </button>
+          `;
+        }).join("");
+      }
+      bar.querySelectorAll(".jump-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const dom = btn.getAttribute("data-jump-domain");
+          const sub = btn.getAttribute("data-jump-sub");
+          if (sub) {
+            const target = document.getElementById(`sub-${slugify(dom)}-${slugify(sub)}`);
+            if (target && state.viewMode === "subsectioned" && !state.subtopic) {
+              const subBar = target.querySelector(".subtopic-bar");
+              if (subBar) window.toggleSubtopicBar(subBar, true);
+              target.scrollIntoView({ behavior: "smooth", block: "start" });
+            } else {
+              state.subtopic = state.subtopic === sub ? "" : sub;
+              els.subtopicFilter.value = state.subtopic;
+              loadStats();
+              loadPapers();
+            }
+          } else {
+            const target = document.getElementById(`domain-${slugify(dom)}`);
+            if (target && state.viewMode === "subsectioned") {
+              target.scrollIntoView({ behavior: "smooth", block: "start" });
+            } else {
+              state.domain = dom;
+              syncDomainTabs();
+              loadStats();
+              loadPapers();
+            }
+          }
+        });
+      });
+    }
+
     function renderCatalogue() {
+      const byDomain = {};
+      for (const p of state.papers) {
+        byDomain[p.domain] = byDomain[p.domain] || {};
+        const sub = p.subtopic || "General";
+        byDomain[p.domain][sub] = byDomain[p.domain][sub] || [];
+        byDomain[p.domain][sub].push(p);
+      }
+      const domainsToRender = [
+        ...state.domainOrder.filter(d => byDomain[d]),
+        ...Object.keys(byDomain).filter(d => !state.domainOrder.includes(d)),
+      ];
+      renderSubtopicJumpBar(byDomain, domainsToRender);
+
       if (!state.papers.length) {
         els.catalogueRoot.innerHTML = `<div class="empty-state">No entries match your selection.</div>`;
         return;
@@ -3655,18 +4021,6 @@
         return;
       }
 
-      const byDomain = {};
-      for (const p of state.papers) {
-        byDomain[p.domain] = byDomain[p.domain] || {};
-        const sub = p.subtopic || "General";
-        byDomain[p.domain][sub] = byDomain[p.domain][sub] || [];
-        byDomain[p.domain][sub].push(p);
-      }
-
-      const domainsToRender = [
-        ...state.domainOrder.filter(d => byDomain[d]),
-        ...Object.keys(byDomain).filter(d => !state.domainOrder.includes(d)),
-      ];
       els.catalogueRoot.innerHTML = domainsToRender.map((domain, domIdx) => {
         const meta = getDomainMeta(domain, domIdx);
         const subMap = byDomain[domain];
@@ -3691,10 +4045,10 @@
 
             ${orderedSubs.map((sub, idx) => `
               <div class="subtopic-block" id="sub-${slugify(domain)}-${slugify(sub)}">
-                <div class="subtopic-bar" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'grid' : 'none'">
+                <div class="subtopic-bar" onclick="toggleSubtopicBar(this)">
                   <span class="subtopic-idx">${ROMAN_SUB[idx] || idx + 1}.</span>
                   <h3 class="subtopic-title">${escapeHtml(sub)}</h3>
-                  <span class="subtopic-tally">${subMap[sub].length} ${subMap[sub].length === 1 ? "entry" : "entries"}</span>
+                  <span class="subtopic-tally">${subMap[sub].length} ${subMap[sub].length === 1 ? "entry" : "entries"} <span class="subtopic-chevron">▾</span></span>
                 </div>
                 <div class="plates-grid">
                   ${subMap[sub].map((p, k) => renderPaperPlate(p, `${String(k + 1).padStart(2, "0")}.`)).join("")}
@@ -4201,6 +4555,14 @@
       }
     }
 
+    function syncStageUI() {
+      if (els.stageFilterPills) {
+        els.stageFilterPills.querySelectorAll(".stage-pill").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.stage === String(state.stage || ""));
+        });
+      }
+    }
+
     els.typeFilterPills?.querySelectorAll(".type-pill").forEach(btn => {
       btn.addEventListener("click", () => {
         state.resource_type = btn.dataset.rtype;
@@ -4208,6 +4570,17 @@
         loadPapers();
       });
     });
+
+    els.stageFilterPills?.querySelectorAll(".stage-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.stage = btn.dataset.stage;
+        syncStageUI();
+        loadPapers();
+      });
+    });
+
+    els.collapseAllBtn?.addEventListener("click", () => setAllSubtopicsCollapsed(true));
+    els.expandAllBtn?.addEventListener("click", () => setAllSubtopicsCollapsed(false));
 
     let debounceTimer = null;
     els.searchInput.addEventListener("input", () => {
@@ -4239,7 +4612,7 @@
     els.viewModeSelect.addEventListener("change", () => { state.viewMode = els.viewModeSelect.value; renderCatalogue(); });
 
     document.getElementById("resetFilters").addEventListener("click", () => {
-      state.q = ""; state.domain = ""; state.subtopic = ""; state.resource_type = ""; state.year = "";
+      state.q = ""; state.domain = ""; state.subtopic = ""; state.resource_type = ""; state.stage = ""; state.year = "";
       state.status = ""; state.tag = ""; state.has_pdf = false; state.sort = "roadmap";
       state.searchMode = "metadata"; state.viewMode = "subsectioned";
       els.searchInput.value = ""; els.searchModeSelect.value = "metadata";
@@ -4247,6 +4620,7 @@
       els.statusFilter.value = ""; els.pdfOnlyFilter.checked = false;
       els.sortSelect.value = "roadmap"; els.viewModeSelect.value = "subsectioned";
       syncResourceTypeUI();
+      syncStageUI();
       syncDomainTabs();
       loadStats();
       loadPapers();
@@ -4731,9 +5105,41 @@
       }
     });
 
+    window.jumpToArchiveTag = function(tagName) {
+      state.tag = String(tagName || "");
+      state.domain = "";
+      state.subtopic = "";
+      syncDomainTabs();
+      if (els.subtopicFilter) els.subtopicFilter.value = "";
+      loadStats();
+      loadPapers();
+      switchSection("archive");
+      window.scrollTo({ top: 260, behavior: "smooth" });
+    };
+
     /* ---- III. Interactive Concept & Cross-Domain Map ---- */
     let graphInitialized = false;
-    let graphAnimId = null;
+    function hexToRgba(colorStr, alpha) {
+      if (!colorStr) return `rgba(176, 138, 230, ${alpha})`;
+      if (colorStr.startsWith("hsl")) {
+        return colorStr.replace("hsl(", "hsla(").replace(")", `, ${alpha})`);
+      }
+      const hex = colorStr.replace("#", "").trim();
+      if (hex.length === 3) {
+        const r = parseInt(hex[0] + hex[0], 16);
+        const g = parseInt(hex[1] + hex[1], 16);
+        const b = parseInt(hex[2] + hex[2], 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+      if (hex.length === 6) {
+        const r = parseInt(hex.slice(0, 2), 16);
+        const g = parseInt(hex.slice(2, 4), 16);
+        const b = parseInt(hex.slice(4, 6), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+      return `rgba(176, 138, 230, ${alpha})`;
+    }
+
     async function initConceptGraph(forceReset = false) {
       if (graphInitialized && !forceReset) return;
       graphInitialized = true;
@@ -4750,12 +5156,11 @@
       const canvas = document.getElementById("conceptGraphCanvas");
       const wrap = canvas.parentElement;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = wrap.clientWidth || 720;
-      const h = wrap.clientHeight || 580;
+      const w = wrap.clientWidth || 760;
+      const h = wrap.clientHeight || 620;
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
       const ctx = canvas.getContext("2d");
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const rawDomains = [];
       const seenDomains = new Set();
@@ -4765,6 +5170,11 @@
           rawDomains.push(n.domain);
         }
       }
+      rawDomains.sort((a, b) => {
+        if (a === "Vault Note") return 1;
+        if (b === "Vault Note") return -1;
+        return domainOrderIdx(a) - domainOrderIdx(b);
+      });
       const paperDomains = rawDomains.filter(d => d !== "Vault Note");
       const DOMAIN_COLORS = buildDomainColorMap(rawDomains);
       const DOMAIN_ANCHORS = {};
@@ -4772,14 +5182,13 @@
         Object.assign(DOMAIN_ANCHORS, {
           "Local AI": [w * 0.28, h * 0.34],
           "RAG": [w * 0.72, h * 0.34],
-          "Local AI & RAG": [w * 0.50, h * 0.44],
           "Plasma Physics": [w * 0.50, h * 0.76],
         });
       } else {
         const cx = w * 0.50;
-        const cy = includeVault && seenDomains.has("Vault Note") ? h * 0.55 : h * 0.50;
-        const rx = w * 0.34;
-        const ry = h * 0.32;
+        const cy = includeVault && seenDomains.has("Vault Note") ? h * 0.54 : h * 0.50;
+        const rx = w * 0.36;
+        const ry = h * 0.33;
         paperDomains.forEach((dom, idx) => {
           const theta = -Math.PI / 2 + (idx / Math.max(1, paperDomains.length)) * Math.PI * 2;
           DOMAIN_ANCHORS[dom] = [cx + Math.cos(theta) * rx, cy + Math.sin(theta) * ry];
@@ -4791,33 +5200,39 @@
 
       const legendEl = document.getElementById("graphLegend");
       if (legendEl) {
-        legendEl.innerHTML = rawDomains.map(dom =>
+        const domainDots = rawDomains.map(dom =>
           `<span><i class="legend-dot" style="background:${DOMAIN_COLORS[dom]};"></i>${escapeHtml(dom)}</span>`
         ).join("");
+        legendEl.innerHTML = domainDots +
+          `<span class="legend-key-sep">|</span>` +
+          `<span title="Open Textbook (double-halo beacon)">✦ Textbook</span>` +
+          `<span title="Research Paper (scaled by citations)">● Paper</span>` +
+          `<span title="Obsidian Vault Note">◆ Vault Note</span>`;
       }
 
       const nodes = (graph.nodes || []).map((n, i) => {
         const a = DOMAIN_ANCHORS[n.domain] || [w * 0.5, h * 0.5];
         const ang = (i * 2.39996) % (Math.PI * 2);
-        const rad = 35 + (i % 7) * 14;
-        return { ...n, x: a[0] + Math.cos(ang) * rad, y: a[1] + Math.sin(ang) * rad, vx: 0, vy: 0 };
+        const rad = 28 + (i % 7) * 12;
+        const searchHay = `${n.title || ""} ${n.domain || ""} ${n.subtopic || ""} ${(n.tags || []).join(" ")}`.toLowerCase();
+        return { ...n, x: a[0] + Math.cos(ang) * rad, y: a[1] + Math.sin(ang) * rad, vx: 0, vy: 0, _hay: searchHay };
       });
       const byId = new Map(nodes.map(n => [n.id, n]));
       const edges = (graph.edges || []).map(e => ({ ...e, s: byId.get(e.source), t: byId.get(e.target) })).filter(e => e.s && e.t);
 
-      // Run 90 warm-up force steps synchronously so the constellation renders settled cleanly
-      for (let step = 0; step < 90; step++) {
+      // Run 110 warm-up force steps synchronously so the constellation renders settled cleanly
+      for (let step = 0; step < 110; step++) {
         for (let i = 0; i < nodes.length; i++) {
           const n = nodes[i];
           const anchor = DOMAIN_ANCHORS[n.domain] || [w * 0.5, h * 0.5];
-          n.vx += (anchor[0] - n.x) * 0.015;
-          n.vy += (anchor[1] - n.y) * 0.015;
+          n.vx += (anchor[0] - n.x) * 0.022;
+          n.vy += (anchor[1] - n.y) * 0.022;
           for (let j = i + 1; j < nodes.length; j++) {
             const m = nodes[j];
             const dx = n.x - m.x, dy = n.y - m.y;
-            const d2 = dx * dx + dy * dy + 25;
-            if (d2 < 3600) {
-              const f = 110 / d2;
+            const d2 = dx * dx + dy * dy + 22;
+            if (d2 < 3200) {
+              const f = 96 / d2;
               n.vx += dx * f; n.vy += dy * f;
               m.vx -= dx * f; m.vy -= dy * f;
             }
@@ -4825,116 +5240,529 @@
         }
         for (const e of edges) {
           const dx = e.t.x - e.s.x, dy = e.t.y - e.s.y;
-          const pull = (e.cross_domain ? 0.0025 : 0.006);
+          const pull = e.cross_domain ? 0.0022 : 0.0055;
           e.s.vx += dx * pull; e.s.vy += dy * pull;
           e.t.vx -= dx * pull; e.t.vy -= dy * pull;
         }
         for (const n of nodes) {
           n.vx *= 0.72; n.vy *= 0.72;
-          n.x = Math.max(24, Math.min(w - 24, n.x + n.vx));
-          n.y = Math.max(24, Math.min(h - 24, n.y + n.vy));
+          n.x = Math.max(36, Math.min(w - 36, n.x + n.vx));
+          n.y = Math.max(40, Math.min(h - 36, n.y + n.vy));
         }
+      }
+
+      // Deterministic background starfield dust for Van Gogh atelier sky
+      const stars = Array.from({ length: 78 }, (_, idx) => {
+        const s1 = Math.sin(idx * 12.9898) * 43758.5453;
+        const s2 = Math.sin(idx * 78.233 + 1.7) * 24634.6345;
+        const s3 = Math.sin(idx * 45.164 + 3.1) * 19283.123;
+        return {
+          x: (s1 - Math.floor(s1)) * w,
+          y: (s2 - Math.floor(s2)) * h,
+          r: 0.55 + (s3 - Math.floor(s3)) * 1.15,
+          a: 0.14 + ((idx % 5) * 0.06),
+        };
+      });
+
+      const cam = { panX: 0, panY: 0, zoom: 1.0 };
+      const zoomReadout = document.getElementById("graphZoomReadout");
+      function updateZoomReadout() {
+        if (zoomReadout) zoomReadout.textContent = `${cam.zoom.toFixed(1)}×`;
+      }
+      updateZoomReadout();
+
+      function worldToScreen(wx, wy) {
+        return [wx * cam.zoom + cam.panX, wy * cam.zoom + cam.panY];
+      }
+      function screenToWorld(sx, sy) {
+        return [(sx - cam.panX) / cam.zoom, (sy - cam.panY) / cam.zoom];
       }
 
       let hovered = null;
       let selected = null;
       let bridgesOnly = document.getElementById("bridgeOnlyToggle").checked;
+      let searchQuery = (document.getElementById("graphSearchInput")?.value || "").trim().toLowerCase();
+      let matchSet = new Set();
+
+      function refreshSearchMatches() {
+        const countEl = document.getElementById("graphSearchCount");
+        matchSet.clear();
+        if (!searchQuery) {
+          if (countEl) countEl.textContent = "";
+          return;
+        }
+        const cleanQ = searchQuery.startsWith("#") ? searchQuery.slice(1) : searchQuery;
+        for (const n of nodes) {
+          if (n._hay.includes(cleanQ)) matchSet.add(n.id);
+        }
+        if (countEl) countEl.textContent = `${matchSet.size} hit${matchSet.size === 1 ? "" : "s"}`;
+      }
+      refreshSearchMatches();
+
       document.getElementById("bridgeOnlyToggle").onchange = (ev) => { bridgesOnly = ev.target.checked; drawGraph(); };
+      const gSearch = document.getElementById("graphSearchInput");
+      if (gSearch) {
+        gSearch.oninput = () => {
+          searchQuery = gSearch.value.trim().toLowerCase();
+          refreshSearchMatches();
+          drawGraph();
+        };
+      }
+
+      function setZoomAround(newZoom, pivotSx = w / 2, pivotSy = h / 2) {
+        const clamped = Math.max(0.6, Math.min(2.8, newZoom));
+        const [wx, wy] = screenToWorld(pivotSx, pivotSy);
+        cam.zoom = clamped;
+        cam.panX = pivotSx - wx * cam.zoom;
+        cam.panY = pivotSy - wy * cam.zoom;
+        updateZoomReadout();
+        drawGraph();
+      }
+      document.getElementById("graphZoomInBtn").onclick = () => setZoomAround(cam.zoom * 1.22);
+      document.getElementById("graphZoomOutBtn").onclick = () => setZoomAround(cam.zoom / 1.22);
+      document.getElementById("graphZoomResetBtn").onclick = () => {
+        cam.zoom = 1.0; cam.panX = 0; cam.panY = 0;
+        updateZoomReadout();
+        drawGraph();
+      };
+
+      function focusGraphNodeById(nodeId) {
+        const target = byId.get(nodeId);
+        if (!target) return;
+        selected = target;
+        hovered = null;
+        const [sx, sy] = worldToScreen(target.x, target.y);
+        if (sx < 60 || sx > w - 60 || sy < 60 || sy > h - 60) {
+          cam.panX = w * 0.5 - target.x * cam.zoom;
+          cam.panY = h * 0.5 - target.y * cam.zoom;
+        }
+        inspectNode(target);
+        drawGraph();
+      }
 
       function inspectNode(n) {
         const panel = document.getElementById("graphInspector");
         if (!n) return;
-        const neighborEdges = edges.filter(e => e.source === n.id || e.target === n.id);
+        const neighborEdges = edges
+          .filter(e => e.source === n.id || e.target === n.id)
+          .sort((a, b) => (Number(b.cross_domain) - Number(a.cross_domain)) || ((b.weight || 0) - (a.weight || 0)));
         const crossCount = neighborEdges.filter(e => e.cross_domain).length;
         const isNote = n.node_type === "note";
+        const isTextbook = (n.resource_type || "paper") === "textbook";
+        const kindLabel = isNote ? "Vault Note" : (isTextbook ? "Open Textbook" : "Research Paper");
+
+        const neighborHtml = neighborEdges.slice(0, 12).map(e => {
+          const nb = e.source === n.id ? e.t : e.s;
+          const nbIcon = nb.node_type === "note" ? "◆" : ((nb.resource_type || "paper") === "textbook" ? "✦" : "●");
+          const sharedStr = (e.shared_tags || []).slice(0, 3).map(t => `#${t}`).join(" ");
+          return `
+            <button type="button" class="neighbor-item" data-neighbor-id="${escapeHtml(String(nb.id))}">
+              <div class="neighbor-meta">
+                <span>${nbIcon} ${escapeHtml(nb.domain)}</span>
+                ${e.cross_domain ? `<span class="neighbor-bridge-badge">⇄ Bridge</span>` : `<span>${escapeHtml(sharedStr || nb.subtopic || "Link")}</span>`}
+              </div>
+              <div class="neighbor-title">${escapeHtml(nb.title)}</div>
+              ${sharedStr && e.cross_domain ? `<div class="neighbor-meta"><span>Shared: ${escapeHtml(sharedStr)}</span></div>` : ""}
+            </button>
+          `;
+        }).join("");
+
         panel.innerHTML = `
-          <div class="notes-label" style="margin-top:0;">${escapeHtml(n.domain)} · ${escapeHtml(isNote ? n.rel_path : (n.year || "n.d."))}</div>
-          <h3 style="margin:4px 0 8px;font-size:17.5px;">${escapeHtml(n.title)}</h3>
+          <div class="notes-label" style="margin-top:0;">${escapeHtml(kindLabel)} · ${escapeHtml(n.domain)} · ${escapeHtml(isNote ? n.rel_path : (n.year || "n.d."))}</div>
+          <h3 style="margin:4px 0 8px;font-size:17.5px;line-height:1.3;">${escapeHtml(n.title)}</h3>
           <div style="font-size:13px;color:var(--ink-soft);margin-bottom:8px;">${escapeHtml(n.subtopic)} · ${neighborEdges.length} links (${crossCount} cross-domain)</div>
-          <div class="tag-wrap" style="margin-bottom:12px;">${(n.tags || []).map(t => `<span class="tag-btn">#${escapeHtml(t)}</span>`).join("")}</div>
-          ${isNote
-            ? `<button type="button" class="btn btn-primary" onclick="openNoteFromGraph(${n.doc_id})">Open in Notes Vault</button>`
-            : `<button type="button" class="btn btn-primary" onclick="openReader(${n.id})">Open in Reading Room</button>`}
+          <div class="tag-wrap" style="margin-bottom:12px;">
+            ${(n.tags || []).map(t => `<button type="button" class="tag-btn graph-tag-pill" data-graph-tag="${escapeHtml(t)}" title="Filter Archive by #${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join("")}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+            ${isNote
+              ? `<button type="button" class="btn btn-primary" onclick="openNoteFromGraph(${n.doc_id})">Open in Notes Vault</button>`
+              : `<button type="button" class="btn btn-primary" onclick="openReader(${n.id})">Open in Reading Room</button>`}
+          </div>
+          <div class="notes-label" style="margin-top:6px;">Connected Bridges &amp; Neighbors (${neighborEdges.length})</div>
+          <div class="inspector-neighbors">
+            ${neighborHtml || `<div style="font-size:12.5px;color:var(--ink-dim);">No direct edges in current filter.</div>`}
+          </div>
         `;
+
+        panel.querySelectorAll(".graph-tag-pill").forEach(btn => {
+          btn.addEventListener("click", () => window.jumpToArchiveTag(btn.getAttribute("data-graph-tag")));
+        });
+        panel.querySelectorAll(".neighbor-item").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const rawId = btn.getAttribute("data-neighbor-id");
+            const matched = nodes.find(x => String(x.id) === rawId);
+            if (matched) focusGraphNodeById(matched.id);
+          });
+        });
+      }
+
+      function drawRoundedPill(x, y, rw, rh, rad) {
+        const r = Math.min(rad, rw / 2, rh / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + rw - r, y);
+        ctx.quadraticCurveTo(x + rw, y, x + rw, y + r);
+        ctx.lineTo(x + rw, y + rh - r);
+        ctx.quadraticCurveTo(x + rw, y + rh, x + rw - r, y + rh);
+        ctx.lineTo(x + r, y + rh);
+        ctx.quadraticCurveTo(x, y + rh, x, y + rh - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function drawStar(cx, cy, outerR, innerR, points = 4) {
+        ctx.beginPath();
+        for (let i = 0; i < points * 2; i++) {
+          const rad = i % 2 === 0 ? outerR : innerR;
+          const ang = -Math.PI / 2 + (i * Math.PI) / points;
+          const px = cx + Math.cos(ang) * rad;
+          const py = cy + Math.sin(ang) * rad;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+      }
+
+      function drawDiamond(cx, cy, r) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - r);
+        ctx.lineTo(cx + r * 0.88, cy);
+        ctx.lineTo(cx, cy + r);
+        ctx.lineTo(cx - r * 0.88, cy);
+        ctx.closePath();
       }
 
       function drawGraph() {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
         const isLight = document.body.classList.contains("ivory-theme");
-        ctx.font = "500 11px 'IBM Plex Mono', monospace";
-        ctx.textAlign = "center";
-        for (const [dom, [ax, ay]] of Object.entries(DOMAIN_ANCHORS)) {
-          ctx.fillStyle = isLight ? "rgba(75, 45, 125, 0.34)" : "rgba(216, 195, 247, 0.30)";
-          ctx.fillText(dom.toUpperCase(), ax, Math.max(18, ay - 78));
+
+        // 1. Subtle starry dust in screen space
+        for (const st of stars) {
+          ctx.fillStyle = isLight
+            ? `rgba(109, 74, 163, ${st.a * 0.45})`
+            : `rgba(230, 190, 122, ${st.a * 0.75})`;
+          ctx.beginPath();
+          ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+          ctx.fill();
         }
-        ctx.textAlign = "left";
+
+        // Apply pan/zoom world transform
+        ctx.save();
+        ctx.translate(cam.panX, cam.panY);
+        ctx.scale(cam.zoom, cam.zoom);
+
+        // 2. Astrolabe outer celestial rings
+        ctx.save();
+        ctx.strokeStyle = isLight ? "rgba(109, 74, 163, 0.11)" : "rgba(216, 195, 247, 0.08)";
+        ctx.lineWidth = 0.8 / cam.zoom;
+        ctx.setLineDash([4 / cam.zoom, 8 / cam.zoom]);
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.5, Math.min(w, h) * 0.44, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.5, Math.min(w, h) * 0.25, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // 3. Soft radial nebula glow halos + faint orbital rings around each domain anchor
+        for (const [dom, [ax, ay]] of Object.entries(DOMAIN_ANCHORS)) {
+          const domCol = DOMAIN_COLORS[dom] || "#b08ae6";
+          const nebR = paperDomains.length > 6 ? 78 : 112;
+          const grad = ctx.createRadialGradient(ax, ay, 4, ax, ay, nebR);
+          grad.addColorStop(0, hexToRgba(domCol, isLight ? 0.14 : 0.17));
+          grad.addColorStop(0.55, hexToRgba(domCol, isLight ? 0.05 : 0.06));
+          grad.addColorStop(1, hexToRgba(domCol, 0));
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(ax, ay, nebR, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.strokeStyle = hexToRgba(domCol, isLight ? 0.22 : 0.20);
+          ctx.lineWidth = 0.75 / cam.zoom;
+          ctx.setLineDash([3 / cam.zoom, 5 / cam.zoom]);
+          ctx.beginPath();
+          ctx.arc(ax, ay, nebR * 0.62, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 4. Curved quadratic arcs for links
         const activeId = (hovered || selected)?.id;
+        const hasSearch = searchQuery.length > 0;
         for (const e of edges) {
           if (bridgesOnly && !e.cross_domain) continue;
-          const linkedToActive = activeId && (e.source === activeId || e.target === activeId);
+          const linkedToActive = activeId != null && (e.source === activeId || e.target === activeId);
+          const linkedToSearch = hasSearch && matchSet.has(e.source) && matchSet.has(e.target);
+
+          const dx = e.t.x - e.s.x, dy = e.t.y - e.s.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const sign = ((Number(e.source) || 0) * 31 + (Number(e.target) || 0) * 17) % 2 === 0 ? 1 : -1;
+          const bend = Math.min(34, dist * 0.14) * sign;
+          const cpx = (e.s.x + e.t.x) * 0.5 - (dy / dist) * bend;
+          const cpy = (e.s.y + e.t.y) * 0.5 + (dx / dist) * bend;
+
+          ctx.save();
           ctx.beginPath();
           ctx.moveTo(e.s.x, e.s.y);
-          ctx.lineTo(e.t.x, e.t.y);
-          if (linkedToActive) {
+          ctx.quadraticCurveTo(cpx, cpy, e.t.x, e.t.y);
+          if (linkedToActive || linkedToSearch) {
             ctx.strokeStyle = isLight
-              ? (e.cross_domain ? "rgba(109, 74, 163, 0.85)" : "rgba(109, 74, 163, 0.50)")
-              : (e.cross_domain ? "rgba(216, 195, 247, 0.88)" : "rgba(176, 138, 230, 0.58)");
-            ctx.lineWidth = e.cross_domain ? 1.8 : 1.1;
+              ? (e.cross_domain ? "rgba(154, 92, 6, 0.88)" : "rgba(109, 74, 163, 0.72)")
+              : (e.cross_domain ? "rgba(230, 190, 122, 0.92)" : "rgba(216, 195, 247, 0.75)");
+            ctx.lineWidth = (e.cross_domain ? 2.1 : 1.35) / Math.sqrt(cam.zoom);
+            ctx.shadowColor = e.cross_domain ? "rgba(230, 190, 122, 0.65)" : "rgba(176, 138, 230, 0.55)";
+            ctx.shadowBlur = 7;
           } else {
+            const dimMul = (activeId != null || hasSearch) ? 0.35 : 1.0;
             ctx.strokeStyle = isLight
-              ? (e.cross_domain ? "rgba(109, 74, 163, 0.28)" : "rgba(109, 74, 163, 0.14)")
-              : (e.cross_domain ? "rgba(196, 144, 170, 0.28)" : "rgba(123, 98, 166, 0.14)");
-            ctx.lineWidth = e.cross_domain ? 1.0 : 0.6;
+              ? (e.cross_domain ? `rgba(138, 86, 0, ${0.22 * dimMul})` : `rgba(109, 74, 163, ${0.13 * dimMul})`)
+              : (e.cross_domain ? `rgba(230, 190, 122, ${0.22 * dimMul})` : `rgba(148, 122, 194, ${0.14 * dimMul})`);
+            ctx.lineWidth = (e.cross_domain ? 0.95 : 0.6) / Math.sqrt(cam.zoom);
           }
           ctx.stroke();
+          ctx.restore();
         }
-        for (const n of nodes) {
-          const r = 4.2 + Math.min(6, Math.log10((n.cited_by_count || 1) + 1) * 1.4);
-          const isFocus = hovered === n || selected === n;
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, isFocus ? r + 3 : r, 0, Math.PI * 2);
-          ctx.fillStyle = DOMAIN_COLORS[n.domain] || "#b08ae6";
-          ctx.fill();
-          if (isFocus) {
-            ctx.strokeStyle = "#f2ecf9";
-            ctx.lineWidth = 1.6;
-            ctx.stroke();
+
+        // 5. Constellation star nodes (Textbooks = diamond-crowned beacons, Notes = warm amber diamonds, Papers = glowing stars)
+        const activeNeighborIds = new Set();
+        if (activeId != null) {
+          for (const e of edges) {
+            if (e.source === activeId) activeNeighborIds.add(e.target);
+            else if (e.target === activeId) activeNeighborIds.add(e.source);
           }
         }
-        if (hovered || selected) {
-          const n = hovered || selected;
-          ctx.font = "500 12px 'IBM Plex Mono', monospace";
-          const label = n.title.length > 48 ? n.title.slice(0, 46) + "..." : n.title;
-          const tw = ctx.measureText(label).width + 14;
-          const lx = Math.min(w - tw - 8, Math.max(8, n.x + 10));
-          const ly = Math.max(24, n.y - 12);
-          ctx.fillStyle = "rgba(10, 8, 16, 0.88)";
-          ctx.fillRect(lx, ly - 15, tw, 21);
-          ctx.fillStyle = "#efeaf6";
-          ctx.fillText(label, lx + 7, ly);
+        for (const n of nodes) {
+          const isFocus = hovered === n || selected === n;
+          const isNeighbor = activeId != null && activeNeighborIds.has(n.id);
+          const isSearchHit = hasSearch && matchSet.has(n.id);
+          const dimmed = (activeId != null && !isFocus && !isNeighbor) || (hasSearch && !isSearchHit && !isFocus);
+          const col = DOMAIN_COLORS[n.domain] || "#b08ae6";
+          const isNote = n.node_type === "note";
+          const isTextbook = (n.resource_type || "paper") === "textbook";
+          const baseR = isTextbook
+            ? 6.6
+            : (isNote ? 5.6 : (3.9 + Math.min(5.8, Math.log10((n.cited_by_count || 1) + 1) * 1.35)));
+          const r = isFocus ? baseR + 2.6 : baseR;
+
+          ctx.save();
+          ctx.globalAlpha = dimmed ? 0.24 : 1.0;
+
+          if (isSearchHit || isFocus) {
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, r + 5.5, 0, Math.PI * 2);
+            ctx.strokeStyle = isSearchHit ? "#e6be7a" : "#f6efff";
+            ctx.lineWidth = 1.5 / cam.zoom;
+            ctx.stroke();
+          }
+
+          if (isNote) {
+            // Warm amber diamond node
+            ctx.shadowColor = "rgba(230, 190, 122, 0.55)";
+            ctx.shadowBlur = isFocus ? 14 : 6;
+            drawDiamond(n.x, n.y, r * 1.25);
+            ctx.fillStyle = "#e6be7a";
+            ctx.fill();
+            ctx.strokeStyle = isLight ? "#704300" : "#fff2cf";
+            ctx.lineWidth = (isFocus ? 1.8 : 1.1) / cam.zoom;
+            ctx.stroke();
+          } else if (isTextbook) {
+            // Luminous diamond-crowned beacon star (double concentric aura ring + brighter stroke)
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, r + 3.8, 0, Math.PI * 2);
+            ctx.strokeStyle = isLight ? "rgba(138, 86, 0, 0.52)" : "rgba(245, 212, 138, 0.65)";
+            ctx.lineWidth = 1.1 / cam.zoom;
+            ctx.stroke();
+
+            ctx.shadowColor = isLight ? "rgba(138, 86, 0, 0.35)" : "rgba(245, 212, 138, 0.75)";
+            ctx.shadowBlur = isFocus ? 16 : 9;
+            drawStar(n.x, n.y, r * 1.42, r * 0.62, 4);
+            ctx.fillStyle = col;
+            ctx.fill();
+            ctx.strokeStyle = isLight ? "#6d4000" : "#fff7e0";
+            ctx.lineWidth = (isFocus ? 2.0 : 1.35) / cam.zoom;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, r * 0.38, 0, Math.PI * 2);
+            ctx.fillStyle = isLight ? "#fff9e6" : "#fffaf0";
+            ctx.fill();
+          } else {
+            // Research Paper glowing star node scaled by citations
+            if ((n.cited_by_count || 0) >= 250 || isFocus || isNeighbor) {
+              ctx.shadowColor = hexToRgba(col, 0.72);
+              ctx.shadowBlur = isFocus ? 14 : 7;
+            }
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+            ctx.fillStyle = col;
+            ctx.fill();
+            if (isFocus || isNeighbor) {
+              ctx.strokeStyle = isLight ? "#2c1d4a" : "#f4ecff";
+              ctx.lineWidth = (isFocus ? 1.8 : 1.0) / cam.zoom;
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+
+        // 6. Serif domain titles (Instrument Serif) around anchors
+        ctx.textAlign = "center";
+        ctx.font = `italic ${Math.max(13, Math.round(16 / Math.sqrt(cam.zoom)))}px "Instrument Serif", Georgia, serif`;
+        for (const [dom, [ax, ay]] of Object.entries(DOMAIN_ANCHORS)) {
+          const domCol = DOMAIN_COLORS[dom] || "#b08ae6";
+          const labelY = Math.max(18, ay - (paperDomains.length > 6 ? 54 : 72));
+          ctx.fillStyle = isLight ? "rgba(44, 29, 74, 0.80)" : hexToRgba(domCol, 0.88);
+          ctx.fillText(dom, ax, labelY);
+        }
+        ctx.textAlign = "left";
+        ctx.restore();
+
+        // 7. Crisp custom hover/selected tooltip pill in screen space
+        const tipNode = hovered || selected;
+        if (tipNode) {
+          const [sx, sy] = worldToScreen(tipNode.x, tipNode.y);
+          const isNote = tipNode.node_type === "note";
+          const isBook = (tipNode.resource_type || "paper") === "textbook";
+          const badge = isNote ? "◆ Vault Note" : (isBook ? "✦ Open Textbook" : "● Research Paper");
+          const titleLine = tipNode.title.length > 50 ? tipNode.title.slice(0, 48) + "…" : tipNode.title;
+          const subLine = `${badge} · ${tipNode.domain} · ${tipNode.year || (isNote ? "Note" : "n.d.")}`;
+
+          ctx.font = "500 11.5px 'IBM Plex Mono', monospace";
+          const w1 = ctx.measureText(titleLine).width;
+          ctx.font = "400 10px 'IBM Plex Mono', monospace";
+          const w2 = ctx.measureText(subLine).width;
+          const pillW = Math.max(w1, w2) + 22;
+          const pillH = 42;
+          const lx = Math.min(w - pillW - 10, Math.max(10, sx + 14));
+          const ly = Math.min(h - pillH - 12, Math.max(10, sy - pillH - 10));
+
+          ctx.save();
+          drawRoundedPill(lx, ly, pillW, pillH, 7);
+          ctx.fillStyle = isLight ? "rgba(252, 249, 242, 0.96)" : "rgba(12, 9, 20, 0.94)";
+          ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
+          ctx.shadowBlur = 12;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = isLight ? "rgba(109, 74, 163, 0.55)" : "rgba(230, 190, 122, 0.55)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          ctx.font = "500 11.5px 'IBM Plex Mono', monospace";
+          ctx.fillStyle = isLight ? "#241d17" : "#f4eefc";
+          ctx.fillText(titleLine, lx + 11, ly + 17);
+          ctx.font = "400 10px 'IBM Plex Mono', monospace";
+          ctx.fillStyle = isLight ? "#6d4aa3" : "#e6be7a";
+          ctx.fillText(subLine, lx + 11, ly + 33);
+          ctx.restore();
         }
       }
 
-      canvas.onmousemove = (ev) => {
-        const rect = canvas.getBoundingClientRect();
-        const mx = ev.clientX - rect.left, my = ev.clientY - rect.top;
-        hovered = nodes.find(n => Math.hypot(n.x - mx, n.y - my) < 11) || null;
-        canvas.style.cursor = hovered ? "pointer" : "grab";
-        if (hovered) inspectNode(hovered);
-        drawGraph();
+      function hitTest(sx, sy) {
+        const [wx, wy] = screenToWorld(sx, sy);
+        const tol = 12 / cam.zoom;
+        let best = null;
+        let bestDist = tol;
+        for (const n of nodes) {
+          const d = Math.hypot(n.x - wx, n.y - wy);
+          if (d < bestDist) {
+            bestDist = d;
+            best = n;
+          }
+        }
+        return best;
+      }
+
+      let isPanning = false;
+      let didDrag = false;
+      let dragStartX = 0, dragStartY = 0;
+      let panOriginX = 0, panOriginY = 0;
+
+      canvas.onpointerdown = (ev) => {
+        if (ev.button !== 0) return;
+        isPanning = true;
+        didDrag = false;
+        dragStartX = ev.clientX;
+        dragStartY = ev.clientY;
+        panOriginX = cam.panX;
+        panOriginY = cam.panY;
+        canvas.setPointerCapture?.(ev.pointerId);
+        canvas.style.cursor = "grabbing";
       };
-      canvas.onclick = () => {
-        if (hovered) {
-          selected = hovered;
-          inspectNode(hovered);
+
+      canvas.onpointermove = (ev) => {
+        const rect = canvas.getBoundingClientRect();
+        const sx = ev.clientX - rect.left;
+        const sy = ev.clientY - rect.top;
+        if (isPanning) {
+          const dx = ev.clientX - dragStartX;
+          const dy = ev.clientY - dragStartY;
+          if (Math.hypot(dx, dy) > 4) didDrag = true;
+          if (didDrag) {
+            cam.panX = panOriginX + dx;
+            cam.panY = panOriginY + dy;
+            drawGraph();
+            return;
+          }
+        }
+        const hit = hitTest(sx, sy);
+        if (hit !== hovered) {
+          hovered = hit;
+          canvas.style.cursor = hovered ? "pointer" : "grab";
+          if (hovered) inspectNode(hovered);
           drawGraph();
         }
       };
-      canvas.ondblclick = () => {
-        if (!hovered) return;
-        if (hovered.node_type === "note") openNoteFromGraph(hovered.doc_id);
-        else openReader(hovered.id);
+
+      canvas.onpointerup = (ev) => {
+        if (isPanning) {
+          isPanning = false;
+          canvas.releasePointerCapture?.(ev.pointerId);
+        }
+        const rect = canvas.getBoundingClientRect();
+        const sx = ev.clientX - rect.left;
+        const sy = ev.clientY - rect.top;
+        if (!didDrag) {
+          const hit = hitTest(sx, sy);
+          if (hit) {
+            selected = hit;
+            hovered = hit;
+            inspectNode(hit);
+            drawGraph();
+          } else {
+            selected = null;
+            drawGraph();
+          }
+        }
+        canvas.style.cursor = hovered ? "pointer" : "grab";
       };
+
+      canvas.onpointercancel = () => {
+        isPanning = false;
+        didDrag = false;
+        canvas.style.cursor = "grab";
+      };
+
+      canvas.onwheel = (ev) => {
+        ev.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const sx = ev.clientX - rect.left;
+        const sy = ev.clientY - rect.top;
+        const factor = ev.deltaY < 0 ? 1.12 : 0.89;
+        setZoomAround(cam.zoom * factor, sx, sy);
+      };
+
+      canvas.ondblclick = (ev) => {
+        const rect = canvas.getBoundingClientRect();
+        const hit = hitTest(ev.clientX - rect.left, ev.clientY - rect.top) || hovered || selected;
+        if (!hit) return;
+        if (hit.node_type === "note") openNoteFromGraph(hit.doc_id);
+        else openReader(hit.id);
+      };
+
       drawGraph();
     }
     document.getElementById("recenterGraphBtn").addEventListener("click", () => initConceptGraph(true));
@@ -6136,12 +6964,21 @@
       await loadPortfolio();
       const initVer = await refreshVersionStatus();
       if (!state.staticMode) refreshCompanionPulse();
-      if (!state.staticMode && initVer && initVer.ui_sig) {
+      if (!state.staticMode && initVer && (initVer.ui_sig || initVer.knowledge_hash)) {
         let notified = false;
         setInterval(async () => {
           if (document.hidden) return;
           const v = await refreshVersionStatus();
-          if (v && v.ui_sig && v.ui_sig !== initVer.ui_sig && !notified) {
+          if (!v) return;
+          const uiChanged = Boolean(v.ui_sig && initVer.ui_sig && v.ui_sig !== initVer.ui_sig);
+          const kbChanged = Boolean(v.knowledge_hash && v.knowledge_hash !== initVer.knowledge_hash);
+          if (kbChanged && !uiChanged) {
+            initVer.knowledge_hash = v.knowledge_hash;
+            await loadStats();
+            await loadPapers();
+            refreshCompanionPulse();
+            showToast(`Knowledge bundle synced (${v.knowledge_hash})`);
+          } else if ((uiChanged || kbChanged) && !notified) {
             notified = true;
             const rb = document.getElementById("reloadUpdateBtn");
             if (rb) rb.style.display = "inline-flex";
