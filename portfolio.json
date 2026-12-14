@@ -1,13 +1,13 @@
 {
-  "name": "Atelier of Inquiry",
-  "handle": "@atelier-inquiry",
+  "name": "Sebastian Canales",
+  "handle": "@sebasnyc",
   "role": "Local AI, Retrieval Systems & Plasma Modeling",
-  "location": "Offline-First Archive",
-  "availability": "Open to Research Collaborations & Systems Engineering",
+  "location": "New York · Offline-First Archive",
+  "availability": "Open to Research & Systems Engineering",
   "kanji_mark": "洄游",
-  "colophon_left": "AN INDEPENDENT STUDIO & MONOGRAPH ATELIER UNITING QUANTIZED ON-DEVICE INFERENCE, VERIFIABLE HYBRID RAG, AND MAGNETIZED PLASMA DYNAMICS.",
-  "colophon_right": "101 CURATED MONOGRAPHS · 285.0 MB LOCAL PDF CORPUS · 11,869 PAGE CHUNKS INDEXED WITH SQLITE FTS5 & FEATURE-HASHED VECTORS.",
-  "statement": "Building deterministic, inspectable research software where constrained on-device intelligence, grounded retrieval pipelines, and fluid-plasma modeling meet hand-inked typographic craft.",
+  "colophon_left": "RESEARCH NOTEBOOK & SYSTEMS FOLIO BY SEBASTIAN CANALES — ON-DEVICE INFERENCE, HYBRID RAG, ROBOTICS & PLASMA MODELING.",
+  "colophon_right": "433 INDEXED RESOURCES (84 OPEN TEXTBOOKS · 349 PAPERS) · 374 LOCAL PDFS · 77,830 CHUNKS IN SQLITE FTS5 + 256-DIM VECTORS.",
+  "statement": "I build local-first research tools that stay fast and inspectable on a single laptop: SQLite-backed retrieval pipelines, quantized inference workflows, and numerical plasma surrogates.",
   "links": [
     {
       "label": "Archive",
@@ -26,17 +26,17 @@
     {
       "code": "AREA 01",
       "title": "Local AI & Quantized Inference",
-      "desc": "Low-bit quantization, KV-cache compression, speculative decoding, and privacy-preserving inference on consumer hardware."
+      "desc": "Low-bit quantization, KV-cache eviction, speculative decoding, and running small language models on consumer GPUs and CPUs."
     },
     {
       "code": "AREA 02",
       "title": "Retrieval-Augmented Generation",
-      "desc": "Hybrid sparse-dense indexing, GraphRAG provenance, agentic self-critique, and faithful grounding."
+      "desc": "Hybrid BM25 and vector indexing, GraphRAG citation links, query routing, and keeping generated answers tied to source pages."
     },
     {
       "code": "AREA 03",
       "title": "Plasma Physics & Surrogates",
-      "desc": "Magnetic & inertial confinement modeling, gyrokinetic turbulence, and physics-informed neural surrogates."
+      "desc": "Tokamak confinement, gyrokinetic turbulence, MHD reconnection, and neural operators trained to speed up PDE solvers."
     }
   ],
   "projects": [
@@ -44,8 +44,8 @@
       "num": "P.01",
       "year": "2026",
       "domain": "Local AI & RAG",
-      "title": "Offline Hybrid RAG Engine & 101-Paper Reader",
-      "summary": "Zero-dependency local research database indexing 101 PDFs (285.0 MB) into 11,869 page chunks inside a single 28.5 MB SQLite file with FTS5 BM25 + 256-dim signed vector fusion.",
+      "title": "Offline Hybrid RAG Engine & Library Reader",
+      "summary": "Single-file SQLite research workstation indexing 433 textbooks and papers (374 local PDFs, 77,830 chunks) with FTS5 BM25 and 256-dim signed vector fusion.",
       "stack": [
         "Python",
         "SQLite FTS5",
@@ -55,14 +55,14 @@
       ],
       "url": "#archive",
       "repo": "",
-      "case_study": "## Architecture & Engineering Trade-offs\nDesigned to turn a raw folder of 101 research PDFs (**285.0 MB**) into an instant, inspectable workstation inside a single **28.5 MB** `papers_db.sqlite` file without cloud APIs.\n\n### Measured System Telemetry\n- **Corpus Index**: `101` bound PDFs partitioned into **11,869** page-anchored overlapping text chunks (`~280` words/chunk, `50` word stride).\n- **Hybrid Retrieval Latency**: Warm hybrid queries combining SQLite `FTS5` BM25 + L2-normalized 256-dim signed feature-hashed unigram/bigram cosine vectors complete in **~170 ms** via Reciprocal Rank Fusion (`k=60`).\n- **Why Feature Hashing + FTS5**: Avoids spinning up multi-GB embedding models just to boot the workstation while capturing exact technical identifiers (`GPTQ`, `QLoRA`, `MHD`, `RRF`) and semantic n-grams.\n- **In-Browser Reading Room**: Supports Soft Night PDF inversion, page-level text extraction, automatic Figure/Table/Equation indexing, and click-to-clip quote citations saved directly into SQLite."
+      "case_study": "## Architecture & Trade-offs\nTurns a folder of **374** local PDFs (~**1.36 GB**) and **433** cataloged resources (**84** open textbooks and **349** research papers across **12** technical pillars) into an offline workstation backed by a single **183.3 MB** `papers_db.sqlite` file.\n\n### System Specs\n- **Chunk Index**: **77,830** page-anchored text chunks (`900`-char windows with `160`-char overlap) extracted via `pypdf` and stored with metadata fallbacks when a resource is HTML-only.\n- **Hybrid Retrieval**: Combines SQLite `FTS5` BM25 ranking with L2-normalized `256`-dim signed `blake2b` feature-hashed unigram, 5-char prefix, and bigram vectors via Reciprocal Rank Fusion (`k=60`).\n- **Why Feature Hashing + FTS5**: Boots immediately with zero GPU warm-up or multi-GB embedding weights, preserves exact symbol matching (`GPTQ`, `QLoRA`, `MHD`, `RRF`), and still catches stemmed and bigram overlap.\n- **Reading Room**: Includes Soft Night PDF inversion, extracted per-page text view, automatic Figure/Table/Equation indexing, and click-to-clip quote citations written straight to SQLite."
     },
     {
       "num": "P.02",
       "year": "2026",
       "domain": "Systems & Generative Art",
       "title": "Coupled Vorticity Sky & Ferrofluid Metaball Compositor",
-      "summary": "Real-time dual-canvas curl flow field synchronizing static Van Gogh impasto brushstrokes with viscous #venom-goo metaball ferrofluid streams and drifting wisteria sakura petals.",
+      "summary": "Vanilla Canvas 2D and SVG feColorMatrix backdrop pairing baked impasto eddies with 14 curl-driven ferrofluid streams and drifting petals.",
       "stack": [
         "HTML5 Canvas",
         "SVG feColorMatrix",
@@ -71,14 +71,14 @@
       ],
       "url": "#portfolio",
       "repo": "",
-      "case_study": "## Rendering Pipeline & Visual Ergonomics\nBuilt directly in vanilla Canvas 2D + SVG filter graphs at 60 fps with zero external WebGL dependencies.\n\n### Design Decisions\n- **Shared Eddy Flow Field**: Both `#oilCanvas` (four counter-rotating impeller eddies baked once on resize) and `14` cohesive symbiote streams sample `skyFlowVector(x, y)` so magnetic droplets follow the painted sky's topology.\n- **SVG Metaball Coalescence**: A Gaussian blur (`stdDeviation='7.5'`) paired with a high-alpha color matrix isolates pitch-black droplet silhouettes that organically bridge and split around cursor trajectories.\n- **Reading Ergonomics First**: All reading surfaces float on matte plum (`#0a0810` / `rgba(16, 13, 24, 0.96)`) or Daylight Ivory (`#f5f0e4`) cards, automatically pause `requestAnimationFrame` when `document.hidden`, and expose live curl/drift/magnet sliders."
+      "case_study": "## Rendering Pipeline & Visual Ergonomics\nBuilt in plain Canvas 2D and SVG filters with zero WebGL or external animation dependencies.\n\n### Design Decisions\n- **Shared Curl Field**: Both `#oilCanvas` (baked once on resize) and `14` edge/specimen symbiote streams sample `skyFlowVector(x, y)` so droplets follow the same flow topology.\n- **SVG Metaball Coalescence**: A Gaussian blur (`stdDeviation=\"7.5\"`) and alpha threshold matrix (`#venom-goo`) merge and split dark silhouettes around pointer trajectories.\n- **Reading Comfort**: Content cards stay on matte plum (`#0a0810` / `rgba(16, 13, 24, 0.96)`) or Daylight Ivory (`#f5f0e4`) surfaces, pause `requestAnimationFrame` automatically when `document.hidden`, and expose curl, drift, and magnet controls."
     },
     {
       "num": "P.03",
       "year": "2026",
       "domain": "Plasma Physics & Knowledge Graphs",
       "title": "Cross-Domain Concept Resonance Constellation",
-      "summary": "Force-directed citation and tag-overlap topology mapping 270 conceptual bridges linking on-device AI systems, retrieval theory, and magnetized plasma turbulence.",
+      "summary": "Interactive force-directed map of 433 resources and 1,486 tag-overlap bridges linking local AI, retrieval systems, robotics, and plasma physics.",
       "stack": [
         "Force Simulation",
         "Canvas 2D",
@@ -87,14 +87,14 @@
       ],
       "url": "#graph",
       "repo": "",
-      "case_study": "## Bridging Retrieval Systems and Plasma Physics\nComputes shared keyword tags across all **101** monographs to uncover unexpected structural analogies (**270** graph edges, with a dedicated Cross-Domain Bridge isolator).\n\n### Observed Cross-Domain Links\n- Connects **surrogate modeling & neural operators** in tokamak confinement with **low-bit quantization & KV-cache compression** in edge LLM inference.\n- Pairs **hierarchical tree indexing & GraphRAG** with **multiscale turbulence & magnetic reconnection** topologies.\n- Ships precomputed inside the static HTML bundle alongside a client-side chunk search index so the constellation works identically with or without the Python backend."
+      "case_study": "## Linking Retrieval Systems, Engineering, and Plasma Physics\nComputes shared keyword tags and subtopic overlap across all **433** resources to surface **1,486** weighted connections, with a toggle to isolate Cross-Domain Bridges.\n\n### Observed Cross-Domain Links\n- Connects **surrogate modeling and neural operators** in tokamak confinement with **low-bit quantization and KV-cache compression** in edge LLM inference.\n- Pairs **hierarchical tree indexing and GraphRAG** with **multiscale turbulence and magnetic reconnection** topologies.\n- Ships precomputed inside `graph_data.json` and the static HTML bundle alongside the client-side chunk index so the map works identically without the Python server."
     }
   ],
   "experience": [
     {
       "period": "PILLAR I",
       "role": "Edge Inference & Retrieval Systems",
-      "org": "Deterministic Local Software",
+      "org": "Local-First Software",
       "notes": "Building compact SQLite + vector hybrids, quantized SLM pipelines, and citation-faithful tooling that run comfortably on consumer laptops."
     },
     {

@@ -1,7 +1,7 @@
 {
   "name": "Atelier of Inquiry",
-  "short_name": "ATELIER",
-  "description": "Autonomous Tool-augmented Engine for Literature, Inference & Experimental Research.",
+  "short_name": "Atelier",
+  "description": "Systems engineering portfolio and offline archive of 84 open textbooks and 349 papers across 12 disciplines.",
   "start_url": "./#portfolio",
   "display": "standalone",
   "background_color": "#0a0810",

@@ -5,7 +5,9 @@ from __future__ import annotations
 import argparse
 import gzip
 import hashlib
+import html as html_lib
 import json
+import re
 import shutil
 import sys
 from html.parser import HTMLParser
@@ -19,6 +21,64 @@ import db  # noqa: E402
 VOID_TAGS = frozenset(
     {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 )
+SKIP_PUBLIC_ART = frozenset({"atelier_icon.ico", "atelier_logo.png"})
+_META_DESC_RE = re.compile(r'<meta\s+name="description"\s+content="[^"]*"\s*/?>', re.IGNORECASE)
+_OG_DESC_RE = re.compile(r'<meta\s+property="og:description"\s+content="[^"]*"\s*/?>', re.IGNORECASE)
+_RSS_DESC_RE = re.compile(r"<description>[^<]*</description>")
+
+
+def _dump_compact(obj: object) -> str:
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+
+
+def _rewrite_static_seo_meta(
+    html_text: str,
+    *,
+    total_count: int,
+    textbook_count: int,
+    paper_count: int,
+    domain_count: int,
+    chunk_count: int,
+) -> str:
+    """Replace stale static SEO description tags with current catalog counts."""
+    desc = html_lib.escape(
+        (
+            f"Sebastian Canales (@sebasnyc) — systems engineering portfolio and offline library of "
+            f"{textbook_count} open textbooks and {paper_count} papers across {domain_count} technical disciplines."
+        ),
+        quote=True,
+    )
+    og_desc = html_lib.escape(
+        (
+            f"Systems portfolio and {total_count}-resource research archive ({textbook_count} open textbooks, "
+            f"{paper_count} papers, {chunk_count:,} indexed chunks) with hybrid search, concept map, and PDF reader."
+        ),
+        quote=True,
+    )
+    html_text = _META_DESC_RE.sub(f'<meta name="description" content="{desc}" />', html_text, count=1)
+    html_text = _OG_DESC_RE.sub(f'<meta property="og:description" content="{og_desc}" />', html_text, count=1)
+    return html_text
+
+
+def _sync_art_dir(art_src: Path, art_dst: Path) -> None:
+    """Copy web art assets into site/art/ only when changed and drop desktop-only files."""
+    if not art_src.is_dir():
+        return
+    art_dst.mkdir(parents=True, exist_ok=True)
+    for stale_name in SKIP_PUBLIC_ART:
+        stale_file = art_dst / stale_name
+        if stale_file.is_file():
+            stale_file.unlink()
+    for img_file in art_src.iterdir():
+        if not img_file.is_file() or img_file.name in SKIP_PUBLIC_ART:
+            continue
+        dst_file = art_dst / img_file.name
+        src_stat = img_file.stat()
+        if dst_file.is_file():
+            dst_stat = dst_file.stat()
+            if dst_stat.st_size == src_stat.st_size and int(dst_stat.st_mtime) == int(src_stat.st_mtime):
+                continue
+        shutil.copy2(img_file, dst_file)
 
 
 class _StudioMutationStripper(HTMLParser):
@@ -137,7 +197,7 @@ def main() -> None:
             }
             for r in all_chunk_rows
         ]
-        # Compact representative excerpt set (<= 3 per paper) embedded inline for instant initial boot
+        # Compact representative excerpt set (<= 2 per resource) embedded inline for fast initial boot
         static_chunks = [
             {
                 "chunk_id": c["chunk_id"],
@@ -149,10 +209,10 @@ def main() -> None:
                 "resource_type": c["resource_type"],
                 "year": c["year"],
                 "arxiv_id": c["arxiv_id"],
-                "text": c["text"][:540],
+                "text": c["text"][:320],
             }
             for c in full_chunks
-            if c["chunk_index"] in (0, 2, 5)
+            if c["chunk_index"] in (0, 2)
         ]
 
     if args.public:
@@ -160,6 +220,11 @@ def main() -> None:
             p["notes"] = ""
             p["rating"] = None
             p["reading_status"] = "unread"
+
+    total_count = len(papers)
+    textbook_count = sum(1 for p in papers if (p.get("resource_type") or "paper") == "textbook")
+    paper_count = total_count - textbook_count
+    domain_count = len({p.get("domain") for p in papers if p.get("domain")})
 
     portfolio_path = ROOT_DIR / "portfolio.json"
     portfolio = (
@@ -170,45 +235,42 @@ def main() -> None:
 
     site_dir = ROOT_DIR / "site"
     site_dir.mkdir(parents=True, exist_ok=True)
-    art_src = ROOT_DIR / "static" / "art"
-    if art_src.is_dir():
-        art_dst = site_dir / "art"
-        art_dst.mkdir(parents=True, exist_ok=True)
-        for img_file in art_src.iterdir():
-            if img_file.is_file():
-                shutil.copy2(img_file, art_dst / img_file.name)
+    _sync_art_dir(ROOT_DIR / "static" / "art", site_dir / "art")
+
     manifest_src = ROOT_DIR / "static" / "manifest.json"
     if manifest_src.is_file():
         m_data = json.loads(manifest_src.read_text(encoding="utf-8"))
         m_data["name"] = "Atelier of Inquiry"
+        m_data["short_name"] = "Atelier"
         m_data["start_url"] = "./#portfolio"
         if args.public:
+            m_data["description"] = (
+                f"Systems engineering portfolio and offline archive of {textbook_count} open textbooks "
+                f"and {paper_count} papers across {domain_count} disciplines."
+            )
             m_data["shortcuts"] = [
                 {"name": "Research Archive", "short_name": "Archive", "url": "./#archive"},
                 {"name": "Concept Map", "short_name": "Graph", "url": "./#graph"},
             ]
         (site_dir / "manifest.json").write_text(json.dumps(m_data, indent=2), encoding="utf-8")
 
-    json_str = json.dumps(papers, ensure_ascii=False)
-    portfolio_str = json.dumps(portfolio, ensure_ascii=False)
-    graph_str = json.dumps(graph, ensure_ascii=False)
-    chunks_str = json.dumps(static_chunks, ensure_ascii=False)
+    json_str = _dump_compact(papers)
+    portfolio_str = _dump_compact(portfolio)
+    graph_str = _dump_compact(graph)
+    chunks_str = _dump_compact(static_chunks)
 
-    (site_dir / "papers_data.json").write_text(
-        json.dumps(papers, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
+    (site_dir / "papers_data.json").write_text(json_str, encoding="utf-8")
     (site_dir / "portfolio_data.json").write_text(
         json.dumps(portfolio, indent=2, ensure_ascii=False), encoding="utf-8"
     )
-    (site_dir / "graph_data.json").write_text(
-        json.dumps(graph, indent=2, ensure_ascii=False), encoding="utf-8"
+    (site_dir / "graph_data.json").write_text(graph_str, encoding="utf-8")
+    (site_dir / "rag_chunks_static.json").write_text(chunks_str, encoding="utf-8")
+    rss_xml = db.to_rss(papers)
+    rss_desc = html_lib.escape(
+        f"Open textbooks and research papers across {domain_count} engineering, AI, cybersecurity, and plasma physics disciplines ({total_count} resources)."
     )
-    (site_dir / "rag_chunks_static.json").write_text(
-        chunks_str, encoding="utf-8"
-    )
-    (site_dir / "reading_list.xml").write_text(
-        db.to_rss(papers), encoding="utf-8"
-    )
+    rss_xml = _RSS_DESC_RE.sub(f"<description>{rss_desc}</description>", rss_xml, count=1)
+    (site_dir / "reading_list.xml").write_text(rss_xml, encoding="utf-8")
 
     k_hash_src = json.dumps(
         {
@@ -232,12 +294,14 @@ def main() -> None:
         "chunks": full_chunks,
     }
     (site_dir / "knowledge_bundle.json.gz").write_bytes(
-        gzip.compress(json.dumps(knowledge_bundle, ensure_ascii=False).encode("utf-8"), compresslevel=9)
+        gzip.compress(_dump_compact(knowledge_bundle).encode("utf-8"), compresslevel=6)
     )
     knowledge_manifest = {
         "schema_version": 1,
         "knowledge_hash": knowledge_hash,
-        "paper_count": len(papers),
+        "paper_count": total_count,
+        "textbook_count": textbook_count,
+        "domain_count": domain_count,
         "chunk_count": len(full_chunks),
         "edge_count": len(graph.get("edges") or []),
         "built_at": built_at,
@@ -254,6 +318,14 @@ def main() -> None:
     template = (ROOT_DIR / "static" / "index.html").read_text(encoding="utf-8")
     if args.public:
         template = strip_studio_mutations(template)
+    template = _rewrite_static_seo_meta(
+        template,
+        total_count=total_count,
+        textbook_count=textbook_count,
+        paper_count=paper_count,
+        domain_count=domain_count,
+        chunk_count=len(full_chunks),
+    )
     safe_papers = json_str.replace("</script>", "<\\/script>")
     safe_portfolio = portfolio_str.replace("</script>", "<\\/script>")
     safe_graph = graph_str.replace("</script>", "<\\/script>")
@@ -268,7 +340,11 @@ def main() -> None:
     (site_dir / "index.html").write_text(static_html, encoding="utf-8")
     (site_dir / ".nojekyll").write_text("", encoding="utf-8")
     mode_lbl = "public (private notes & studio UI stripped)" if args.public else "full"
-    print(f"Built standalone static website at {site_dir / 'index.html'} ({len(papers)} papers, {mode_lbl}) + reading_list.xml + .nojekyll")
+    print(
+        f"Built standalone static website at {site_dir / 'index.html'} "
+        f"({total_count} resources: {textbook_count} textbooks, {paper_count} papers, {mode_lbl}) "
+        f"+ reading_list.xml + .nojekyll"
+    )
 
 
 if __name__ == "__main__":

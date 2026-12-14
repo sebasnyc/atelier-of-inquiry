@@ -1,8 +1,10 @@
 {
   "schema_version": 1,
-  "knowledge_hash": "10f6a052d743a9f5",
+  "knowledge_hash": "aab88a3b63eee52f",
   "paper_count": 433,
+  "textbook_count": 84,
+  "domain_count": 12,
   "chunk_count": 77830,
   "edge_count": 1486,
-  "built_at": "2026-12-14T05:49:53+00:00"
+  "built_at": "2026-12-14T23:05:17+00:00"
 }

@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>洄游 — Atelier of Inquiry</title>
-  <meta name="description" content="Independent portfolio and 101-paper offline research archive across Local AI, Retrieval-Augmented Generation, and Plasma Physics." />
+  <meta name="description" content="Independent engineering portfolio and 433-title offline research library across 12 pillars — from engineering math and robotics to Local AI, RAG, and Plasma Physics." />
   <meta property="og:title" content="洄游 — Atelier of Inquiry" />
-  <meta property="og:description" content="Personal systems portfolio &amp; 101-monograph research archive with local hybrid RAG, concept constellation map, and in-browser PDF reader." />
+  <meta property="og:description" content="Systems portfolio &amp; 433-title research library (84 open textbooks, 349 papers) with hybrid search, concept map, and in-browser reader." />
   <meta property="og:image" content="./art/wave_glitch.jpg" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0a0810" />
@@ -14,7 +14,8 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230a0810'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23b08ae6' stroke-width='2.5' stroke-dasharray='10 4'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Georgia,serif' font-size='26' fill='%23d8c3f7'%3E%E6%B4%84%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet" /></noscript>
   <style>
     :root {
       /* Restful deep plum-charcoal ground (reduces dark-mode halation/glare) */
@@ -161,14 +162,13 @@
     body.calm-motion .sky-woodcut-backdrop { opacity: 0.06; }
     body.ivory-theme .sky-woodcut-backdrop { opacity: 0.05; filter: invert(0.86) hue-rotate(180deg); mix-blend-mode: multiply; }
 
-    /* Layer 2: Fluid Venom Ferrofluid Flowing Through the Van Gogh Eddies */
+    /* Layer 2: Fluid Ferrofluid Flowing Through the Van Gogh Eddies */
     .symbiote-stage {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 1;
       opacity: 0.78;
-      filter: url(#venom-goo);
       transition: opacity 0.35s ease;
     }
     #symbioteEdgeCanvas {
@@ -416,8 +416,8 @@
       bottom: 6px;
       z-index: 2;
       font-family: var(--font-mono);
-      font-size: 9px;
-      letter-spacing: 0.14em;
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
       color: var(--violet-light);
       background: rgba(6, 5, 10, 0.82);
@@ -426,7 +426,7 @@
       pointer-events: none;
     }
     body.ivory-theme .specimen-label { background: rgba(252, 249, 242, 0.90); color: var(--violet-light); }
-    .specimen-goo-wrap { position: absolute; inset: 0; filter: url(#venom-goo); opacity: 0.44; }
+    .specimen-goo-wrap { position: absolute; inset: 0; opacity: 0.44; }
     .specimen-plate canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
     /* ============================================================
@@ -570,7 +570,7 @@
     .broadsheet-main { display: grid; gap: 38px; max-width: 78ch; }
 
     .chapter-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0; }
-    .chapter-heading h2 { font-family: var(--font-display); font-size: 29px; font-weight: 400; margin: 0; color: var(--ink); }
+    .chapter-heading h2, .folio-head { font-family: var(--font-display); font-size: 29px; font-weight: 400; margin: 0; color: var(--ink); }
     .chapter-heading h2 em { color: var(--violet); font-style: italic; }
     .chapter-heading span { font-family: var(--font-mono); font-size: 11px; color: var(--ink-dim); }
 
@@ -678,7 +678,7 @@
       align-items: center;
       justify-content: center;
     }
-    .jarvis-orb-goo { position: absolute; inset: 0; filter: url(#venom-goo); }
+    .jarvis-orb-goo { position: absolute; inset: 0; }
     .jarvis-orb-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     .jarvis-orb-status {
       position: relative;
@@ -1060,7 +1060,7 @@
     body.ivory-theme .notes-tag-pill.active { color: #fcf9f2; }
     .vault-word-badge {
       font-family: var(--font-mono);
-      font-size: 9.5px;
+      font-size: 10.5px;
       color: var(--ink-dim);
       flex-shrink: 0;
     }
@@ -1520,7 +1520,7 @@
     .search-input-box input { padding-left: 30px; }
     .search-ico { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--violet); pointer-events: none; }
 
-    .division-block { margin-bottom: 46px; }
+    .division-block { margin-bottom: 46px; content-visibility: auto; contain-intrinsic-size: auto 600px; }
     .division-header {
       position: relative;
       padding: 18px 0 16px;
@@ -1546,7 +1546,7 @@
     .subnav-link { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-soft); text-decoration: none; border-bottom: 1px dotted var(--rule-strong); }
     .subnav-link:hover { color: var(--violet-light); border-bottom-color: var(--violet); }
 
-    .subtopic-block { margin-bottom: 30px; }
+    .subtopic-block { margin-bottom: 30px; content-visibility: auto; contain-intrinsic-size: auto 340px; }
     .subtopic-bar {
       display: flex;
       align-items: baseline;
@@ -1581,7 +1581,9 @@
       justify-content: space-between;
       gap: 10px;
       cursor: pointer;
-      transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+      content-visibility: auto;
+      contain-intrinsic-size: auto 240px;
+      transition: border-color 0.18s ease, transform 0.18s ease, opacity 0.18s ease;
     }
     .plate-item.is-textbook {
       border-left-color: rgba(230, 190, 122, 0.62);
@@ -1591,7 +1593,6 @@
       border-color: var(--violet);
       background: var(--surface-lift);
       transform: translateY(-1px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
     }
     .plate-item:hover .plate-title { color: var(--violet-light); }
     body.ivory-theme .plate-item {
@@ -1602,7 +1603,7 @@
       border-left-color: rgba(145, 92, 6, 0.58);
       background: linear-gradient(135deg, rgba(230, 190, 122, 0.13) 0%, rgba(255, 252, 245, 0.92) 52%);
     }
-    body.ivory-theme .plate-item:hover { box-shadow: 0 8px 22px rgba(75, 45, 125, 0.09); }
+    body.ivory-theme .plate-item:hover { border-color: var(--violet); }
 
     .plate-top {
       display: flex;
@@ -1620,7 +1621,7 @@
     .flag-fav { color: var(--rose); font-weight: 500; }
     .flag-domain {
       font-family: var(--font-mono);
-      font-size: 9.5px;
+      font-size: 10.5px;
       padding: 1px 6px;
       border-radius: 3px;
       border: 1px solid var(--rule);
@@ -1633,7 +1634,7 @@
     }
     .flag-textbook {
       font-family: var(--font-mono);
-      font-size: 9.5px;
+      font-size: 10.5px;
       letter-spacing: 0.06em;
       padding: 1px 7px;
       border-radius: 3px;
@@ -1645,7 +1646,7 @@
     }
     .flag-paper {
       font-family: var(--font-mono);
-      font-size: 9.5px;
+      font-size: 10.5px;
       letter-spacing: 0.06em;
       padding: 1px 6px;
       border-radius: 3px;
@@ -1666,7 +1667,7 @@
     }
     .flag-stage {
       font-family: var(--font-mono);
-      font-size: 9.5px;
+      font-size: 10.5px;
       letter-spacing: 0.05em;
       padding: 1px 6px;
       border-radius: 3px;
@@ -1759,9 +1760,21 @@
     .mode-btn.active { background: var(--violet); color: #09070e; font-weight: 500; }
     body.ivory-theme .mode-btn.active { color: #fcf9f2; }
 
-    .reader-body { flex: 1; display: grid; grid-template-columns: 1fr 320px; min-height: 0; overflow: hidden; }
+    .reader-body { flex: 1; display: grid; grid-template-columns: 1fr 320px; min-height: 0; overflow: hidden; position: relative; }
     .reader-body.notes-collapsed { grid-template-columns: 1fr; }
-    @media (max-width: 960px) { .reader-body { grid-template-columns: 1fr; } .reader-notes-pane { display: none; } }
+    @media (max-width: 960px) {
+      .reader-backdrop { backdrop-filter: none; background: rgba(5, 4, 9, 0.94); padding: 8px; }
+      body.ivory-theme .reader-backdrop { background: rgba(24, 18, 12, 0.88); }
+      .reader-body { grid-template-columns: 1fr; }
+      .reader-notes-pane { display: none; }
+      .reader-body.mobile-notes-open .reader-notes-pane {
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        border-left: none;
+      }
+    }
 
     .reader-stage { background: #08060d; height: 100%; overflow-y: auto; }
     .pdf-frame { width: 100%; height: 100%; border: none; display: block; background: #14101e; transition: filter 0.2s ease; }
@@ -1856,12 +1869,15 @@
     }
     .rag-source-chip:hover { border-color: var(--violet); }
 
-    /* Concept & Cross-Domain Map (Restful Matte Surface) */
+    /* Concept & Cross-Domain Map — Grand Knowledge Universe */
     .graph-shell {
       background: var(--surface);
       border: 1px solid var(--rule-strong);
-      padding: 24px 28px 30px;
+      padding: 22px 26px 28px;
       box-shadow: inset 0 1px 0 var(--hairline-top), 0 16px 48px rgba(0, 0, 0, 0.42);
+    }
+    @media (max-width: 640px) {
+      .graph-shell { padding: 16px 14px 20px; }
     }
     .back-to-top-btn {
       position: fixed;
@@ -1885,15 +1901,15 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 0 14px;
+      align-items: flex-end;
+      gap: 12px 18px;
+      padding: 4px 0 14px;
       border-bottom: 1px solid var(--rule);
-      margin-bottom: 16px;
+      margin-bottom: 12px;
     }
     .graph-controls {
       display: flex;
-      gap: 10px;
+      gap: 8px 12px;
       align-items: center;
       flex-wrap: wrap;
     }
@@ -1903,39 +1919,150 @@
       align-items: center;
     }
     .graph-search-wrap input {
-      width: 215px;
-      padding: 5px 52px 5px 10px;
-      font-size: 13px;
+      width: 228px;
+      padding: 5px 74px 5px 11px;
+      font-size: 12.5px;
       border-radius: 999px;
     }
     .graph-search-count {
       position: absolute;
-      right: 10px;
+      right: 30px;
       font-family: var(--font-mono);
       font-size: 10px;
       color: var(--violet-light);
       pointer-events: none;
     }
-    .graph-legend { display: flex; flex-wrap: wrap; gap: 10px 14px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-soft); align-items: center; }
-    .legend-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+    .graph-search-next {
+      position: absolute;
+      right: 5px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid var(--rule);
+      background: rgba(176, 138, 230, 0.10);
+      color: var(--violet-light);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .graph-search-next:hover {
+      border-color: var(--violet);
+      background: rgba(176, 138, 230, 0.24);
+    }
+    .graph-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-soft);
+      align-items: center;
+    }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
     .legend-key-sep { opacity: 0.35; margin: 0 2px; }
-    .graph-layout { display: grid; grid-template-columns: 1fr 330px; gap: 18px; align-items: start; }
-    @media (max-width: 960px) { .graph-layout { grid-template-columns: 1fr; } }
+    .graph-galaxy-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+    @media (max-width: 760px) {
+      .graph-galaxy-strip {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
+      }
+    }
+    .galaxy-warp-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--rule);
+      background: rgba(176, 138, 230, 0.04);
+      color: var(--ink-soft);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.16s, background 0.16s, color 0.16s, transform 0.16s;
+    }
+    .galaxy-warp-pill:hover {
+      border-color: var(--violet);
+      color: var(--ink);
+      background: rgba(176, 138, 230, 0.12);
+    }
+    .galaxy-warp-pill.active {
+      border-color: var(--violet-light);
+      color: var(--violet-light);
+      background: rgba(176, 138, 230, 0.18);
+      box-shadow: 0 0 14px rgba(176, 138, 230, 0.18);
+    }
+    body.ivory-theme .galaxy-warp-pill {
+      background: rgba(109, 74, 163, 0.04);
+    }
+    body.ivory-theme .galaxy-warp-pill.active {
+      background: rgba(109, 74, 163, 0.14);
+      box-shadow: none;
+    }
+    .galaxy-warp-count {
+      opacity: 0.68;
+      font-size: 9.5px;
+    }
+    .graph-layout { display: grid; grid-template-columns: 1fr 340px; gap: 18px; align-items: start; }
+    @media (max-width: 980px) { .graph-layout { grid-template-columns: 1fr; } }
     .graph-canvas-wrap {
       border: 1px solid var(--rule-strong);
       background:
-        radial-gradient(ellipse 80% 70% at 50% 45%, rgba(44, 28, 72, 0.38) 0%, rgba(9, 7, 15, 0.92) 78%),
-        rgba(8, 6, 14, 0.92);
+        radial-gradient(ellipse 86% 74% at 50% 48%, rgba(42, 24, 72, 0.42) 0%, rgba(10, 8, 16, 0.96) 72%, #06040b 100%);
       position: relative;
-      height: 620px;
+      height: clamp(500px, 68vh, 700px);
       overflow: hidden;
+      border-radius: 2px;
+    }
+    @media (max-width: 640px) {
+      .graph-canvas-wrap { height: 450px; }
     }
     body.ivory-theme .graph-canvas-wrap {
       background:
-        radial-gradient(ellipse 80% 70% at 50% 45%, rgba(235, 223, 200, 0.52) 0%, rgba(246, 240, 226, 0.95) 80%),
-        rgba(244, 238, 224, 0.92);
+        radial-gradient(ellipse 86% 74% at 50% 48%, rgba(235, 224, 200, 0.52) 0%, rgba(246, 240, 226, 0.96) 80%);
     }
     #conceptGraphCanvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    .graph-hud-top {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .graph-telemetry-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.03em;
+      color: var(--ink-soft);
+      background: rgba(10, 8, 16, 0.76);
+      border: 1px solid var(--rule);
+      padding: 4px 11px;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+    }
+    body.ivory-theme .graph-telemetry-pill {
+      background: rgba(252, 249, 242, 0.90);
+      color: var(--ink);
+    }
     .graph-hud-bottom {
       position: absolute;
       left: 12px;
@@ -1950,32 +2077,38 @@
     .graph-hint-pill {
       font-family: var(--font-mono);
       font-size: 10px;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       color: var(--ink-dim);
-      background: rgba(10, 8, 16, 0.72);
+      background: rgba(10, 8, 16, 0.76);
       border: 1px solid var(--rule);
-      padding: 3px 9px;
+      padding: 4px 10px;
       border-radius: 999px;
+      backdrop-filter: blur(6px);
     }
-    body.ivory-theme .graph-hint-pill { background: rgba(252, 249, 242, 0.88); }
+    @media (max-width: 680px) {
+      .graph-hint-pill { display: none; }
+      .graph-hud-bottom { justify-content: flex-end; }
+    }
+    body.ivory-theme .graph-hint-pill { background: rgba(252, 249, 242, 0.90); }
     .graph-zoom-hud {
       pointer-events: auto;
       display: inline-flex;
       align-items: center;
       gap: 2px;
-      background: rgba(10, 8, 16, 0.84);
+      background: rgba(10, 8, 16, 0.86);
       border: 1px solid var(--rule-strong);
       border-radius: 999px;
-      padding: 2px 4px;
+      padding: 2px 5px;
+      backdrop-filter: blur(6px);
     }
-    body.ivory-theme .graph-zoom-hud { background: rgba(252, 249, 242, 0.92); }
+    body.ivory-theme .graph-zoom-hud { background: rgba(252, 249, 242, 0.94); }
     .graph-zoom-hud button {
       background: transparent;
       border: none;
       color: var(--ink-soft);
       font-family: var(--font-mono);
       font-size: 11px;
-      padding: 2px 7px;
+      padding: 3px 8px;
       cursor: pointer;
     }
     .graph-zoom-hud button:hover { color: var(--violet-light); }
@@ -1984,18 +2117,45 @@
       font-size: 10.5px;
       color: var(--violet-light);
       padding: 0 5px;
-      min-width: 38px;
+      min-width: 44px;
       text-align: center;
     }
     .graph-inspector {
       border: 1px solid var(--rule);
-      background: rgba(14, 11, 22, 0.80);
+      background: rgba(14, 11, 22, 0.84);
       padding: 16px;
-      min-height: 220px;
-      max-height: 620px;
+      min-height: 240px;
+      max-height: clamp(500px, 68vh, 700px);
       overflow-y: auto;
     }
-    body.ivory-theme .graph-inspector { background: rgba(251, 247, 238, 0.94); }
+    body.ivory-theme .graph-inspector { background: rgba(251, 247, 238, 0.96); }
+    .dossier-stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 10px 0 12px;
+    }
+    .dossier-stat-box {
+      border: 1px solid var(--rule);
+      background: rgba(176, 138, 230, 0.04);
+      padding: 6px 8px;
+      text-align: center;
+    }
+    body.ivory-theme .dossier-stat-box { background: rgba(109, 74, 163, 0.04); }
+    .dossier-stat-val {
+      font-family: var(--font-display);
+      font-size: 20px;
+      line-height: 1.1;
+      color: var(--violet-light);
+    }
+    .dossier-stat-lbl {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-dim);
+      margin-top: 2px;
+    }
     .inspector-neighbors {
       display: grid;
       gap: 6px;
@@ -2013,7 +2173,7 @@
     }
     .neighbor-item:hover {
       border-color: var(--violet);
-      background: rgba(176, 138, 230, 0.11);
+      background: rgba(176, 138, 230, 0.12);
     }
     body.ivory-theme .neighbor-item { background: rgba(109, 74, 163, 0.04); }
     body.ivory-theme .neighbor-item:hover { background: rgba(109, 74, 163, 0.10); }
@@ -2079,8 +2239,26 @@
       .top-nav { padding: 10px 14px; gap: 10px; }
       .primary-switch { gap: 14px; }
       .primary-tab { font-size: 19px; }
-      .discipline-bar { padding: 10px 14px; }
-      .disc-tab { font-size: 12.5px; padding: 4px 10px; }
+      .discipline-bar { padding: 10px 12px; gap: 8px; }
+      .discipline-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        flex: 1 1 100%;
+        padding-bottom: 2px;
+      }
+      .discipline-tabs::-webkit-scrollbar { display: none; }
+      .type-pill-bar {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        max-width: 100%;
+      }
+      .type-pill-bar::-webkit-scrollbar { display: none; }
+      .disc-tab { font-size: 12.5px; padding: 4px 10px; flex-shrink: 0; }
+      .type-pill, .stage-pill { flex-shrink: 0; }
       .jarvis-shell { padding: 14px; }
       .jarvis-chat-stage { min-height: 460px; height: 64vh; }
       .reader-topbar { padding: 10px 12px; }
@@ -2158,9 +2336,9 @@
 
         <div class="poster-title-area">
           <div class="poster-edition" id="heroRole"></div>
-          <h1 class="poster-title" id="heroName">Your Name</h1>
+          <h1 class="poster-title" id="heroName">Atelier of Inquiry</h1>
           <p class="poster-lead" id="heroLead"></p>
-          <div class="metrics-line" id="statsBar"><span>Loading archive telemetry…</span></div>
+          <div class="metrics-line" id="statsBar"><span>Indexing library…</span></div>
         </div>
       </div>
 
@@ -2339,43 +2517,52 @@
     <section id="graphView" class="graph-shell" style="display:none;">
       <div class="graph-toolbar">
         <div>
-          <h2 class="folio-head" style="margin:0;">Concept &amp; Cross-Domain Resonance Map</h2>
+          <h2 class="folio-head" style="margin:0;">Knowledge Universe &amp; Cross-Domain Constellations</h2>
           <div class="graph-legend" id="graphLegend" style="margin-top:6px;">
-            <span><i class="legend-dot" style="background:#b08ae6;"></i>Loading domains…</span>
+            <span><i class="legend-dot" style="background:#b08ae6;"></i>Charting constellations…</span>
           </div>
         </div>
         <div class="graph-controls">
           <div class="graph-search-wrap">
-            <input id="graphSearchInput" type="search" placeholder="Highlight nodes or #tags..." aria-label="Search concept graph nodes" />
+            <input id="graphSearchInput" type="search" placeholder="Warp to star, #tag, or subtopic..." aria-label="Search knowledge universe nodes" />
             <span class="graph-search-count" id="graphSearchCount"></span>
+            <button type="button" class="graph-search-next" id="graphSearchNextBtn" title="Fly to next match (Enter)">↵</button>
           </div>
           <label class="check-row studio-mutation" style="margin:0;">
             <input type="checkbox" id="includeVaultGraphToggle" checked />
-            <span>Include Notes &amp; [[Wikilinks]]</span>
+            <span>Vault Notes &amp; [[Wikilinks]]</span>
           </label>
           <label class="check-row" style="margin:0;">
             <input type="checkbox" id="bridgeOnlyToggle" />
-            <span>Highlight Cross-Domain Bridges</span>
+            <span>Bridges Only</span>
           </label>
-          <button type="button" class="btn" id="recenterGraphBtn">Reset Layout</button>
+          <label class="check-row" style="margin:0;">
+            <input type="checkbox" id="nebulaeOrbitsToggle" checked />
+            <span>Nebulae &amp; Orbits</span>
+          </label>
+          <button type="button" class="btn" id="recenterGraphBtn">Reset Orbit</button>
         </div>
       </div>
+      <div class="graph-galaxy-strip" id="graphGalaxyStrip" aria-label="Constellation quick warp"></div>
       <div class="graph-layout">
         <div class="graph-canvas-wrap">
           <canvas id="conceptGraphCanvas"></canvas>
+          <div class="graph-hud-top">
+            <span class="graph-telemetry-pill" id="graphTelemetryPill">Charting cosmic bodies…</span>
+          </div>
           <div class="graph-hud-bottom">
-            <span class="graph-hint-pill">Drag to pan · Scroll to zoom · Click to inspect · Double-click to open</span>
+            <span class="graph-hint-pill">Drag to pan · Scroll to zoom · Click to inspect · Double-click galaxy to warp or star to open</span>
             <div class="graph-zoom-hud">
               <button type="button" id="graphZoomOutBtn" title="Zoom out">−</button>
-              <span class="graph-zoom-readout" id="graphZoomReadout">1.0×</span>
+              <span class="graph-zoom-readout" id="graphZoomReadout">100%</span>
               <button type="button" id="graphZoomInBtn" title="Zoom in">+</button>
-              <button type="button" id="graphZoomResetBtn" title="Reset camera">1:1</button>
+              <button type="button" id="graphZoomResetBtn" title="Fit entire universe">Fit</button>
             </div>
           </div>
         </div>
         <aside class="graph-inspector" id="graphInspector">
-          <div class="notes-label" style="margin-top:0;">Node Inspector</div>
-          <p style="color:var(--ink-soft);font-size:14.5px;margin:8px 0;">Hover or click any star node to inspect shared tags, cross-domain bridges, and open it in the Reading Room.</p>
+          <div class="notes-label" style="margin-top:0;">Celestial Dossier</div>
+          <p style="color:var(--ink-soft);font-size:14.5px;margin:8px 0;">Hover or click any star, open textbook beacon, or domain sun to illuminate its orbital neighborhood and inspect bridges.</p>
         </aside>
       </div>
     </section>
@@ -2424,12 +2611,12 @@
           </div>
 
           <div id="citePickerBox" style="display:none;padding:8px 14px;border-bottom:1px solid var(--rule);">
-            <input id="citeSearchInput" type="search" placeholder="Search 101 monographs to insert [[Paper #ID]] at cursor..." style="font-size:12.5px;padding:6px 9px;margin-bottom:6px;" />
+            <input id="citeSearchInput" type="search" placeholder="Search library to insert [[Paper #ID]]..." style="font-size:12.5px;padding:6px 9px;margin-bottom:6px;" />
             <div class="cite-picker-list" id="citePickerList"></div>
           </div>
 
           <div class="notes-panes split" id="notesPanes">
-            <textarea id="noteEditorArea" class="note-textarea" placeholder="# Note Title&#10;&#10;Write Markdown, type [[ to autocomplete notes or 101 monographs..."></textarea>
+            <textarea id="noteEditorArea" class="note-textarea" placeholder="# Note Title&#10;&#10;Write Markdown, type [[ to link notes or library titles..."></textarea>
             <div id="notePreviewArea" class="note-preview"></div>
             <div class="wiki-suggest-menu" id="wikiSuggestMenu"></div>
           </div>
@@ -2441,7 +2628,7 @@
             <div id="noteBacklinksList" style="display:grid;gap:6px;"></div>
           </div>
           <div>
-            <div class="notes-label">Cited Monographs</div>
+            <div class="notes-label">Cited Sources</div>
             <div id="notePapersList" style="display:grid;gap:6px;"></div>
           </div>
           <div>
@@ -2461,7 +2648,7 @@
       <div class="hud-header-strip" id="hudHeaderStrip">
         <div style="display:flex;align-items:baseline;gap:8px;">
           <span style="font-family:var(--font-display);font-size:16px;font-weight:700;letter-spacing:0.06em;">洄 A.T.E.L.I.E.R.</span>
-          <span style="font-family:var(--font-mono);font-size:9.5px;color:var(--ink-dim);letter-spacing:0.08em;">COMPANION</span>
+          <span style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-dim);letter-spacing:0.08em;">COMPANION</span>
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;">
           <button type="button" class="btn" id="hudOpenNotesBtn" style="padding:3px 8px;font-size:11.5px;">Obsidian</button>
@@ -2491,7 +2678,7 @@
           <div class="jarvis-orb-box">
             <div class="jarvis-orb-goo"><canvas id="jarvisOrbGoo"></canvas></div>
             <canvas id="jarvisOrbSheen"></canvas>
-            <span class="jarvis-orb-status" id="jarvisOrbStatus">CORE · STANDBY</span>
+            <span class="jarvis-orb-status" id="jarvisOrbStatus">Standby</span>
           </div>
 
           <div style="display:grid;gap:6px;">
@@ -2542,11 +2729,11 @@
           <div class="jarvis-topbar">
             <div>
               <h2 class="folio-head" style="margin:0;">A.T.E.L.I.E.R.</h2>
-              <div style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-dim);">Autonomous Tool-augmented Engine for Literature, Inference &amp; Experimental Research (`Ctrl+J`)</div>
+              <div style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-dim);">Local workspace assistant · PDFs, Markdown vault &amp; voice (Ctrl+J)</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
               <select id="jarvisSessionSelect" style="width:auto;font-size:12.5px;padding:5px 9px;"></select>
-              <button type="button" class="btn" id="newJarvisSessionBtn">+ Briefing</button>
+              <button type="button" class="btn" id="newJarvisSessionBtn">+ New Thread</button>
             </div>
           </div>
 
@@ -2556,7 +2743,7 @@
                 <span>A.T.E.L.I.E.R.</span>
                 <button type="button" class="btn jarvis-copy-btn" aria-label="Copy response">Copy</button>
               </div>
-              <div class="jarvis-msg-body">Standing by on private loopback. Drop your Markdown notes into the Vault on the left, query your 101 PDFs &amp; personal notes together, or say <code>remember ...</code> / <code>remind me to ...</code>.</div>
+              <div class="jarvis-msg-body">Standing by on private loopback. Drop your Markdown notes into the Vault on the left, query your local PDFs &amp; personal notes together, or say <code>remember ...</code> / <code>remind me to ...</code>.</div>
             </div>
           </div>
 
@@ -2578,7 +2765,7 @@
   </div>
 
   <footer>
-    <div>ATELIER OF INQUIRY · HAND-INKED PORTFOLIO &amp; MONOGRAPH ARCHIVE · ARXIV &amp; OPENALEX</div>
+    <div>ATELIER OF INQUIRY · PERSONAL NOTEBOOK &amp; RESEARCH LIBRARY · ARXIV &amp; OPENALEX</div>
     <div class="studio-footer-bar">
       <div class="field-popover-wrap">
         <button type="button" class="text-btn" id="fieldControlsBtn" title="Tune Van Gogh swirls &amp; ferrofluid flow">Field Controls</button>
@@ -2661,7 +2848,7 @@
   <div class="reader-backdrop studio-mutation" id="quickSwitchBackdrop">
     <div class="editor-shell" style="width:min(600px,94vw);margin-bottom:auto;margin-top:8vh;">
       <div class="editor-body" style="padding:14px;">
-        <input id="quickSwitchInput" type="search" placeholder="Quick Switcher: type note or monograph title (Enter to open or create note)..." />
+        <input id="quickSwitchInput" type="search" placeholder="Quick Switcher: type note or title (Enter to open or create note)..." />
         <div id="quickSwitchResults" class="cite-picker-list" style="max-height:340px;"></div>
       </div>
     </div>
@@ -2691,10 +2878,10 @@
       </div>
       <div class="editor-body">
         <div class="field-group">
-          <label for="ragQuestion">Research Question Across the Library of Alexandria</label>
+          <label for="ragQuestion">Question across indexed books and papers</label>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <input id="ragQuestion" type="text" style="flex:1;min-width:240px;" placeholder="e.g. How does KV-cache eviction compare across Quest, SnapKV, and StreamingLLM?" />
-            <button type="button" class="btn btn-primary" id="askRagSubmitBtn">Synthesize</button>
+            <button type="button" class="btn btn-primary" id="askRagSubmitBtn">Ask Library</button>
           </div>
         </div>
         <div class="two-col">
@@ -2722,8 +2909,8 @@
     <div class="editor-shell" style="width:min(580px,94vw);">
       <div class="reader-topbar">
         <div class="reader-title-wrap">
-          <div class="reader-kicker">Curation Workflow</div>
-          <h2 class="reader-title">Add Monograph by arXiv ID or URL</h2>
+          <div class="reader-kicker">Add Paper</div>
+          <h2 class="reader-title">Add Paper by arXiv ID or URL</h2>
         </div>
         <div class="reader-controls">
           <button type="button" class="btn" id="closeArxivBtn">Close</button>
@@ -2781,12 +2968,12 @@
     window.__SKY_CFG__ = { curlStrength: 1.0, driftSpeed: 1.0, cursorPull: 1.0, dropScale: 1.0 };
     window.__JARVIS_ENERGY__ = 0;
 
-    function skyFlowVector(x, y, w, h) {
+    function skyFlowVector(x, y, w, h, eddies) {
       const curl = window.__SKY_CFG__.curlStrength || 1.0;
-      const eddies = getSkyEddies(w, h);
+      const list = eddies || getSkyEddies(w, h);
       let vx = 0.45;
       let vy = Math.sin(x * 0.0032) * 0.26;
-      for (const e of eddies) {
+      for (const e of list) {
         const dx = x - e.cx;
         const dy = y - e.cy;
         const d2 = dx * dx + dy * dy + 6500;
@@ -2893,12 +3080,26 @@
         pointer.active = true;
       }, { passive: true });
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       const edgeCanvas = document.getElementById("symbioteEdgeCanvas");
       const ectx = edgeCanvas.getContext("2d");
       const sheenCanvas = document.getElementById("symbioteSheenCanvas");
       const sctx = sheenCanvas.getContext("2d");
       let w = 0, h = 0;
+      let cachedEddies = [];
+
+      // Pre-baked soft radial ink sprite (replaces heavy full-viewport SVG #venom-goo blur)
+      const inkSprite = document.createElement("canvas");
+      inkSprite.width = 64;
+      inkSprite.height = 64;
+      const ikCtx = inkSprite.getContext("2d");
+      const ikGrad = ikCtx.createRadialGradient(32, 32, 8, 32, 32, 30);
+      ikGrad.addColorStop(0, "rgba(3, 2, 6, 0.96)");
+      ikGrad.addColorStop(0.68, "rgba(3, 2, 6, 0.88)");
+      ikGrad.addColorStop(0.88, "rgba(18, 12, 28, 0.34)");
+      ikGrad.addColorStop(1, "rgba(3, 2, 6, 0)");
+      ikCtx.fillStyle = ikGrad;
+      ikCtx.fillRect(0, 0, 64, 64);
 
       let seed = 9182;
       const rand = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
@@ -2932,6 +3133,7 @@
       function resize() {
         w = window.innerWidth;
         h = window.innerHeight;
+        cachedEddies = getSkyEddies(w, h);
         edgeCanvas.width = Math.floor(w * dpr);
         edgeCanvas.height = Math.floor(h * dpr);
         ectx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2941,7 +3143,11 @@
         buildStreams();
       }
       resize();
-      window.addEventListener("resize", resize);
+      let bgResizeTimer = null;
+      window.addEventListener("resize", () => {
+        clearTimeout(bgResizeTimer);
+        bgResizeTimer = setTimeout(resize, 160);
+      });
 
       // Three Hero Specimen Plates
       const specs = [
@@ -2976,7 +3182,19 @@
         }
       }
       resizeSpecs();
-      window.addEventListener("resize", resizeSpecs);
+      let specResizeTimer = null;
+      window.addEventListener("resize", () => {
+        clearTimeout(specResizeTimer);
+        specResizeTimer = setTimeout(resizeSpecs, 160);
+      });
+
+      let specsInView = true;
+      const posterSheetEl = document.querySelector(".poster-sheet");
+      if (posterSheetEl && typeof IntersectionObserver !== "undefined") {
+        new IntersectionObserver((entries) => {
+          specsInView = entries.some(entry => entry.isIntersecting);
+        }, { threshold: 0.01 }).observe(posterSheetEl);
+      }
 
       // Drifting wisteria sakura petals riding gently along the Van Gogh eddies
       const petals = Array.from({ length: 18 }, (_, i) => ({
@@ -2995,7 +3213,7 @@
         const jBoost = 1 + (window.__JARVIS_ENERGY__ || 0) * 1.45;
 
         for (const p of streams) {
-          const f = skyFlowVector(p.x, p.y, w, h);
+          const f = skyFlowVector(p.x, p.y, w, h, cachedEddies);
           let tvx = f.vx * p.speed * cfg.driftSpeed * jBoost;
           let tvy = f.vy * p.speed * cfg.driftSpeed * jBoost;
 
@@ -3027,17 +3245,14 @@
           if (p.y > h + 40) p.y = -40;
 
           const drawR = p.r * cfg.dropScale;
-
-          // Glossy pitch-black ferrofluid mass (merged by #venom-goo!)
-          ectx.beginPath();
-          ectx.arc(p.x, p.y, drawR, 0, Math.PI * 2);
-          ectx.fillStyle = "#030206";
-          ectx.fill();
+          const sprSize = drawR * 2.35;
+          ectx.drawImage(inkSprite, p.x - sprSize * 0.5, p.y - sprSize * 0.5, sprSize, sprSize);
 
           // Subtle liquid violet rim highlight along the flowing droplet
           if (p.isLead || drawR > 11) {
+            const ang = Math.atan2(p.vy, p.vx);
             sctx.beginPath();
-            sctx.arc(p.x, p.y, drawR * 0.72, Math.atan2(p.vy, p.vx) - 0.9, Math.atan2(p.vy, p.vx) + 0.9);
+            sctx.arc(p.x, p.y, drawR * 0.72, ang - 0.9, ang + 0.9);
             sctx.strokeStyle = "rgba(210, 187, 245, 0.30)";
             sctx.lineWidth = 1.1;
             sctx.lineCap = "round";
@@ -3047,7 +3262,7 @@
 
         // Whispered drifting violet sakura petals
         for (const pt of petals) {
-          const f = skyFlowVector(pt.x, pt.y, w, h);
+          const f = skyFlowVector(pt.x, pt.y, w, h, cachedEddies);
           pt.x += (f.vx * 0.35 + 0.18) * pt.drift * cfg.driftSpeed;
           pt.y += (f.vy * 0.28 + 0.32) * pt.drift * cfg.driftSpeed;
           pt.rot += pt.spin;
@@ -3069,7 +3284,6 @@
         for (const sp of specs) {
           const g = sp.gctx;
           const s = sp.sctx;
-          // Anchor the Venom blob gently near upper-right edge so the center artwork breathes
           const cx = sp.w * 0.78;
           const cy = sp.h * 0.28;
           g.clearRect(0, 0, sp.w, sp.h);
@@ -3098,10 +3312,8 @@
               ? cy + Math.cos(t * 0.85 + sp.seed) * 1.8
               : cy + Math.sin(n.ang + t * n.sp) * (n.distBase * 0.78 + Math.cos(t * 1.5 + n.ph) * 9);
 
-            g.beginPath();
-            g.arc(x, y, n.r, 0, Math.PI * 2);
-            g.fillStyle = "#030205";
-            g.fill();
+            const sprSize = n.r * 2.35;
+            g.drawImage(inkSprite, x - sprSize * 0.5, y - sprSize * 0.5, sprSize, sprSize);
 
             if (i === 0 || i % 3 === 0) {
               s.beginPath();
@@ -3122,27 +3334,46 @@
         sp: (k % 2 === 0 ? 1 : -1) * (0.45 + (k % 4) * 0.25),
       }));
 
-      function stepJarvisOrb(t) {
-        const gc = document.getElementById("jarvisOrbGoo");
-        const sc = document.getElementById("jarvisOrbSheen");
-        const jv = document.getElementById("jarvisView");
-        if (!gc || !sc || !jv || jv.style.display === "none") return;
-        const rect = gc.parentElement.getBoundingClientRect();
-        const ow = Math.max(180, Math.floor(rect.width));
-        const oh = Math.max(120, Math.floor(rect.height));
-        if (gc.width !== ow * dpr) {
-          gc.width = ow * dpr; gc.height = oh * dpr;
-          sc.width = ow * dpr; sc.height = oh * dpr;
+      const jGc = document.getElementById("jarvisOrbGoo");
+      const jSc = document.getElementById("jarvisOrbSheen");
+      const jView = document.getElementById("jarvisView");
+      const jGctx = jGc ? jGc.getContext("2d") : null;
+      const jSctx = jSc ? jSc.getContext("2d") : null;
+      let jOw = 240, jOh = 146;
+
+      function updateJarvisOrbSize() {
+        if (!jGc || !jSc || !jGctx || !jSctx || !jView || jView.style.display === "none") return;
+        const rect = jGc.parentElement.getBoundingClientRect();
+        if (!rect.width && !rect.height) return;
+        const nextW = Math.max(180, Math.floor(rect.width));
+        const nextH = Math.max(120, Math.floor(rect.height));
+        const targetW = Math.floor(nextW * dpr);
+        const targetH = Math.floor(nextH * dpr);
+        jOw = nextW;
+        jOh = nextH;
+        if (jGc.width !== targetW || jGc.height !== targetH) {
+          jGc.width = targetW; jGc.height = targetH;
+          jSc.width = targetW; jSc.height = targetH;
+          jGctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          jSctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
-        const g = gc.getContext("2d");
-        const s = sc.getContext("2d");
-        g.setTransform(dpr, 0, 0, dpr, 0, 0);
-        s.setTransform(dpr, 0, 0, dpr, 0, 0);
-        g.clearRect(0, 0, ow, oh);
-        s.clearRect(0, 0, ow, oh);
+      }
+      window.__UPDATE_JARVIS_ORB_SIZE__ = updateJarvisOrbSize;
+      let orbResizeTimer = null;
+      window.addEventListener("resize", () => {
+        clearTimeout(orbResizeTimer);
+        orbResizeTimer = setTimeout(updateJarvisOrbSize, 160);
+      });
+
+      function stepJarvisOrb(t) {
+        if (!jGctx || !jSctx || !jView || jView.style.display === "none") return;
+        const g = jGctx;
+        const s = jSctx;
+        g.clearRect(0, 0, jOw, jOh);
+        s.clearRect(0, 0, jOw, jOh);
 
         const energy = window.__JARVIS_ENERGY__ || 0;
-        const cx = ow * 0.5, cy = oh * 0.5;
+        const cx = jOw * 0.5, cy = jOh * 0.5;
         const pulse = 1 + energy * 0.65;
 
         s.beginPath();
@@ -3155,13 +3386,12 @@
           const n = jarvisOrbNodes[i];
           const x = i === 0 ? cx : cx + Math.cos(n.ang + t * n.sp * pulse) * n.baseDist * pulse;
           const y = i === 0 ? cy : cy + Math.sin(n.ang + t * n.sp * pulse) * n.baseDist * 0.72 * pulse;
-          g.beginPath();
-          g.arc(x, y, n.r * (i === 0 ? (1 + energy * 0.28) : 1), 0, Math.PI * 2);
-          g.fillStyle = "#030206";
-          g.fill();
+          const r = n.r * (i === 0 ? (1 + energy * 0.28) : 1);
+          const sprSize = r * 2.35;
+          g.drawImage(inkSprite, x - sprSize * 0.5, y - sprSize * 0.5, sprSize, sprSize);
           if (i % 3 === 0) {
             s.beginPath();
-            s.arc(x - n.r * 0.15, y - n.r * 0.15, n.r * 0.55, Math.PI, Math.PI * 1.65);
+            s.arc(x - r * 0.15, y - r * 0.15, r * 0.55, Math.PI, Math.PI * 1.65);
             s.strokeStyle = `rgba(216, 195, 247, ${0.35 + energy * 0.45})`;
             s.lineWidth = 1.2;
             s.stroke();
@@ -3169,16 +3399,55 @@
         }
       }
 
-      function animate(now) {
-        if (!document.hidden) {
-          const t = now * 0.001;
-          stepBackgroundFlow(t);
-          stepSpecs(t);
-          stepJarvisOrb(t);
-        }
-        requestAnimationFrame(animate);
+      const graphEl = document.getElementById("graphView");
+      const notesEl = document.getElementById("notesView");
+      const reducedMotionMQ = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+      let rafId = 0;
+      let lastSkyMs = 0;
+
+      function shouldPauseAll() {
+        if (document.hidden) return true;
+        if (document.body.classList.contains("calm-motion")) return true;
+        if (reducedMotionMQ && reducedMotionMQ.matches) return true;
+        if (document.querySelector(".reader-backdrop.open")) return true;
+        return false;
       }
-      requestAnimationFrame(animate);
+
+      function animate(now) {
+        rafId = 0;
+        if (shouldPauseAll()) return;
+        const graphActive = graphEl && graphEl.style.display !== "none";
+        const notesActive = notesEl && notesEl.style.display !== "none";
+        const jarvisActive = jView && jView.style.display !== "none" && !document.body.classList.contains("static-public-mode");
+        if (graphActive || notesActive) return;
+
+        const t = now * 0.001;
+        if (jarvisActive) {
+          stepJarvisOrb(t);
+        } else if (now - lastSkyMs >= 32) {
+          lastSkyMs = now;
+          stepBackgroundFlow(t);
+          if (specsInView) stepSpecs(t);
+        }
+        rafId = requestAnimationFrame(animate);
+      }
+
+      function wakeSymbiote() {
+        if (rafId || shouldPauseAll()) return;
+        const graphActive = graphEl && graphEl.style.display !== "none";
+        const notesActive = notesEl && notesEl.style.display !== "none";
+        if (!graphActive && !notesActive) {
+          rafId = requestAnimationFrame(animate);
+        }
+      }
+      window.__WAKE_SYMBIOTE__ = wakeSymbiote;
+      document.addEventListener("visibilitychange", wakeSymbiote);
+      if (reducedMotionMQ && reducedMotionMQ.addEventListener) {
+        reducedMotionMQ.addEventListener("change", wakeSymbiote);
+      }
+      if (!shouldPauseAll()) {
+        rafId = requestAnimationFrame(animate);
+      }
     })();
 
     /* ============================================================
@@ -3353,7 +3622,7 @@
       return {
         roman: ROMAN_UPPER[idx] || String(idx + 1),
         title: domain,
-        desc: `Curated open textbooks and research monographs in ${domain}.`,
+        desc: `Open textbooks and primary papers in ${domain}.`,
         subtopics: [],
         art: DEFAULT_DOMAIN_ART,
       };
@@ -3405,11 +3674,16 @@
       viewMode: "subsectioned",
       domainOrder: [...DOMAIN_ORDER],
       papers: [],
+      allPapersCache: null,
+      statsCache: null,
+      subtopicCountsByDomain: {},
+      archiveRendered: false,
       allStaticPapers: null,
       staticMode: false,
       readerPaper: null,
       readerMode: "pdf",
       readerTargetPage: null,
+      readerShowAllStaticChunks: false,
       nightPdf: true,
       readerFontSize: 17.5,
       readerTextCache: {},
@@ -3490,14 +3764,74 @@
     }
 
     function updateExportLinks() {
+      const bibEl = document.getElementById("exportBib");
+      const csvEl = document.getElementById("exportCsv");
+      const jsonEl = document.getElementById("exportJson");
+      const rssEl = document.getElementById("exportRss");
+      if (state.staticMode) {
+        if (bibEl) bibEl.href = "#";
+        if (csvEl) csvEl.href = "#";
+        if (jsonEl) jsonEl.href = "#";
+        if (rssEl) rssEl.href = "./reading_list.xml";
+        return;
+      }
       const qs = buildQueryString();
       const suffix = qs ? "&" + qs : "";
-      document.getElementById("exportBib").href = "/api/export?format=bibtex" + suffix;
-      document.getElementById("exportCsv").href = "/api/export?format=csv" + suffix;
-      document.getElementById("exportJson").href = "/api/export?format=json" + suffix;
-      const rssEl = document.getElementById("exportRss");
-      if (rssEl) rssEl.href = state.staticMode ? "./reading_list.xml" : ("/api/export?format=rss" + suffix);
+      if (bibEl) bibEl.href = "/api/export?format=bibtex" + suffix;
+      if (csvEl) csvEl.href = "/api/export?format=csv" + suffix;
+      if (jsonEl) jsonEl.href = "/api/export?format=json" + suffix;
+      if (rssEl) rssEl.href = "/api/export?format=rss" + suffix;
     }
+
+    function downloadBlob(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function csvEscapeCell(val) {
+      const s = String(val ?? "");
+      return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+    }
+
+    function getExportPapersPool() {
+      return state.papers.length ? state.papers : (state.allPapersCache || state.allStaticPapers || []);
+    }
+
+    document.getElementById("exportBib")?.addEventListener("click", (e) => {
+      if (!state.staticMode) return;
+      e.preventDefault();
+      const rows = getExportPapersPool();
+      downloadBlob("atelier_library.bib", rows.map(toBibtexSingle).join("\n\n"), "text/plain;charset=utf-8");
+      showToast(`Exported ${rows.length} BibTeX entries`);
+    });
+
+    document.getElementById("exportCsv")?.addEventListener("click", (e) => {
+      if (!state.staticMode) return;
+      e.preventDefault();
+      const rows = getExportPapersPool();
+      const cols = ["id", "title", "authors_display", "year", "domain", "subtopic", "resource_type", "arxiv_id", "doi", "cited_by_count", "abs_url", "pdf_url"];
+      const lines = [
+        cols.join(","),
+        ...rows.map(p => cols.map(c => csvEscapeCell(p[c])).join(",")),
+      ];
+      downloadBlob("atelier_library.csv", lines.join("\r\n"), "text/csv;charset=utf-8");
+      showToast(`Exported ${rows.length} CSV rows`);
+    });
+
+    document.getElementById("exportJson")?.addEventListener("click", (e) => {
+      if (!state.staticMode) return;
+      e.preventDefault();
+      const rows = getExportPapersPool();
+      downloadBlob("atelier_library.json", JSON.stringify(rows, null, 2), "application/json;charset=utf-8");
+      showToast(`Exported ${rows.length} JSON records`);
+    });
 
     function computeStatsFromPapers(papers) {
       const domMap = new Map();
@@ -3602,7 +3936,6 @@
             ${escapeHtml(d.domain)}${d.count != null ? `<span class="disc-tab-count">(${d.count})</span>` : ""}
           </button>
         `).join("");
-      bindDomainTabClicks();
 
       const ragSel = document.getElementById("ragDomainFilter");
       if (ragSel) {
@@ -3619,7 +3952,73 @@
       }
     }
 
-    async function loadStats() {
+    function populateSubtopicFilter() {
+      if (!els.subtopicFilter || !state.statsCache) return;
+      let items;
+      if (state.domain) {
+        const domMap = state.subtopicCountsByDomain[state.domain] || {};
+        const ordered = orderSubtopicsForDomain(state.domain, Object.keys(domMap));
+        items = ordered.map(sub => ({ subtopic: sub, count: domMap[sub] }));
+      } else {
+        items = (state.statsCache.by_subtopic || []).filter(x => x.subtopic);
+      }
+      els.subtopicFilter.innerHTML = '<option value="">All Subtopics</option>' +
+        items.map(x =>
+          `<option value="${escapeHtml(x.subtopic)}">${escapeHtml(x.subtopic)} (${x.count})</option>`
+        ).join("");
+      if (state.subtopic && items.some(x => x.subtopic === state.subtopic)) {
+        els.subtopicFilter.value = state.subtopic;
+      } else {
+        state.subtopic = "";
+        els.subtopicFilter.value = "";
+      }
+    }
+
+    function clearConflictingSubtopic() {
+      if (!state.domain || !state.subtopic) return;
+      const domSubs = state.subtopicCountsByDomain[state.domain] || {};
+      if (!Object.prototype.hasOwnProperty.call(domSubs, state.subtopic)) {
+        state.subtopic = "";
+        if (els.subtopicFilter) els.subtopicFilter.value = "";
+      }
+    }
+
+    function syncAtlasAndTagActiveState() {
+      if (els.subtopicAtlas) {
+        els.subtopicAtlas.querySelectorAll(".atlas-group").forEach(grp => {
+          const dom = grp.getAttribute("data-atlas-group-domain");
+          grp.open = !state.domain || state.domain === dom;
+        });
+        els.subtopicAtlas.querySelectorAll(".atlas-row").forEach(row => {
+          const dom = row.getAttribute("data-atlas-domain");
+          const sub = row.getAttribute("data-atlas-subtopic");
+          const isMatch = Boolean(state.subtopic && sub === state.subtopic && (!state.domain || state.domain === dom));
+          row.classList.toggle("active", isMatch);
+        });
+      }
+      if (els.tagCloud) {
+        els.tagCloud.querySelectorAll(".tag-btn").forEach(chip => {
+          chip.classList.toggle("active", chip.getAttribute("data-tag") === state.tag);
+        });
+      }
+    }
+
+    function closeMobileFilterDrawer() {
+      const rail = document.getElementById("indexRail");
+      if (rail && rail.classList.contains("mobile-open")) {
+        rail.classList.remove("mobile-open");
+        const arrow = document.getElementById("mobileFilterArrow");
+        if (arrow) arrow.textContent = "▾";
+      }
+    }
+
+    async function loadStats(force = false) {
+      if (!force && state.statsCache && state.allPapersCache) {
+        populateSubtopicFilter();
+        syncAtlasAndTagActiveState();
+        return;
+      }
+
       let stats;
       let allPapers;
       if (state.staticMode) {
@@ -3631,6 +4030,12 @@
         allPapers = (await pRes.json()).papers || [];
       }
 
+      state.statsCache = stats;
+      state.allPapersCache = allPapers;
+      if (!state.archiveRendered && !state.papers.length) {
+        state.papers = applyLocalFilters(allPapers);
+      }
+
       const byType = stats.by_type || { paper: stats.total_papers || 0, textbook: 0 };
       const domainCount = (stats.domains || stats.by_domain || []).length;
       els.statsBar.innerHTML = `
@@ -3640,14 +4045,16 @@
         <span><strong>${domainCount}</strong> Disciplines</span>
       `;
 
-      renderDomainTabs(stats);
+      const groupedCounts = {};
+      for (const p of allPapers) {
+        groupedCounts[p.domain] = groupedCounts[p.domain] || {};
+        const sub = p.subtopic || "General";
+        groupedCounts[p.domain][sub] = (groupedCounts[p.domain][sub] || 0) + 1;
+      }
+      state.subtopicCountsByDomain = groupedCounts;
 
-      const curSub = els.subtopicFilter.value;
-      els.subtopicFilter.innerHTML = '<option value="">All Subtopics</option>' +
-        stats.by_subtopic.filter(x => x.subtopic).map(x =>
-          `<option value="${escapeHtml(x.subtopic)}">${escapeHtml(x.subtopic)} (${x.count})</option>`
-        ).join("");
-      els.subtopicFilter.value = curSub;
+      renderDomainTabs(stats);
+      populateSubtopicFilter();
 
       const curYear = els.yearFilter.value;
       els.yearFilter.innerHTML = '<option value="">All Years</option>' +
@@ -3655,13 +4062,6 @@
           `<option value="${x.year}">${x.year} (${x.count})</option>`
         ).join("");
       els.yearFilter.value = curYear;
-
-      const groupedCounts = {};
-      for (const p of allPapers) {
-        groupedCounts[p.domain] = groupedCounts[p.domain] || {};
-        const sub = p.subtopic || "General";
-        groupedCounts[p.domain][sub] = (groupedCounts[p.domain][sub] || 0) + 1;
-      }
 
       const atlasDomains = [
         ...state.domainOrder.filter(d => groupedCounts[d]),
@@ -3671,7 +4071,7 @@
         const orderedSubs = orderSubtopicsForDomain(d, Object.keys(groupedCounts[d]));
         const isOpen = !state.domain || state.domain === d;
         return `
-          <details class="atlas-group" ${isOpen ? "open" : ""}>
+          <details class="atlas-group" data-atlas-group-domain="${escapeHtml(d)}" ${isOpen ? "open" : ""}>
             <summary>${escapeHtml(d)}</summary>
             <div class="atlas-list">
               ${orderedSubs.map((sub, i) => `
@@ -3687,48 +4087,60 @@
         `;
       }).join("");
 
-      els.subtopicAtlas.querySelectorAll(".atlas-row").forEach(link => {
-        link.addEventListener("click", () => {
-          const dom = link.getAttribute("data-atlas-domain");
-          const sub = link.getAttribute("data-atlas-subtopic");
-          const anchor = document.getElementById(`sub-${slugify(dom)}-${slugify(sub)}`);
-          if (anchor && state.viewMode === "subsectioned" && (!state.domain || state.domain === dom) && !state.subtopic) {
-            anchor.scrollIntoView({ behavior: "smooth", block: "start" });
-          } else {
-            state.domain = dom;
-            state.subtopic = state.subtopic === sub ? "" : sub;
-            syncDomainTabs();
-            els.subtopicFilter.value = state.subtopic;
-            loadStats();
-            loadPapers();
-          }
-        });
-      });
-
       els.tagCloud.innerHTML = stats.tags.slice(0, 18).map(t =>
         `<span class="tag-btn ${state.tag === t.name ? 'active' : ''}" data-tag="${escapeHtml(t.name)}">#${escapeHtml(t.name)}</span>`
       ).join("");
 
-      els.tagCloud.querySelectorAll(".tag-btn").forEach(chip => {
-        chip.addEventListener("click", () => {
-          const t = chip.getAttribute("data-tag");
-          state.tag = state.tag === t ? "" : t;
-          loadStats();
-          loadPapers();
-        });
-      });
+      syncAtlasAndTagActiveState();
+    }
+
+    els.subtopicAtlas.addEventListener("click", (e) => {
+      const link = e.target.closest(".atlas-row");
+      if (!link) return;
+      const dom = link.getAttribute("data-atlas-domain");
+      const sub = link.getAttribute("data-atlas-subtopic");
+      closeMobileFilterDrawer();
+      const anchor = document.getElementById(`sub-${slugify(dom)}-${slugify(sub)}`);
+      if (anchor && state.viewMode === "subsectioned" && (!state.domain || state.domain === dom) && !state.subtopic) {
+        anchor.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        state.domain = dom;
+        state.subtopic = state.subtopic === sub ? "" : sub;
+        syncDomainTabs();
+        populateSubtopicFilter();
+        syncAtlasAndTagActiveState();
+        loadPapers();
+      }
+    });
+
+    els.tagCloud.addEventListener("click", (e) => {
+      const chip = e.target.closest(".tag-btn");
+      if (!chip) return;
+      const t = chip.getAttribute("data-tag");
+      state.tag = state.tag === t ? "" : t;
+      closeMobileFilterDrawer();
+      syncAtlasAndTagActiveState();
+      loadPapers();
+    });
+
+    function syncCollapseToggleVisibility() {
+      const grp = document.querySelector(".collapse-toggle-group");
+      if (!grp) return;
+      const hide = state.viewMode === "flat" || (state.searchMode === "semantic" && Boolean(state.q));
+      grp.style.display = hide ? "none" : "inline-flex";
     }
 
     function renderChunkResults(hits) {
       if (els.subtopicJumpBar) els.subtopicJumpBar.innerHTML = "";
+      syncCollapseToggleVisibility();
       if (!hits.length) {
-        els.catalogueRoot.innerHTML = `<div class="empty-state">No matching PDF passages found in the full-text vector index.</div>`;
+        els.catalogueRoot.innerHTML = `<div class="empty-state">No matching PDF passages found in the full-text index.</div>`;
         return;
       }
       els.catalogueRoot.innerHTML = `
         <div class="subtopic-bar" style="cursor:default;">
           <span class="subtopic-idx">RAG</span>
-          <h3 class="subtopic-title">Hybrid Semantic + FTS5 PDF Passages</h3>
+          <h3 class="subtopic-title">Matched PDF Passages</h3>
           <span class="subtopic-tally">${hits.length} chunks</span>
         </div>
         ${hits.map((h, i) => `
@@ -3742,11 +4154,6 @@
           </article>
         `).join("")}
       `;
-      els.catalogueRoot.querySelectorAll(".chunk-hit").forEach(el => {
-        el.addEventListener("click", () => {
-          openReader(Number(el.dataset.paperId), Number(el.dataset.page), "text");
-        });
-      });
     }
 
     function renderActiveFilterPills() {
@@ -3763,38 +4170,70 @@
       if (state.has_pdf) pills.push(["has_pdf", "Local PDFs"]);
       if (state.q) pills.push(["q", `"${state.q}"`]);
       if (!pills.length) {
-        bar.innerHTML = `<span style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-dim);">Showing full curated catalogue</span>`;
+        const total = (state.allPapersCache || state.papers || []).length;
+        bar.innerHTML = `<span style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-dim);">${total ? `All ${total} titles` : "Indexed Library"}</span>`;
         return;
       }
       bar.innerHTML = pills.map(([k, lbl]) => `
         <button type="button" class="filter-pill" data-clear="${k}" title="Clear filter">${escapeHtml(lbl)} <span>×</span></button>
-      `).join("");
-      bar.querySelectorAll(".filter-pill").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const k = btn.dataset.clear;
-          if (k === "domain") state.domain = "";
-          else if (k === "subtopic") { state.subtopic = ""; els.subtopicFilter.value = ""; }
-          else if (k === "resource_type") { state.resource_type = ""; syncResourceTypeUI(); }
-          else if (k === "stage") { state.stage = ""; syncStageUI(); }
-          else if (k === "year") { state.year = ""; els.yearFilter.value = ""; }
-          else if (k === "status") { state.status = ""; els.statusFilter.value = ""; }
-          else if (k === "tag") state.tag = "";
-          else if (k === "has_pdf") { state.has_pdf = false; els.pdfOnlyFilter.checked = false; }
-          else if (k === "q") { state.q = ""; els.searchInput.value = ""; }
-          syncDomainTabs();
-          loadStats();
-          loadPapers();
-        });
-      });
+      `).join("") + `<button type="button" class="filter-pill" data-clear-all="1" title="Clear all active filters" style="border-style:dashed;">Clear all</button>`;
     }
 
-    async function getStaticKnowledgeChunks() {
+    document.getElementById("activeFiltersBar")?.addEventListener("click", (e) => {
+      const clearAll = e.target.closest("[data-clear-all]");
+      if (clearAll) {
+        document.getElementById("resetFilters")?.click();
+        return;
+      }
+      const btn = e.target.closest(".filter-pill[data-clear]");
+      if (!btn) return;
+      const k = btn.dataset.clear;
+      if (k === "domain") state.domain = "";
+      else if (k === "subtopic") { state.subtopic = ""; els.subtopicFilter.value = ""; }
+      else if (k === "resource_type") { state.resource_type = ""; syncResourceTypeUI(); }
+      else if (k === "stage") { state.stage = ""; syncStageUI(); }
+      else if (k === "year") { state.year = ""; els.yearFilter.value = ""; }
+      else if (k === "status") { state.status = ""; els.statusFilter.value = ""; }
+      else if (k === "tag") state.tag = "";
+      else if (k === "has_pdf") { state.has_pdf = false; els.pdfOnlyFilter.checked = false; }
+      else if (k === "q") { state.q = ""; els.searchInput.value = ""; }
+      syncDomainTabs();
+      populateSubtopicFilter();
+      syncAtlasAndTagActiveState();
+      loadPapers();
+    });
+
+    async function getStaticTier1Chunks() {
+      if (Array.isArray(window.__STATIC_CHUNKS__) && window.__STATIC_CHUNKS__.length) {
+        return window.__STATIC_CHUNKS__;
+      }
+      if (!window.__STATIC_TIER1_PROMISE__) {
+        window.__STATIC_TIER1_PROMISE__ = (async () => {
+          try {
+            const r = await fetch("./rag_chunks_static.json");
+            if (r.ok) {
+              const data = await r.json();
+              if (Array.isArray(data)) {
+                window.__STATIC_CHUNKS__ = data;
+                return data;
+              }
+            }
+          } catch {}
+          return [];
+        })();
+      }
+      return window.__STATIC_TIER1_PROMISE__;
+    }
+
+    async function getStaticKnowledgeChunks(onStatus = null) {
       if (window.__STATIC_FULL_CHUNKS__) return window.__STATIC_FULL_CHUNKS__;
       if (!window.__STATIC_FULL_PROMISE__) {
         window.__STATIC_FULL_PROMISE__ = (async () => {
           try {
+            if (onStatus) onStatus("Downloading full PDF index…");
             const resp = await fetch("./knowledge_bundle.json.gz");
             if (resp.ok && typeof DecompressionStream !== "undefined" && resp.body) {
+              if (onStatus) onStatus("Decompressing PDF passages…");
               const ds = new DecompressionStream("gzip");
               const text = await new Response(resp.body.pipeThrough(ds)).text();
               const bundle = JSON.parse(text);
@@ -3804,45 +4243,67 @@
               }
             }
           } catch {}
-          if (Array.isArray(window.__STATIC_CHUNKS__) && window.__STATIC_CHUNKS__.length) {
-            return window.__STATIC_CHUNKS__;
-          }
-          try {
-            const r = await fetch("./rag_chunks_static.json");
-            return await r.json();
-          } catch {
-            return [];
-          }
+          return getStaticTier1Chunks();
         })();
       }
       return window.__STATIC_FULL_PROMISE__;
     }
 
-    async function clientSearchChunks(query, domain = "", topK = 12) {
-      const pool = await getStaticKnowledgeChunks();
-      const toks = query.toLowerCase().split(/\W+/).filter(t => t.length > 1);
-      if (!toks.length || !pool.length) return [];
-      const scored = [];
-      for (const c of pool) {
-        if (domain && c.domain !== domain) continue;
-        const hay = `${c.title} ${c.text}`.toLowerCase();
-        let hits = 0;
-        for (const t of toks) {
-          if (hay.includes(t)) hits++;
+    async function clientSearchChunks(query, domain = "", topK = 12, onFullUpgrade = null) {
+      let pool = window.__STATIC_FULL_CHUNKS__;
+      let isFull = Boolean(pool);
+      if (!pool) {
+        const tier1 = await getStaticTier1Chunks();
+        if (tier1.length) {
+          pool = tier1;
+          getStaticKnowledgeChunks().then((full) => {
+            if (onFullUpgrade && full && full.length > tier1.length) onFullUpgrade();
+          });
+        } else {
+          pool = await getStaticKnowledgeChunks();
+          isFull = Boolean(window.__STATIC_FULL_CHUNKS__);
         }
-        if (hits > 0) scored.push({ ...c, score: hits / toks.length });
+      }
+      const toks = query.toLowerCase().split(/\W+/).filter(t => t.length > 1);
+      if (!toks.length || !pool.length) return { hits: [], isFull };
+      const scored = [];
+      for (let i = 0; i < pool.length; i++) {
+        const c = pool[i];
+        if (domain && c.domain !== domain) continue;
+        const tLow = (c.title || "").toLowerCase();
+        const xLow = (c.text || "").toLowerCase();
+        let hits = 0;
+        for (let k = 0; k < toks.length; k++) {
+          const tok = toks[k];
+          if (tLow.includes(tok) || xLow.includes(tok)) hits++;
+        }
+        if (hits > 0) scored.push({ chunk: c, score: hits / toks.length });
       }
       scored.sort((a, b) => b.score - a.score);
-      return scored.slice(0, topK);
+      return {
+        hits: scored.slice(0, topK).map(item => ({ ...item.chunk, score: item.score })),
+        isFull,
+      };
     }
 
     async function loadPapers() {
       updateExportLinks();
       renderActiveFilterPills();
+      syncCollapseToggleVisibility();
       if (state.searchMode === "semantic" && state.q) {
+        const querySnap = state.q;
+        const domainSnap = state.domain;
         if (state.staticMode) {
-          const hits = await clientSearchChunks(state.q, state.domain, 18);
-          els.resultCount.textContent = `${hits.length} static passages`;
+          els.resultCount.textContent = "Searching passages…";
+          const { hits, isFull } = await clientSearchChunks(querySnap, domainSnap, 18, () => {
+            if (state.searchMode === "semantic" && state.q === querySnap && state.domain === domainSnap) {
+              loadPapers();
+            }
+          });
+          els.resultCount.textContent = isFull
+            ? `${hits.length} passages`
+            : `${hits.length} quick passages (loading full index…)`;
+          state.archiveRendered = true;
           renderChunkResults(hits);
           return;
         }
@@ -3852,11 +4313,14 @@
         const data = await res.json();
         const hits = data.hits || [];
         els.resultCount.textContent = `${hits.length} passages`;
+        state.archiveRendered = true;
         renderChunkResults(hits);
         return;
       }
       if (state.staticMode) {
         state.papers = applyLocalFilters(state.allStaticPapers || []);
+      } else if (state.allPapersCache && !state.q) {
+        state.papers = applyLocalFilters(state.allPapersCache);
       } else {
         const qs = buildQueryString();
         const res = await fetch("/api/papers?" + qs);
@@ -3864,16 +4328,16 @@
         state.papers = data.papers || [];
       }
       els.resultCount.textContent = `${state.papers.length} shown`;
+      state.archiveRendered = true;
       renderCatalogue();
     }
 
     function isRemoteStaticHost() {
-      return (
-        state.staticMode &&
-        window.location.protocol.startsWith("http") &&
-        window.location.hostname !== "127.0.0.1" &&
-        window.location.hostname !== "localhost"
-      );
+      if (!state.staticMode) return false;
+      if (!window.location.protocol.startsWith("http")) return false;
+      const isLocal = window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost";
+      if (isLocal && window.location.pathname.includes("/site/")) return false;
+      return true;
     }
 
     function pdfLinkFor(paper) {
@@ -3901,8 +4365,8 @@
               <span class="plate-ref">${stepDisplay} · ${escapeHtml(p.year || "n.d.")}${refId ? ` · ${escapeHtml(refId)}` : ""}</span>
               <span class="plate-flags">
                 <span class="flag-stage stage-${stage}" title="Learning Roadmap Stage">L${stage} ${escapeHtml(label.toUpperCase())}</span>
-                <span class="flag-domain" title="${escapeHtml(p.domain)}">${escapeHtml(p.domain)}</span>
-                ${isTextbook ? `<span class="flag-textbook">OPEN TEXTBOOK</span>` : `<span class="flag-paper">PAPER</span>`}
+                ${!state.domain ? `<span class="flag-domain" title="${escapeHtml(p.domain)}">${escapeHtml(p.domain)}</span>` : ""}
+                ${isTextbook ? `<span class="flag-textbook">OPEN TEXTBOOK</span>` : ""}
                 ${localPdf ? `<span class="flag-pdf">PDF</span>` : ""}
                 ${p.reading_status !== "unread" ? `<span class="${p.reading_status === "favorite" ? "flag-fav" : ""}">${escapeHtml(p.reading_status.toUpperCase())}</span>` : ""}
               </span>
@@ -3938,65 +4402,45 @@
       });
     }
 
-    function renderSubtopicJumpBar(byDomain, domainsToRender) {
+    function renderSubtopicJumpBar(byDomain) {
       const bar = els.subtopicJumpBar;
       if (!bar) return;
-      if (!state.papers.length) {
+      if (!state.papers.length || !state.domain) {
         bar.innerHTML = "";
         return;
       }
-      if (state.domain) {
-        const subMap = byDomain[state.domain] || {};
-        const orderedSubs = orderSubtopicsForDomain(state.domain, Object.keys(subMap));
-        if (!orderedSubs.length) { bar.innerHTML = ""; return; }
-        bar.innerHTML = `<span class="jump-label">Subtopics</span>` + orderedSubs.map((sub, idx) => `
-          <button type="button" class="jump-chip ${state.subtopic === sub ? "active" : ""}" data-jump-domain="${escapeHtml(state.domain)}" data-jump-sub="${escapeHtml(sub)}">
-            ${String(idx + 1).padStart(2, "0")} · ${escapeHtml(sub)} (${subMap[sub].length})
-          </button>
-        `).join("");
-      } else {
-        if (!domainsToRender.length) { bar.innerHTML = ""; return; }
-        bar.innerHTML = `<span class="jump-label">Pillars</span>` + domainsToRender.map((dom, idx) => {
-          const cnt = Object.values(byDomain[dom] || {}).reduce((acc, arr) => acc + arr.length, 0);
-          return `
-            <button type="button" class="jump-chip" data-jump-domain="${escapeHtml(dom)}" data-jump-sub="">
-              ${String(idx + 1).padStart(2, "0")} · ${escapeHtml(dom)} (${cnt})
-            </button>
-          `;
-        }).join("");
-      }
-      bar.querySelectorAll(".jump-chip").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const dom = btn.getAttribute("data-jump-domain");
-          const sub = btn.getAttribute("data-jump-sub");
-          if (sub) {
-            const target = document.getElementById(`sub-${slugify(dom)}-${slugify(sub)}`);
-            if (target && state.viewMode === "subsectioned" && !state.subtopic) {
-              const subBar = target.querySelector(".subtopic-bar");
-              if (subBar) window.toggleSubtopicBar(subBar, true);
-              target.scrollIntoView({ behavior: "smooth", block: "start" });
-            } else {
-              state.subtopic = state.subtopic === sub ? "" : sub;
-              els.subtopicFilter.value = state.subtopic;
-              loadStats();
-              loadPapers();
-            }
-          } else {
-            const target = document.getElementById(`domain-${slugify(dom)}`);
-            if (target && state.viewMode === "subsectioned") {
-              target.scrollIntoView({ behavior: "smooth", block: "start" });
-            } else {
-              state.domain = dom;
-              syncDomainTabs();
-              loadStats();
-              loadPapers();
-            }
-          }
-        });
-      });
+      const subMap = byDomain[state.domain] || {};
+      const orderedSubs = orderSubtopicsForDomain(state.domain, Object.keys(subMap));
+      if (!orderedSubs.length) { bar.innerHTML = ""; return; }
+      bar.innerHTML = `<span class="jump-label">Subtopics</span>` + orderedSubs.map((sub, idx) => `
+        <button type="button" class="jump-chip ${state.subtopic === sub ? "active" : ""}" data-jump-domain="${escapeHtml(state.domain)}" data-jump-sub="${escapeHtml(sub)}">
+          ${String(idx + 1).padStart(2, "0")} · ${escapeHtml(sub)} (${subMap[sub].length})
+        </button>
+      `).join("");
     }
 
+    els.subtopicJumpBar?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".jump-chip");
+      if (!btn) return;
+      const dom = btn.getAttribute("data-jump-domain");
+      const sub = btn.getAttribute("data-jump-sub");
+      if (sub) {
+        const target = document.getElementById(`sub-${slugify(dom)}-${slugify(sub)}`);
+        if (target && state.viewMode === "subsectioned" && !state.subtopic) {
+          const subBar = target.querySelector(".subtopic-bar");
+          if (subBar) window.toggleSubtopicBar(subBar, true);
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+          state.subtopic = state.subtopic === sub ? "" : sub;
+          els.subtopicFilter.value = state.subtopic;
+          syncAtlasAndTagActiveState();
+          loadPapers();
+        }
+      }
+    });
+
     function renderCatalogue() {
+      syncCollapseToggleVisibility();
       const byDomain = {};
       for (const p of state.papers) {
         byDomain[p.domain] = byDomain[p.domain] || {};
@@ -4008,7 +4452,7 @@
         ...state.domainOrder.filter(d => byDomain[d]),
         ...Object.keys(byDomain).filter(d => !state.domainOrder.includes(d)),
       ];
-      renderSubtopicJumpBar(byDomain, domainsToRender);
+      renderSubtopicJumpBar(byDomain);
 
       if (!state.papers.length) {
         els.catalogueRoot.innerHTML = `<div class="empty-state">No entries match your selection.</div>`;
@@ -4017,7 +4461,6 @@
 
       if (state.viewMode === "flat") {
         els.catalogueRoot.innerHTML = `<div class="plates-grid">${state.papers.map((p, i) => renderPaperPlate(p, String(i + 1).padStart(2, "0"))).join("")}</div>`;
-        bindCardClicks();
         return;
       }
 
@@ -4058,15 +4501,20 @@
           </section>
         `;
       }).join("");
-
-      bindCardClicks();
     }
 
-    function bindCardClicks() {
-      els.catalogueRoot.querySelectorAll(".plate-item").forEach(card => {
-        card.addEventListener("click", () => openReader(Number(card.dataset.id)));
-      });
-    }
+    els.catalogueRoot.addEventListener("click", (e) => {
+      const chunkEl = e.target.closest(".chunk-hit");
+      if (chunkEl) {
+        openReader(Number(chunkEl.dataset.paperId), Number(chunkEl.dataset.page) || null, "text");
+        return;
+      }
+      if (e.target.closest(".plate-bottom")) return;
+      const card = e.target.closest(".plate-item");
+      if (card) {
+        openReader(Number(card.dataset.id));
+      }
+    });
 
     function toBibtexSingle(p) {
       const firstAuthor = (p.authors && p.authors[0])
@@ -4120,14 +4568,17 @@
       if (!p) return;
       state.readerPaper = p;
       state.readerTargetPage = targetPage;
+      state.readerShowAllStaticChunks = false;
       state.readerMode = forceMode || ((!isRemoteStaticHost() && pdfLinkFor(p)) ? "pdf" : "summary");
 
       els.readerModeSwitch.style.display = "inline-flex";
       els.prevPaperBtn.style.display = "inline-flex";
       els.nextPaperBtn.style.display = "inline-flex";
       els.toggleNotesBtn.style.display = "inline-flex";
-      els.readerBody.classList.remove("notes-collapsed");
-      els.readerNotesPane.style.display = "block";
+      els.toggleNotesBtn.classList.remove("active");
+      els.readerBody.classList.remove("notes-collapsed", "mobile-notes-open");
+      els.readerNotesPane.style.display = "";
+      els.readerStage.scrollTop = 0;
 
       const { stage: rStage, label: rLabel } = getPaperStage(p);
       els.readerKicker.innerHTML =
@@ -4170,17 +4621,17 @@
 
       if (state.readerMode === "pdf") {
         if (!localPdf) {
-          els.readerStage.innerHTML = `<div class="text-reader-page"><p>No local PDF is bound for this paper. Switch to <b>Abstract &amp; Info</b> or open via arXiv.</p></div>`;
+          els.readerStage.innerHTML = `<div class="text-reader-page"><p>No local PDF is bound for this entry. Switch to <b>Abstract &amp; Info</b>${p.abs_url ? ` or open the ${p.arxiv_id ? "arXiv" : "source"} page` : ""}.</p></div>`;
           return;
         }
         if (isRemoteStaticHost() && /^https?:\/\//i.test(localPdf)) {
           els.readerStage.innerHTML = `
             <div class="text-reader-page">
               <div class="notes-label" style="margin-top:0;">External Open-Access PDF</div>
-              <p>On the hosted static edition, full PDFs open cleanly in a dedicated tab from arXiv while indexed excerpts remain searchable right here.</p>
+              <p>On the hosted static edition, full PDFs open cleanly in a dedicated tab${p.arxiv_id ? " from arXiv" : ""} while indexed excerpts remain searchable right here.</p>
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;">
-                <a class="btn btn-primary" href="${escapeHtml(localPdf)}" target="_blank" rel="noopener">Open arXiv PDF ↗</a>
-                ${p.abs_url ? `<a class="btn" href="${escapeHtml(p.abs_url)}" target="_blank" rel="noopener">arXiv Abstract</a>` : ""}
+                <a class="btn btn-primary" href="${escapeHtml(localPdf)}" target="_blank" rel="noopener">${p.arxiv_id ? "Open arXiv PDF ↗" : "Open Full PDF ↗"}</a>
+                ${p.abs_url ? `<a class="btn" href="${escapeHtml(p.abs_url)}" target="_blank" rel="noopener">${p.arxiv_id ? "arXiv Abstract" : "Source Page"}</a>` : ""}
               </div>
             </div>
           `;
@@ -4193,25 +4644,73 @@
 
       if (state.readerMode === "text") {
         if (state.staticMode) {
-          const allChunks = await getStaticKnowledgeChunks();
+          const fullReady = Boolean(window.__STATIC_FULL_CHUNKS__);
+          const allChunks = fullReady ? window.__STATIC_FULL_CHUNKS__ : await getStaticTier1Chunks();
           const excerpts = (allChunks || []).filter(c => c.paper_id === p.id);
           if (excerpts.length) {
+            const WINDOW_LIMIT = 120;
+            let visibleExcerpts = excerpts;
+            let windowNote = "";
+            if (!state.readerShowAllStaticChunks && excerpts.length > WINDOW_LIMIT) {
+              let startIdx = 0;
+              if (state.readerTargetPage) {
+                const targetNum = Number(state.readerTargetPage);
+                let bestIdx = 0;
+                let bestDiff = Infinity;
+                for (let i = 0; i < excerpts.length; i++) {
+                  const d = Math.abs(Number(excerpts[i].page_number) - targetNum);
+                  if (d < bestDiff) { bestDiff = d; bestIdx = i; }
+                }
+                startIdx = Math.max(0, Math.min(excerpts.length - WINDOW_LIMIT, bestIdx - 40));
+              }
+              const endIdx = Math.min(excerpts.length, startIdx + WINDOW_LIMIT);
+              visibleExcerpts = excerpts.slice(startIdx, endIdx);
+              windowNote = ` · showing ${startIdx + 1}–${endIdx} of ${excerpts.length}`;
+            }
             els.readerStage.style.setProperty("--reader-font-size", `${state.readerFontSize}px`);
             els.readerStage.innerHTML = `
               <div class="text-reader-page">
                 <h2 style="margin-top:0;">${escapeHtml(p.title)}</h2>
-                <p style="opacity:0.75;margin-bottom:20px;">Full-Text Knowledge Index (${excerpts.length} indexed passages)</p>
-                ${excerpts.map(pg => `
-                  <div class="text-page-block" data-page="${pg.page_number}">
+                <p style="opacity:0.75;margin-bottom:20px;">Indexed Text (${excerpts.length} ${excerpts.length === 1 ? "passage" : "passages"}${windowNote}${fullReady ? "" : " · loading full PDF index…"})</p>
+                ${visibleExcerpts.map(pg => `
+                  <div class="text-page-block" data-page="${pg.page_number}" id="reader-static-pg-${pg.page_number}">
                     <span class="page-marker">Page ${pg.page_number}</span>
                     <div>${escapeHtml(pg.text)}</div>
                   </div>
                 `).join("")}
-                ${localPdf ? `<a class="btn btn-primary" href="${escapeHtml(localPdf)}" target="_blank" rel="noopener">Read Full PDF on arXiv ↗</a>` : ""}
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+                  ${(!state.readerShowAllStaticChunks && excerpts.length > WINDOW_LIMIT) ? `<button type="button" class="btn" id="showAllStaticChunksBtn">Show all ${excerpts.length} passages</button>` : ""}
+                  ${localPdf ? `<a class="btn btn-primary" href="${escapeHtml(localPdf)}" target="_blank" rel="noopener">${p.arxiv_id ? "Read Full PDF on arXiv ↗" : "Open Full PDF ↗"}</a>` : ""}
+                </div>
               </div>
             `;
+            document.getElementById("showAllStaticChunksBtn")?.addEventListener("click", () => {
+              state.readerShowAllStaticChunks = true;
+              renderReaderStage();
+            });
+            if (state.readerTargetPage) {
+              const targetNum = Number(state.readerTargetPage);
+              const blocks = [...els.readerStage.querySelectorAll(".text-page-block[data-page]")];
+              let targetEl = els.readerStage.querySelector(`.text-page-block[data-page="${targetNum}"]`);
+              if (!targetEl && blocks.length) {
+                targetEl = blocks.reduce((best, blk) => {
+                  const diff = Math.abs(Number(blk.dataset.page) - targetNum);
+                  return diff < best.diff ? { el: blk, diff } : best;
+                }, { el: blocks[0], diff: Infinity }).el;
+              }
+              if (targetEl) targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+              if (fullReady) state.readerTargetPage = null;
+            }
           } else {
-            els.readerStage.innerHTML = `<div class="text-reader-page"><p>Full page extraction runs locally in <code>server.py</code>. Switch to <b>Abstract &amp; Info</b> or open via arXiv.</p></div>`;
+            els.readerStage.innerHTML = `<div class="text-reader-page"><p>${fullReady ? "No indexed excerpts found for this title." : "Loading indexed passages…"} Switch to <b>Abstract &amp; Info</b>${localPdf ? " or open the full PDF" : ""}.</p></div>`;
+          }
+          if (!fullReady) {
+            const targetPid = p.id;
+            getStaticKnowledgeChunks().then((full) => {
+              if (full && full.length && state.readerPaper && state.readerPaper.id === targetPid && state.readerMode === "text" && els.readerBackdrop.classList.contains("open")) {
+                renderReaderStage();
+              }
+            });
           }
           return;
         }
@@ -4369,7 +4868,7 @@
         if (state.staticMode) {
           Object.assign(p, payload);
           showToast("Updated in session");
-          await loadStats();
+          await loadStats(true);
           await loadPapers();
           return;
         }
@@ -4381,7 +4880,7 @@
         if (r.ok) {
           state.readerPaper = await r.json();
           showToast("Saved to SQLite");
-          await loadStats();
+          await loadStats(true);
           await loadPapers();
         }
       });
@@ -4389,7 +4888,10 @@
 
     function closeReader() {
       els.readerBackdrop.classList.remove("open");
+      els.readerBody.classList.remove("mobile-notes-open");
+      els.toggleNotesBtn.classList.remove("active");
       els.readerStage.innerHTML = "";
+      window.__WAKE_SYMBIOTE__?.();
     }
 
     els.closeReaderBtn.addEventListener("click", closeReader);
@@ -4444,6 +4946,11 @@
         openCommandPalette();
         return;
       }
+      if (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        openCommandPalette();
+        return;
+      }
       if (e.key === "j" && (e.ctrlKey || e.metaKey) && !state.staticMode) {
         e.preventDefault();
         const isJarvis = document.getElementById("jarvisView")?.style.display !== "none";
@@ -4453,21 +4960,34 @@
       }
       if (e.key === "Escape") {
         if (els.readerBackdrop.classList.contains("open")) { closeReader(); return; }
-        document.getElementById("quickSwitchBackdrop")?.classList.remove("open");
-        document.getElementById("cmdPaletteBackdrop")?.classList.remove("open");
+        let closedAny = false;
+        ["quickSwitchBackdrop", "cmdPaletteBackdrop", "ragBackdrop", "arxivBackdrop", "portfolioEditorBackdrop"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el && el.classList.contains("open")) { el.classList.remove("open"); closedAny = true; }
+        });
         const wsm = document.getElementById("wikiSuggestMenu");
         if (wsm) wsm.style.display = "none";
         const csr = document.getElementById("companionSearchResults");
         if (csr) csr.style.display = "none";
-        document.getElementById("ragBackdrop")?.classList.remove("open");
-        document.getElementById("arxivBackdrop")?.classList.remove("open");
-        document.getElementById("portfolioEditorBackdrop")?.classList.remove("open");
         document.getElementById("fieldPopover")?.classList.remove("open");
+        if (closedAny) {
+          window.__WAKE_SYMBIOTE__?.();
+          return;
+        }
+        if (document.activeElement === els.searchInput) {
+          if (els.searchInput.value || state.q) {
+            els.searchInput.value = "";
+            state.q = "";
+            loadPapers();
+          }
+          els.searchInput.blur();
+        }
         return;
       }
       if (typing) return;
 
       if (e.key === "/") {
+        if (document.querySelector(".reader-backdrop.open")) return;
         e.preventDefault();
         switchSection("archive");
         els.searchInput.focus();
@@ -4505,8 +5025,13 @@
       els.readerStage.style.setProperty("--reader-font-size", `${state.readerFontSize}px`);
     });
     els.toggleNotesBtn.addEventListener("click", () => {
-      els.readerBody.classList.toggle("notes-collapsed");
-      els.readerNotesPane.style.display = els.readerBody.classList.contains("notes-collapsed") ? "none" : "block";
+      if (window.innerWidth <= 960) {
+        const open = els.readerBody.classList.toggle("mobile-notes-open");
+        els.toggleNotesBtn.classList.toggle("active", open);
+      } else {
+        const collapsed = els.readerBody.classList.toggle("notes-collapsed");
+        els.toggleNotesBtn.classList.toggle("active", !collapsed);
+      }
     });
 
     document.getElementById("ivoryThemeBtn").addEventListener("click", (e) => {
@@ -4524,8 +5049,9 @@
     }, { passive: true });
     backBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
     document.getElementById("calmToggleBtn").addEventListener("click", (e) => {
-      document.body.classList.toggle("calm-motion");
-      e.currentTarget.classList.toggle("active");
+      const calm = document.body.classList.toggle("calm-motion");
+      e.currentTarget.classList.toggle("active", calm);
+      if (!calm) window.__WAKE_SYMBIOTE__?.();
     });
 
     function syncDomainTabs() {
@@ -4534,17 +5060,16 @@
       });
     }
 
-    function bindDomainTabClicks() {
-      els.domainTabs.querySelectorAll(".disc-tab").forEach(btn => {
-        btn.addEventListener("click", () => {
-          state.domain = btn.dataset.domain;
-          syncDomainTabs();
-          loadStats();
-          loadPapers();
-        });
-      });
-    }
-    bindDomainTabClicks();
+    els.domainTabs.addEventListener("click", (e) => {
+      const btn = e.target.closest(".disc-tab");
+      if (!btn) return;
+      state.domain = btn.dataset.domain;
+      clearConflictingSubtopic();
+      syncDomainTabs();
+      populateSubtopicFilter();
+      syncAtlasAndTagActiveState();
+      loadPapers();
+    });
 
     function syncResourceTypeUI() {
       if (els.resourceTypeFilter) els.resourceTypeFilter.value = state.resource_type;
@@ -4604,7 +5129,11 @@
       syncResourceTypeUI();
       loadPapers();
     });
-    els.subtopicFilter.addEventListener("change", () => { state.subtopic = els.subtopicFilter.value; loadStats(); loadPapers(); });
+    els.subtopicFilter.addEventListener("change", () => {
+      state.subtopic = els.subtopicFilter.value;
+      syncAtlasAndTagActiveState();
+      loadPapers();
+    });
     els.yearFilter.addEventListener("change", () => { state.year = els.yearFilter.value; loadPapers(); });
     els.statusFilter.addEventListener("change", () => { state.status = els.statusFilter.value; loadPapers(); });
     els.pdfOnlyFilter.addEventListener("change", () => { state.has_pdf = els.pdfOnlyFilter.checked; loadPapers(); });
@@ -4622,7 +5151,9 @@
       syncResourceTypeUI();
       syncStageUI();
       syncDomainTabs();
-      loadStats();
+      populateSubtopicFilter();
+      syncAtlasAndTagActiveState();
+      closeMobileFilterDrawer();
       loadPapers();
     });
 
@@ -4650,9 +5181,14 @@
       document.querySelectorAll("#primarySwitch .primary-tab").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.section === activeTab);
       });
+      if (section === "archive" && !state.archiveRendered) loadPapers();
       if (section === "graph") initConceptGraph();
       if (section === "notes") initNotesStudio(wantDaily);
-      if (section === "jarvis" || isCompanion) initJarvisConsole();
+      if (section === "jarvis" || isCompanion) {
+        initJarvisConsole();
+        window.__UPDATE_JARVIS_ORB_SIZE__?.();
+      }
+      window.__WAKE_SYMBIOTE__?.();
       if (window.location.hash !== `#${section}` && !wantDaily) {
         history.replaceState(null, "", `#${section}`);
       }
@@ -4666,7 +5202,8 @@
       state.domain = domainName;
       state.subtopic = "";
       syncDomainTabs();
-      loadStats();
+      populateSubtopicFilter();
+      syncAtlasAndTagActiveState();
       loadPapers();
       switchSection("archive");
       window.scrollTo({ top: 280, behavior: "smooth" });
@@ -4691,8 +5228,8 @@
 
     function renderPortfolio() {
       const p = portfolioData || {};
-      const name = p.name || "Your Name";
-      const handle = p.handle || "@yourhandle";
+      const name = p.name || "Atelier of Inquiry";
+      const handle = p.handle || "@atelier";
       const kanji = p.kanji_mark || "洄游";
 
       document.getElementById("spineHandle").textContent = `${handle} · PORTFOLIO & ARCHIVE`;
@@ -4772,8 +5309,11 @@
         els.clipQuoteBtn.style.display = "none";
         els.warmPaperBtn.style.display = "none";
         els.toggleNotesBtn.style.display = "none";
+        els.toggleNotesBtn.classList.remove("active");
         els.readerBody.classList.add("notes-collapsed");
-        els.readerNotesPane.style.display = "none";
+        els.readerBody.classList.remove("mobile-notes-open");
+        els.readerNotesPane.style.display = "";
+        els.readerStage.scrollTop = 0;
         els.readerStage.innerHTML = `
           <div class="text-reader-page case-study-prose">
             <div class="notes-label" style="margin-top:0;">Stack · ${(pr.stack || []).map(s => escapeHtml(s)).join(" / ")}</div>
@@ -4843,7 +5383,7 @@
             <section>
               <div class="chapter-heading">
                 <h2>From the <em>Library</em></h2>
-                <button type="button" class="text-btn" onclick="switchSection('archive')">All 101 Monographs →</button>
+                <button type="button" class="text-btn" onclick="switchSection('archive')">Browse Full Library (${(state.allPapersCache || state.papers || []).length || 433}) →</button>
               </div>
               ${INK_DIVIDER_SVG}
               <div class="reading-highlights">
@@ -4897,6 +5437,7 @@
     document.getElementById("openPortfolioEditorBtn")?.addEventListener("click", openPortfolioEditor);
     document.getElementById("closePortfolioBtn")?.addEventListener("click", () => {
       document.getElementById("portfolioEditorBackdrop")?.classList.remove("open");
+      window.__WAKE_SYMBIOTE__?.();
     });
     document.getElementById("savePortfolioBtn")?.addEventListener("click", async () => {
       try {
@@ -4929,6 +5470,7 @@
         }
         renderPortfolio();
         document.getElementById("portfolioEditorBackdrop").classList.remove("open");
+        window.__WAKE_SYMBIOTE__?.();
       } catch (err) {
         showToast("Invalid JSON in fields");
       }
@@ -4982,8 +5524,20 @@
       ragBackdrop.classList.add("open");
       const statusEl = document.getElementById("ragIndexStatus");
       if (state.staticMode) {
-        const pool = await getStaticKnowledgeChunks();
-        statusEl.textContent = `Client-Side Equivocal RAG · ${(pool || []).length.toLocaleString()} indexed PDF passages ready`;
+        if (window.__STATIC_FULL_CHUNKS__) {
+          statusEl.textContent = `Client-Side Search · ${window.__STATIC_FULL_CHUNKS__.length.toLocaleString()} indexed passages ready`;
+        } else {
+          const tier1 = await getStaticTier1Chunks();
+          statusEl.textContent = `Client-Side Search · ${tier1.length.toLocaleString()} quick excerpts ready · loading full PDF index…`;
+          const full = await getStaticKnowledgeChunks((msg) => {
+            if (ragBackdrop.classList.contains("open")) {
+              statusEl.textContent = `Client-Side Search · ${msg}`;
+            }
+          });
+          if (ragBackdrop.classList.contains("open")) {
+            statusEl.textContent = `Client-Side Search · ${(full || []).length.toLocaleString()} indexed passages ready`;
+          }
+        }
         return;
       }
       try {
@@ -4994,8 +5548,19 @@
         statusEl.textContent = "Local Hybrid RAG Index";
       }
     });
-    document.getElementById("closeRagBtn").addEventListener("click", () => ragBackdrop.classList.remove("open"));
-    ragBackdrop.addEventListener("click", e => { if (e.target === ragBackdrop) ragBackdrop.classList.remove("open"); });
+    function closeRagModal() {
+      ragBackdrop.classList.remove("open");
+      window.__WAKE_SYMBIOTE__?.();
+    }
+    document.getElementById("closeRagBtn").addEventListener("click", closeRagModal);
+    ragBackdrop.addEventListener("click", e => { if (e.target === ragBackdrop) closeRagModal(); });
+
+    document.getElementById("ragResultArea")?.addEventListener("click", (e) => {
+      const el = e.target.closest(".rag-source-chip");
+      if (!el) return;
+      closeRagModal();
+      openReader(Number(el.dataset.paperId), Number(el.dataset.page) || null, "text");
+    });
 
     async function runRagAsk() {
       const q = document.getElementById("ragQuestion").value.trim();
@@ -5003,14 +5568,19 @@
       if (!q) return;
       if (state.staticMode) {
         const domainFilter = document.getElementById("ragDomainFilter").value;
-        const hits = await clientSearchChunks(q, domainFilter, 6);
+        area.innerHTML = `<div class="rag-answer-box">Searching indexed passages…</div>`;
+        const { hits, isFull } = await clientSearchChunks(q, domainFilter, 6, () => {
+          if (ragBackdrop.classList.contains("open") && document.getElementById("ragQuestion").value.trim() === q) {
+            runRagAsk();
+          }
+        });
         const answer = hits.length
           ? hits.map((h, i) => `[${i + 1}] ${h.title} (p. ${h.page_number}): ${(h.text || "").slice(0, 260).replace(/\n/g, " ")}...`).join("\n\n")
-          : "No matching excerpts in the static chunk index for this query.";
+          : "No matching excerpts in the indexed passages for this query.";
         area.innerHTML = `
-          <div class="notes-label" style="margin-top:0;">Client-Side Extractive Cited Synthesis (${hits.length} sources)</div>
+          <div class="notes-label" style="margin-top:0;">Matched Passages (${hits.length} sources${isFull ? "" : " · quick index, loading full PDFs…"})</div>
           <div class="rag-answer-box">${escapeHtml(answer)}</div>
-          <div class="notes-label">Grounded Excerpts (click to inspect paper)</div>
+          <div class="notes-label">Grounded Excerpts (click to inspect passage)</div>
           <div style="display:grid;gap:8px;">
             ${hits.map((s, idx) => `
               <div class="rag-source-chip" data-paper-id="${s.paper_id}" data-page="${s.page_number}">
@@ -5024,15 +5594,9 @@
             `).join("")}
           </div>
         `;
-        area.querySelectorAll(".rag-source-chip").forEach(el => {
-          el.addEventListener("click", () => {
-            ragBackdrop.classList.remove("open");
-            openReader(Number(el.dataset.paperId));
-          });
-        });
         return;
       }
-      area.innerHTML = `<div class="rag-answer-box">Searching indexed passages &amp; synthesizing citations...</div>`;
+      area.innerHTML = `<div class="rag-answer-box">Searching indexed passages…</div>`;
       const res = await fetch("/api/rag/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -5044,7 +5608,7 @@
         }),
       });
       const data = await res.json();
-      const modeBadge = data.mode === "ollama" ? `Synthesized via local Ollama (${escapeHtml(data.model)})` : "Extractive Cited Synthesis (local Ollama not running)";
+      const modeBadge = data.mode === "ollama" ? `Answer via local Ollama (${escapeHtml(data.model)})` : "Grounded Excerpts (no local LLM)";
       area.innerHTML = `
         <div class="notes-label" style="margin-top:0;">${modeBadge}</div>
         <div class="rag-answer-box">${escapeHtml(data.answer || "")}</div>
@@ -5062,12 +5626,6 @@
           `).join("")}
         </div>
       `;
-      area.querySelectorAll(".rag-source-chip").forEach(el => {
-        el.addEventListener("click", () => {
-          ragBackdrop.classList.remove("open");
-          openReader(Number(el.dataset.paperId), Number(el.dataset.page), "text");
-        });
-      });
     }
     document.getElementById("askRagSubmitBtn").addEventListener("click", runRagAsk);
     document.getElementById("ragQuestion").addEventListener("keydown", e => { if (e.key === "Enter") runRagAsk(); });
@@ -5075,8 +5633,16 @@
     /* ---- + Add arXiv Paper Modal ---- */
     const arxivBackdrop = document.getElementById("arxivBackdrop");
     document.getElementById("openArxivBtn")?.addEventListener("click", () => arxivBackdrop?.classList.add("open"));
-    document.getElementById("closeArxivBtn")?.addEventListener("click", () => arxivBackdrop?.classList.remove("open"));
-    arxivBackdrop?.addEventListener("click", e => { if (e.target === arxivBackdrop) arxivBackdrop.classList.remove("open"); });
+    document.getElementById("closeArxivBtn")?.addEventListener("click", () => {
+      arxivBackdrop?.classList.remove("open");
+      window.__WAKE_SYMBIOTE__?.();
+    });
+    arxivBackdrop?.addEventListener("click", e => {
+      if (e.target === arxivBackdrop) {
+        arxivBackdrop.classList.remove("open");
+        window.__WAKE_SYMBIOTE__?.();
+      }
+    });
     document.getElementById("submitArxivBtn")?.addEventListener("click", async () => {
       const arxivId = document.getElementById("arxivIdInput").value.trim();
       const statusEl = document.getElementById("arxivStatusText");
@@ -5097,9 +5663,9 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Failed");
         statusEl.textContent = `Added "${data.title}" (${data.indexed_chunks || 0} chunks indexed)`;
-        await loadStats();
+        await loadStats(true);
         await loadPapers();
-        showToast("arXiv monograph ingested");
+        showToast("arXiv paper added");
       } catch (err) {
         statusEl.textContent = `Error: ${err.message}`;
       }
@@ -5110,15 +5676,16 @@
       state.domain = "";
       state.subtopic = "";
       syncDomainTabs();
-      if (els.subtopicFilter) els.subtopicFilter.value = "";
-      loadStats();
+      populateSubtopicFilter();
+      syncAtlasAndTagActiveState();
       loadPapers();
       switchSection("archive");
       window.scrollTo({ top: 260, behavior: "smooth" });
     };
 
-    /* ---- III. Interactive Concept & Cross-Domain Map ---- */
+    /* ---- III. Interactive Knowledge Universe & Cross-Domain Map ---- */
     let graphInitialized = false;
+    let activeGraphEngine = null;
     function hexToRgba(colorStr, alpha) {
       if (!colorStr) return `rgba(176, 138, 230, ${alpha})`;
       if (colorStr.startsWith("hsl")) {
@@ -5141,27 +5708,63 @@
     }
 
     async function initConceptGraph(forceReset = false) {
-      if (graphInitialized && !forceReset) return;
+      if (graphInitialized && !forceReset) {
+        activeGraphEngine?.wake();
+        return;
+      }
+      if (activeGraphEngine) {
+        activeGraphEngine.destroy();
+        activeGraphEngine = null;
+      }
       graphInitialized = true;
+
+      const graphViewEl = document.getElementById("graphView");
       const includeVault = !state.staticMode && document.getElementById("includeVaultGraphToggle")?.checked;
       let graph = state.staticMode ? window.__STATIC_GRAPH__ : null;
       if (!graph) {
         if (state.staticMode) {
           try { const r = await fetch("./graph_data.json"); graph = await r.json(); } catch { graph = { nodes: [], edges: [] }; }
         } else {
-          const r = await fetch(`/api/graph?include_vault=${includeVault ? "true" : "false"}`);
-          graph = await r.json();
+          try {
+            const r = await fetch(`/api/graph?include_vault=${includeVault ? "true" : "false"}`);
+            graph = await r.json();
+          } catch {
+            graph = { nodes: [], edges: [] };
+          }
         }
       }
-      const canvas = document.getElementById("conceptGraphCanvas");
-      const wrap = canvas.parentElement;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = wrap.clientWidth || 760;
-      const h = wrap.clientHeight || 620;
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
-      const ctx = canvas.getContext("2d");
 
+      const canvas = document.getElementById("conceptGraphCanvas");
+      if (!canvas) return;
+      const wrap = canvas.parentElement;
+      const ctx = canvas.getContext("2d", { alpha: true });
+
+      const WORLD_W = 2400;
+      const WORLD_H = 1800;
+      const CX = WORLD_W * 0.5;
+      const CY = WORLD_H * 0.5;
+      const MIN_ZOOM = 0.35;
+      const MAX_ZOOM = 4.0;
+
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let w = wrap.clientWidth || 760;
+      let h = wrap.clientHeight || 620;
+      function syncCanvasSize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const nw = Math.max(300, wrap.clientWidth || 760);
+        const nh = Math.max(320, wrap.clientHeight || 620);
+        if (nw !== w || nh !== h || canvas.width !== Math.floor(nw * dpr) || canvas.height !== Math.floor(nh * dpr)) {
+          w = nw;
+          h = nh;
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+          return true;
+        }
+        return false;
+      }
+      syncCanvasSize();
+
+      // Build ordered domains & cosmic constellation anchors
       const rawDomains = [];
       const seenDomains = new Set();
       for (const n of (graph.nodes || [])) {
@@ -5178,98 +5781,451 @@
       const paperDomains = rawDomains.filter(d => d !== "Vault Note");
       const DOMAIN_COLORS = buildDomainColorMap(rawDomains);
       const DOMAIN_ANCHORS = {};
-      if (paperDomains.length <= 4 && paperDomains.every(d => d in BASE_DOMAIN_COLORS)) {
-        Object.assign(DOMAIN_ANCHORS, {
-          "Local AI": [w * 0.28, h * 0.34],
-          "RAG": [w * 0.72, h * 0.34],
-          "Plasma Physics": [w * 0.50, h * 0.76],
+
+      if (paperDomains.length <= 4 && paperDomains.length > 0) {
+        const rx = 440;
+        const ry = 320;
+        paperDomains.forEach((dom, idx) => {
+          const theta = -Math.PI / 2 + (idx / paperDomains.length) * Math.PI * 2;
+          DOMAIN_ANCHORS[dom] = [CX + Math.cos(theta) * rx, CY + Math.sin(theta) * ry];
         });
       } else {
-        const cx = w * 0.50;
-        const cy = includeVault && seenDomains.has("Vault Note") ? h * 0.54 : h * 0.50;
-        const rx = w * 0.36;
-        const ry = h * 0.33;
         paperDomains.forEach((dom, idx) => {
           const theta = -Math.PI / 2 + (idx / Math.max(1, paperDomains.length)) * Math.PI * 2;
-          DOMAIN_ANCHORS[dom] = [cx + Math.cos(theta) * rx, cy + Math.sin(theta) * ry];
+          const radialScale = idx % 2 === 0 ? 0.83 : 1.06;
+          const rx = 815 * radialScale;
+          const ry = 585 * radialScale;
+          DOMAIN_ANCHORS[dom] = [CX + Math.cos(theta) * rx, CY + Math.sin(theta) * ry];
         });
       }
       if (includeVault && seenDomains.has("Vault Note")) {
-        DOMAIN_ANCHORS["Vault Note"] = [w * 0.50, h * 0.14];
+        DOMAIN_ANCHORS["Vault Note"] = [CX, CY];
       }
 
-      const legendEl = document.getElementById("graphLegend");
-      if (legendEl) {
-        const domainDots = rawDomains.map(dom =>
-          `<span><i class="legend-dot" style="background:${DOMAIN_COLORS[dom]};"></i>${escapeHtml(dom)}</span>`
-        ).join("");
-        legendEl.innerHTML = domainDots +
-          `<span class="legend-key-sep">|</span>` +
-          `<span title="Open Textbook (double-halo beacon)">✦ Textbook</span>` +
-          `<span title="Research Paper (scaled by citations)">● Paper</span>` +
-          `<span title="Obsidian Vault Note">◆ Vault Note</span>`;
-      }
-
+      // Build node degrees, stages, subtopic sectors, and intra-galaxy spring layout
       const nodes = (graph.nodes || []).map((n, i) => {
-        const a = DOMAIN_ANCHORS[n.domain] || [w * 0.5, h * 0.5];
-        const ang = (i * 2.39996) % (Math.PI * 2);
-        const rad = 28 + (i % 7) * 12;
+        const st = getPaperStage(n);
+        const isNote = n.node_type === "note";
+        const isTextbook = !isNote && (n.resource_type || "paper") === "textbook";
         const searchHay = `${n.title || ""} ${n.domain || ""} ${n.subtopic || ""} ${(n.tags || []).join(" ")}`.toLowerCase();
-        return { ...n, x: a[0] + Math.cos(ang) * rad, y: a[1] + Math.sin(ang) * rad, vx: 0, vy: 0, _hay: searchHay };
+        return {
+          ...n,
+          _idx: i,
+          _stage: st.stage,
+          _stageLabel: st.label,
+          _isNote: isNote,
+          _isTextbook: isTextbook,
+          _degree: 0,
+          _crossDegree: 0,
+          _hay: searchHay,
+          _phase: (i * 1.6180339887) % (Math.PI * 2),
+          _driftAmp: isTextbook ? 1.1 : (isNote ? 1.3 : 1.8),
+          _driftSpeed: 0.45 + (i % 7) * 0.08,
+          x: CX,
+          y: CY,
+          baseX: CX,
+          baseY: CY,
+          vx: 0,
+          vy: 0,
+        };
       });
       const byId = new Map(nodes.map(n => [n.id, n]));
-      const edges = (graph.edges || []).map(e => ({ ...e, s: byId.get(e.source), t: byId.get(e.target) })).filter(e => e.s && e.t);
+      const edges = (graph.edges || [])
+        .map(e => ({
+          ...e,
+          s: byId.get(e.source),
+          t: byId.get(e.target),
+          _sign: ((Number(e.source) || 0) * 31 + (Number(e.target) || 0) * 17) % 2 === 0 ? 1 : -1,
+        }))
+        .filter(e => e.s && e.t);
 
-      // Run 110 warm-up force steps synchronously so the constellation renders settled cleanly
-      for (let step = 0; step < 110; step++) {
-        for (let i = 0; i < nodes.length; i++) {
-          const n = nodes[i];
-          const anchor = DOMAIN_ANCHORS[n.domain] || [w * 0.5, h * 0.5];
-          n.vx += (anchor[0] - n.x) * 0.022;
-          n.vy += (anchor[1] - n.y) * 0.022;
-          for (let j = i + 1; j < nodes.length; j++) {
-            const m = nodes[j];
-            const dx = n.x - m.x, dy = n.y - m.y;
-            const d2 = dx * dx + dy * dy + 22;
-            if (d2 < 3200) {
-              const f = 96 / d2;
-              n.vx += dx * f; n.vy += dy * f;
-              m.vx -= dx * f; m.vy -= dy * f;
+      for (const e of edges) {
+        e.s._degree++;
+        e.t._degree++;
+        if (e.cross_domain) {
+          e.s._crossDegree++;
+          e.t._crossDegree++;
+        }
+      }
+
+      // Compute domain stats & subtopic sectors
+      const domainStats = {};
+      const nodesByDomain = {};
+      for (const dom of rawDomains) {
+        domainStats[dom] = { total: 0, textbooks: 0, papers: 0, notes: 0, bridges: 0, subtopics: [] };
+        nodesByDomain[dom] = [];
+      }
+      for (const n of nodes) {
+        const ds = domainStats[n.domain];
+        if (ds) {
+          ds.total++;
+          if (n._isNote) ds.notes++;
+          else if (n._isTextbook) ds.textbooks++;
+          else ds.papers++;
+          if (n.subtopic && !ds.subtopics.includes(n.subtopic)) ds.subtopics.push(n.subtopic);
+        }
+        if (nodesByDomain[n.domain]) nodesByDomain[n.domain].push(n);
+        n._weightScore = (n._isTextbook ? 2.6 : 0) + Math.log10((n.cited_by_count || 1) + 1) * 1.15 + Math.min(3.0, n._degree * 0.42);
+        n._baseR = n._isTextbook
+          ? 7.8
+          : (n._isNote ? 6.2 : (3.6 + Math.min(6.2, Math.log10((n.cited_by_count || 1) + 1) * 1.12 + Math.min(2.2, n._degree * 0.25))));
+      }
+      for (const e of edges) {
+        if (e.cross_domain) {
+          if (domainStats[e.s.domain]) domainStats[e.s.domain].bridges++;
+          if (domainStats[e.t.domain]) domainStats[e.t.domain].bridges++;
+        }
+      }
+
+      const STAGE_RADII = [0, 62, 112, 162, 208];
+      for (const dom of rawDomains) {
+        const list = nodesByDomain[dom] || [];
+        const anchor = DOMAIN_ANCHORS[dom] || [CX, CY];
+        const orderedSubs = [...new Set(list.map(x => x.subtopic).filter(Boolean))]
+          .sort((a, b) => subtopicOrderKey(dom, a) - subtopicOrderKey(dom, b));
+        const subIndexMap = new Map(orderedSubs.map((s, idx) => [s, idx]));
+        const subCount = Math.max(1, orderedSubs.length);
+
+        list.forEach((n, idx) => {
+          const sIdx = subIndexMap.get(n.subtopic) ?? (idx % subCount);
+          const sectorAngle = (sIdx / subCount) * Math.PI * 2 + (idx % 5 - 2) * 0.16 + ((n._idx * 0.618) % 0.35);
+          const stageR = (STAGE_RADII[n._stage] || 112) + ((n._idx % 5) - 2) * 5.5;
+          n._targetR = stageR;
+          n.x = anchor[0] + Math.cos(sectorAngle) * stageR;
+          n.y = anchor[1] + Math.sin(sectorAngle) * stageR;
+        });
+      }
+
+      // Fast intra-galaxy spring + repulsion relaxation (O(N_dom^2) instead of O(N^2))
+      for (let step = 0; step < 85; step++) {
+        for (const dom of rawDomains) {
+          const list = nodesByDomain[dom] || [];
+          const anchor = DOMAIN_ANCHORS[dom] || [CX, CY];
+          for (let i = 0; i < list.length; i++) {
+            const n = list[i];
+            const dxA = n.x - anchor[0];
+            const dyA = n.y - anchor[1];
+            const distA = Math.hypot(dxA, dyA) || 1;
+            const radialDelta = (n._targetR - distA) * 0.055;
+            n.vx += (dxA / distA) * radialDelta;
+            n.vy += (dyA / distA) * radialDelta;
+            for (let j = i + 1; j < list.length; j++) {
+              const m = list[j];
+              const dx = n.x - m.x;
+              const dy = n.y - m.y;
+              const d2 = dx * dx + dy * dy + 18;
+              if (d2 < 2300) {
+                const f = 82 / d2;
+                n.vx += dx * f;
+                n.vy += dy * f;
+                m.vx -= dx * f;
+                m.vy -= dy * f;
+              }
             }
           }
         }
         for (const e of edges) {
-          const dx = e.t.x - e.s.x, dy = e.t.y - e.s.y;
-          const pull = e.cross_domain ? 0.0022 : 0.0055;
-          e.s.vx += dx * pull; e.s.vy += dy * pull;
-          e.t.vx -= dx * pull; e.t.vy -= dy * pull;
+          const dx = e.t.x - e.s.x;
+          const dy = e.t.y - e.s.y;
+          const pull = e.cross_domain ? 0.0009 : 0.0052;
+          e.s.vx += dx * pull;
+          e.s.vy += dy * pull;
+          e.t.vx -= dx * pull;
+          e.t.vy -= dy * pull;
         }
         for (const n of nodes) {
-          n.vx *= 0.72; n.vy *= 0.72;
-          n.x = Math.max(36, Math.min(w - 36, n.x + n.vx));
-          n.y = Math.max(40, Math.min(h - 36, n.y + n.vy));
+          const anchor = DOMAIN_ANCHORS[n.domain] || [CX, CY];
+          n.vx *= 0.72;
+          n.vy *= 0.72;
+          n.x += n.vx;
+          n.y += n.vy;
+          // Keep nodes harmoniously within their constellation's outer halo
+          const dx = n.x - anchor[0];
+          const dy = n.y - anchor[1];
+          const dist = Math.hypot(dx, dy);
+          if (dist > 250) {
+            n.x = anchor[0] + (dx / dist) * 250;
+            n.y = anchor[1] + (dy / dist) * 250;
+          }
         }
       }
+      for (const n of nodes) {
+        n.baseX = n.x;
+        n.baseY = n.y;
+      }
 
-      // Deterministic background starfield dust for Van Gogh atelier sky
-      const stars = Array.from({ length: 78 }, (_, idx) => {
-        const s1 = Math.sin(idx * 12.9898) * 43758.5453;
-        const s2 = Math.sin(idx * 78.233 + 1.7) * 24634.6345;
-        const s3 = Math.sin(idx * 45.164 + 3.1) * 19283.123;
+      // Precompute curved Bezier control points & domain bounds
+      for (const e of edges) {
+        const dx = e.t.baseX - e.s.baseX;
+        const dy = e.t.baseY - e.s.baseY;
+        const dist = Math.hypot(dx, dy) || 1;
+        const bend = Math.min(e.cross_domain ? 88 : 34, dist * (e.cross_domain ? 0.16 : 0.13)) * e._sign;
+        e.cpx = (e.s.baseX + e.t.baseX) * 0.5 - (dy / dist) * bend;
+        e.cpy = (e.s.baseY + e.t.baseY) * 0.5 + (dx / dist) * bend;
+      }
+
+      const domainRadius = {};
+      for (const dom of rawDomains) {
+        const anchor = DOMAIN_ANCHORS[dom] || [CX, CY];
+        let maxR = 160;
+        for (const n of (nodesByDomain[dom] || [])) {
+          const d = Math.hypot(n.baseX - anchor[0], n.baseY - anchor[1]) + 32;
+          if (d > maxR) maxR = d;
+        }
+        domainRadius[dom] = Math.min(265, maxR);
+      }
+
+      // Compute universe bounding box for clean Fit Camera
+      let minWX = Infinity, minWY = Infinity, maxWX = -Infinity, maxWY = -Infinity;
+      for (const [dom, [ax, ay]] of Object.entries(DOMAIN_ANCHORS)) {
+        const rad = domainRadius[dom] || 210;
+        minWX = Math.min(minWX, ax - rad);
+        minWY = Math.min(minWY, ay - rad - 36);
+        maxWX = Math.max(maxWX, ax + rad);
+        maxWY = Math.max(maxWY, ay + rad);
+      }
+      if (!Number.isFinite(minWX)) {
+        minWX = 200; minWY = 200; maxWX = WORLD_W - 200; maxWY = WORLD_H - 200;
+      }
+
+      // Pre-bake offscreen starfield tiles & glow/nebula sprites (0 per-frame allocation)
+      const TILE_SIZE = 960;
+      let farStarTile = null;
+      let midStarTile = null;
+      let glowSprites = new Map();
+      let nebulaSprites = new Map();
+      let cachedThemeIsLight = null;
+
+      function makeGlowSprite(colorStr, size = 96, coreAlpha = 0.65) {
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        const gctx = c.getContext("2d");
+        const half = size * 0.5;
+        const grad = gctx.createRadialGradient(half, half, 0, half, half, half);
+        grad.addColorStop(0, hexToRgba(colorStr, coreAlpha));
+        grad.addColorStop(0.28, hexToRgba(colorStr, coreAlpha * 0.48));
+        grad.addColorStop(0.65, hexToRgba(colorStr, coreAlpha * 0.12));
+        grad.addColorStop(1, hexToRgba(colorStr, 0));
+        gctx.fillStyle = grad;
+        gctx.fillRect(0, 0, size, size);
+        return c;
+      }
+
+      function makeNebulaSprite(domCol, domIdx, isLight) {
+        const size = 320;
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        const nctx = c.getContext("2d");
+        const mid = size * 0.5;
+        const accents = ["#b08ae6", "#8bc9b0", "#d98ba2", "#e6be7a"];
+        const accent = accents[domIdx % accents.length];
+
+        const lobes = [
+          { ox: 0, oy: 0, r: 152, col: domCol, a: isLight ? 0.15 : 0.22 },
+          { ox: -34, oy: -22, r: 108, col: accent, a: isLight ? 0.08 : 0.11 },
+          { ox: 36, oy: 26, r: 112, col: domCol, a: isLight ? 0.09 : 0.13 },
+        ];
+        for (const lb of lobes) {
+          const g = nctx.createRadialGradient(mid + lb.ox, mid + lb.oy, 4, mid + lb.ox, mid + lb.oy, lb.r);
+          g.addColorStop(0, hexToRgba(lb.col, lb.a));
+          g.addColorStop(0.55, hexToRgba(lb.col, lb.a * 0.36));
+          g.addColorStop(1, hexToRgba(lb.col, 0));
+          nctx.fillStyle = g;
+          nctx.beginPath();
+          nctx.arc(mid + lb.ox, mid + lb.oy, lb.r, 0, Math.PI * 2);
+          nctx.fill();
+        }
+        // Subtle cosmic dust micro-speckles inside nebula
+        for (let k = 0; k < 30; k++) {
+          const h1 = Math.sin((domIdx + 1) * 97.13 + k * 19.37) * 43758.5453;
+          const h2 = Math.sin((domIdx + 1) * 53.71 + k * 41.89) * 24634.6345;
+          const ang = (h1 - Math.floor(h1)) * Math.PI * 2;
+          const dist = Math.sqrt(h2 - Math.floor(h2)) * 124;
+          const sx = mid + Math.cos(ang) * dist;
+          const sy = mid + Math.sin(ang) * dist;
+          nctx.fillStyle = hexToRgba(domCol, isLight ? 0.22 : 0.32);
+          nctx.fillRect(sx, sy, 1.3, 1.3);
+        }
+        return c;
+      }
+
+      function buildStarTile(count, isLight, seedOffset, includeGlints) {
+        const c = document.createElement("canvas");
+        c.width = TILE_SIZE;
+        c.height = TILE_SIZE;
+        const sctx = c.getContext("2d");
+        const darkHues = ["#f4eefc", "#d8c3f7", "#e6be7a", "#8bc9b0", "#d98ba2"];
+        const lightHues = ["#6d4aa3", "#8a5600", "#256f58", "#9b3d5c", "#524136"];
+        const palette = isLight ? lightHues : darkHues;
+
+        for (let i = 0; i < count; i++) {
+          const s1 = Math.sin((i + seedOffset) * 12.9898) * 43758.5453;
+          const s2 = Math.sin((i + seedOffset) * 78.233 + 1.7) * 24634.6345;
+          const s3 = Math.sin((i + seedOffset) * 45.164 + 3.1) * 19283.123;
+          const x = (s1 - Math.floor(s1)) * TILE_SIZE;
+          const y = (s2 - Math.floor(s2)) * TILE_SIZE;
+          const r = (includeGlints ? 0.75 : 0.45) + (s3 - Math.floor(s3)) * (includeGlints ? 1.15 : 0.75);
+          const alpha = (isLight ? 0.14 : 0.22) + (i % 6) * (isLight ? 0.04 : 0.075);
+          const hue = palette[i % palette.length];
+          sctx.fillStyle = hexToRgba(hue, alpha);
+          sctx.beginPath();
+          sctx.arc(x, y, r, 0, Math.PI * 2);
+          sctx.fill();
+
+          if (includeGlints && i % 5 === 0) {
+            sctx.strokeStyle = hexToRgba(hue, alpha * 0.55);
+            sctx.lineWidth = 0.7;
+            sctx.beginPath();
+            sctx.moveTo(x - r * 3.2, y);
+            sctx.lineTo(x + r * 3.2, y);
+            sctx.moveTo(x, y - r * 3.2);
+            sctx.lineTo(x, y + r * 3.2);
+            sctx.stroke();
+          }
+        }
+        return c;
+      }
+
+      const twinkleStars = Array.from({ length: 24 }, (_, idx) => {
+        const s1 = Math.sin(idx * 31.71 + 4.2) * 43758.5453;
+        const s2 = Math.sin(idx * 67.13 + 9.4) * 24634.6345;
         return {
-          x: (s1 - Math.floor(s1)) * w,
-          y: (s2 - Math.floor(s2)) * h,
-          r: 0.55 + (s3 - Math.floor(s3)) * 1.15,
-          a: 0.14 + ((idx % 5) * 0.06),
+          u: s1 - Math.floor(s1),
+          v: s2 - Math.floor(s2),
+          r: 0.9 + (idx % 3) * 0.45,
+          phase: idx * 0.73,
+          speed: 1.3 + (idx % 5) * 0.35,
+          hue: idx % 2 === 0 ? "#d8c3f7" : "#e6be7a",
         };
       });
 
-      const cam = { panX: 0, panY: 0, zoom: 1.0 };
-      const zoomReadout = document.getElementById("graphZoomReadout");
-      function updateZoomReadout() {
-        if (zoomReadout) zoomReadout.textContent = `${cam.zoom.toFixed(1)}×`;
+      function ensureThemeCaches(force = false) {
+        const isLight = document.body.classList.contains("ivory-theme");
+        if (!force && cachedThemeIsLight === isLight && farStarTile) return isLight;
+        cachedThemeIsLight = isLight;
+        farStarTile = buildStarTile(260, isLight, 11, false);
+        midStarTile = buildStarTile(84, isLight, 709, true);
+        glowSprites = new Map();
+        nebulaSprites = new Map();
+        for (const dom of rawDomains) {
+          const col = DOMAIN_COLORS[dom] || "#b08ae6";
+          if (!glowSprites.has(col)) glowSprites.set(col, makeGlowSprite(col, 96, isLight ? 0.42 : 0.68));
+          nebulaSprites.set(dom, makeNebulaSprite(col, rawDomains.indexOf(dom), isLight));
+        }
+        glowSprites.set("__gold__", makeGlowSprite(isLight ? "#9a5c06" : "#f5d48a", 96, isLight ? 0.46 : 0.78));
+        glowSprites.set("__violet__", makeGlowSprite(isLight ? "#6d4aa3" : "#d8c3f7", 96, isLight ? 0.42 : 0.72));
+        glowSprites.set("__focus__", makeGlowSprite(isLight ? "#4b2d7d" : "#fff7e4", 112, isLight ? 0.50 : 0.85));
+        return isLight;
       }
-      updateZoomReadout();
+      ensureThemeCaches(true);
+
+      // Legend & Galaxy Warp Strip
+      const totalTextbooks = nodes.filter(n => n._isTextbook).length;
+      const totalPapers = nodes.filter(n => !n._isTextbook && !n._isNote).length;
+      const totalBridges = edges.filter(e => e.cross_domain).length;
+
+      const legendEl = document.getElementById("graphLegend");
+      if (legendEl) {
+        legendEl.innerHTML =
+          `<span>${rawDomains.length} Galaxies</span>` +
+          `<span class="legend-key-sep">·</span>` +
+          `<span title="Open Textbook Pulsar Beacon">✦ ${totalTextbooks} Textbooks</span>` +
+          `<span class="legend-key-sep">·</span>` +
+          `<span title="Research Paper (brightness & size by citations)">● ${totalPapers} Papers</span>` +
+          (includeVault ? `<span class="legend-key-sep">·</span><span title="Obsidian Vault Note">◆ Vault Notes</span>` : "") +
+          `<span class="legend-key-sep">·</span>` +
+          `<span title="Cross-Domain Synaptic Bridges">⇄ ${totalBridges} Bridges</span>` +
+          `<span class="legend-key-sep">·</span>` +
+          `<span title="Concentric Epoch Rings">L1 Core → L4 Frontier</span>`;
+      }
+
+      const galaxyStripEl = document.getElementById("graphGalaxyStrip");
+      let focusedDomain = null;
+      function syncGalaxyStripActive() {
+        if (!galaxyStripEl) return;
+        galaxyStripEl.querySelectorAll(".galaxy-warp-pill").forEach(btn => {
+          const dom = btn.getAttribute("data-galaxy") || "";
+          btn.classList.toggle("active", (focusedDomain || "") === dom);
+        });
+      }
+      if (galaxyStripEl) {
+        const allPill = `<button type="button" class="galaxy-warp-pill active" data-galaxy=""><span class="legend-dot" style="background:var(--violet-light);margin-right:0;"></span>All Universe <span class="galaxy-warp-count">${nodes.length}</span></button>`;
+        const domPills = rawDomains.map(dom => {
+          const col = DOMAIN_COLORS[dom] || "#b08ae6";
+          const cnt = domainStats[dom]?.total || 0;
+          return `<button type="button" class="galaxy-warp-pill" data-galaxy="${escapeHtml(dom)}"><span class="legend-dot" style="background:${col};margin-right:0;"></span>${escapeHtml(dom)} <span class="galaxy-warp-count">${cnt}</span></button>`;
+        }).join("");
+        galaxyStripEl.innerHTML = allPill + domPills;
+        galaxyStripEl.querySelectorAll(".galaxy-warp-pill").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const dom = btn.getAttribute("data-galaxy") || "";
+            if (!dom) {
+              focusedDomain = null;
+              selected = null;
+              hovered = null;
+              fitUniverseCamera(false);
+              renderUniverseOverview();
+            } else {
+              flyToDomain(dom);
+            }
+            syncGalaxyStripActive();
+          });
+        });
+      }
+
+      // Camera state with smooth lerp & kinetic inertia
+      const cam = {
+        panX: 0,
+        panY: 0,
+        zoom: 0.5,
+        targetPanX: 0,
+        targetPanY: 0,
+        targetZoom: 0.5,
+        vx: 0,
+        vy: 0,
+      };
+      const zoomReadout = document.getElementById("graphZoomReadout");
+      const telemetryPill = document.getElementById("graphTelemetryPill");
+      let hovered = null;
+      let hoveredDomain = null;
+      let selected = null;
+      let bridgesOnly = Boolean(document.getElementById("bridgeOnlyToggle")?.checked);
+      let showNebulaeOrbits = document.getElementById("nebulaeOrbitsToggle")
+        ? document.getElementById("nebulaeOrbitsToggle").checked
+        : true;
+      let searchQuery = (document.getElementById("graphSearchInput")?.value || "").trim().toLowerCase();
+      let matchSet = new Set();
+      let matchList = [];
+      let matchCursor = -1;
+      let rafId = 0;
+      let lastFrameMs = performance.now();
+      let destroyed = false;
+      let isPanning = false;
+      let didDrag = false;
+      let hudDirty = true;
+
+      function fitUniverseCamera(immediate = false) {
+        const spanW = Math.max(400, maxWX - minWX);
+        const spanH = Math.max(300, maxWY - minWY);
+        const pad = 42;
+        const fitZ = Math.max(MIN_ZOOM, Math.min(1.25, Math.min((w - pad * 2) / spanW, (h - pad * 2) / spanH)));
+        const midX = (minWX + maxWX) * 0.5;
+        const midY = (minWY + maxWY) * 0.5;
+        cam.targetZoom = fitZ;
+        cam.targetPanX = w * 0.5 - midX * fitZ;
+        cam.targetPanY = h * 0.5 - midY * fitZ;
+        cam.vx = 0;
+        cam.vy = 0;
+        if (immediate) {
+          cam.zoom = cam.targetZoom;
+          cam.panX = cam.targetPanX;
+          cam.panY = cam.targetPanY;
+        }
+        updateHudReadouts();
+        wake();
+      }
 
       function worldToScreen(wx, wy) {
         return [wx * cam.zoom + cam.panX, wy * cam.zoom + cam.panY];
@@ -5278,82 +6234,243 @@
         return [(sx - cam.panX) / cam.zoom, (sy - cam.panY) / cam.zoom];
       }
 
-      let hovered = null;
-      let selected = null;
-      let bridgesOnly = document.getElementById("bridgeOnlyToggle").checked;
-      let searchQuery = (document.getElementById("graphSearchInput")?.value || "").trim().toLowerCase();
-      let matchSet = new Set();
+      function flyToWorld(wx, wy, targetZ = 1.45) {
+        const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, targetZ));
+        cam.targetZoom = z;
+        cam.targetPanX = w * 0.5 - wx * z;
+        cam.targetPanY = h * 0.5 - wy * z;
+        cam.vx = 0;
+        cam.vy = 0;
+        wake();
+      }
+
+      function setZoomAround(newZoom, pivotSx = w * 0.5, pivotSy = h * 0.5, immediate = false) {
+        const clamped = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newZoom));
+        const [wx, wy] = screenToWorld(pivotSx, pivotSy);
+        cam.targetZoom = clamped;
+        cam.targetPanX = pivotSx - wx * clamped;
+        cam.targetPanY = pivotSy - wy * clamped;
+        cam.vx = 0;
+        cam.vy = 0;
+        if (immediate) {
+          cam.zoom = cam.targetZoom;
+          cam.panX = cam.targetPanX;
+          cam.panY = cam.targetPanY;
+        }
+        updateHudReadouts();
+        wake();
+      }
+
+      function updateHudReadouts() {
+        if (zoomReadout) zoomReadout.textContent = `${Math.round(cam.zoom * 100)}%`;
+        if (telemetryPill) {
+          let visibleCount = 0;
+          for (const n of nodes) {
+            const sx = n.x * cam.zoom + cam.panX;
+            const sy = n.y * cam.zoom + cam.panY;
+            if (sx >= -12 && sx <= w + 12 && sy >= -12 && sy <= h + 12) visibleCount++;
+          }
+          const scopeLabel = selected
+            ? selected.domain
+            : (focusedDomain || `${rawDomains.length} Galaxies`);
+          telemetryPill.textContent = `${visibleCount} / ${nodes.length} bodies in view · ${scopeLabel}`;
+        }
+      }
 
       function refreshSearchMatches() {
         const countEl = document.getElementById("graphSearchCount");
         matchSet.clear();
+        matchList = [];
+        matchCursor = -1;
         if (!searchQuery) {
           if (countEl) countEl.textContent = "";
           return;
         }
         const cleanQ = searchQuery.startsWith("#") ? searchQuery.slice(1) : searchQuery;
         for (const n of nodes) {
-          if (n._hay.includes(cleanQ)) matchSet.add(n.id);
+          if (n._hay.includes(cleanQ)) {
+            matchSet.add(n.id);
+            matchList.push(n);
+          }
         }
+        matchList.sort((a, b) => b._weightScore - a._weightScore);
         if (countEl) countEl.textContent = `${matchSet.size} hit${matchSet.size === 1 ? "" : "s"}`;
       }
       refreshSearchMatches();
 
-      document.getElementById("bridgeOnlyToggle").onchange = (ev) => { bridgesOnly = ev.target.checked; drawGraph(); };
+      function jumpToNextSearchMatch() {
+        if (!matchList.length) return;
+        matchCursor = (matchCursor + 1) % matchList.length;
+        const hit = matchList[matchCursor];
+        const countEl = document.getElementById("graphSearchCount");
+        if (countEl) countEl.textContent = `${matchCursor + 1}/${matchList.length}`;
+        focusGraphNodeById(hit.id, Math.max(1.55, cam.targetZoom));
+      }
+
+      const bridgeToggleEl = document.getElementById("bridgeOnlyToggle");
+      if (bridgeToggleEl) bridgeToggleEl.onchange = (ev) => { bridgesOnly = ev.target.checked; wake(); };
+      const nebToggleEl = document.getElementById("nebulaeOrbitsToggle");
+      if (nebToggleEl) nebToggleEl.onchange = (ev) => { showNebulaeOrbits = ev.target.checked; wake(); };
+
       const gSearch = document.getElementById("graphSearchInput");
       if (gSearch) {
         gSearch.oninput = () => {
           searchQuery = gSearch.value.trim().toLowerCase();
           refreshSearchMatches();
-          drawGraph();
+          wake();
+        };
+        gSearch.onkeydown = (ev) => {
+          if (ev.key === "Enter") {
+            ev.preventDefault();
+            jumpToNextSearchMatch();
+          }
         };
       }
+      const gSearchNextBtn = document.getElementById("graphSearchNextBtn");
+      if (gSearchNextBtn) gSearchNextBtn.onclick = jumpToNextSearchMatch;
 
-      function setZoomAround(newZoom, pivotSx = w / 2, pivotSy = h / 2) {
-        const clamped = Math.max(0.6, Math.min(2.8, newZoom));
-        const [wx, wy] = screenToWorld(pivotSx, pivotSy);
-        cam.zoom = clamped;
-        cam.panX = pivotSx - wx * cam.zoom;
-        cam.panY = pivotSy - wy * cam.zoom;
-        updateZoomReadout();
-        drawGraph();
-      }
-      document.getElementById("graphZoomInBtn").onclick = () => setZoomAround(cam.zoom * 1.22);
-      document.getElementById("graphZoomOutBtn").onclick = () => setZoomAround(cam.zoom / 1.22);
-      document.getElementById("graphZoomResetBtn").onclick = () => {
-        cam.zoom = 1.0; cam.panX = 0; cam.panY = 0;
-        updateZoomReadout();
-        drawGraph();
+      const zoomInBtn = document.getElementById("graphZoomInBtn");
+      const zoomOutBtn = document.getElementById("graphZoomOutBtn");
+      const zoomResetBtn = document.getElementById("graphZoomResetBtn");
+      if (zoomInBtn) zoomInBtn.onclick = () => setZoomAround(cam.targetZoom * 1.28);
+      if (zoomOutBtn) zoomOutBtn.onclick = () => setZoomAround(cam.targetZoom / 1.28);
+      if (zoomResetBtn) zoomResetBtn.onclick = () => {
+        focusedDomain = null;
+        syncGalaxyStripActive();
+        fitUniverseCamera(false);
       };
 
-      function focusGraphNodeById(nodeId) {
+      function flyToDomain(dom) {
+        const anchor = DOMAIN_ANCHORS[dom];
+        if (!anchor) return;
+        focusedDomain = dom;
+        selected = null;
+        hovered = null;
+        syncGalaxyStripActive();
+        const rad = domainRadius[dom] || 200;
+        const targetZ = Math.max(0.95, Math.min(2.1, Math.min(w, h) / (rad * 2.45)));
+        flyToWorld(anchor[0], anchor[1], targetZ);
+        renderDomainDossier(dom);
+      }
+
+      function focusGraphNodeById(nodeId, desiredZoom = null) {
         const target = byId.get(nodeId);
         if (!target) return;
         selected = target;
         hovered = null;
-        const [sx, sy] = worldToScreen(target.x, target.y);
-        if (sx < 60 || sx > w - 60 || sy < 60 || sy > h - 60) {
-          cam.panX = w * 0.5 - target.x * cam.zoom;
-          cam.panY = h * 0.5 - target.y * cam.zoom;
-        }
+        focusedDomain = target.domain || null;
+        syncGalaxyStripActive();
+        const z = desiredZoom || Math.max(1.38, cam.targetZoom);
+        flyToWorld(target.baseX, target.baseY, z);
         inspectNode(target);
-        drawGraph();
+      }
+
+      function renderUniverseOverview() {
+        const panel = document.getElementById("graphInspector");
+        if (!panel) return;
+        const topHubs = [...nodes]
+          .sort((a, b) => (b._crossDegree - a._crossDegree) || (b._weightScore - a._weightScore))
+          .slice(0, 7);
+        const hubHtml = topHubs.map(n => {
+          const icon = n._isNote ? "◆" : (n._isTextbook ? "✦" : "●");
+          return `
+            <button type="button" class="neighbor-item" data-warp-id="${escapeHtml(String(n.id))}">
+              <div class="neighbor-meta">
+                <span>${icon} ${escapeHtml(n.domain)}</span>
+                <span class="neighbor-bridge-badge">${n._crossDegree} bridges</span>
+              </div>
+              <div class="neighbor-title">${escapeHtml(n.title)}</div>
+            </button>
+          `;
+        }).join("");
+
+        panel.innerHTML = `
+          <div class="notes-label" style="margin-top:0;">Celestial Dossier · Universe Atlas</div>
+          <h3 style="margin:4px 0 6px;font-size:19px;line-height:1.25;">Grand Knowledge Universe</h3>
+          <p style="font-size:13px;color:var(--ink-soft);margin:0 0 8px;">Twelve orbital constellations connecting foundational open textbooks with frontier research.</p>
+          <div class="dossier-stats-row">
+            <div class="dossier-stat-box"><div class="dossier-stat-val">${totalTextbooks}</div><div class="dossier-stat-lbl">Textbooks</div></div>
+            <div class="dossier-stat-box"><div class="dossier-stat-val">${totalPapers}</div><div class="dossier-stat-lbl">Papers</div></div>
+            <div class="dossier-stat-box"><div class="dossier-stat-val">${totalBridges}</div><div class="dossier-stat-lbl">Bridges</div></div>
+          </div>
+          <div class="notes-label" style="margin-top:6px;">Major Cross-Domain Bridge Stars</div>
+          <div class="inspector-neighbors">${hubHtml}</div>
+        `;
+        panel.querySelectorAll("[data-warp-id]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const rawId = btn.getAttribute("data-warp-id");
+            const matched = nodes.find(x => String(x.id) === rawId);
+            if (matched) focusGraphNodeById(matched.id, 1.55);
+          });
+        });
+      }
+
+      function renderDomainDossier(dom) {
+        const panel = document.getElementById("graphInspector");
+        if (!panel) return;
+        const ds = domainStats[dom] || { total: 0, textbooks: 0, papers: 0, bridges: 0, subtopics: [] };
+        const meta = getDomainMeta(dom, domainOrderIdx(dom));
+        const list = [...(nodesByDomain[dom] || [])].sort((a, b) => (Number(b._isTextbook) - Number(a._isTextbook)) || (b._weightScore - a._weightScore));
+        const itemsHtml = list.slice(0, 12).map(n => {
+          const icon = n._isNote ? "◆" : (n._isTextbook ? "✦" : "●");
+          return `
+            <button type="button" class="neighbor-item" data-warp-id="${escapeHtml(String(n.id))}">
+              <div class="neighbor-meta">
+                <span>${icon} L${n._stage} ${escapeHtml(n._stageLabel)}</span>
+                <span>${n._isTextbook ? "Open Textbook" : (n.year || "n.d.")}</span>
+              </div>
+              <div class="neighbor-title">${escapeHtml(n.title)}</div>
+            </button>
+          `;
+        }).join("");
+
+        panel.innerHTML = `
+          <div class="notes-label" style="margin-top:0;">Constellation ${escapeHtml(meta.roman || "")} · Galaxy Dossier</div>
+          <h3 style="margin:4px 0 6px;font-size:19px;line-height:1.25;">${escapeHtml(dom)}</h3>
+          <p style="font-size:13px;color:var(--ink-soft);margin:0 0 8px;">${escapeHtml(meta.desc || "")}</p>
+          <div class="dossier-stats-row">
+            <div class="dossier-stat-box"><div class="dossier-stat-val">${ds.textbooks}</div><div class="dossier-stat-lbl">Textbooks</div></div>
+            <div class="dossier-stat-box"><div class="dossier-stat-val">${ds.papers}</div><div class="dossier-stat-lbl">Papers</div></div>
+            <div class="dossier-stat-box"><div class="dossier-stat-val">${ds.bridges}</div><div class="dossier-stat-lbl">Bridges</div></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+            <button type="button" class="btn btn-primary" id="dossierArchiveDomainBtn">Open Pillar in Archive</button>
+            <button type="button" class="btn" id="dossierResetOrbitBtn">All Galaxies</button>
+          </div>
+          <div class="notes-label" style="margin-top:4px;">Beacons &amp; Landmark Stars (${list.length})</div>
+          <div class="inspector-neighbors">${itemsHtml}</div>
+        `;
+        panel.querySelector("#dossierArchiveDomainBtn")?.addEventListener("click", () => window.jumpToArchiveDomain(dom));
+        panel.querySelector("#dossierResetOrbitBtn")?.addEventListener("click", () => {
+          focusedDomain = null;
+          syncGalaxyStripActive();
+          fitUniverseCamera(false);
+          renderUniverseOverview();
+        });
+        panel.querySelectorAll("[data-warp-id]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const rawId = btn.getAttribute("data-warp-id");
+            const matched = nodes.find(x => String(x.id) === rawId);
+            if (matched) focusGraphNodeById(matched.id, 1.75);
+          });
+        });
       }
 
       function inspectNode(n) {
         const panel = document.getElementById("graphInspector");
-        if (!n) return;
+        if (!panel || !n) return;
         const neighborEdges = edges
           .filter(e => e.source === n.id || e.target === n.id)
           .sort((a, b) => (Number(b.cross_domain) - Number(a.cross_domain)) || ((b.weight || 0) - (a.weight || 0)));
         const crossCount = neighborEdges.filter(e => e.cross_domain).length;
-        const isNote = n.node_type === "note";
-        const isTextbook = (n.resource_type || "paper") === "textbook";
-        const kindLabel = isNote ? "Vault Note" : (isTextbook ? "Open Textbook" : "Research Paper");
+        const isNote = n._isNote;
+        const isTextbook = n._isTextbook;
+        const kindLabel = isNote ? "◆ Vault Note" : (isTextbook ? "✦ Open Textbook" : "● Research Paper");
+        const openBtnLabel = isNote ? "Open in Notes Vault" : (isTextbook ? "Open Textbook" : "Open Paper");
 
-        const neighborHtml = neighborEdges.slice(0, 12).map(e => {
+        const neighborHtml = neighborEdges.slice(0, 14).map(e => {
           const nb = e.source === n.id ? e.t : e.s;
-          const nbIcon = nb.node_type === "note" ? "◆" : ((nb.resource_type || "paper") === "textbook" ? "✦" : "●");
+          const nbIcon = nb._isNote ? "◆" : (nb._isTextbook ? "✦" : "●");
           const sharedStr = (e.shared_tags || []).slice(0, 3).map(t => `#${t}`).join(" ");
           return `
             <button type="button" class="neighbor-item" data-neighbor-id="${escapeHtml(String(nb.id))}">
@@ -5368,23 +6485,28 @@
         }).join("");
 
         panel.innerHTML = `
-          <div class="notes-label" style="margin-top:0;">${escapeHtml(kindLabel)} · ${escapeHtml(n.domain)} · ${escapeHtml(isNote ? n.rel_path : (n.year || "n.d."))}</div>
+          <div class="notes-label" style="margin-top:0;">${escapeHtml(kindLabel)} · ${escapeHtml(n.domain)} · L${n._stage} ${escapeHtml(n._stageLabel)}</div>
           <h3 style="margin:4px 0 8px;font-size:17.5px;line-height:1.3;">${escapeHtml(n.title)}</h3>
-          <div style="font-size:13px;color:var(--ink-soft);margin-bottom:8px;">${escapeHtml(n.subtopic)} · ${neighborEdges.length} links (${crossCount} cross-domain)</div>
+          <div style="font-size:12.5px;color:var(--ink-soft);margin-bottom:8px;">
+            ${escapeHtml(n.subtopic || "General")} · ${escapeHtml(isNote ? (n.rel_path || "Note") : (n.year || "n.d."))}
+            ${!isNote && n.cited_by_count ? ` · ${Number(n.cited_by_count).toLocaleString()} citations` : ""}
+          </div>
           <div class="tag-wrap" style="margin-bottom:12px;">
             ${(n.tags || []).map(t => `<button type="button" class="tag-btn graph-tag-pill" data-graph-tag="${escapeHtml(t)}" title="Filter Archive by #${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join("")}
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
             ${isNote
-              ? `<button type="button" class="btn btn-primary" onclick="openNoteFromGraph(${n.doc_id})">Open in Notes Vault</button>`
-              : `<button type="button" class="btn btn-primary" onclick="openReader(${n.id})">Open in Reading Room</button>`}
+              ? `<button type="button" class="btn btn-primary" onclick="openNoteFromGraph(${n.doc_id})">${openBtnLabel}</button>`
+              : `<button type="button" class="btn btn-primary" onclick="openReader(${n.id})">${openBtnLabel}</button>`}
+            <button type="button" class="btn" id="dossierWarpGalaxyBtn">Galaxy View</button>
           </div>
-          <div class="notes-label" style="margin-top:6px;">Connected Bridges &amp; Neighbors (${neighborEdges.length})</div>
+          <div class="notes-label" style="margin-top:6px;">Orbital Neighbors &amp; Bridges (${neighborEdges.length} · ${crossCount} cross)</div>
           <div class="inspector-neighbors">
             ${neighborHtml || `<div style="font-size:12.5px;color:var(--ink-dim);">No direct edges in current filter.</div>`}
           </div>
         `;
 
+        panel.querySelector("#dossierWarpGalaxyBtn")?.addEventListener("click", () => flyToDomain(n.domain));
         panel.querySelectorAll(".graph-tag-pill").forEach(btn => {
           btn.addEventListener("click", () => window.jumpToArchiveTag(btn.getAttribute("data-graph-tag")));
         });
@@ -5397,6 +6519,9 @@
         });
       }
 
+      renderUniverseOverview();
+
+      // Canvas shape primitives
       function drawRoundedPill(x, y, rw, rh, rad) {
         const r = Math.min(rad, rw / 2, rh / 2);
         ctx.beginPath();
@@ -5428,25 +6553,48 @@
       function drawDiamond(cx, cy, r) {
         ctx.beginPath();
         ctx.moveTo(cx, cy - r);
-        ctx.lineTo(cx + r * 0.88, cy);
+        ctx.lineTo(cx + r * 0.86, cy);
         ctx.lineTo(cx, cy + r);
-        ctx.lineTo(cx - r * 0.88, cy);
+        ctx.lineTo(cx - r * 0.86, cy);
         ctx.closePath();
       }
 
-      function drawGraph() {
+      function drawTiledStars(tile, parallaxX, parallaxY) {
+        if (!tile) return;
+        const ox = ((parallaxX % TILE_SIZE) + TILE_SIZE) % TILE_SIZE - TILE_SIZE;
+        const oy = ((parallaxY % TILE_SIZE) + TILE_SIZE) % TILE_SIZE - TILE_SIZE;
+        for (let x = ox; x < w; x += TILE_SIZE) {
+          for (let y = oy; y < h; y += TILE_SIZE) {
+            ctx.drawImage(tile, x, y);
+          }
+        }
+      }
+
+      let animTime = 0;
+
+      function drawGraph(tSec) {
+        const isLight = ensureThemeCaches(false);
+        const calm = document.body.classList.contains("calm-motion");
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
-        const isLight = document.body.classList.contains("ivory-theme");
 
-        // 1. Subtle starry dust in screen space
-        for (const st of stars) {
-          ctx.fillStyle = isLight
-            ? `rgba(109, 74, 163, ${st.a * 0.45})`
-            : `rgba(230, 190, 122, ${st.a * 0.75})`;
-          ctx.beginPath();
-          ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-          ctx.fill();
+        // 1. Multi-depth parallax starfields (0 per-frame allocation)
+        drawTiledStars(farStarTile, cam.panX * 0.05, cam.panY * 0.05);
+        drawTiledStars(midStarTile, cam.panX * 0.14, cam.panY * 0.14);
+
+        // Gentle twinkling accent stars in screen space
+        if (!calm) {
+          for (const st of twinkleStars) {
+            const tw = 0.22 + 0.55 * (0.5 + 0.5 * Math.sin(tSec * st.speed + st.phase));
+            const sx = (st.u * w + cam.panX * 0.09) % w;
+            const sy = (st.v * h + cam.panY * 0.09) % h;
+            const px = sx < 0 ? sx + w : sx;
+            const py = sy < 0 ? sy + h : sy;
+            ctx.fillStyle = hexToRgba(isLight ? "#6d4aa3" : st.hue, isLight ? tw * 0.35 : tw);
+            ctx.beginPath();
+            ctx.arc(px, py, st.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
 
         // Apply pan/zoom world transform
@@ -5454,80 +6602,22 @@
         ctx.translate(cam.panX, cam.panY);
         ctx.scale(cam.zoom, cam.zoom);
 
-        // 2. Astrolabe outer celestial rings
-        ctx.save();
-        ctx.strokeStyle = isLight ? "rgba(109, 74, 163, 0.11)" : "rgba(216, 195, 247, 0.08)";
-        ctx.lineWidth = 0.8 / cam.zoom;
-        ctx.setLineDash([4 / cam.zoom, 8 / cam.zoom]);
-        ctx.beginPath();
-        ctx.arc(w * 0.5, h * 0.5, Math.min(w, h) * 0.44, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(w * 0.5, h * 0.5, Math.min(w, h) * 0.25, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-
-        // 3. Soft radial nebula glow halos + faint orbital rings around each domain anchor
-        for (const [dom, [ax, ay]] of Object.entries(DOMAIN_ANCHORS)) {
-          const domCol = DOMAIN_COLORS[dom] || "#b08ae6";
-          const nebR = paperDomains.length > 6 ? 78 : 112;
-          const grad = ctx.createRadialGradient(ax, ay, 4, ax, ay, nebR);
-          grad.addColorStop(0, hexToRgba(domCol, isLight ? 0.14 : 0.17));
-          grad.addColorStop(0.55, hexToRgba(domCol, isLight ? 0.05 : 0.06));
-          grad.addColorStop(1, hexToRgba(domCol, 0));
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(ax, ay, nebR, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.save();
-          ctx.strokeStyle = hexToRgba(domCol, isLight ? 0.22 : 0.20);
-          ctx.lineWidth = 0.75 / cam.zoom;
-          ctx.setLineDash([3 / cam.zoom, 5 / cam.zoom]);
-          ctx.beginPath();
-          ctx.arc(ax, ay, nebR * 0.62, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        // 4. Curved quadratic arcs for links
-        const activeId = (hovered || selected)?.id;
-        const hasSearch = searchQuery.length > 0;
-        for (const e of edges) {
-          if (bridgesOnly && !e.cross_domain) continue;
-          const linkedToActive = activeId != null && (e.source === activeId || e.target === activeId);
-          const linkedToSearch = hasSearch && matchSet.has(e.source) && matchSet.has(e.target);
-
-          const dx = e.t.x - e.s.x, dy = e.t.y - e.s.y;
-          const dist = Math.hypot(dx, dy) || 1;
-          const sign = ((Number(e.source) || 0) * 31 + (Number(e.target) || 0) * 17) % 2 === 0 ? 1 : -1;
-          const bend = Math.min(34, dist * 0.14) * sign;
-          const cpx = (e.s.x + e.t.x) * 0.5 - (dy / dist) * bend;
-          const cpy = (e.s.y + e.t.y) * 0.5 + (dx / dist) * bend;
-
-          ctx.save();
-          ctx.beginPath();
-          ctx.moveTo(e.s.x, e.s.y);
-          ctx.quadraticCurveTo(cpx, cpy, e.t.x, e.t.y);
-          if (linkedToActive || linkedToSearch) {
-            ctx.strokeStyle = isLight
-              ? (e.cross_domain ? "rgba(154, 92, 6, 0.88)" : "rgba(109, 74, 163, 0.72)")
-              : (e.cross_domain ? "rgba(230, 190, 122, 0.92)" : "rgba(216, 195, 247, 0.75)");
-            ctx.lineWidth = (e.cross_domain ? 2.1 : 1.35) / Math.sqrt(cam.zoom);
-            ctx.shadowColor = e.cross_domain ? "rgba(230, 190, 122, 0.65)" : "rgba(176, 138, 230, 0.55)";
-            ctx.shadowBlur = 7;
+        // Update gentle micro-orbital positions
+        for (const n of nodes) {
+          if (calm) {
+            n.x = n.baseX;
+            n.y = n.baseY;
           } else {
-            const dimMul = (activeId != null || hasSearch) ? 0.35 : 1.0;
-            ctx.strokeStyle = isLight
-              ? (e.cross_domain ? `rgba(138, 86, 0, ${0.22 * dimMul})` : `rgba(109, 74, 163, ${0.13 * dimMul})`)
-              : (e.cross_domain ? `rgba(230, 190, 122, ${0.22 * dimMul})` : `rgba(148, 122, 194, ${0.14 * dimMul})`);
-            ctx.lineWidth = (e.cross_domain ? 0.95 : 0.6) / Math.sqrt(cam.zoom);
+            n.x = n.baseX + Math.cos(tSec * n._driftSpeed + n._phase) * n._driftAmp;
+            n.y = n.baseY + Math.sin(tSec * n._driftSpeed * 0.85 + n._phase) * n._driftAmp;
           }
-          ctx.stroke();
-          ctx.restore();
         }
 
-        // 5. Constellation star nodes (Textbooks = diamond-crowned beacons, Notes = warm amber diamonds, Papers = glowing stars)
+        const focusNode = hovered || selected;
+        const activeId = focusNode ? focusNode.id : null;
+        const hasSearch = searchQuery.length > 0;
+        const activeDomainScope = focusNode ? focusNode.domain : (hoveredDomain || focusedDomain);
+
         const activeNeighborIds = new Set();
         if (activeId != null) {
           for (const e of edges) {
@@ -5535,140 +6625,434 @@
             else if (e.target === activeId) activeNeighborIds.add(e.source);
           }
         }
+
+        // 2. Astronomical coordinate grid & grand ecliptic astrolabe
+        if (showNebulaeOrbits) {
+          ctx.save();
+          ctx.strokeStyle = isLight ? "rgba(109, 74, 163, 0.08)" : "rgba(216, 195, 247, 0.055)";
+          ctx.lineWidth = 0.8 / cam.zoom;
+          // Celestial meridians every 30 degrees
+          for (let deg = 0; deg < 180; deg += 30) {
+            const rad = (deg * Math.PI) / 180;
+            const x1 = CX + Math.cos(rad) * 1120;
+            const y1 = CY + Math.sin(rad) * 820;
+            const x2 = CX - Math.cos(rad) * 1120;
+            const y2 = CY - Math.sin(rad) * 820;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+          }
+          // Ecliptic rings
+          ctx.setLineDash([5 / cam.zoom, 9 / cam.zoom]);
+          ctx.strokeStyle = isLight ? "rgba(109, 74, 163, 0.12)" : "rgba(216, 195, 247, 0.09)";
+          ctx.beginPath();
+          ctx.ellipse(CX, CY, 690, 495, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(CX, CY, 895, 640, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          // 3. Pre-baked layered Domain Nebulae + Concentric Stage Orbit Rings (L1..L4)
+          for (const dom of rawDomains) {
+            const [ax, ay] = DOMAIN_ANCHORS[dom] || [CX, CY];
+            const domCol = DOMAIN_COLORS[dom] || "#b08ae6";
+            const nebSprite = nebulaSprites.get(dom);
+            const nebSize = (domainRadius[dom] || 200) * 2.55;
+            const isDomActive = !activeDomainScope || activeDomainScope === dom;
+
+            if (nebSprite) {
+              ctx.save();
+              ctx.globalAlpha = isDomActive ? 0.96 : 0.28;
+              ctx.drawImage(nebSprite, ax - nebSize * 0.5, ay - nebSize * 0.5, nebSize, nebSize);
+              ctx.restore();
+            }
+
+            // Concentric epoch/stage rings (L1 Core -> L4 Frontier)
+            ctx.save();
+            ctx.globalAlpha = isDomActive ? 1.0 : 0.24;
+            ctx.strokeStyle = hexToRgba(domCol, isLight ? 0.20 : 0.16);
+            ctx.lineWidth = 0.7 / cam.zoom;
+            ctx.setLineDash([3 / cam.zoom, 6 / cam.zoom]);
+            const ringRadii = (cam.zoom >= 0.85 || activeDomainScope === dom) ? [62, 112, 162, 208] : [112, 208];
+            for (const rr of ringRadii) {
+              ctx.beginPath();
+              ctx.arc(ax, ay, rr, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            // Crisp L1-L4 stage ticks when zoomed in or galaxy focused
+            if (cam.zoom >= 0.95 || activeDomainScope === dom) {
+              ctx.setLineDash([]);
+              ctx.font = `400 ${Math.max(8.5, 10 / Math.sqrt(cam.zoom))}px "IBM Plex Mono", monospace`;
+              ctx.fillStyle = hexToRgba(domCol, isLight ? 0.62 : 0.52);
+              ctx.fillText("L1 CORE", ax + 64, ay - 4);
+              ctx.fillText("L4 FRONTIER", ax + 210, ay - 4);
+            }
+            ctx.restore();
+          }
+        }
+
+        // 4. Curved synaptic light bridges & gravitational filaments (batched for 60fps!)
+        const highlightedEdges = [];
+        const hasFilter = activeId != null || hasSearch || Boolean(focusedDomain && !focusNode);
+
+        // Batch 1: faint intra-domain filaments
+        if (!bridgesOnly) {
+          ctx.beginPath();
+          for (const e of edges) {
+            if (e.cross_domain) continue;
+            const linkedActive = activeId != null && (e.source === activeId || e.target === activeId);
+            const linkedSearch = hasSearch && matchSet.has(e.source) && matchSet.has(e.target);
+            const inFocusedDom = focusedDomain && !focusNode && e.s.domain === focusedDomain && e.t.domain === focusedDomain;
+            if (linkedActive || linkedSearch || inFocusedDom) {
+              highlightedEdges.push(e);
+              continue;
+            }
+            ctx.moveTo(e.s.x, e.s.y);
+            ctx.quadraticCurveTo(e.cpx, e.cpy, e.t.x, e.t.y);
+          }
+          const dimAlpha = hasFilter ? 0.05 : 0.14;
+          ctx.strokeStyle = isLight
+            ? `rgba(109, 74, 163, ${dimAlpha})`
+            : `rgba(166, 140, 218, ${dimAlpha})`;
+          ctx.lineWidth = 0.65 / Math.sqrt(cam.zoom);
+          ctx.stroke();
+        }
+
+        // Batch 2: cross-domain gravitational bridges
+        ctx.beginPath();
+        for (const e of edges) {
+          if (!e.cross_domain) continue;
+          const linkedActive = activeId != null && (e.source === activeId || e.target === activeId);
+          const linkedSearch = hasSearch && matchSet.has(e.source) && matchSet.has(e.target);
+          const inFocusedDom = focusedDomain && !focusNode && (e.s.domain === focusedDomain || e.t.domain === focusedDomain);
+          if (linkedActive || linkedSearch || inFocusedDom) {
+            highlightedEdges.push(e);
+            continue;
+          }
+          ctx.moveTo(e.s.x, e.s.y);
+          ctx.quadraticCurveTo(e.cpx, e.cpy, e.t.x, e.t.y);
+        }
+        const bridgeDim = (activeId != null || hasSearch) ? 0.08 : (bridgesOnly ? 0.34 : 0.21);
+        ctx.strokeStyle = isLight
+          ? `rgba(154, 92, 6, ${bridgeDim})`
+          : `rgba(230, 190, 122, ${bridgeDim})`;
+        ctx.lineWidth = (bridgesOnly ? 1.15 : 0.85) / Math.sqrt(cam.zoom);
+        ctx.stroke();
+
+        // Highlighted / Illuminated Synaptic Bridges + Animated Starlight Photons
+        const goldGlow = glowSprites.get("__gold__");
+        const violetGlow = glowSprites.get("__violet__");
+        for (let idx = 0; idx < highlightedEdges.length; idx++) {
+          const e = highlightedEdges[idx];
+          ctx.beginPath();
+          ctx.moveTo(e.s.x, e.s.y);
+          ctx.quadraticCurveTo(e.cpx, e.cpy, e.t.x, e.t.y);
+          ctx.strokeStyle = isLight
+            ? (e.cross_domain ? "rgba(154, 92, 6, 0.88)" : "rgba(109, 74, 163, 0.72)")
+            : (e.cross_domain ? "rgba(230, 190, 122, 0.90)" : "rgba(216, 195, 247, 0.72)");
+          ctx.lineWidth = (e.cross_domain ? 2.1 : 1.35) / Math.sqrt(cam.zoom);
+          ctx.stroke();
+
+          // Traveling starlight pulse along active focus bridges
+          if (!calm && (activeId != null || (bridgesOnly && idx < 36)) && idx < 40) {
+            const pt = ((tSec * 0.48 + idx * 0.23) % 1);
+            const omt = 1 - pt;
+            const px = omt * omt * e.s.x + 2 * omt * pt * e.cpx + pt * pt * e.t.x;
+            const py = omt * omt * e.s.y + 2 * omt * pt * e.cpy + pt * pt * e.t.y;
+            const sp = e.cross_domain ? goldGlow : violetGlow;
+            if (sp) {
+              const pr = 11 / Math.sqrt(cam.zoom);
+              ctx.drawImage(sp, px - pr, py - pr, pr * 2, pr * 2);
+            }
+          }
+        }
+
+        // 5. Domain Super-Cluster Suns
+        for (const dom of rawDomains) {
+          const [ax, ay] = DOMAIN_ANCHORS[dom] || [CX, CY];
+          const domCol = DOMAIN_COLORS[dom] || "#b08ae6";
+          const isDomFocused = hoveredDomain === dom || focusedDomain === dom;
+          const sunDimmed = activeId != null && focusNode.domain !== dom && !nodesByDomain[dom]?.some(n => activeNeighborIds.has(n.id));
+          ctx.save();
+          ctx.globalAlpha = sunDimmed ? 0.24 : 1.0;
+          const sp = glowSprites.get(domCol) || violetGlow;
+          const pulse = calm ? 1 : (1 + 0.08 * Math.sin(tSec * 1.4 + rawDomains.indexOf(dom)));
+          const sunGlowR = (isDomFocused ? 36 : 26) * pulse;
+          if (sp) ctx.drawImage(sp, ax - sunGlowR, ay - sunGlowR, sunGlowR * 2, sunGlowR * 2);
+
+          // Inner solar core + astrolabe ring
+          ctx.beginPath();
+          ctx.arc(ax, ay, isDomFocused ? 9.5 : 7.0, 0, Math.PI * 2);
+          ctx.strokeStyle = hexToRgba(domCol, isLight ? 0.65 : 0.72);
+          ctx.lineWidth = 1.0 / cam.zoom;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(ax, ay, isDomFocused ? 4.2 : 3.2, 0, Math.PI * 2);
+          ctx.fillStyle = isLight ? domCol : "#fff6e5";
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 6. Hierarchical Celestial Bodies (Papers, Vault Notes, Open Textbooks)
+        const focusGlow = glowSprites.get("__focus__");
         for (const n of nodes) {
           const isFocus = hovered === n || selected === n;
           const isNeighbor = activeId != null && activeNeighborIds.has(n.id);
           const isSearchHit = hasSearch && matchSet.has(n.id);
-          const dimmed = (activeId != null && !isFocus && !isNeighbor) || (hasSearch && !isSearchHit && !isFocus);
+          const inDomFocus = !focusNode && !hasSearch && focusedDomain && n.domain === focusedDomain;
+          const dimmed =
+            (activeId != null && !isFocus && !isNeighbor) ||
+            (hasSearch && !isSearchHit && !isFocus) ||
+            (!focusNode && !hasSearch && focusedDomain && !inDomFocus);
+
           const col = DOMAIN_COLORS[n.domain] || "#b08ae6";
-          const isNote = n.node_type === "note";
-          const isTextbook = (n.resource_type || "paper") === "textbook";
-          const baseR = isTextbook
-            ? 6.6
-            : (isNote ? 5.6 : (3.9 + Math.min(5.8, Math.log10((n.cited_by_count || 1) + 1) * 1.35)));
-          const r = isFocus ? baseR + 2.6 : baseR;
+          const r = isFocus ? n._baseR + 2.8 : n._baseR;
 
           ctx.save();
-          ctx.globalAlpha = dimmed ? 0.24 : 1.0;
+          ctx.globalAlpha = dimmed ? 0.16 : 1.0;
+
+          // Pre-baked glow sprite (fast GPU drawImage instead of shadowBlur!)
+          if (!dimmed && (isFocus || isSearchHit || n._isTextbook || n._isNote || n._weightScore >= 3.2)) {
+            const sp = isFocus ? focusGlow : (n._isTextbook || n._isNote ? goldGlow : (glowSprites.get(col) || violetGlow));
+            if (sp) {
+              const gr = r * (isFocus ? 3.8 : (n._isTextbook ? 3.2 : 2.5));
+              ctx.drawImage(sp, n.x - gr, n.y - gr, gr * 2, gr * 2);
+            }
+          }
 
           if (isSearchHit || isFocus) {
             ctx.beginPath();
-            ctx.arc(n.x, n.y, r + 5.5, 0, Math.PI * 2);
-            ctx.strokeStyle = isSearchHit ? "#e6be7a" : "#f6efff";
-            ctx.lineWidth = 1.5 / cam.zoom;
+            ctx.arc(n.x, n.y, r + 5.2, 0, Math.PI * 2);
+            ctx.strokeStyle = isSearchHit ? "#e6be7a" : (isLight ? "#4b2d7d" : "#f6efff");
+            ctx.lineWidth = 1.6 / cam.zoom;
             ctx.stroke();
           }
 
-          if (isNote) {
-            // Warm amber diamond node
-            ctx.shadowColor = "rgba(230, 190, 122, 0.55)";
-            ctx.shadowBlur = isFocus ? 14 : 6;
-            drawDiamond(n.x, n.y, r * 1.25);
+          if (n._isNote) {
+            // Warm amber faceted diamond
+            drawDiamond(n.x, n.y, r * 1.24);
             ctx.fillStyle = "#e6be7a";
             ctx.fill();
             ctx.strokeStyle = isLight ? "#704300" : "#fff2cf";
             ctx.lineWidth = (isFocus ? 1.8 : 1.1) / cam.zoom;
             ctx.stroke();
-          } else if (isTextbook) {
-            // Luminous diamond-crowned beacon star (double concentric aura ring + brighter stroke)
+          } else if (n._isTextbook) {
+            // Luminous Open Textbook: Pulsar beacon ring + twin diffraction spikes + faceted 4-pt Diamond Star
+            const beaconPulse = calm ? 1 : (1 + 0.14 * Math.sin(tSec * 2.1 + n._phase));
             ctx.beginPath();
-            ctx.arc(n.x, n.y, r + 3.8, 0, Math.PI * 2);
-            ctx.strokeStyle = isLight ? "rgba(138, 86, 0, 0.52)" : "rgba(245, 212, 138, 0.65)";
-            ctx.lineWidth = 1.1 / cam.zoom;
+            ctx.arc(n.x, n.y, (r + 4.2) * beaconPulse, 0, Math.PI * 2);
+            ctx.strokeStyle = isLight ? "rgba(154, 92, 6, 0.55)" : "rgba(245, 212, 138, 0.65)";
+            ctx.lineWidth = 1.0 / cam.zoom;
             ctx.stroke();
 
-            ctx.shadowColor = isLight ? "rgba(138, 86, 0, 0.35)" : "rgba(245, 212, 138, 0.75)";
-            ctx.shadowBlur = isFocus ? 16 : 9;
-            drawStar(n.x, n.y, r * 1.42, r * 0.62, 4);
+            // Twin diffraction spikes
+            const spike = r * 2.35;
+            ctx.strokeStyle = isLight ? "rgba(138, 86, 0, 0.42)" : "rgba(255, 244, 214, 0.58)";
+            ctx.lineWidth = 0.85 / cam.zoom;
+            ctx.beginPath();
+            ctx.moveTo(n.x - spike, n.y);
+            ctx.lineTo(n.x + spike, n.y);
+            ctx.moveTo(n.x, n.y - spike);
+            ctx.lineTo(n.x, n.y + spike);
+            ctx.stroke();
+
+            drawStar(n.x, n.y, r * 1.44, r * 0.58, 4);
             ctx.fillStyle = col;
             ctx.fill();
             ctx.strokeStyle = isLight ? "#6d4000" : "#fff7e0";
-            ctx.lineWidth = (isFocus ? 2.0 : 1.35) / cam.zoom;
+            ctx.lineWidth = (isFocus ? 2.0 : 1.3) / cam.zoom;
             ctx.stroke();
 
             ctx.beginPath();
-            ctx.arc(n.x, n.y, r * 0.38, 0, Math.PI * 2);
-            ctx.fillStyle = isLight ? "#fff9e6" : "#fffaf0";
+            ctx.arc(n.x, n.y, r * 0.36, 0, Math.PI * 2);
+            ctx.fillStyle = isLight ? "#fff9e6" : "#fffdf4";
             ctx.fill();
           } else {
-            // Research Paper glowing star node scaled by citations
-            if ((n.cited_by_count || 0) >= 250 || isFocus || isNeighbor) {
-              ctx.shadowColor = hexToRgba(col, 0.72);
-              ctx.shadowBlur = isFocus ? 14 : 7;
-            }
+            // Research Paper moon/planet scaled by citations & connectivity
             ctx.beginPath();
             ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
             ctx.fillStyle = col;
             ctx.fill();
-            if (isFocus || isNeighbor) {
+
+            // Crisp specular rim on prominent papers
+            if (n._weightScore >= 2.8 || isFocus || isNeighbor) {
               ctx.strokeStyle = isLight ? "#2c1d4a" : "#f4ecff";
-              ctx.lineWidth = (isFocus ? 1.8 : 1.0) / cam.zoom;
+              ctx.lineWidth = (isFocus ? 1.8 : 0.9) / cam.zoom;
               ctx.stroke();
+            }
+            if (r >= 5.2 && !dimmed) {
+              ctx.beginPath();
+              ctx.arc(n.x - r * 0.28, n.y - r * 0.28, r * 0.26, 0, Math.PI * 2);
+              ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+              ctx.fill();
             }
           }
           ctx.restore();
         }
 
-        // 6. Serif domain titles (Instrument Serif) around anchors
+        // 7. Instrument Serif Constellation Labels + Live Counts
         ctx.textAlign = "center";
-        ctx.font = `italic ${Math.max(13, Math.round(16 / Math.sqrt(cam.zoom)))}px "Instrument Serif", Georgia, serif`;
-        for (const [dom, [ax, ay]] of Object.entries(DOMAIN_ANCHORS)) {
+        const titlePx = Math.max(14, Math.min(30, Math.round(19 / Math.pow(cam.zoom, 0.55))));
+        const countPx = Math.max(9, Math.min(13, Math.round(10.5 / Math.pow(cam.zoom, 0.5))));
+        for (const dom of rawDomains) {
+          const [ax, ay] = DOMAIN_ANCHORS[dom] || [CX, CY];
           const domCol = DOMAIN_COLORS[dom] || "#b08ae6";
-          const labelY = Math.max(18, ay - (paperDomains.length > 6 ? 54 : 72));
-          ctx.fillStyle = isLight ? "rgba(44, 29, 74, 0.80)" : hexToRgba(domCol, 0.88);
+          const ds = domainStats[dom] || { textbooks: 0, papers: 0, total: 0 };
+          const isDomDimmed = activeId != null && focusNode.domain !== dom && !nodesByDomain[dom]?.some(n => activeNeighborIds.has(n.id));
+          const rad = domainRadius[dom] || 190;
+          const labelY = ay - Math.min(rad * 0.92, 195);
+
+          ctx.save();
+          ctx.globalAlpha = isDomDimmed ? 0.28 : 0.95;
+          ctx.font = `italic ${titlePx}px "Instrument Serif", Georgia, serif`;
+          ctx.fillStyle = isLight ? "rgba(36, 29, 23, 0.88)" : hexToRgba(domCol, 0.95);
           ctx.fillText(dom, ax, labelY);
+
+          ctx.font = `400 ${countPx}px "IBM Plex Mono", monospace`;
+          ctx.fillStyle = isLight ? "rgba(78, 66, 54, 0.72)" : "rgba(216, 195, 247, 0.68)";
+          const subText = dom === "Vault Note"
+            ? `${ds.total} vault notes`
+            : `${ds.textbooks}✦ · ${ds.papers}●`;
+          ctx.fillText(subText, ax, labelY + countPx + 4);
+          ctx.restore();
         }
+
+        // 8. Smart Node Labels (neighbors of focused node, search hits, or textbooks when zoomed in)
+        const labeledIds = new Set();
+        const labelQueue = [];
+        if (focusNode) {
+          labelQueue.push(focusNode);
+          labeledIds.add(focusNode.id);
+          let nbShown = 0;
+          for (const e of edges) {
+            if (nbShown >= 8) break;
+            if (e.source === focusNode.id || e.target === focusNode.id) {
+              const nb = e.source === focusNode.id ? e.t : e.s;
+              if (!labeledIds.has(nb.id)) {
+                labeledIds.add(nb.id);
+                labelQueue.push(nb);
+                nbShown++;
+              }
+            }
+          }
+        } else if (hasSearch && matchList.length <= 16) {
+          for (const m of matchList) {
+            if (!labeledIds.has(m.id)) {
+              labeledIds.add(m.id);
+              labelQueue.push(m);
+            }
+          }
+        } else if (cam.zoom >= 1.18) {
+          for (const n of nodes) {
+            if (labelQueue.length >= 26) break;
+            if (n._isTextbook || n._weightScore >= 4.2) {
+              const sx = n.x * cam.zoom + cam.panX;
+              const sy = n.y * cam.zoom + cam.panY;
+              if (sx > 20 && sx < w - 20 && sy > 20 && sy < h - 20) {
+                labelQueue.push(n);
+              }
+            }
+          }
+        }
+
+        if (labelQueue.length) {
+          const lblSize = Math.max(8.5, Math.min(12.5, 11 / Math.pow(cam.zoom, 0.62)));
+          ctx.font = `500 ${lblSize}px "IBM Plex Mono", monospace`;
+          ctx.textAlign = "center";
+          for (const ln of labelQueue) {
+            if (ln === focusNode) continue; // gets full telemetry card instead
+            const shortTitle = ln.title.length > 34 ? ln.title.slice(0, 32) + "…" : ln.title;
+            ctx.fillStyle = isLight ? "rgba(36, 29, 23, 0.85)" : "rgba(244, 238, 252, 0.86)";
+            ctx.fillText(shortTitle, ln.x, ln.y + ln._baseR + lblSize + 4);
+          }
+        }
+
         ctx.textAlign = "left";
         ctx.restore();
 
-        // 7. Crisp custom hover/selected tooltip pill in screen space
+        // 9. Screen-space Hover / Selected Telemetry Card
         const tipNode = hovered || selected;
         if (tipNode) {
           const [sx, sy] = worldToScreen(tipNode.x, tipNode.y);
-          const isNote = tipNode.node_type === "note";
-          const isBook = (tipNode.resource_type || "paper") === "textbook";
-          const badge = isNote ? "◆ Vault Note" : (isBook ? "✦ Open Textbook" : "● Research Paper");
-          const titleLine = tipNode.title.length > 50 ? tipNode.title.slice(0, 48) + "…" : tipNode.title;
-          const subLine = `${badge} · ${tipNode.domain} · ${tipNode.year || (isNote ? "Note" : "n.d.")}`;
+          const badge = tipNode._isNote
+            ? "◆ Vault Note"
+            : (tipNode._isTextbook ? "✦ Open Textbook" : "● Research Paper");
+          const titleLine = tipNode.title.length > 52 ? tipNode.title.slice(0, 50) + "…" : tipNode.title;
+          const citePart = (!tipNode._isNote && tipNode.cited_by_count)
+            ? ` · ${Number(tipNode.cited_by_count).toLocaleString()} cites`
+            : "";
+          const subLine = `${badge} · ${tipNode.domain} · L${tipNode._stage} ${tipNode._stageLabel} · ${tipNode._degree} links${citePart}`;
 
           ctx.font = "500 11.5px 'IBM Plex Mono', monospace";
           const w1 = ctx.measureText(titleLine).width;
           ctx.font = "400 10px 'IBM Plex Mono', monospace";
           const w2 = ctx.measureText(subLine).width;
-          const pillW = Math.max(w1, w2) + 22;
-          const pillH = 42;
+          const pillW = Math.min(w - 20, Math.max(w1, w2) + 24);
+          const pillH = 44;
           const lx = Math.min(w - pillW - 10, Math.max(10, sx + 14));
-          const ly = Math.min(h - pillH - 12, Math.max(10, sy - pillH - 10));
+          const ly = Math.min(h - pillH - 44, Math.max(40, sy - pillH - 12));
 
           ctx.save();
           drawRoundedPill(lx, ly, pillW, pillH, 7);
           ctx.fillStyle = isLight ? "rgba(252, 249, 242, 0.96)" : "rgba(12, 9, 20, 0.94)";
-          ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
-          ctx.shadowBlur = 12;
           ctx.fill();
-          ctx.shadowBlur = 0;
-          ctx.strokeStyle = isLight ? "rgba(109, 74, 163, 0.55)" : "rgba(230, 190, 122, 0.55)";
+          ctx.strokeStyle = isLight ? "rgba(109, 74, 163, 0.58)" : "rgba(230, 190, 122, 0.58)";
           ctx.lineWidth = 1;
           ctx.stroke();
 
           ctx.font = "500 11.5px 'IBM Plex Mono', monospace";
           ctx.fillStyle = isLight ? "#241d17" : "#f4eefc";
-          ctx.fillText(titleLine, lx + 11, ly + 17);
+          ctx.fillText(titleLine, lx + 12, ly + 18, pillW - 24);
           ctx.font = "400 10px 'IBM Plex Mono', monospace";
           ctx.fillStyle = isLight ? "#6d4aa3" : "#e6be7a";
-          ctx.fillText(subLine, lx + 11, ly + 33);
+          ctx.fillText(subLine, lx + 12, ly + 34, pillW - 24);
+          ctx.restore();
+        } else if (hoveredDomain) {
+          const [ax, ay] = DOMAIN_ANCHORS[hoveredDomain] || [CX, CY];
+          const [sx, sy] = worldToScreen(ax, ay);
+          const ds = domainStats[hoveredDomain] || { textbooks: 0, papers: 0, bridges: 0 };
+          const titleLine = `${hoveredDomain} Constellation`;
+          const subLine = `${ds.textbooks} Open Textbooks · ${ds.papers} Papers · Double-click to warp`;
+          ctx.font = "500 11.5px 'IBM Plex Mono', monospace";
+          const w1 = ctx.measureText(titleLine).width;
+          ctx.font = "400 10px 'IBM Plex Mono', monospace";
+          const w2 = ctx.measureText(subLine).width;
+          const pillW = Math.min(w - 20, Math.max(w1, w2) + 24);
+          const pillH = 44;
+          const lx = Math.min(w - pillW - 10, Math.max(10, sx + 14));
+          const ly = Math.min(h - pillH - 44, Math.max(40, sy - pillH - 12));
+
+          ctx.save();
+          drawRoundedPill(lx, ly, pillW, pillH, 7);
+          ctx.fillStyle = isLight ? "rgba(252, 249, 242, 0.96)" : "rgba(12, 9, 20, 0.94)";
+          ctx.fill();
+          ctx.strokeStyle = hexToRgba(DOMAIN_COLORS[hoveredDomain] || "#b08ae6", 0.75);
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          ctx.font = "500 11.5px 'IBM Plex Mono', monospace";
+          ctx.fillStyle = isLight ? "#241d17" : "#f4eefc";
+          ctx.fillText(titleLine, lx + 12, ly + 18, pillW - 24);
+          ctx.font = "400 10px 'IBM Plex Mono', monospace";
+          ctx.fillStyle = isLight ? "#6d4aa3" : "#d8c3f7";
+          ctx.fillText(subLine, lx + 12, ly + 34, pillW - 24);
           ctx.restore();
         }
       }
 
+      // Hit testing for celestial bodies and Domain Super-Cluster Suns
       function hitTest(sx, sy) {
         const [wx, wy] = screenToWorld(sx, sy);
-        const tol = 12 / cam.zoom;
+        const tol = Math.max(9, 13 / cam.zoom);
         let best = null;
-        let bestDist = tol;
+        let bestDist = Infinity;
         for (const n of nodes) {
           const d = Math.hypot(n.x - wx, n.y - wy);
-          if (d < bestDist) {
+          const hitR = n._baseR + tol * 0.65;
+          if (d <= hitR && d < bestDist) {
             bestDist = d;
             best = n;
           }
@@ -5676,21 +7060,103 @@
         return best;
       }
 
-      let isPanning = false;
-      let didDrag = false;
+      function hitTestDomainSun(sx, sy) {
+        const [wx, wy] = screenToWorld(sx, sy);
+        const tol = Math.max(16, 22 / cam.zoom);
+        for (const dom of rawDomains) {
+          const [ax, ay] = DOMAIN_ANCHORS[dom] || [CX, CY];
+          if (Math.hypot(ax - wx, ay - wy) <= tol) return dom;
+        }
+        return null;
+      }
+
+      // Smooth 60fps animation loop with automatic pause when hidden
+      function isGraphVisible() {
+        return !destroyed && graphViewEl && graphViewEl.style.display !== "none" && !document.hidden;
+      }
+
+      function tick(now) {
+        rafId = 0;
+        if (!isGraphVisible()) return;
+
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameMs) / 1000));
+        lastFrameMs = now;
+        const calm = document.body.classList.contains("calm-motion");
+        if (!calm) animTime += dt;
+
+        let moving = false;
+        if (!isPanning) {
+          if (Math.hypot(cam.vx, cam.vy) > 0.08) {
+            cam.panX += cam.vx;
+            cam.panY += cam.vy;
+            cam.targetPanX = cam.panX;
+            cam.targetPanY = cam.panY;
+            cam.vx *= 0.90;
+            cam.vy *= 0.90;
+            moving = true;
+            hudDirty = true;
+          } else {
+            cam.vx = 0;
+            cam.vy = 0;
+            const dz = cam.targetZoom - cam.zoom;
+            const dx = cam.targetPanX - cam.panX;
+            const dy = cam.targetPanY - cam.panY;
+            if (Math.abs(dz) > 0.0008 || Math.abs(dx) > 0.15 || Math.abs(dy) > 0.15) {
+              const ease = calm ? 1.0 : Math.min(1.0, dt * 11.5);
+              cam.zoom += dz * ease;
+              cam.panX += dx * ease;
+              cam.panY += dy * ease;
+              moving = !calm;
+              hudDirty = true;
+            } else {
+              cam.zoom = cam.targetZoom;
+              cam.panX = cam.targetPanX;
+              cam.panY = cam.targetPanY;
+            }
+          }
+        }
+
+        if (hudDirty) {
+          updateHudReadouts();
+          hudDirty = false;
+        }
+
+        drawGraph(animTime);
+
+        if (!calm || moving || isPanning) {
+          rafId = requestAnimationFrame(tick);
+        }
+      }
+
+      function wake() {
+        if (!isGraphVisible()) return;
+        syncCanvasSize();
+        if (!rafId) {
+          lastFrameMs = performance.now();
+          rafId = requestAnimationFrame(tick);
+        }
+      }
+
+      // Pointer pan + kinetic coasting + hover/click/double-click
       let dragStartX = 0, dragStartY = 0;
       let panOriginX = 0, panOriginY = 0;
+      let lastMoveX = 0, lastMoveY = 0;
 
       canvas.onpointerdown = (ev) => {
         if (ev.button !== 0) return;
         isPanning = true;
         didDrag = false;
+        cam.vx = 0;
+        cam.vy = 0;
         dragStartX = ev.clientX;
         dragStartY = ev.clientY;
+        lastMoveX = ev.clientX;
+        lastMoveY = ev.clientY;
         panOriginX = cam.panX;
         panOriginY = cam.panY;
         canvas.setPointerCapture?.(ev.pointerId);
         canvas.style.cursor = "grabbing";
+        wake();
       };
 
       canvas.onpointermove = (ev) => {
@@ -5702,18 +7168,30 @@
           const dy = ev.clientY - dragStartY;
           if (Math.hypot(dx, dy) > 4) didDrag = true;
           if (didDrag) {
+            cam.vx = (ev.clientX - lastMoveX) * 0.85;
+            cam.vy = (ev.clientY - lastMoveY) * 0.85;
+            lastMoveX = ev.clientX;
+            lastMoveY = ev.clientY;
             cam.panX = panOriginX + dx;
             cam.panY = panOriginY + dy;
-            drawGraph();
+            cam.targetPanX = cam.panX;
+            cam.targetPanY = cam.panY;
+            hudDirty = true;
+            wake();
             return;
           }
         }
         const hit = hitTest(sx, sy);
-        if (hit !== hovered) {
+        const domHit = hit ? null : hitTestDomainSun(sx, sy);
+        if (hit !== hovered || domHit !== hoveredDomain) {
           hovered = hit;
-          canvas.style.cursor = hovered ? "pointer" : "grab";
-          if (hovered) inspectNode(hovered);
-          drawGraph();
+          hoveredDomain = domHit;
+          canvas.style.cursor = (hovered || hoveredDomain) ? "pointer" : "grab";
+          if (!selected) {
+            if (hovered) inspectNode(hovered);
+            else if (hoveredDomain) renderDomainDossier(hoveredDomain);
+          }
+          wake();
         }
       };
 
@@ -5726,23 +7204,44 @@
         const sx = ev.clientX - rect.left;
         const sy = ev.clientY - rect.top;
         if (!didDrag) {
+          cam.vx = 0;
+          cam.vy = 0;
           const hit = hitTest(sx, sy);
           if (hit) {
             selected = hit;
             hovered = hit;
+            hoveredDomain = null;
+            focusedDomain = hit.domain || null;
+            syncGalaxyStripActive();
             inspectNode(hit);
-            drawGraph();
+            wake();
           } else {
-            selected = null;
-            drawGraph();
+            const domHit = hitTestDomainSun(sx, sy);
+            if (domHit) {
+              selected = null;
+              focusedDomain = domHit;
+              syncGalaxyStripActive();
+              renderDomainDossier(domHit);
+              wake();
+            } else {
+              selected = null;
+              focusedDomain = null;
+              syncGalaxyStripActive();
+              renderUniverseOverview();
+              wake();
+            }
           }
+        } else {
+          wake();
         }
-        canvas.style.cursor = hovered ? "pointer" : "grab";
+        canvas.style.cursor = (hovered || hoveredDomain) ? "pointer" : "grab";
       };
 
       canvas.onpointercancel = () => {
         isPanning = false;
         didDrag = false;
+        cam.vx = 0;
+        cam.vy = 0;
         canvas.style.cursor = "grab";
       };
 
@@ -5751,19 +7250,73 @@
         const rect = canvas.getBoundingClientRect();
         const sx = ev.clientX - rect.left;
         const sy = ev.clientY - rect.top;
-        const factor = ev.deltaY < 0 ? 1.12 : 0.89;
-        setZoomAround(cam.zoom * factor, sx, sy);
+        const factor = ev.deltaY < 0 ? 1.15 : 0.87;
+        setZoomAround(cam.targetZoom * factor, sx, sy);
       };
 
       canvas.ondblclick = (ev) => {
         const rect = canvas.getBoundingClientRect();
-        const hit = hitTest(ev.clientX - rect.left, ev.clientY - rect.top) || hovered || selected;
-        if (!hit) return;
-        if (hit.node_type === "note") openNoteFromGraph(hit.doc_id);
-        else openReader(hit.id);
+        const sx = ev.clientX - rect.left;
+        const sy = ev.clientY - rect.top;
+        const hit = hitTest(sx, sy) || hovered;
+        if (hit) {
+          if (hit._isNote) openNoteFromGraph(hit.doc_id);
+          else openReader(hit.id);
+          return;
+        }
+        const domHit = hitTestDomainSun(sx, sy) || hoveredDomain;
+        if (domHit) {
+          flyToDomain(domHit);
+          return;
+        }
+        fitUniverseCamera(false);
       };
 
-      drawGraph();
+      // Lifecycle observers: pause when hidden, resize cleanly, react to theme/calm toggles
+      const resizeObs = typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            if (syncCanvasSize()) {
+              hudDirty = true;
+              wake();
+            }
+          })
+        : null;
+      resizeObs?.observe(wrap);
+
+      const visObs = typeof MutationObserver !== "undefined" && graphViewEl
+        ? new MutationObserver(() => {
+            if (isGraphVisible()) wake();
+          })
+        : null;
+      if (visObs && graphViewEl) visObs.observe(graphViewEl, { attributes: true, attributeFilter: ["style"] });
+
+      const bodyObs = typeof MutationObserver !== "undefined"
+        ? new MutationObserver(() => {
+            if (isGraphVisible()) wake();
+          })
+        : null;
+      bodyObs?.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+
+      const onVisChange = () => {
+        if (isGraphVisible()) wake();
+      };
+      document.addEventListener("visibilitychange", onVisChange);
+
+      activeGraphEngine = {
+        wake,
+        destroy() {
+          destroyed = true;
+          if (rafId) cancelAnimationFrame(rafId);
+          rafId = 0;
+          resizeObs?.disconnect();
+          visObs?.disconnect();
+          bodyObs?.disconnect();
+          document.removeEventListener("visibilitychange", onVisChange);
+        },
+      };
+
+      fitUniverseCamera(true);
+      wake();
     }
     document.getElementById("recenterGraphBtn").addEventListener("click", () => initConceptGraph(true));
     document.getElementById("includeVaultGraphToggle")?.addEventListener("change", () => initConceptGraph(true));
@@ -5935,7 +7488,7 @@
             <div style="font-size:13px;font-weight:600;">${escapeHtml(pr.title)}</div>
           </div>
         `).join("")
-        : `<div style="font-size:12.5px;color:var(--ink-dim);">Type <code>[[</code> or click "+ Cite Paper" to link monographs.</div>`;
+        : `<div style="font-size:12.5px;color:var(--ink-dim);">Type <code>[[</code> or click "+ Cite Paper" to link papers &amp; books.</div>`;
     }
 
     function renderNotesTags() {
@@ -6204,7 +7757,9 @@
     document.getElementById("quickSwitchInput")?.addEventListener("keydown", e => {
       if (e.key === "Enter") document.getElementById("quickSwitchResults")?.querySelector(".vault-file-row")?.click();
     });
-    document.getElementById("quickSwitchBackdrop")?.addEventListener("click", e => { if (e.target.id === "quickSwitchBackdrop") e.target.classList.remove("open"); });
+    document.getElementById("quickSwitchBackdrop")?.addEventListener("click", e => {
+      if (e.target.id === "quickSwitchBackdrop") { e.target.classList.remove("open"); window.__WAKE_SYMBIOTE__?.(); }
+    });
 
     const OBS_COMMANDS = [
       ["Notes: New Note", () => { switchSection("notes"); document.getElementById("newNoteBtn")?.click(); }, true],
@@ -6212,8 +7767,9 @@
       ["Notes: Insert Paper Citation [[Paper #ID]]", () => { switchSection("notes"); document.getElementById("toggleCitePickerBtn")?.click(); }, true],
       ["A.T.E.L.I.E.R.: Open Companion Console", () => switchSection("jarvis"), true],
       ["A.T.E.L.I.E.R.: Focus Daily Quick Capture (Ctrl+Shift+D)", () => { switchSection("companion"); document.getElementById("hudCaptureInput")?.focus(); }, true],
+      ["Archive: Focus Library Search (/)", () => { switchSection("archive"); els.searchInput?.focus(); }, false],
+      ["Archive: Open Research Library", () => switchSection("archive"), false],
       ["Graph: Open Knowledge Constellation", () => switchSection("graph"), false],
-      ["Archive: Open 101-Paper Library", () => switchSection("archive"), false],
       ["Portfolio: Open Full Broadsheet", () => switchSection("portfolio"), false],
       ["Theme: Toggle Daylight Ivory / Deep Plum", () => document.getElementById("ivoryThemeBtn")?.click(), false],
       ["View: Toggle Calm Sky Background", () => document.getElementById("calmToggleBtn")?.click(), false],
@@ -6236,6 +7792,7 @@
       document.getElementById("cmdPaletteResults").querySelectorAll(".vault-file-row").forEach(el => {
         el.onclick = () => {
           document.getElementById("cmdPaletteBackdrop").classList.remove("open");
+          window.__WAKE_SYMBIOTE__?.();
           OBS_COMMANDS[Number(el.dataset.cmdIdx)][1]();
         };
       });
@@ -6244,7 +7801,9 @@
     document.getElementById("cmdPaletteInput")?.addEventListener("keydown", e => {
       if (e.key === "Enter") document.getElementById("cmdPaletteResults")?.querySelector(".vault-file-row")?.click();
     });
-    document.getElementById("cmdPaletteBackdrop")?.addEventListener("click", e => { if (e.target.id === "cmdPaletteBackdrop") e.target.classList.remove("open"); });
+    document.getElementById("cmdPaletteBackdrop")?.addEventListener("click", e => {
+      if (e.target.id === "cmdPaletteBackdrop") { e.target.classList.remove("open"); window.__WAKE_SYMBIOTE__?.(); }
+    });
 
     async function initNotesStudio(openDaily = false) {
       if (!notesState.initialized) {
@@ -6315,7 +7874,7 @@
         document.getElementById("askAtelierNoteBtn").addEventListener("click", () => {
           const title = notesState.activeNote?.title || "current note";
           switchSection("jarvis");
-          sendJarvisMessage(`Synthesize my note "${title}" alongside supporting papers from the 101-PDF archive.`);
+          sendJarvisMessage(`Compare my note "${title}" with supporting papers and textbooks from the archive.`);
         });
         document.querySelectorAll("#notesPaneSwitch .mode-btn").forEach(btn => {
           btn.addEventListener("click", () => {
@@ -6353,11 +7912,11 @@
         utt.pitch = 0.94;
         let pulseId = null;
         utt.onstart = () => {
-          pulseId = setInterval(() => setOrbMode("CORE · SPEAKING", 0.35 + Math.random() * 0.45), 90);
+          pulseId = setInterval(() => setOrbMode("Speaking…", 0.35 + Math.random() * 0.45), 90);
         };
         utt.onend = utt.onerror = () => {
           if (pulseId) clearInterval(pulseId);
-          setOrbMode("CORE · STANDBY", 0);
+          setOrbMode("Standby", 0);
         };
         window.speechSynthesis.speak(utt);
       } catch {}
@@ -6414,7 +7973,7 @@
         const sData = await sessRes.json();
         const sessSel = document.getElementById("jarvisSessionSelect");
         const cur = jarvisState.sessionId;
-        sessSel.innerHTML = '<option value="">Active Briefing</option>' +
+        sessSel.innerHTML = '<option value="">Current Thread</option>' +
           (sData.sessions || []).map(s => `<option value="${s.id}">#${s.id}: ${escapeHtml(s.title)}</option>`).join("");
         if (cur) sessSel.value = String(cur);
       } catch {}
@@ -6588,7 +8147,7 @@
       const bodyEl = botDiv.querySelector(".jarvis-msg-body");
       const metaEl = botDiv.querySelector(".jarvis-meta-mount");
       const feed = document.getElementById("jarvisFeed");
-      setOrbMode("CORE · THINKING", 0.42);
+      setOrbMode("Reading…", 0.42);
 
       try {
         const res = await fetch("/api/jarvis/chat", {
@@ -6654,9 +8213,9 @@
             fullText += payload.delta || "";
             bodyEl.textContent = fullText;
             feed.scrollTop = feed.scrollHeight;
-            setOrbMode("CORE · STREAMING", 0.25 + (fullText.length % 5) * 0.1);
+            setOrbMode("Writing…", 0.25 + (fullText.length % 5) * 0.1);
           } else if (evName === "done") {
-            setOrbMode("CORE · STANDBY", 0);
+            setOrbMode("Standby", 0);
             speakJarvisReply(fullText);
             refreshJarvisSidebar();
           }
@@ -6675,7 +8234,7 @@
         if (buffer.trim()) handleSseBlock(buffer);
       } catch (err) {
         bodyEl.textContent = `A.T.E.L.I.E.R. stream error: ${err.message}`;
-        setOrbMode("CORE · STANDBY", 0);
+        setOrbMode("Standby", 0);
       }
     }
 
@@ -6694,8 +8253,8 @@
         if (data.ok) {
           card.innerHTML = `<div style="font-size:13px;color:var(--sage);">✓ Executed: ${escapeHtml(pa.label)} — ${escapeHtml(JSON.stringify(data.result))}</div>`;
           refreshJarvisSidebar();
-          loadStats();
-          loadPapers();
+          loadStats(true);
+          if (state.archiveRendered) loadPapers();
         } else {
           card.innerHTML = `<div style="font-size:13px;color:var(--rose);">✗ Failed: ${escapeHtml(data.error)}</div>`;
         }
@@ -6769,7 +8328,7 @@
       document.getElementById("newJarvisSessionBtn").addEventListener("click", () => {
         jarvisState.sessionId = null;
         document.getElementById("jarvisFeed").innerHTML = "";
-        appendJarvisMsg("assistant", "Started a fresh briefing thread. Ready.");
+        appendJarvisMsg("assistant", "New thread ready.");
       });
       document.getElementById("jarvisSessionSelect").addEventListener("change", async (e) => {
         const sid = e.target.value;
@@ -6835,7 +8394,7 @@
         if (jarvisState.listening) {
           jarvisState.listening = false;
           btn.textContent = "🎙 Hold / Click Mic";
-          setOrbMode("CORE · PROCESSING", 0.3);
+          setOrbMode("Processing…", 0.3);
           if (meterTimer) clearInterval(meterTimer);
           if (activeRec && activeRec.state !== "inactive") activeRec.stop();
           if (activeStream) activeStream.getTracks().forEach(t => t.stop());
@@ -6848,7 +8407,7 @@
           rec.interimResults = true;
           jarvisState.listening = true;
           btn.textContent = "⏹ Stop Mic";
-          setOrbMode("CORE · LISTENING", 0.55);
+          setOrbMode("Listening…", 0.55);
           let finalTxt = "";
           rec.onresult = (ev) => {
             let interim = "";
@@ -6858,12 +8417,12 @@
               else interim += t;
             }
             document.getElementById("jarvisInput").value = (finalTxt + interim).trim();
-            setOrbMode("CORE · LISTENING", 0.5 + Math.random() * 0.4);
+            setOrbMode("Listening…", 0.5 + Math.random() * 0.4);
           };
           rec.onend = () => {
             jarvisState.listening = false;
             btn.textContent = "🎙 Hold / Click Mic";
-            setOrbMode("CORE · STANDBY", 0);
+            setOrbMode("Standby", 0);
             const txt = document.getElementById("jarvisInput").value.trim();
             if (txt) sendJarvisMessage(txt);
           };
@@ -6880,7 +8439,7 @@
           meterTimer = setInterval(() => {
             analyser.getByteFrequencyData(buf);
             const avg = buf.reduce((a, b) => a + b, 0) / (buf.length * 140);
-            setOrbMode("CORE · LISTENING", Math.min(1, avg));
+            setOrbMode("Listening…", Math.min(1, avg));
           }, 60);
 
           const chunks = [];
@@ -6896,7 +8455,7 @@
                 body: JSON.stringify({ audio_base64: reader.result, suffix: ".webm" }),
               });
               const d = await r.json();
-              setOrbMode("CORE · STANDBY", 0);
+              setOrbMode("Standby", 0);
               if (d.text) sendJarvisMessage(d.text);
               else showToast(d.error || "No speech detected");
             };
@@ -6907,7 +8466,7 @@
           activeRec.start();
         } catch (err) {
           showToast("Mic access unavailable: " + err.message);
-          setOrbMode("CORE · STANDBY", 0);
+          setOrbMode("Standby", 0);
         }
       });
     }
@@ -6960,7 +8519,6 @@
     (async function boot() {
       await initDataSource();
       await loadStats();
-      await loadPapers();
       await loadPortfolio();
       const initVer = await refreshVersionStatus();
       if (!state.staticMode) refreshCompanionPulse();
@@ -6974,8 +8532,8 @@
           const kbChanged = Boolean(v.knowledge_hash && v.knowledge_hash !== initVer.knowledge_hash);
           if (kbChanged && !uiChanged) {
             initVer.knowledge_hash = v.knowledge_hash;
-            await loadStats();
-            await loadPapers();
+            await loadStats(true);
+            if (state.archiveRendered) await loadPapers();
             refreshCompanionPulse();
             showToast(`Knowledge bundle synced (${v.knowledge_hash})`);
           } else if ((uiChanged || kbChanged) && !notified) {
