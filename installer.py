@@ -100,10 +100,13 @@ def _register_windows_integration(install_dir: Path, *, autostart: bool = True) 
 $ErrorActionPreference = 'Stop'
 $ws = New-Object -ComObject WScript.Shell
 $desktop = [Environment]::GetFolderPath('Desktop')
-$startMenu = Join-Path ([Environment]::GetFolderPath('Programs')) 'A.T.E.L.I.E.R..lnk'
-$deskLnk = Join-Path $desktop 'A.T.E.L.I.E.R..lnk'
-foreach ($lnkPath in @($deskLnk, $startMenu)) {{
-  if (-not $lnkPath) {{ continue }}
+if (-not $desktop -and $env:USERPROFILE) {{ $desktop = Join-Path $env:USERPROFILE 'Desktop' }}
+$programs = [Environment]::GetFolderPath('Programs')
+if (-not $programs -and $env:APPDATA) {{ $programs = Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs' }}
+$lnkTargets = @()
+if ($desktop -and (Test-Path $desktop)) {{ $lnkTargets += (Join-Path $desktop 'A.T.E.L.I.E.R..lnk') }}
+if ($programs -and (Test-Path $programs)) {{ $lnkTargets += (Join-Path $programs 'A.T.E.L.I.E.R..lnk') }}
+foreach ($lnkPath in $lnkTargets) {{
   $s = $ws.CreateShortcut($lnkPath)
   $s.TargetPath = 'wscript.exe'
   $s.Arguments = '"{_ps_quote(str(vbs_path))}"'
@@ -140,8 +143,8 @@ def _uninstall_windows_integration(install_dir: Path) -> None:
     ps_script = """
 $desk = [Environment]::GetFolderPath('Desktop')
 $prog = [Environment]::GetFolderPath('Programs')
-Remove-Item (Join-Path $desk 'A.T.E.L.I.E.R..lnk') -ErrorAction SilentlyContinue
-Remove-Item (Join-Path $prog 'A.T.E.L.I.E.R..lnk') -ErrorAction SilentlyContinue
+if ($desk) {{ Remove-Item (Join-Path $desk 'A.T.E.L.I.E.R..lnk') -ErrorAction SilentlyContinue }}
+if ($prog) {{ Remove-Item (Join-Path $prog 'A.T.E.L.I.E.R..lnk') -ErrorAction SilentlyContinue }}
 Remove-Item 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\ATELIER' -Recurse -ErrorAction SilentlyContinue
 Remove-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name 'ATELIER' -ErrorAction SilentlyContinue
 """

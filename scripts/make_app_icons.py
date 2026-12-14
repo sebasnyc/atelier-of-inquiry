@@ -65,9 +65,32 @@ def render_icon(size: int = 512) -> Image.Image:
     return img.resize((size, size), Image.Resampling.LANCZOS)
 
 
+def render_from_brand_source(source_path: Path, size: int = 512) -> Image.Image:
+    """Crop the Option 1 centered squircle crest cleanly and apply rounded alpha mask."""
+    raw = Image.open(source_path).convert("RGBA")
+    w, h = raw.size
+    # Tightly frame the rounded-square tile (~18.5% outer margin on 1024x1024 generated tile)
+    margin_x = int(round(w * 0.185))
+    margin_y = int(round(h * 0.185))
+    cropped = raw.crop((margin_x, margin_y, w - margin_x, h - margin_y))
+    resized = cropped.resize((size, size), Image.Resampling.LANCZOS)
+
+    mask = Image.new("L", (size, size), 0)
+    radius = int(round(size * 0.21))
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, size - 1, size - 1), radius=radius, fill=255)
+    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    out.paste(resized, (0, 0), mask)
+    return out
+
+
 def main() -> None:
     ART_DIR.mkdir(parents=True, exist_ok=True)
-    img_512 = render_icon(512)
+    brand_src = ART_DIR / "atelier_brand_source.jpg"
+    if brand_src.exists():
+        img_512 = render_from_brand_source(brand_src, 512)
+    else:
+        img_512 = render_icon(512)
+    img_512.save(ART_DIR / "atelier_logo.png")
     img_512.save(ART_DIR / "icon-512.png")
     img_512.resize((192, 192), Image.Resampling.LANCZOS).save(ART_DIR / "icon-192.png")
     img_512.save(
@@ -75,7 +98,7 @@ def main() -> None:
         format="ICO",
         sizes=[(256, 256), (128, 128), (64, 64), (48, 48), (32, 32), (16, 16)],
     )
-    print(f"Generated icons in {ART_DIR}")
+    print(f"Generated icons in {ART_DIR} (source={brand_src.name if brand_src.exists() else 'fallback'})")
 
 
 if __name__ == "__main__":
