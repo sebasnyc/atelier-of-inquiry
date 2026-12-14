@@ -1259,19 +1259,59 @@
       border: 1px solid var(--rule);
       margin-bottom: 18px;
     }
-    .discipline-tabs { display: flex; flex-wrap: wrap; gap: 18px; }
+    .discipline-tabs { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 540px; align-items: center; }
     .disc-tab {
-      font-family: var(--font-display);
-      font-size: 21px;
-      background: none;
-      border: none;
-      border-bottom: 1.5px solid transparent;
-      padding: 2px 0;
+      font-family: var(--font-body);
+      font-size: 13.5px;
+      background: rgba(176, 138, 230, 0.04);
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      padding: 5px 13px;
       color: var(--ink-dim);
       cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s, background 0.15s;
     }
-    .disc-tab:hover { color: var(--ink); }
-    .disc-tab.active { color: var(--violet-light); border-bottom-color: var(--violet); font-style: italic; }
+    .disc-tab:hover { color: var(--ink); border-color: var(--rule-strong); }
+    .disc-tab.active {
+      color: var(--violet-light);
+      border-color: var(--violet);
+      background: rgba(176, 138, 230, 0.14);
+      font-style: italic;
+    }
+    body.ivory-theme .disc-tab.active {
+      background: rgba(109, 74, 163, 0.12);
+      color: var(--violet-light);
+    }
+    .disc-tab-count {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      opacity: 0.72;
+      margin-left: 4px;
+    }
+    .type-pill-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .type-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--rule);
+      background: transparent;
+      color: var(--ink-dim);
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s, background 0.15s;
+    }
+    .type-pill:hover { color: var(--ink); border-color: var(--rule-strong); }
+    .type-pill.active {
+      color: var(--violet-light);
+      border-color: var(--violet);
+      background: rgba(176, 138, 230, 0.15);
+    }
+    body.ivory-theme .type-pill.active {
+      background: rgba(109, 74, 163, 0.12);
+    }
 
     .archive-grid {
       display: grid;
@@ -1508,9 +1548,57 @@
       margin-bottom: 5px;
     }
     .plate-ref { color: var(--violet); }
-    .plate-flags { display: flex; gap: 8px; }
+    .plate-flags { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
     .flag-pdf { color: var(--sage); }
     .flag-fav { color: var(--rose); }
+    .flag-domain {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      padding: 1px 6px;
+      border-radius: 3px;
+      border: 1px solid var(--rule);
+      color: var(--ink-soft);
+      background: rgba(176, 138, 230, 0.06);
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .flag-textbook {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.06em;
+      padding: 1px 7px;
+      border-radius: 3px;
+      border: 1px solid rgba(230, 190, 122, 0.45);
+      color: #e6be7a;
+      background: rgba(230, 190, 122, 0.12);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    body.ivory-theme .flag-textbook {
+      color: #8a5600;
+      border-color: rgba(138, 86, 0, 0.35);
+      background: rgba(230, 190, 122, 0.24);
+    }
+    .flag-stage {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.05em;
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-weight: 500;
+      white-space: nowrap;
+      border: 1px solid var(--rule);
+    }
+    .flag-stage.stage-1 { color: #8bc9b0; border-color: rgba(139, 201, 176, 0.42); background: rgba(139, 201, 176, 0.11); }
+    .flag-stage.stage-2 { color: #74b9e8; border-color: rgba(116, 185, 232, 0.42); background: rgba(116, 185, 232, 0.11); }
+    .flag-stage.stage-3 { color: #d8c3f7; border-color: rgba(176, 138, 230, 0.45); background: rgba(176, 138, 230, 0.13); }
+    .flag-stage.stage-4 { color: #e29ab5; border-color: rgba(217, 139, 162, 0.45); background: rgba(217, 139, 162, 0.12); }
+    body.ivory-theme .flag-stage.stage-1 { color: #1d644d; border-color: rgba(29, 100, 77, 0.35); background: rgba(139, 201, 176, 0.22); }
+    body.ivory-theme .flag-stage.stage-2 { color: #1d5785; border-color: rgba(29, 87, 133, 0.35); background: rgba(116, 185, 232, 0.20); }
+    body.ivory-theme .flag-stage.stage-3 { color: #4b2d7d; border-color: rgba(109, 74, 163, 0.35); background: rgba(176, 138, 230, 0.18); }
+    body.ivory-theme .flag-stage.stage-4 { color: #8c2c4d; border-color: rgba(140, 44, 77, 0.35); background: rgba(217, 139, 162, 0.20); }
 
     .plate-title { font-family: var(--font-body); font-size: 18.5px; font-weight: 600; line-height: 1.28; margin: 0 0 4px; color: var(--ink); transition: color 0.15s; }
     .plate-authors { font-style: italic; font-size: 14px; color: var(--ink-dim); margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1779,7 +1867,7 @@
       .primary-switch { gap: 14px; }
       .primary-tab { font-size: 19px; }
       .discipline-bar { padding: 10px 14px; }
-      .disc-tab { font-size: 18px; }
+      .disc-tab { font-size: 12.5px; padding: 4px 10px; }
       .jarvis-shell { padding: 14px; }
       .jarvis-chat-stage { min-height: 460px; height: 64vh; }
       .reader-topbar { padding: 10px 12px; }
@@ -1907,16 +1995,19 @@
       <div class="discipline-bar">
         <div class="discipline-tabs" id="domainTabs">
           <button class="disc-tab active" data-domain="">All Disciplines</button>
-          <button class="disc-tab" data-domain="Local AI">Local AI</button>
-          <button class="disc-tab" data-domain="Plasma Physics">Plasma Physics</button>
-          <button class="disc-tab" data-domain="RAG">RAG</button>
-          <button class="disc-tab" data-domain="Local AI & RAG">Local AI &amp; RAG</button>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <a class="btn" id="exportBib" href="/api/export?format=bibtex">BibTeX</a>
-          <a class="btn" id="exportCsv" href="/api/export?format=csv">CSV</a>
-          <a class="btn" id="exportJson" href="/api/export?format=json">JSON</a>
-          <a class="btn" id="exportRss" href="/api/export?format=rss">RSS</a>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;width:100%;justify-content:space-between;padding-top:8px;border-top:1px solid var(--rule);">
+          <div class="type-pill-bar" id="typeFilterPills" role="group" aria-label="Filter by resource type">
+            <button type="button" class="type-pill active" data-rtype="">All Resources</button>
+            <button type="button" class="type-pill" data-rtype="textbook">Open Textbooks</button>
+            <button type="button" class="type-pill" data-rtype="paper">Research Papers</button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <a class="btn" id="exportBib" href="/api/export?format=bibtex">BibTeX</a>
+            <a class="btn" id="exportCsv" href="/api/export?format=csv">CSV</a>
+            <a class="btn" id="exportJson" href="/api/export?format=json">JSON</a>
+            <a class="btn" id="exportRss" href="/api/export?format=rss">RSS</a>
+          </div>
         </div>
       </div>
 
@@ -1928,6 +2019,14 @@
         <aside class="index-rail" id="indexRail">
           <h2 class="rail-head">Index &amp; Atlas</h2>
 
+          <div class="field-group">
+            <label for="resourceTypeFilter">Resource Type</label>
+            <select id="resourceTypeFilter">
+              <option value="">All Resources</option>
+              <option value="textbook">Open Textbooks</option>
+              <option value="paper">Research Papers</option>
+            </select>
+          </div>
           <div class="field-group">
             <label for="subtopicFilter">Subtopic</label>
             <select id="subtopicFilter"><option value="">All Subtopics</option></select>
@@ -1989,6 +2088,7 @@
               <div class="active-filters-bar" id="activeFiltersBar"></div>
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                 <select id="sortSelect" style="width:auto;padding:5px 9px;font-size:13px;">
+                  <option value="roadmap" selected>Learning Roadmap (Easiest → Frontier)</option>
                   <option value="year_desc">Newest First</option>
                   <option value="citations_desc">Most Cited</option>
                   <option value="relevance">Relevance</option>
@@ -1996,7 +2096,7 @@
                   <option value="title_asc">Title A–Z</option>
                 </select>
                 <select id="viewModeSelect" style="width:auto;padding:5px 9px;font-size:13px;">
-                  <option value="subsectioned">Subsectioned by Subtopic</option>
+                  <option value="subsectioned">Roadmap by Topic &amp; Subtopic</option>
                   <option value="flat">Unified List</option>
                 </select>
                 <span style="font-family:var(--font-mono);font-size:11px;color:var(--violet-light);" id="resultCount">…</span>
@@ -2013,12 +2113,8 @@
       <div class="graph-toolbar">
         <div>
           <h2 class="folio-head" style="margin:0;">Concept &amp; Cross-Domain Resonance Map</h2>
-          <div class="graph-legend" style="margin-top:6px;">
-            <span><i class="legend-dot" style="background:#b08ae6;"></i>Local AI</span>
-            <span><i class="legend-dot" style="background:#7db3a8;"></i>Plasma Physics</span>
-            <span><i class="legend-dot" style="background:#d2bbf5;"></i>RAG</span>
-            <span><i class="legend-dot" style="background:#c490aa;"></i>Local AI &amp; RAG</span>
-            <span class="studio-mutation"><i class="legend-dot" style="background:#e6be7a;"></i>Vault Note</span>
+          <div class="graph-legend" id="graphLegend" style="margin-top:6px;">
+            <span><i class="legend-dot" style="background:#b08ae6;"></i>Loading domains…</span>
           </div>
         </div>
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
@@ -2355,7 +2451,7 @@
       </div>
       <div class="editor-body">
         <div class="field-group">
-          <label for="ragQuestion">Research Question Across Your 101 Monographs</label>
+          <label for="ragQuestion">Research Question Across the Library of Alexandria</label>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <input id="ragQuestion" type="text" style="flex:1;min-width:240px;" placeholder="e.g. How does KV-cache eviction compare across Quest, SnapKV, and StreamingLLM?" />
             <button type="button" class="btn btn-primary" id="askRagSubmitBtn">Synthesize</button>
@@ -2901,20 +2997,141 @@
       }
     };
 
-    const DOMAIN_ORDER = ["Local AI", "Plasma Physics", "RAG", "Local AI & RAG"];
-    const ROMAN_SUB = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"];
+    const DOMAIN_ROADMAP_ORDER = [
+      "Engineering Fundamentals",
+      "Coding Languages",
+      "Materials, Electrical & Applied Engineering",
+      "Microcontrollers & Embedded Systems",
+      "Sensors & Perception",
+      "Motors & Actuators",
+      "Robotics & Mechatronics",
+      "Cybersecurity",
+      "AI & Machine Learning",
+      "RAG",
+      "Local AI",
+      "Local AI & RAG",
+      "Plasma Physics",
+    ];
+    const SUBTOPIC_ROADMAP_ORDER = {
+      "Engineering Fundamentals": ["Algebra & Precalculus", "Precalculus", "Calculus 1", "Calculus 2", "Calculus 3", "Linear Algebra", "Differential Equations", "General Chemistry", "Physics 1", "Physics 2", "Modern Physics"],
+      "Coding Languages": ["HTML", "Python", "C", "C++", "C#", "Java", "Ruby", "Rust", "Software Testing", "Voice & Input Configuration"],
+      "Materials, Electrical & Applied Engineering": ["Electrical Engineering", "Linux", "MATLAB", "AutoCAD", "Fusion", "Blender", "3D Printing", "Materials", "Appliances", "Drones", "Turbine", "Cosplay"],
+      "Microcontrollers & Embedded Systems": ["Arduino", "Raspberry Pi", "ESP32", "NVIDIA Jetson"],
+      "Sensors & Perception": ["Ultrasonic & Proximity Sensors", "Position & Rotation Encoders", "IMU", "RFID Sensors", "Tactile & Force", "Vision & Cameras", "LiDAR Sensors"],
+      "Motors & Actuators": ["DC Motors", "Servo Motors", "Linear Actuators", "Rotary Actuators"],
+      "Robotics & Mechatronics": ["Circuits", "KiCad", "General Robotics", "Kinematics", "ROS 2", "Isaac Sim", "Swarm Robotics", "Robotics"],
+      "Cybersecurity": ["Fundamentals", "Network & Systems", "Cryptography", "Identity & Access Management", "Threats & Attack Vectors", "Cloud & Application Security", "Ethical Hacking & Pen Testing", "Incident Response", "GRC"],
+      "AI & Machine Learning": ["Artificial Intelligence", "Machine Learning", "Generative AI", "Local AI"],
+      "RAG": ["Foundational RAG", "Hybrid Retrieval & Reranking", "RAG Evaluation & Security", "Agentic & Active RAG", "GraphRAG"],
+      "Local AI": ["Quantization & Compression", "Inference & KV Cache", "Small Models & Edge Agents"],
+      "Local AI & RAG": ["On-Device & Private RAG"],
+      "Plasma Physics": ["Plasma Theory & Gyrokinetics", "Space & Astrophysical Plasmas", "Low-Temperature & Propulsion Plasmas", "Magnetic Confinement & Tokamaks", "Inertial Confinement & Laser-Plasma", "AI & Surrogates for Plasma"],
+    };
+    const DOMAIN_ORDER = [...DOMAIN_ROADMAP_ORDER];
+    const STAGE_LABELS = { 1: "Foundation", 2: "Core", 3: "Applied", 4: "Frontier" };
+    function normTopic(s) {
+      return String(s || "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
+    }
+    function domainOrderIdx(domain) {
+      const idx = DOMAIN_ROADMAP_ORDER.indexOf(domain);
+      return idx === -1 ? DOMAIN_ROADMAP_ORDER.length : idx;
+    }
+    function subtopicOrderKey(domain, subtopic) {
+      const n = normTopic(subtopic);
+      const list = SUBTOPIC_ROADMAP_ORDER[domain] || DOMAIN_META[domain]?.subtopics || [];
+      for (let i = 0; i < list.length; i++) {
+        if (n === normTopic(list[i])) return i;
+      }
+      for (let i = 0; i < list.length; i++) {
+        const nc = normTopic(list[i]);
+        if (nc && (n.includes(nc) || nc.includes(n))) return 100 + i;
+      }
+      return 500;
+    }
+    function orderSubtopicsForDomain(domain, subtopics) {
+      return [...subtopics].sort((a, b) => (subtopicOrderKey(domain, a) - subtopicOrderKey(domain, b)) || a.localeCompare(b));
+    }
+    function getPaperStage(p) {
+      if (p.learning_stage && p.learning_label) return { stage: Number(p.learning_stage), label: p.learning_label };
+      const rtype = (p.resource_type || "paper").toLowerCase();
+      if (rtype === "textbook") return { stage: 1, label: "Foundation" };
+      const hay = `${p.title || ""} ${p.subtopic || ""}`.toLowerCase();
+      if (/(survey|tutorial|primer|overview|foundational|best practices)/.test(hay)) return { stage: 1, label: "Foundation" };
+      if ((p.year || 0) >= 2025) return { stage: 4, label: "Frontier" };
+      if ((p.year || 0) >= 2022) return { stage: 3, label: "Applied" };
+      return { stage: 2, label: "Core" };
+    }
+    const ROMAN_UPPER = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI"];
+    const ROMAN_SUB = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii", "xiii", "xiv", "xv", "xvi"];
+    const DEFAULT_DOMAIN_ART = `<svg viewBox="0 0 220 120" fill="none"><circle cx="110" cy="60" r="36" stroke="#B08AE6" stroke-width="1.3" stroke-dasharray="8 3"/><circle cx="110" cy="60" r="18" stroke="#D8C3F7" stroke-width="1.0"/><path d="M36 60 H184 M110 14 V106" stroke="#7B62A6" stroke-width="0.8" opacity="0.6"/><circle cx="74" cy="60" r="3.5" fill="#D8C3F7"/><circle cx="146" cy="60" r="3.5" fill="#B08AE6"/></svg>`;
+    const BASE_DOMAIN_COLORS = {
+      "Local AI": "#b08ae6",
+      "Plasma Physics": "#7db3a8",
+      "RAG": "#d2bbf5",
+      "Local AI & RAG": "#c490aa",
+      "Vault Note": "#e6be7a",
+    };
+    const FALLBACK_DOMAIN_PALETTE = [
+      "#e09172", "#74b9e8", "#a8d67d", "#f0c975",
+      "#e27ea8", "#6ed4c4", "#9ca8f2", "#d9a06c",
+      "#c98be6", "#f28c8c", "#7bc96f", "#7ec4cf"
+    ];
+
+    function getDomainMeta(domain, idx = 0) {
+      if (DOMAIN_META[domain]) return DOMAIN_META[domain];
+      return {
+        roman: ROMAN_UPPER[idx] || String(idx + 1),
+        title: domain,
+        desc: `Curated open textbooks and research monographs in ${domain}.`,
+        subtopics: [],
+        art: DEFAULT_DOMAIN_ART,
+      };
+    }
+
+    function hashDomainName(name) {
+      let h = 2166136261;
+      const s = String(name || "");
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function buildDomainColorMap(domains) {
+      const map = { ...BASE_DOMAIN_COLORS };
+      const used = new Set(Object.values(map));
+      for (const dom of domains) {
+        if (map[dom]) continue;
+        const start = hashDomainName(dom) % FALLBACK_DOMAIN_PALETTE.length;
+        let chosen = null;
+        for (let off = 0; off < FALLBACK_DOMAIN_PALETTE.length; off++) {
+          const cand = FALLBACK_DOMAIN_PALETTE[(start + off) % FALLBACK_DOMAIN_PALETTE.length];
+          if (!used.has(cand)) { chosen = cand; break; }
+        }
+        if (!chosen) {
+          const hue = (hashDomainName(dom) * 137.508) % 360;
+          chosen = `hsl(${Math.round(hue)}, 62%, 68%)`;
+        }
+        map[dom] = chosen;
+        used.add(chosen);
+      }
+      return map;
+    }
 
     const state = {
       q: "",
       domain: "",
       subtopic: "",
+      resource_type: "",
       year: "",
       status: "",
       tag: "",
       has_pdf: false,
-      sort: "year_desc",
+      sort: "roadmap",
       searchMode: "metadata",
       viewMode: "subsectioned",
+      domainOrder: [...DOMAIN_ORDER],
       papers: [],
       allStaticPapers: null,
       staticMode: false,
@@ -2930,6 +3147,8 @@
     const els = {
       statsBar: document.getElementById("statsBar"),
       domainTabs: document.getElementById("domainTabs"),
+      typeFilterPills: document.getElementById("typeFilterPills"),
+      resourceTypeFilter: document.getElementById("resourceTypeFilter"),
       subtopicFilter: document.getElementById("subtopicFilter"),
       yearFilter: document.getElementById("yearFilter"),
       statusFilter: document.getElementById("statusFilter"),
@@ -2984,6 +3203,7 @@
       if (state.q) p.set("q", state.q);
       if (state.domain) p.set("domain", state.domain);
       if (state.subtopic) p.set("subtopic", state.subtopic);
+      if (state.resource_type) p.set("resource_type", state.resource_type);
       if (state.year) p.set("year", state.year);
       if (state.status) p.set("status", state.status);
       if (state.tag) p.set("tag", state.tag);
@@ -3003,19 +3223,30 @@
     }
 
     function computeStatsFromPapers(papers) {
+      const domMap = new Map();
       const subMap = new Map();
       const yearMap = new Map();
       const tagMap = new Map();
+      const byType = { paper: 0, textbook: 0 };
       let pdfs = 0;
       for (const p of papers) {
         if (p.pdf_downloaded) pdfs++;
+        const rt = (p.resource_type || "paper").toLowerCase();
+        byType[rt] = (byType[rt] || 0) + 1;
+        if (p.domain) domMap.set(p.domain, (domMap.get(p.domain) || 0) + 1);
         if (p.subtopic) subMap.set(p.subtopic, (subMap.get(p.subtopic) || 0) + 1);
         if (p.year) yearMap.set(p.year, (yearMap.get(p.year) || 0) + 1);
         for (const t of p.tags || []) tagMap.set(t, (tagMap.get(t) || 0) + 1);
       }
+      const domains = [...domMap.entries()]
+        .map(([domain, count]) => ({ domain, count }))
+        .sort((a, b) => (domainOrderIdx(a.domain) - domainOrderIdx(b.domain)) || a.domain.localeCompare(b.domain));
       return {
         total_papers: papers.length,
         pdfs_downloaded: pdfs,
+        by_type: byType,
+        domains,
+        by_domain: domains,
         by_subtopic: [...subMap.entries()].map(([subtopic, count]) => ({ subtopic, count })).sort((a, b) => b.count - a.count),
         by_year: [...yearMap.entries()].map(([year, count]) => ({ year, count })).sort((a, b) => b.year - a.year),
         tags: [...tagMap.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
@@ -3046,6 +3277,7 @@
       let out = papers.filter(p => {
         if (state.domain && p.domain !== state.domain) return false;
         if (state.subtopic && p.subtopic !== state.subtopic) return false;
+        if (state.resource_type && (p.resource_type || "paper") !== state.resource_type) return false;
         if (state.year && String(p.year) !== String(state.year)) return false;
         if (state.status && p.reading_status !== state.status) return false;
         if (state.has_pdf && !p.pdf_downloaded) return false;
@@ -3057,11 +3289,56 @@
         }
         return true;
       });
-      if (state.sort === "year_desc") out.sort((a, b) => (b.year || 0) - (a.year || 0));
+      if (state.sort === "roadmap") {
+        out.sort((a, b) => {
+          const da = domainOrderIdx(a.domain), db = domainOrderIdx(b.domain);
+          if (da !== db) return da - db;
+          const sa = subtopicOrderKey(a.domain, a.subtopic), sb = subtopicOrderKey(b.domain, b.subtopic);
+          if (sa !== sb) return sa - sb;
+          if (a.roadmap_step != null && b.roadmap_step != null) return a.roadmap_step - b.roadmap_step;
+          const ta = (a.resource_type || "paper") === "textbook" ? 0 : 1;
+          const tb = (b.resource_type || "paper") === "textbook" ? 0 : 1;
+          if (ta !== tb) return ta - tb;
+          const la = getPaperStage(a).stage, lb = getPaperStage(b).stage;
+          if (la !== lb) return la - lb;
+          return (a.year || 9999) - (b.year || 9999);
+        });
+      }
+      else if (state.sort === "year_desc") out.sort((a, b) => (b.year || 0) - (a.year || 0));
       else if (state.sort === "year_asc") out.sort((a, b) => (a.year || 0) - (b.year || 0));
       else if (state.sort === "citations_desc") out.sort((a, b) => (b.cited_by_count ?? -1) - (a.cited_by_count ?? -1));
       else if (state.sort === "title_asc") out.sort((a, b) => a.title.localeCompare(b.title));
       return out;
+    }
+
+    function renderDomainTabs(stats) {
+      const domainItems = (stats.domains || stats.by_domain || []).map(d =>
+        typeof d === "string" ? { domain: d, count: null } : d
+      );
+      state.domainOrder = domainItems.map(d => d.domain);
+      const totalAll = stats.total_papers || 0;
+      els.domainTabs.innerHTML =
+        `<button class="disc-tab ${state.domain === "" ? "active" : ""}" data-domain="">All Disciplines<span class="disc-tab-count">(${totalAll})</span></button>` +
+        domainItems.map(d => `
+          <button class="disc-tab ${state.domain === d.domain ? "active" : ""}" data-domain="${escapeHtml(d.domain)}">
+            ${escapeHtml(d.domain)}${d.count != null ? `<span class="disc-tab-count">(${d.count})</span>` : ""}
+          </button>
+        `).join("");
+      bindDomainTabClicks();
+
+      const ragSel = document.getElementById("ragDomainFilter");
+      if (ragSel) {
+        const cur = ragSel.value;
+        ragSel.innerHTML = '<option value="">All Domains</option>' +
+          domainItems.map(d => `<option value="${escapeHtml(d.domain)}">${escapeHtml(d.domain)}</option>`).join("");
+        ragSel.value = cur;
+      }
+      const arxivSel = document.getElementById("arxivDomainInput");
+      if (arxivSel && domainItems.length) {
+        const cur = arxivSel.value;
+        arxivSel.innerHTML = domainItems.map(d => `<option value="${escapeHtml(d.domain)}">${escapeHtml(d.domain)}</option>`).join("");
+        if ([...arxivSel.options].some(o => o.value === cur)) arxivSel.value = cur;
+      }
     }
 
     async function loadStats() {
@@ -3076,11 +3353,16 @@
         allPapers = (await pRes.json()).papers || [];
       }
 
+      const byType = stats.by_type || { paper: stats.total_papers || 0, textbook: 0 };
+      const domainCount = (stats.domains || stats.by_domain || []).length;
       els.statsBar.innerHTML = `
-        <span><strong>${stats.total_papers}</strong> Monographs</span>
+        <span><strong>${byType.textbook || 0}</strong> Open Textbooks</span>
+        <span><strong>${byType.paper || 0}</strong> Research Papers</span>
         <span><strong>${stats.pdfs_downloaded}</strong> Bound PDFs</span>
-        <span><strong>${stats.by_subtopic.length}</strong> Subtopics</span>
+        <span><strong>${domainCount}</strong> Disciplines</span>
       `;
+
+      renderDomainTabs(stats);
 
       const curSub = els.subtopicFilter.value;
       els.subtopicFilter.innerHTML = '<option value="">All Subtopics</option>' +
@@ -3099,12 +3381,16 @@
       const groupedCounts = {};
       for (const p of allPapers) {
         groupedCounts[p.domain] = groupedCounts[p.domain] || {};
-        groupedCounts[p.domain][p.subtopic] = (groupedCounts[p.domain][p.subtopic] || 0) + 1;
+        const sub = p.subtopic || "General";
+        groupedCounts[p.domain][sub] = (groupedCounts[p.domain][sub] || 0) + 1;
       }
 
-      els.subtopicAtlas.innerHTML = DOMAIN_ORDER.filter(d => groupedCounts[d]).map(d => {
-        const orderedSubs = (DOMAIN_META[d]?.subtopics || Object.keys(groupedCounts[d]))
-          .filter(s => groupedCounts[d][s]);
+      const atlasDomains = [
+        ...state.domainOrder.filter(d => groupedCounts[d]),
+        ...Object.keys(groupedCounts).filter(d => !state.domainOrder.includes(d)),
+      ];
+      els.subtopicAtlas.innerHTML = atlasDomains.map(d => {
+        const orderedSubs = orderSubtopicsForDomain(d, Object.keys(groupedCounts[d]));
         const isOpen = !state.domain || state.domain === d;
         return `
           <details class="atlas-group" ${isOpen ? "open" : ""}>
@@ -3190,6 +3476,7 @@
       const pills = [];
       if (state.domain) pills.push(["domain", state.domain]);
       if (state.subtopic) pills.push(["subtopic", state.subtopic]);
+      if (state.resource_type) pills.push(["resource_type", state.resource_type === "textbook" ? "Open Textbooks" : "Research Papers"]);
       if (state.year) pills.push(["year", `Year ${state.year}`]);
       if (state.status) pills.push(["status", `Status: ${state.status}`]);
       if (state.tag) pills.push(["tag", `#${state.tag}`]);
@@ -3207,6 +3494,7 @@
           const k = btn.dataset.clear;
           if (k === "domain") state.domain = "";
           else if (k === "subtopic") { state.subtopic = ""; els.subtopicFilter.value = ""; }
+          else if (k === "resource_type") { state.resource_type = ""; syncResourceTypeUI(); }
           else if (k === "year") { state.year = ""; els.yearFilter.value = ""; }
           else if (k === "status") { state.status = ""; els.statusFilter.value = ""; }
           else if (k === "tag") state.tag = "";
@@ -3316,14 +3604,24 @@
 
     function renderPaperPlate(p, numStr) {
       const localPdf = pdfLinkFor(p);
-      const cites = p.cited_by_count != null ? `${p.cited_by_count.toLocaleString()} citations` : "Preprint";
+      const isTextbook = (p.resource_type || "paper") === "textbook";
+      const { stage, label } = getPaperStage(p);
+      const cites = p.cited_by_count != null
+        ? `${p.cited_by_count.toLocaleString()} citations`
+        : (isTextbook ? (p.venue_or_comment || "Open Textbook") : "Preprint");
       const synopsis = p.key_takeaway || p.abstract || "";
+      const refId = p.arxiv_id || p.doi || "";
+      const extLabel = p.arxiv_id ? "arXiv" : (isTextbook ? "Open Book" : "Source");
+      const stepDisplay = String(numStr).endsWith(".") ? String(numStr) : `${numStr}.`;
       return `
         <article class="plate-item" data-id="${p.id}">
           <div>
             <div class="plate-top">
-              <span class="plate-ref">${numStr} · ${escapeHtml(p.year || "n.d.")} · ${escapeHtml(p.arxiv_id || p.doi || "")}</span>
+              <span class="plate-ref">${stepDisplay} · ${escapeHtml(p.year || "n.d.")}${refId ? ` · ${escapeHtml(refId)}` : ""}</span>
               <span class="plate-flags">
+                <span class="flag-stage stage-${stage}" title="Learning Roadmap Stage">L${stage} ${escapeHtml(label.toUpperCase())}</span>
+                <span class="flag-domain" title="${escapeHtml(p.domain)}">${escapeHtml(p.domain)}</span>
+                ${isTextbook ? `<span class="flag-textbook">OPEN TEXTBOOK</span>` : ""}
                 ${localPdf ? `<span class="flag-pdf">PDF</span>` : ""}
                 ${p.reading_status !== "unread" ? `<span class="${p.reading_status === "favorite" ? "flag-fav" : ""}">${escapeHtml(p.reading_status.toUpperCase())}</span>` : ""}
               </span>
@@ -3336,7 +3634,7 @@
             <span class="plate-cites">${escapeHtml(cites)}</span>
             <div class="plate-links">
               <button class="btn btn-primary" type="button" onclick="openReader(${p.id})">Read</button>
-              ${p.abs_url ? `<a class="btn" href="${escapeHtml(p.abs_url)}" target="_blank" rel="noopener">arXiv</a>` : ""}
+              ${p.abs_url ? `<a class="btn" href="${escapeHtml(p.abs_url)}" target="_blank" rel="noopener">${extLabel}</a>` : ""}
               <button class="btn" type="button" onclick="copyBib(${p.id})" title="Copy BibTeX citation">BibTeX</button>
               <button class="btn" type="button" onclick="copyWikiLink(${p.id})" title="Copy [[Paper #${p.id}]] wikilink">[[#${p.id}]]</button>
             </div>
@@ -3365,14 +3663,14 @@
         byDomain[p.domain][sub].push(p);
       }
 
-      const domainsToRender = DOMAIN_ORDER.filter(d => byDomain[d]);
-      els.catalogueRoot.innerHTML = domainsToRender.map(domain => {
-        const meta = DOMAIN_META[domain] || { roman: "V", title: domain, desc: "", subtopics: [], art: "" };
+      const domainsToRender = [
+        ...state.domainOrder.filter(d => byDomain[d]),
+        ...Object.keys(byDomain).filter(d => !state.domainOrder.includes(d)),
+      ];
+      els.catalogueRoot.innerHTML = domainsToRender.map((domain, domIdx) => {
+        const meta = getDomainMeta(domain, domIdx);
         const subMap = byDomain[domain];
-        const orderedSubs = [
-          ...meta.subtopics.filter(s => subMap[s]),
-          ...Object.keys(subMap).filter(s => !meta.subtopics.includes(s)),
-        ];
+        const orderedSubs = orderSubtopicsForDomain(domain, Object.keys(subMap));
         const domainTotal = orderedSubs.reduce((acc, s) => acc + subMap[s].length, 0);
 
         return `
@@ -3396,10 +3694,10 @@
                 <div class="subtopic-bar" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'grid' : 'none'">
                   <span class="subtopic-idx">${ROMAN_SUB[idx] || idx + 1}.</span>
                   <h3 class="subtopic-title">${escapeHtml(sub)}</h3>
-                  <span class="subtopic-tally">${subMap[sub].length} ${subMap[sub].length === 1 ? "paper" : "papers"}</span>
+                  <span class="subtopic-tally">${subMap[sub].length} ${subMap[sub].length === 1 ? "entry" : "entries"}</span>
                 </div>
                 <div class="plates-grid">
-                  ${subMap[sub].map((p, k) => renderPaperPlate(p, `${meta.roman}.${String(k + 1).padStart(2, "0")}`)).join("")}
+                  ${subMap[sub].map((p, k) => renderPaperPlate(p, `${String(k + 1).padStart(2, "0")}.`)).join("")}
                 </div>
               </div>
             `).join("")}
@@ -3477,7 +3775,12 @@
       els.readerBody.classList.remove("notes-collapsed");
       els.readerNotesPane.style.display = "block";
 
-      els.readerKicker.textContent = `${p.domain} · ${p.subtopic} · ${p.year || "n.d."}`;
+      const { stage: rStage, label: rLabel } = getPaperStage(p);
+      els.readerKicker.innerHTML =
+        `<span class="flag-stage stage-${rStage}">L${rStage} ${escapeHtml(rLabel.toUpperCase())}</span> ` +
+        `<span class="flag-domain">${escapeHtml(p.domain)}</span>` +
+        ((p.resource_type || "paper") === "textbook" ? ` <span class="flag-textbook">OPEN TEXTBOOK</span>` : "") +
+        ` · ${escapeHtml(p.subtopic || "General")} · ${escapeHtml(p.year || "n.d.")}`;
       els.readerTitle.textContent = p.title;
       els.readerBackdrop.classList.add("open");
       renderNotesPane(p);
@@ -3610,7 +3913,7 @@
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:20px;">
             ${localPdf ? `<a class="btn btn-primary" href="${localPdf}" target="_blank" rel="noopener">Open PDF in New Tab</a>` : ""}
-            ${p.abs_url ? `<a class="btn" href="${escapeHtml(p.abs_url)}" target="_blank" rel="noopener">arXiv Page</a>` : ""}
+            ${p.abs_url ? `<a class="btn" href="${escapeHtml(p.abs_url)}" target="_blank" rel="noopener">${p.arxiv_id ? "arXiv Page" : ((p.resource_type || "paper") === "textbook" ? "Open Textbook ↗" : "Resource Page ↗")}</a>` : ""}
             <button class="btn" type="button" onclick="copyBib(${p.id})">Copy BibTeX</button>
             <button class="btn" type="button" onclick="copyWikiLink(${p.id})">[[Paper #${p.id}]]</button>
           </div>
@@ -3877,11 +4180,31 @@
       });
     }
 
-    els.domainTabs.querySelectorAll(".disc-tab").forEach(btn => {
+    function bindDomainTabClicks() {
+      els.domainTabs.querySelectorAll(".disc-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.domain = btn.dataset.domain;
+          syncDomainTabs();
+          loadStats();
+          loadPapers();
+        });
+      });
+    }
+    bindDomainTabClicks();
+
+    function syncResourceTypeUI() {
+      if (els.resourceTypeFilter) els.resourceTypeFilter.value = state.resource_type;
+      if (els.typeFilterPills) {
+        els.typeFilterPills.querySelectorAll(".type-pill").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.rtype === state.resource_type);
+        });
+      }
+    }
+
+    els.typeFilterPills?.querySelectorAll(".type-pill").forEach(btn => {
       btn.addEventListener("click", () => {
-        state.domain = btn.dataset.domain;
-        syncDomainTabs();
-        loadStats();
+        state.resource_type = btn.dataset.rtype;
+        syncResourceTypeUI();
         loadPapers();
       });
     });
@@ -3891,7 +4214,7 @@
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => {
         state.q = els.searchInput.value.trim();
-        if (state.q && state.sort === "year_desc") {
+        if (state.q && (state.sort === "year_desc" || state.sort === "roadmap")) {
           state.sort = "relevance";
           els.sortSelect.value = "relevance";
         }
@@ -3903,6 +4226,11 @@
       state.searchMode = els.searchModeSelect.value;
       loadPapers();
     });
+    els.resourceTypeFilter?.addEventListener("change", () => {
+      state.resource_type = els.resourceTypeFilter.value;
+      syncResourceTypeUI();
+      loadPapers();
+    });
     els.subtopicFilter.addEventListener("change", () => { state.subtopic = els.subtopicFilter.value; loadStats(); loadPapers(); });
     els.yearFilter.addEventListener("change", () => { state.year = els.yearFilter.value; loadPapers(); });
     els.statusFilter.addEventListener("change", () => { state.status = els.statusFilter.value; loadPapers(); });
@@ -3911,13 +4239,14 @@
     els.viewModeSelect.addEventListener("change", () => { state.viewMode = els.viewModeSelect.value; renderCatalogue(); });
 
     document.getElementById("resetFilters").addEventListener("click", () => {
-      state.q = ""; state.domain = ""; state.subtopic = ""; state.year = "";
-      state.status = ""; state.tag = ""; state.has_pdf = false; state.sort = "year_desc";
+      state.q = ""; state.domain = ""; state.subtopic = ""; state.resource_type = ""; state.year = "";
+      state.status = ""; state.tag = ""; state.has_pdf = false; state.sort = "roadmap";
       state.searchMode = "metadata"; state.viewMode = "subsectioned";
       els.searchInput.value = ""; els.searchModeSelect.value = "metadata";
       els.subtopicFilter.value = ""; els.yearFilter.value = "";
       els.statusFilter.value = ""; els.pdfOnlyFilter.checked = false;
-      els.sortSelect.value = "year_desc"; els.viewModeSelect.value = "subsectioned";
+      els.sortSelect.value = "roadmap"; els.viewModeSelect.value = "subsectioned";
+      syncResourceTypeUI();
       syncDomainTabs();
       loadStats();
       loadPapers();
@@ -4329,7 +4658,7 @@
         });
         return;
       }
-      area.innerHTML = `<div class="rag-answer-box">Searching 11,869+ indexed PDF passages &amp; synthesizing citations...</div>`;
+      area.innerHTML = `<div class="rag-answer-box">Searching indexed passages &amp; synthesizing citations...</div>`;
       const res = await fetch("/api/rag/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -4428,20 +4757,44 @@
       const ctx = canvas.getContext("2d");
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const DOMAIN_ANCHORS = {
-        "Local AI": [w * 0.28, h * 0.34],
-        "RAG": [w * 0.72, h * 0.34],
-        "Local AI & RAG": [w * 0.50, h * 0.44],
-        "Plasma Physics": [w * 0.50, h * 0.76],
-        ...(includeVault ? { "Vault Note": [w * 0.50, h * 0.16] } : {}),
-      };
-      const DOMAIN_COLORS = {
-        "Local AI": "#b08ae6",
-        "Plasma Physics": "#7db3a8",
-        "RAG": "#d2bbf5",
-        "Local AI & RAG": "#c490aa",
-        "Vault Note": "#e6be7a",
-      };
+      const rawDomains = [];
+      const seenDomains = new Set();
+      for (const n of (graph.nodes || [])) {
+        if (n.domain && !seenDomains.has(n.domain)) {
+          seenDomains.add(n.domain);
+          rawDomains.push(n.domain);
+        }
+      }
+      const paperDomains = rawDomains.filter(d => d !== "Vault Note");
+      const DOMAIN_COLORS = buildDomainColorMap(rawDomains);
+      const DOMAIN_ANCHORS = {};
+      if (paperDomains.length <= 4 && paperDomains.every(d => d in BASE_DOMAIN_COLORS)) {
+        Object.assign(DOMAIN_ANCHORS, {
+          "Local AI": [w * 0.28, h * 0.34],
+          "RAG": [w * 0.72, h * 0.34],
+          "Local AI & RAG": [w * 0.50, h * 0.44],
+          "Plasma Physics": [w * 0.50, h * 0.76],
+        });
+      } else {
+        const cx = w * 0.50;
+        const cy = includeVault && seenDomains.has("Vault Note") ? h * 0.55 : h * 0.50;
+        const rx = w * 0.34;
+        const ry = h * 0.32;
+        paperDomains.forEach((dom, idx) => {
+          const theta = -Math.PI / 2 + (idx / Math.max(1, paperDomains.length)) * Math.PI * 2;
+          DOMAIN_ANCHORS[dom] = [cx + Math.cos(theta) * rx, cy + Math.sin(theta) * ry];
+        });
+      }
+      if (includeVault && seenDomains.has("Vault Note")) {
+        DOMAIN_ANCHORS["Vault Note"] = [w * 0.50, h * 0.14];
+      }
+
+      const legendEl = document.getElementById("graphLegend");
+      if (legendEl) {
+        legendEl.innerHTML = rawDomains.map(dom =>
+          `<span><i class="legend-dot" style="background:${DOMAIN_COLORS[dom]};"></i>${escapeHtml(dom)}</span>`
+        ).join("");
+      }
 
       const nodes = (graph.nodes || []).map((n, i) => {
         const a = DOMAIN_ANCHORS[n.domain] || [w * 0.5, h * 0.5];

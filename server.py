@@ -179,11 +179,12 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                     q=qs.get("q", [""])[0],
                     domain=qs.get("domain", [""])[0],
                     subtopic=qs.get("subtopic", [""])[0],
+                    resource_type=qs.get("resource_type", [""])[0],
                     year=year_val,
                     status=qs.get("status", [""])[0],
                     tag=qs.get("tag", [""])[0],
                     has_pdf=has_pdf,
-                    sort=qs.get("sort", ["year_desc"])[0],
+                    sort=qs.get("sort", ["roadmap"])[0],
                 )
             self._send_json({"count": len(papers), "papers": papers})
             return
@@ -261,6 +262,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                     q=qs.get("q", [""])[0],
                     domain=qs.get("domain", [""])[0],
                     subtopic=qs.get("subtopic", [""])[0],
+                    resource_type=qs.get("resource_type", [""])[0],
                     year=year_val,
                     status=qs.get("status", [""])[0],
                     tag=qs.get("tag", [""])[0],

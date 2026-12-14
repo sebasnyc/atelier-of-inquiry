@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import http.client
 import json
 import sys
@@ -18,13 +19,28 @@ import updater  # noqa: E402
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="End-to-end verification tests")
+    parser.add_argument(
+        "--alexandria",
+        action="store_true",
+        help="Assert post-ingestion Alexandria totals (>= 300 resources, >= 30 textbooks, all RAG-indexed)",
+    )
+    args = parser.parse_args()
+
     db.init_db()
 
     # 1. Verify database contents & FTS5 search
     with db.get_connection() as conn:
         stats = db.get_stats(conn)
-        assert stats["total_papers"] == 101, f"Expected 101 papers, got {stats['total_papers']}"
-        assert stats["pdfs_downloaded"] == 101, f"Expected 101 PDFs, got {stats['pdfs_downloaded']}"
+        assert stats["total_papers"] >= 101, f"Expected >= 101 resources, got {stats['total_papers']}"
+        assert stats["pdfs_downloaded"] >= 101, f"Expected >= 101 PDFs, got {stats['pdfs_downloaded']}"
+        assert "by_type" in stats and "paper" in stats["by_type"] and "textbook" in stats["by_type"]
+        assert stats["by_type"]["paper"] + stats["by_type"]["textbook"] == stats["total_papers"]
+        assert "domains" in stats and len(stats["domains"]) >= 4
+        if args.alexandria:
+            assert stats["total_papers"] >= 300, f"Expected >= 300 Alexandria resources, got {stats['total_papers']}"
+            assert stats["by_type"]["textbook"] >= 30, f"Expected >= 30 textbooks, got {stats['by_type']['textbook']}"
+            assert len(stats["domains"]) >= 10, f"Expected >= 10 domains, got {len(stats['domains'])}"
 
         rag_hits = db.query_papers(conn, q="retrieval", domain="RAG")
         assert len(rag_hits) >= 10, f"Expected >= 10 RAG hits, got {len(rag_hits)}"
@@ -79,6 +95,9 @@ def main() -> None:
         assert "oilCanvas" in html
         assert "symbioteEdgeCanvas" in html
         assert "./art/wave_glitch.jpg" in html
+        assert "resourceTypeFilter" in html
+        assert "typeFilterPills" in html
+        assert "graphLegend" in html
 
         for art_name in ("wave_glitch.jpg", "sakura_wave.jpg", "poster_koi.jpg", "icon-192.png", "atelier_icon.ico"):
             status, _, img_bytes = req("GET", f"/art/{art_name}")
@@ -103,7 +122,33 @@ def main() -> None:
 
         status, _, data = req("GET", "/api/stats")
         assert status == 200
-        assert json.loads(data.decode("utf-8"))["total_papers"] == 101
+        api_stats = json.loads(data.decode("utf-8"))
+        assert api_stats["total_papers"] == stats["total_papers"]
+        assert "by_type" in api_stats and "domains" in api_stats
+
+        status, _, data = req("GET", "/api/papers?resource_type=paper")
+        assert status == 200
+        assert json.loads(data.decode("utf-8"))["count"] == stats["by_type"]["paper"]
+
+        status, _, data = req("GET", "/api/papers?resource_type=textbook")
+        assert status == 200
+        assert json.loads(data.decode("utf-8"))["count"] == stats["by_type"]["textbook"]
+
+        status, _, data = req("GET", "/api/export?format=json&resource_type=paper")
+        assert status == 200
+        assert len(json.loads(data.decode("utf-8"))) == stats["by_type"]["paper"]
+
+        status, _, data = req("GET", "/api/papers?sort=roadmap")
+        assert status == 200
+        roadmap_payload = json.loads(data.decode("utf-8"))
+        assert roadmap_payload["count"] == stats["total_papers"]
+        rm_papers = roadmap_payload["papers"]
+        assert rm_papers[0]["roadmap_step"] == 1 and rm_papers[-1]["roadmap_step"] == stats["total_papers"]
+        assert all(p.get("learning_stage") in (1, 2, 3, 4) and p.get("learning_label") for p in rm_papers)
+        dom_indices = [db.domain_sort_key(p["domain"])[0] for p in rm_papers]
+        assert dom_indices == sorted(dom_indices), "Roadmap sort must order domains in DOMAIN_ROADMAP_ORDER"
+        stat_dom_indices = [db.domain_sort_key(d["domain"])[0] for d in api_stats["domains"]]
+        assert stat_dom_indices == sorted(stat_dom_indices), "Stats domains must follow DOMAIN_ROADMAP_ORDER"
 
         status, _, data = req("GET", "/api/papers?q=GraphRAG")
         assert status == 200
@@ -166,13 +211,17 @@ def main() -> None:
         status, _, data = req("GET", "/api/graph")
         assert status == 200
         graph_payload = json.loads(data.decode("utf-8"))
-        assert len(graph_payload["nodes"]) == 101
+        assert len(graph_payload["nodes"]) == stats["total_papers"]
         assert len(graph_payload["edges"]) >= 10
 
         status, _, data = req("GET", "/api/rag/stats")
         assert status == 200
         rag_stats = json.loads(data.decode("utf-8"))
-        assert rag_stats["indexed_papers"] == 101
+        assert rag_stats["indexed_papers"] >= 101
+        if args.alexandria:
+            assert rag_stats["indexed_papers"] == stats["total_papers"], (
+                f"Expected all {stats['total_papers']} resources RAG-indexed, got {rag_stats['indexed_papers']}"
+            )
         assert rag_stats["total_chunks"] > 1000
 
         status, _, data = req("GET", "/api/rag/search?q=quantization+kv+cache&top_k=5")
@@ -291,7 +340,7 @@ def main() -> None:
         status, _, data = req("GET", "/api/companion/briefing")
         assert status == 200
         briefing = json.loads(data.decode("utf-8"))
-        assert briefing["library"]["total_papers"] == 101
+        assert briefing["library"]["total_papers"] == stats["total_papers"]
         assert "unread_papers" in briefing["library"]
         assert "active_reminders" in briefing["memory"] and "active_facts" in briefing["memory"]
         assert "rel_path" in briefing["daily_note"] and "exists" in briefing["daily_note"] and "line_count" in briefing["daily_note"]

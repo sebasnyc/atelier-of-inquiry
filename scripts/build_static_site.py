@@ -115,7 +115,7 @@ def main() -> None:
         all_chunk_rows = conn.execute(
             """
             SELECT c.id AS chunk_id, c.paper_id, c.page_number, c.chunk_index, c.text,
-                   p.title, p.domain, p.subtopic, p.year, p.arxiv_id
+                   p.title, p.domain, p.subtopic, p.resource_type, p.year, p.arxiv_id
             FROM paper_chunks c
             JOIN papers p ON p.id = c.paper_id
             ORDER BY c.paper_id ASC, c.chunk_index ASC
@@ -130,6 +130,7 @@ def main() -> None:
                 "title": r["title"],
                 "domain": r["domain"],
                 "subtopic": r["subtopic"],
+                "resource_type": r["resource_type"] or "paper",
                 "year": r["year"],
                 "arxiv_id": r["arxiv_id"],
                 "text": r["text"] or "",
@@ -145,6 +146,7 @@ def main() -> None:
                 "title": c["title"],
                 "domain": c["domain"],
                 "subtopic": c["subtopic"],
+                "resource_type": c["resource_type"],
                 "year": c["year"],
                 "arxiv_id": c["arxiv_id"],
                 "text": c["text"][:540],
