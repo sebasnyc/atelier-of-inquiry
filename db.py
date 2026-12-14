@@ -6,12 +6,35 @@ import csv
 import datetime as dt
 import io
 import json
+import os
 import re
+import shutil
 import sqlite3
+import sys
 from pathlib import Path
 from typing import Any
 
-ROOT_DIR = Path(__file__).resolve().parent
+IS_FROZEN = bool(getattr(sys, "frozen", False))
+if IS_FROZEN:
+    _EXE_DIR = Path(sys.executable).resolve().parent
+    BUNDLE_DIR = Path(getattr(sys, "_MEIPASS", _EXE_DIR))
+    if (
+        (_EXE_DIR / "portable.flag").is_file()
+        or os.environ.get("ATELIER_PORTABLE") == "1"
+    ):
+        ROOT_DIR = _EXE_DIR / "AtelierData"
+    else:
+        ROOT_DIR = (
+            Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
+            / "ATELIER"
+        )
+else:
+    ROOT_DIR = Path(__file__).resolve().parent
+    BUNDLE_DIR = ROOT_DIR
+
+STATIC_DIR = BUNDLE_DIR / "static"
+PORTFOLIO_PATH = ROOT_DIR / "portfolio.json"
+VAULT_DIR = ROOT_DIR / "vault"
 DB_PATH = ROOT_DIR / "papers_db.sqlite"
 PAPERS_DIR = ROOT_DIR / "papers"
 
@@ -504,6 +527,10 @@ def get_connection(db_path: Path = DB_PATH) -> sqlite3.Connection:
 
 def init_db(db_path: Path = DB_PATH) -> None:
     db_path.parent.mkdir(parents=True, exist_ok=True)
+    if ROOT_DIR != BUNDLE_DIR and not PORTFOLIO_PATH.is_file():
+        bundled_pf = BUNDLE_DIR / "portfolio.json"
+        if bundled_pf.is_file():
+            shutil.copy2(bundled_pf, PORTFOLIO_PATH)
     with get_connection(db_path) as conn:
         conn.executescript(SCHEMA_SQL)
         cols = {

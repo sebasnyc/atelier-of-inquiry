@@ -17,10 +17,12 @@ from typing import Any
 
 import db
 import rag_engine
+import version
 
 SITE_BASE_URL = "https://sebasnyc.github.io/atelier-of-inquiry"
 REPO_URL = "https://github.com/sebasnyc/atelier-of-inquiry.git"
 REPO_ARCHIVE_URL = "https://github.com/sebasnyc/atelier-of-inquiry/archive/refs/heads/main.zip"
+RELEASES_API_URL = "https://api.github.com/repos/sebasnyc/atelier-of-inquiry/releases/latest"
 
 
 def _find_git() -> str | None:
@@ -60,13 +62,13 @@ def _run_git(
 def get_ui_signature() -> str:
     """Fast digest over UI + portfolio + synced knowledge files."""
     h = hashlib.sha256()
-    for rel in (
-        "static/index.html",
-        "static/manifest.json",
-        "portfolio.json",
-        "site/knowledge_manifest.json",
-    ):
-        p = db.ROOT_DIR / rel
+    candidates = [
+        ("static/index.html", db.STATIC_DIR / "index.html"),
+        ("static/manifest.json", db.STATIC_DIR / "manifest.json"),
+        ("portfolio.json", db.PORTFOLIO_PATH),
+        ("site/knowledge_manifest.json", db.BUNDLE_DIR / "site" / "knowledge_manifest.json"),
+    ]
+    for rel, p in candidates:
         if p.is_file():
             st = p.stat()
             h.update(f"{rel}:{st.st_mtime_ns}:{st.st_size};".encode("utf-8"))
@@ -96,8 +98,10 @@ def get_app_version() -> dict[str, Any]:
     git_exe = _find_git()
     kstate = _get_local_knowledge_state()
     info: dict[str, Any] = {
-        "git_available": bool(git_exe and (db.ROOT_DIR / ".git").exists()),
-        "commit": "unknown",
+        "app_version": getattr(version, "__version__", "1.1.0"),
+        "frozen": bool(db.IS_FROZEN),
+        "git_available": bool(not db.IS_FROZEN and git_exe and (db.ROOT_DIR / ".git").exists()),
+        "commit": "release-" + getattr(version, "__version__", "1.1.0") if db.IS_FROZEN else "unknown",
         "branch": "main",
         "dirty": False,
         "ui_sig": get_ui_signature(),
@@ -283,8 +287,8 @@ def sync_knowledge_from_website(
         bundle = json.loads(gzip.decompress(bundle_gz).decode("utf-8"))
         return sync_bundle_payload(bundle, source_label=base, force=force)
     except Exception as exc:
-        # Offline fallback: hydrate from bundled site/ in repository if local DB is incomplete
-        repo_site = db.ROOT_DIR / "site"
+        # Offline fallback: hydrate from bundled site/ if local DB is incomplete
+        repo_site = db.BUNDLE_DIR / "site"
         if (repo_site / "knowledge_manifest.json").is_file() and (repo_site / "knowledge_bundle.json.gz").is_file():
             try:
                 res = sync_knowledge_from_website(local_site_dir=repo_site, force=force)
@@ -293,6 +297,52 @@ def sync_knowledge_from_website(
             except Exception:
                 pass
         return {"status": "offline", "source": base, "detail": str(exc)[:180], **kstate}
+
+
+def _parse_semver(tag: str) -> tuple[int, ...]:
+    nums = [int(x) for x in tag.lstrip("vV").split(".") if x.isdigit()]
+    return tuple(nums)
+
+
+def _check_frozen_release_update(*, apply: bool = True, timeout: int = 10) -> dict[str, Any]:
+    """Check GitHub Releases for a newer Windows-x64-Setup.exe when running frozen ATELIER.exe."""
+    ver = get_app_version()
+    cur_ver = str(ver.get("app_version") or "1.1.0")
+    res: dict[str, Any] = {"status": "up_to_date", **ver, "ahead": 0, "needs_reload": False}
+    try:
+        raw = _http_get_bytes(RELEASES_API_URL, timeout=timeout)
+        rel = json.loads(raw.decode("utf-8"))
+        latest_tag = str(rel.get("tag_name") or "").lstrip("vV")
+        if latest_tag and _parse_semver(latest_tag) > _parse_semver(cur_ver):
+            setup_url = ""
+            setup_name = ""
+            for asset in rel.get("assets") or []:
+                nm = str(asset.get("name") or "")
+                if nm.lower().endswith("windows-x64-setup.exe"):
+                    setup_url = str(asset.get("browser_download_url") or "")
+                    setup_name = nm
+                    break
+            res["status"] = "update_available"
+            res["latest_version"] = latest_tag
+            res["setup_url"] = setup_url
+            is_portable = (db.ROOT_DIR.name == "AtelierData")
+            if apply and setup_url and os.name == "nt" and not is_portable:
+                tmp_exe = db.ROOT_DIR / f"_update_{setup_name}"
+                tmp_exe.write_bytes(_http_get_bytes(setup_url, timeout=max(timeout, 45)))
+                subprocess.Popen(
+                    [str(tmp_exe), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/ATELIERUPDATE=1"],
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+                res["status"] = "installer_launched"
+    except Exception as exc:
+        res["release_check_note"] = str(exc)[:140]
+    ws_res = sync_knowledge_from_website(force=False, timeout=timeout)
+    if ws_res.get("status") == "synced" and res.get("status") == "up_to_date":
+        res["status"] = "updated"
+        res["needs_reload"] = True
+    res["website_sync"] = ws_res
+    res.update(_get_local_knowledge_state())
+    return res
 
 
 def _sync_code_from_zip(timeout: int = 25) -> dict[str, Any]:
@@ -322,7 +372,9 @@ def _sync_code_from_zip(timeout: int = 25) -> dict[str, Any]:
 
 
 def check_and_pull_update(*, apply: bool = True, timeout: int = 8) -> dict[str, Any]:
-    """Sync both app source code (Git or GitHub archive) AND live website knowledge bundle."""
+    """Sync both app code/release AND live website knowledge bundle."""
+    if db.IS_FROZEN:
+        return _check_frozen_release_update(apply=apply, timeout=timeout)
     ver = get_app_version()
     branch = ver["branch"] or "main"
 

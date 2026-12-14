@@ -1,91 +1,49 @@
-"""Desktop companion & Windows system-tray launcher for A.T.E.L.I.E.R. & Obsidian Vault."""
+"""Native Desktop Companion, Obsidian Studio & System-Tray App for A.T.E.L.I.E.R."""
 
 from __future__ import annotations
 
 import argparse
+import ctypes
+import json
 import os
 import socket
 import subprocess
 import sys
 import threading
 import time
+import urllib.request
 import webbrowser
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT_DIR))
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
 import db  # noqa: E402
 import jarvis_engine  # noqa: E402
 import server  # noqa: E402
 import updater  # noqa: E402
+import version  # noqa: E402
 
-ICON_PATH = ROOT_DIR / "static" / "art" / "atelier_icon.ico"
+ICON_PATH = db.STATIC_DIR / "art" / "atelier_icon.ico"
+IPC_SERVER_NAME = "ATELIER_Companion_IPC_v1"
 
 
 def _port_open(host: str, port: int) -> bool:
     try:
-        with socket.create_connection((host, port), timeout=0.6):
+        with socket.create_connection((host, port), timeout=0.5):
             return True
     except OSError:
         return False
 
 
-def _find_app_browser() -> Path | None:
-    candidates = [
-        Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
-        Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
-        Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
-        Path(r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"),
-    ]
-    for p in candidates:
-        if p.is_file():
-            return p
-    return None
-
-
-def _get_work_area() -> tuple[int, int]:
-    """Return primary screen (width, height) cleanly on Windows."""
-    if os.name == "nt":
-        try:
-            import ctypes
-
-            user32 = ctypes.windll.user32
-            return int(user32.GetSystemMetrics(0)), int(user32.GetSystemMetrics(1))
-        except Exception:
-            pass
-    return 1440, 900
-
-
-def open_app_window(url: str, *, companion_hud: bool = False) -> None:
-    browser = _find_app_browser()
-    profile_base = Path(os.environ.get("LOCALAPPDATA", str(ROOT_DIR))) / "AtelierCompanion"
-    profile_dir = profile_base / ("CompanionHUD" if companion_hud else "WorkspaceStudio")
-    profile_dir.mkdir(parents=True, exist_ok=True)
-    if browser:
-        sw, sh = _get_work_area()
-        if companion_hud:
-            w, h = 470, min(840, max(640, sh - 80))
-            x, y = max(20, sw - w - 24), max(20, (sh - h) // 2)
-        else:
-            w, h = min(1440, sw - 40), min(920, sh - 60)
-            x, y = max(12, (sw - w) // 2), max(12, (sh - h) // 2)
-        subprocess.Popen(
-            [
-                str(browser),
-                f"--app={url}",
-                f"--user-data-dir={profile_dir}",
-                f"--window-size={w},{h}",
-                f"--window-position={x},{y}",
-                "--no-first-run",
-                "--no-default-browser-check",
-            ],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-    else:
-        webbrowser.open(url)
+def _pick_free_port(host: str, preferred: int) -> int:
+    if not _port_open(host, preferred):
+        return preferred
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind((host, 0))
+        return int(s.getsockname()[1])
 
 
 def _ps_quote(value: str) -> str:
@@ -93,19 +51,28 @@ def _ps_quote(value: str) -> str:
 
 
 def install_desktop_shortcut() -> Path:
-    vbs_launcher = ROOT_DIR / "Atelier.vbs"
     fallback_desktop = Path.home() / "Desktop"
+    if db.IS_FROZEN:
+        target = str(Path(sys.executable).resolve())
+        args = ""
+        workdir = str(Path(sys.executable).resolve().parent)
+    else:
+        target = "wscript.exe"
+        vbs_launcher = ROOT_DIR / "Atelier.vbs"
+        args = f'"{_ps_quote(str(vbs_launcher))}"'
+        workdir = str(ROOT_DIR)
+
     ps_script = (
         "$desktop = [Environment]::GetFolderPath('Desktop'); "
         f"if (-not $desktop) {{ $desktop = '{_ps_quote(str(fallback_desktop))}' }}; "
-        "$shortcutPath = Join-Path $desktop 'A.T.E.L.I.E.R.lnk'; "
+        "$shortcutPath = Join-Path $desktop 'A.T.E.L.I.E.R..lnk'; "
         "$ws = New-Object -ComObject WScript.Shell; "
         "$s = $ws.CreateShortcut($shortcutPath); "
-        "$s.TargetPath = 'wscript.exe'; "
-        f"$s.Arguments = '\"{_ps_quote(str(vbs_launcher))}\"'; "
-        f"$s.WorkingDirectory = '{_ps_quote(str(ROOT_DIR))}'; "
+        f"$s.TargetPath = '{_ps_quote(target)}'; "
+        f"$s.Arguments = '{args}'; "
+        f"$s.WorkingDirectory = '{_ps_quote(workdir)}'; "
         f"$s.IconLocation = '{_ps_quote(str(ICON_PATH))}'; "
-        "$s.Description = 'A.T.E.L.I.E.R. — Desktop Companion & Obsidian Research Vault'; "
+        "$s.Description = 'A.T.E.L.I.E.R. — Desktop Companion & Research Library'; "
         "$s.Save(); "
         "Write-Output $shortcutPath"
     )
@@ -116,203 +83,429 @@ def install_desktop_shortcut() -> Path:
         text=True,
     )
     out = proc.stdout.strip()
-    return Path(out) if out else (fallback_desktop / "A.T.E.L.I.E.R.lnk")
+    return Path(out) if out else (fallback_desktop / "A.T.E.L.I.E.R..lnk")
 
 
-def run_winforms_tray(host: str, port: int, initial_hash: str) -> None:
-    """Host persistent Windows System Tray icon with Companion HUD, Obsidian Studio, and Website modes."""
-    base_url = f"http://{host}:{port}"
-    open_app_window(f"{base_url}/{initial_hash}", companion_hud=(initial_hash == "#companion"))
+def _run_package_verification() -> int:
+    """Smoke-test DB init, bundled knowledge hydration, static assets, and local HTTP API."""
+    db.init_db()
+    with db.get_connection() as conn:
+        paper_cnt = int(conn.execute("SELECT COUNT(*) FROM papers").fetchone()[0])
+        jarvis_engine.ensure_default_vault(conn)
+    bundled_site = db.BUNDLE_DIR / "site"
+    if paper_cnt == 0 and (bundled_site / "knowledge_bundle.json.gz").is_file():
+        updater.sync_knowledge_from_website(local_site_dir=bundled_site, force=True)
 
-    browser_path = _ps_quote(str(_find_app_browser() or ""))
-    prof_base = _ps_quote(str(Path(os.environ.get("LOCALAPPDATA", str(ROOT_DIR))) / "AtelierCompanion"))
-    vault_dir = _ps_quote(str(ROOT_DIR / "vault"))
-    root_dir_ps = _ps_quote(str(ROOT_DIR))
-    vbs_path_ps = _ps_quote(str(ROOT_DIR / "Atelier.vbs"))
-    icon_path_ps = _ps_quote(str(ICON_PATH))
+    port = _pick_free_port("127.0.0.1", 18765)
+    httpd = ThreadingHTTPServer(("127.0.0.1", port), server.PaperDBHandler)
+    t = threading.Thread(target=httpd.serve_forever, daemon=True)
+    t.start()
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(f"http://127.0.0.1:{port}/", timeout=5) as r1:
+            assert r1.status == 200, f"Unexpected HTTP status {r1.status}"
+        with opener.open(f"http://127.0.0.1:{port}/api/stats", timeout=5) as r2:
+            assert r2.status == 200
+            stats = json.loads(r2.read().decode("utf-8"))
+        with opener.open(f"http://127.0.0.1:{port}/api/companion/briefing", timeout=5) as r3:
+            assert r3.status == 200
+            briefing = json.loads(r3.read().decode("utf-8"))
+        print(
+            json.dumps(
+                {
+                    "status": "ok",
+                    "version": version.__version__,
+                    "frozen": db.IS_FROZEN,
+                    "total_papers": stats.get("total_papers"),
+                    "chunk_count": briefing.get("update", {}).get("chunk_count"),
+                }
+            )
+        )
+        return 0
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
 
-    ps_tray = f"""
-Add-Type -AssemblyName System.Windows.Forms
-Add-Type -AssemblyName System.Drawing
-$browser = '{browser_path}'
-$profBase = '{prof_base}'
-$baseUrl = '{base_url}'
-$rootDir = '{root_dir_ps}'
-$vbsPath = '{vbs_path_ps}'
-$iconPath = '{icon_path_ps}'
 
-function Launch-AppView($hash, $isHud) {{
-  $u = "$baseUrl/$hash"
-  $prof = Join-Path $profBase $(if ($isHud) {{ 'CompanionHUD' }} else {{ 'WorkspaceStudio' }})
-  $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-  if ($isHud) {{
-    $w = 470; $h = [Math]::Min(840, [Math]::Max(640, $area.Height - 40))
-    $x = [Math]::Max(16, $area.Right - $w - 20); $y = [Math]::Max(16, $area.Top + [int](($area.Height - $h) / 2))
-  }} else {{
-    $w = [Math]::Min(1440, $area.Width - 32); $h = [Math]::Min(920, $area.Height - 36)
-    $x = [Math]::Max(12, $area.Left + [int](($area.Width - $w) / 2)); $y = [Math]::Max(12, $area.Top + 16)
-  }}
-  if ($browser -and (Test-Path $browser)) {{
-    Start-Process -FilePath $browser -ArgumentList @("--app=$u", "--user-data-dir=$prof", "--window-size=$w,$h", "--window-position=$x,$y", "--no-first-run")
-  }} else {{
-    Start-Process $u
-  }}
-}}
+def _notify_running_instance(url_hash: str) -> bool:
+    """Wake an existing single-instance Qt companion via QLocalSocket."""
+    try:
+        from PySide6.QtCore import QCoreApplication
+        from PySide6.QtNetwork import QLocalSocket
 
-$tray = New-Object System.Windows.Forms.NotifyIcon
-$tray.Icon = New-Object System.Drawing.Icon($iconPath)
-$tray.Text = 'A.T.E.L.I.E.R. — Desktop Companion & Vault'
-$tray.Visible = $true
+        _app = QCoreApplication.instance() or QCoreApplication(sys.argv[:1])
+        sock = QLocalSocket()
+        sock.connectToServer(IPC_SERVER_NAME)
+        if not sock.waitForConnected(250):
+            return False
+        payload = f"OPEN:{url_hash}\n".encode("utf-8")
+        sock.write(payload)
+        sock.flush()
+        sock.waitForBytesWritten(300)
+        sock.disconnectFromServer()
+        return True
+    except Exception:
+        return False
 
-$menu = New-Object System.Windows.Forms.ContextMenuStrip
-$mComp = $menu.Items.Add('Open A.T.E.L.I.E.R. Companion (HUD)')
-$mNotes = $menu.Items.Add('Open Obsidian Notes Studio')
-$mDaily = $menu.Items.Add("Open Today's Daily Note")
-$mClip = $menu.Items.Add('Capture Clipboard to Daily Note')
-[void]$menu.Items.Add('-')
-$mArchive = $menu.Items.Add('Open 101-Paper Archive (App)')
-$mGraph = $menu.Items.Add('Open Knowledge Graph (App)')
-$mWeb = $menu.Items.Add('Open Website in Browser')
-$mVaultDir = $menu.Items.Add('Open Local Vault Folder')
-[void]$menu.Items.Add('-')
-$mShortcut = $menu.Items.Add('Create Desktop Shortcut')
-$mUpdate = $menu.Items.Add('Sync Website & Updates')
-$mQuit = $menu.Items.Add('Quit A.T.E.L.I.E.R.')
 
-$mComp.Add_Click({{ Launch-AppView '#companion' $true }})
-$mNotes.Add_Click({{ Launch-AppView '#notes' $false }})
-$mDaily.Add_Click({{ Launch-AppView '#daily' $false }})
-$mClip.Add_Click({{
-  try {{
-    $clipText = [System.Windows.Forms.Clipboard]::GetText()
-    if ([string]::IsNullOrWhiteSpace($clipText)) {{
-      $tray.ShowBalloonTip(3000, 'A.T.E.L.I.E.R.', 'Clipboard has no text to capture.', [System.Windows.Forms.ToolTipIcon]::Warning)
-      return
-    }}
-    $json = (@{{ text = $clipText.Trim() }} | ConvertTo-Json -Compress)
-    $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
-    $resp = Invoke-RestMethod -Uri "$baseUrl/api/vault/daily/append" -Method Post -Body $bytes -ContentType 'application/json; charset=utf-8' -TimeoutSec 10
-    $tray.ShowBalloonTip(3500, 'A.T.E.L.I.E.R. — Daily Note', "Captured clipboard to $($resp.rel_path).", [System.Windows.Forms.ToolTipIcon]::Info)
-  }} catch {{
-    $tray.ShowBalloonTip(3500, 'A.T.E.L.I.E.R. — Daily Note', "Clipboard capture failed: $($_.Exception.Message)", [System.Windows.Forms.ToolTipIcon]::Error)
-  }}
-}})
-$mArchive.Add_Click({{ Launch-AppView '#archive' $false }})
-$mGraph.Add_Click({{ Launch-AppView '#graph' $false }})
-$mWeb.Add_Click({{ Start-Process "$baseUrl/" }})
-$mVaultDir.Add_Click({{ Start-Process 'explorer.exe' '{vault_dir}' }})
-$mShortcut.Add_Click({{
-  try {{
-    $desktop = [Environment]::GetFolderPath('Desktop')
-    $shortcutPath = Join-Path $desktop 'A.T.E.L.I.E.R.lnk'
-    $ws = New-Object -ComObject WScript.Shell
-    $s = $ws.CreateShortcut($shortcutPath)
-    $s.TargetPath = 'wscript.exe'
-    $s.Arguments = '"' + $vbsPath + '"'
-    $s.WorkingDirectory = $rootDir
-    $s.IconLocation = $iconPath
-    $s.Description = 'A.T.E.L.I.E.R. — Desktop Companion & Obsidian Research Vault'
-    $s.Save()
-    $tray.ShowBalloonTip(3500, 'A.T.E.L.I.E.R.', 'Created Desktop shortcut: A.T.E.L.I.E.R.lnk', [System.Windows.Forms.ToolTipIcon]::Info)
-  }} catch {{
-    $tray.ShowBalloonTip(3500, 'A.T.E.L.I.E.R.', "Failed to create Desktop shortcut: $($_.Exception.Message)", [System.Windows.Forms.ToolTipIcon]::Error)
-  }}
-}})
-$mUpdate.Add_Click({{
-  try {{
-    $resp = Invoke-RestMethod -Uri "$baseUrl/api/app/update" -Method Post -Body '{{}}' -ContentType 'application/json' -TimeoutSec 25
-    $ws = $resp.website_sync
-    $kNote = if ($ws -and $ws.paper_count) {{ " Knowledge: $($ws.paper_count) papers, $($ws.chunk_count) chunks." }} else {{ "" }}
-    if ($resp.status -eq 'updated') {{
-      $tray.ShowBalloonTip(4000, 'A.T.E.L.I.E.R. — Updated', "Synced to $($resp.commit).$kNote", [System.Windows.Forms.ToolTipIcon]::Info)
-      Launch-AppView '#companion' $true
-    }} elseif ($resp.status -eq 'up_to_date') {{
-      $tray.ShowBalloonTip(3500, 'A.T.E.L.I.E.R. — Up to date', "Code & website knowledge are in sync ($($resp.commit)).$kNote", [System.Windows.Forms.ToolTipIcon]::Info)
-    }} elseif ($resp.status -eq 'dirty_skipped') {{
-      $tray.ShowBalloonTip(4000, 'A.T.E.L.I.E.R. — Synced knowledge', "Website knowledge synced; local code edits skipped pull.$kNote", [System.Windows.Forms.ToolTipIcon]::Warning)
-    }} else {{
-      $detail = if ($resp.detail) {{ ": $($resp.detail)" }} else {{ "" }}
-      $tray.ShowBalloonTip(4000, 'A.T.E.L.I.E.R. — Update notice', "Status: $($resp.status)$detail$kNote", [System.Windows.Forms.ToolTipIcon]::Info)
-    }}
-  }} catch {{
-    $tray.ShowBalloonTip(3500, 'A.T.E.L.I.E.R. — Update error', "Unable to reach update service: $($_.Exception.Message)", [System.Windows.Forms.ToolTipIcon]::Error)
-  }}
-}})
-$mQuit.Add_Click({{
-  $tray.Visible = $false
-  $tray.Dispose()
-  [System.Windows.Forms.Application]::Exit()
-}})
+def _set_dark_titlebar(hwnd: int) -> None:
+    if os.name != "nt" or not hwnd:
+        return
+    try:
+        val = ctypes.c_int(1)
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(
+            ctypes.wintypes.HWND(hwnd), 20, ctypes.byref(val), ctypes.sizeof(val)
+        )
+    except Exception:
+        pass
 
-$tray.ContextMenuStrip = $menu
-$tray.Add_DoubleClick({{ Launch-AppView '#companion' $true }})
-[System.Windows.Forms.Application]::Run()
-"""
-    subprocess.run(
-        ["powershell", "-NoProfile", "-STA", "-Command", ps_tray],
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-    )
+
+def _bring_hwnd_front(hwnd: int) -> None:
+    if os.name != "nt" or not hwnd:
+        return
+    try:
+        user32 = ctypes.windll.user32
+        user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+        user32.SetForegroundWindow(hwnd)
+    except Exception:
+        pass
+
+
+def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no_auto_update: bool) -> int:
+    from PySide6.QtCore import Qt, QUrl, QTimer
+    from PySide6.QtGui import QAction, QColor, QIcon
+    from PySide6.QtNetwork import QLocalServer
+    from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile
+    from PySide6.QtWebEngineWidgets import QWebEngineView
+    from PySide6.QtWidgets import QApplication, QMainWindow, QMenu, QMessageBox, QSystemTrayIcon
+
+    if os.name == "nt":
+        try:
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(version.APP_USER_MODEL_ID)
+        except Exception:
+            pass
+
+    qapp = QApplication(sys.argv)
+    qapp.setApplicationName("ATELIER")
+    qapp.setApplicationDisplayName("A.T.E.L.I.E.R.")
+    qapp.setOrganizationName("AtelierOfInquiry")
+    qapp.setQuitOnLastWindowClosed(bool(no_tray))
+
+    app_icon = QIcon(str(ICON_PATH)) if ICON_PATH.is_file() else QIcon()
+    if not app_icon.isNull():
+        qapp.setWindowIcon(app_icon)
+
+    profile_path = db.ROOT_DIR / "WebProfile"
+    profile_path.mkdir(parents=True, exist_ok=True)
+    web_profile = QWebEngineProfile("AtelierDesktop", qapp)
+    web_profile.setPersistentStoragePath(str(profile_path))
+    web_profile.setCachePath(str(profile_path / "cache"))
+    web_profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.DiskHttpCache)
+
+    class _AtelierPage(QWebEnginePage):
+        def acceptNavigationRequest(self, url: QUrl, nav_type, is_main_frame: bool) -> bool:
+            if is_main_frame and url.scheme() in ("http", "https"):
+                host = (url.host() or "").lower()
+                if host not in ("127.0.0.1", "localhost", "::1"):
+                    webbrowser.open(url.toString())
+                    return False
+            return super().acceptNavigationRequest(url, nav_type, is_main_frame)
+
+        def createWindow(self, _win_type):  # open target=_blank links in external browser
+            tmp = _AtelierPage(web_profile, self)
+            tmp.urlChanged.connect(lambda u: (webbrowser.open(u.toString()) if u.scheme() in ("http", "https") else None, tmp.deleteLater()))
+            return tmp
+
+    class AtelierWindow(QMainWindow):
+        def __init__(self) -> None:
+            super().__init__()
+            self._force_quit = False
+            self._always_on_top = False
+            if not app_icon.isNull():
+                self.setWindowIcon(app_icon)
+            self.setWindowTitle("A.T.E.L.I.E.R. — Desktop Companion & Research Library")
+
+            self.view = QWebEngineView(self)
+            self.view.setPage(_AtelierPage(web_profile, self.view))
+            self.view.page().setBackgroundColor(QColor("#0a0810"))
+            self.setCentralWidget(self.view)
+            self.open_hash(initial_hash, reposition=True)
+
+        def showEvent(self, event) -> None:
+            super().showEvent(event)
+            _set_dark_titlebar(int(self.winId()))
+
+        def closeEvent(self, event) -> None:
+            if not self._force_quit and not no_tray and tray is not None and tray.isVisible():
+                event.ignore()
+                self.hide()
+                tray.showMessage(
+                    "A.T.E.L.I.E.R.",
+                    "Running in the system tray. Right-click or double-click the owl icon to reopen.",
+                    app_icon,
+                    2500,
+                )
+                return
+            super().closeEvent(event)
+
+        def open_hash(self, target_hash: str, *, reposition: bool = False) -> None:
+            h = target_hash if target_hash.startswith("#") else f"#{target_hash}"
+            is_hud = h.startswith("#companion")
+            avail = qapp.primaryScreen().availableGeometry() if qapp.primaryScreen() else None
+            if reposition and avail is not None:
+                if is_hud:
+                    w = 485
+                    ht = min(860, max(640, avail.height() - 48))
+                    x = max(avail.left() + 12, avail.right() - w - 18)
+                    y = avail.top() + max(12, (avail.height() - ht) // 2)
+                    self.resize(w, ht)
+                    self.move(x, y)
+                else:
+                    w = min(1440, avail.width() - 36)
+                    ht = min(920, avail.height() - 40)
+                    x = avail.left() + max(12, (avail.width() - w) // 2)
+                    y = avail.top() + max(12, (avail.height() - ht) // 2)
+                    self.resize(w, ht)
+                    self.move(x, y)
+
+            cur = self.view.url()
+            target_url = QUrl(f"{base_url}/{h}")
+            if not cur.isValid() or cur.host() != target_url.host() or cur.port() != target_url.port():
+                self.view.setUrl(target_url)
+            else:
+                js_hash = json.dumps(h)
+                self.view.page().runJavaScript(f"window.location.hash = {js_hash};")
+
+            self.showNormal()
+            self.raise_()
+            self.activateWindow()
+            _bring_hwnd_front(int(self.winId()))
+
+        def toggle_on_top(self, checked: bool) -> None:
+            self._always_on_top = checked
+            self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, checked)
+            self.show()
+            _set_dark_titlebar(int(self.winId()))
+
+    tray: QSystemTrayIcon | None = None
+    win = AtelierWindow()
+
+    # Single-instance IPC listener
+    ipc = QLocalServer(qapp)
+    QLocalServer.removeServer(IPC_SERVER_NAME)
+    if ipc.listen(IPC_SERVER_NAME):
+        def _on_ipc() -> None:
+            while ipc.hasPendingConnections():
+                conn = ipc.nextPendingConnection()
+                if conn is None:
+                    continue
+                if conn.waitForReadyRead(200):
+                    msg = bytes(conn.readAll()).decode("utf-8", errors="ignore").strip()
+                    if msg.startswith("OPEN:"):
+                        h = msg.split(":", 1)[1].strip() or "#companion"
+                        win.open_hash(h, reposition=(h == "#companion" and not win.isVisible()))
+                conn.disconnectFromServer()
+        ipc.newConnection.connect(_on_ipc)
+
+    if not no_tray and QSystemTrayIcon.isSystemTrayAvailable():
+        tray = QSystemTrayIcon(app_icon, qapp)
+        tray.setToolTip(f"A.T.E.L.I.E.R. v{version.__version__} — Desktop Companion & Vault")
+        menu = QMenu()
+
+        a_hud = QAction("Open Companion HUD", menu)
+        a_notes = QAction("Open Obsidian Notes Studio", menu)
+        a_daily = QAction("Open Today's Daily Note", menu)
+        a_clip = QAction("Capture Clipboard to Daily Note", menu)
+        a_lib = QAction("Open Research Library (433 Titles)", menu)
+        a_uni = QAction("Open Grand Knowledge Universe", menu)
+        a_web = QAction("Open Live Website", menu)
+        a_folder = QAction("Open Local Vault Folder", menu)
+        a_top = QAction("Pin Window Always on Top", menu)
+        a_top.setCheckable(True)
+        a_shortcut = QAction("Create Desktop Shortcut", menu)
+        a_sync = QAction("Sync Website & App Updates", menu)
+        a_quit = QAction("Quit A.T.E.L.I.E.R.", menu)
+
+        a_hud.triggered.connect(lambda: win.open_hash("#companion", reposition=True))
+        a_notes.triggered.connect(lambda: win.open_hash("#notes", reposition=True))
+        a_daily.triggered.connect(lambda: win.open_hash("#daily", reposition=True))
+        a_lib.triggered.connect(lambda: win.open_hash("#archive", reposition=True))
+        a_uni.triggered.connect(lambda: win.open_hash("#graph", reposition=True))
+        a_web.triggered.connect(lambda: webbrowser.open("https://atelier-of-inquiry.vercel.app/"))
+        a_folder.triggered.connect(lambda: (db.VAULT_DIR.mkdir(parents=True, exist_ok=True), os.startfile(str(db.VAULT_DIR)) if os.name == "nt" else None))
+        a_top.toggled.connect(win.toggle_on_top)
+
+        def _capture_clipboard() -> None:
+            txt = qapp.clipboard().text().strip()
+            if not txt:
+                tray.showMessage("A.T.E.L.I.E.R.", "Clipboard has no text to capture.", app_icon, 2500)
+                return
+            try:
+                body = json.dumps({"text": txt}).encode("utf-8")
+                req = urllib.request.Request(
+                    f"{base_url}/api/vault/daily/append",
+                    data=body,
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=8) as r:
+                    res = json.loads(r.read().decode("utf-8"))
+                tray.showMessage("Daily Note Updated", f"Appended clip to {res.get('rel_path', 'Daily Note')}.", app_icon, 3000)
+            except Exception as exc:
+                tray.showMessage("Clipboard Error", str(exc)[:140], app_icon, 3000)
+
+        def _run_update_check() -> None:
+            def _bg() -> None:
+                try:
+                    res = updater.check_and_pull_update(apply=True, timeout=15)
+                    st = res.get("status", "unknown")
+                    QTimer.singleShot(
+                        0,
+                        qapp,
+                        lambda: tray.showMessage(
+                            "A.T.E.L.I.E.R. Sync",
+                            f"Status: {st} ({res.get('paper_count', '?')} resources, {res.get('chunk_count', '?')} chunks).",
+                            app_icon,
+                            3500,
+                        ),
+                    )
+                except Exception as exc:
+                    QTimer.singleShot(0, qapp, lambda: tray.showMessage("Sync Error", str(exc)[:140], app_icon, 3500))
+            threading.Thread(target=_bg, daemon=True).start()
+
+        def _make_shortcut() -> None:
+            try:
+                lnk = install_desktop_shortcut()
+                tray.showMessage("Desktop Shortcut", f"Created {lnk.name}", app_icon, 3000)
+            except Exception as exc:
+                QMessageBox.warning(win, "Shortcut Error", str(exc))
+
+        def _quit_app() -> None:
+            win._force_quit = True
+            tray.hide()
+            qapp.quit()
+
+        a_clip.triggered.connect(_capture_clipboard)
+        a_sync.triggered.connect(_run_update_check)
+        a_shortcut.triggered.connect(_make_shortcut)
+        a_quit.triggered.connect(_quit_app)
+
+        menu.addAction(a_hud)
+        menu.addAction(a_notes)
+        menu.addAction(a_daily)
+        menu.addAction(a_clip)
+        menu.addSeparator()
+        menu.addAction(a_lib)
+        menu.addAction(a_uni)
+        menu.addAction(a_web)
+        menu.addAction(a_folder)
+        menu.addSeparator()
+        menu.addAction(a_top)
+        menu.addAction(a_shortcut)
+        menu.addAction(a_sync)
+        menu.addSeparator()
+        menu.addAction(a_quit)
+        tray.setContextMenu(menu)
+        tray.activated.connect(
+            lambda reason: win.open_hash("#companion") if reason in (QSystemTrayIcon.ActivationReason.DoubleClick, QSystemTrayIcon.ActivationReason.Trigger) else None
+        )
+        tray.show()
+
+    # Background startup sync so UI window opens instantaneously
+    if not no_auto_update:
+        def _startup_sync() -> None:
+            try:
+                upd = updater.check_and_pull_update(apply=True, timeout=10)
+                if upd.get("needs_reload"):
+                    QTimer.singleShot(0, qapp, lambda: win.view.reload())
+            except Exception:
+                pass
+        threading.Thread(target=_startup_sync, daemon=True).start()
+
+    win.show()
+    _bring_hwnd_front(int(win.winId()))
+    return qapp.exec()
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Launch A.T.E.L.I.E.R. Desktop Companion & Obsidian App.")
+    parser = argparse.ArgumentParser(description="Launch A.T.E.L.I.E.R. Desktop Companion & Research Library.")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--hash", default="#companion", help="Initial view (#companion, #notes, #daily, #atelier, #archive, #graph)")
-    parser.add_argument("--no-tray", action="store_true", help="Open window without tray daemon")
-    parser.add_argument("--no-auto-update", action="store_true", help="Skip startup git auto-update check")
+    parser.add_argument("--hash", default="#companion", help="Initial view (#companion, #notes, #daily, #archive, #graph)")
+    parser.add_argument("--no-tray", action="store_true", help="Open window without tray icon")
+    parser.add_argument("--no-auto-update", action="store_true", help="Skip startup update check")
+    parser.add_argument("--safe-mode", action="store_true", help="Launch offline without network sync")
+    parser.add_argument("--version", action="store_true", help="Print ATELIER version and exit")
+    parser.add_argument("--verify-package", action="store_true", help="Run non-interactive smoke test and exit")
     parser.add_argument(
         "--create-shortcut",
         "--install-shortcut",
         dest="create_shortcut",
         action="store_true",
-        help="Create A.T.E.L.I.E.R.lnk Desktop shortcut",
+        help="Create A.T.E.L.I.E.R..lnk Desktop shortcut",
     )
     args = parser.parse_args()
 
+    if args.version:
+        print(f"ATELIER {version.__version__}")
+        return
+    if args.safe_mode:
+        args.no_auto_update = True
     if args.create_shortcut:
         lnk = install_desktop_shortcut()
         print(f"Created shortcut: {lnk}")
         return
+    if args.verify_package:
+        raise SystemExit(_run_package_verification())
 
-    if not args.no_auto_update:
-        try:
-            upd = updater.check_and_pull_update(apply=True, timeout=6)
-            if upd.get("status") == "updated" and upd.get("ahead", 0) > 0:
-                print(f"[updater] Updated code to {upd.get('commit')}; restarting launcher...")
-                os.execv(sys.executable, [sys.executable, str(Path(__file__).resolve()), *sys.argv[1:], "--no-auto-update"])
-        except Exception:
-            pass
+    # If a desktop companion is already running, focus it immediately and exit
+    if _notify_running_instance(args.hash):
+        return
 
     db.init_db()
     with db.get_connection() as conn:
         paper_cnt = int(conn.execute("SELECT COUNT(*) FROM papers").fetchone()[0])
         jarvis_engine.ensure_default_vault(conn)
-    if paper_cnt == 0 and not args.no_auto_update:
+    bundled_site = db.BUNDLE_DIR / "site"
+    if paper_cnt == 0 and (bundled_site / "knowledge_bundle.json.gz").is_file():
         try:
-            updater.sync_knowledge_from_website(force=True, timeout=15)
+            updater.sync_knowledge_from_website(local_site_dir=bundled_site, force=True)
         except Exception:
             pass
-    server.start_background_sync()
+    if not args.no_auto_update:
+        server.start_background_sync()
 
+    listen_port = args.port
     httpd: ThreadingHTTPServer | None = None
-    if not _port_open(args.host, args.port):
-        httpd = ThreadingHTTPServer((args.host, args.port), server.PaperDBHandler)
-        srv_thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-        srv_thread.start()
+    if not _port_open(args.host, listen_port):
+        httpd = ThreadingHTTPServer((args.host, listen_port), server.PaperDBHandler)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
         for _ in range(25):
-            if _port_open(args.host, args.port):
+            if _port_open(args.host, listen_port):
                 break
-            time.sleep(0.05)
+            time.sleep(0.04)
+    else:
+        # Another server holds 8765 cleanly; launch Qt view connected to it or pick a fresh port if unhealthy
+        try:
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            with opener.open(f"http://{args.host}:{listen_port}/api/stats", timeout=1.5) as r:
+                if r.status != 200:
+                    raise RuntimeError("non-200")
+        except Exception:
+            listen_port = _pick_free_port(args.host, listen_port)
+            httpd = ThreadingHTTPServer((args.host, listen_port), server.PaperDBHandler)
+            threading.Thread(target=httpd.serve_forever, daemon=True).start()
 
+    base_url = f"http://{args.host}:{listen_port}"
     try:
-        if args.no_tray or os.name != "nt":
-            open_app_window(f"http://{args.host}:{args.port}/{args.hash}", companion_hud=(args.hash == "#companion"))
-            if httpd is not None and not args.no_tray:
-                while True:
-                    time.sleep(1)
-        else:
-            run_winforms_tray(args.host, args.port, args.hash)
+        rc = _launch_native_qt_app(
+            base_url,
+            args.hash,
+            no_tray=args.no_tray,
+            no_auto_update=args.no_auto_update,
+        )
+        if rc:
+            raise SystemExit(rc)
     finally:
         if httpd is not None:
             httpd.shutdown()

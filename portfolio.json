@@ -1,13 +1,13 @@
 {
-  "name": "Sebastian Canales",
+  "name": "Atelier of Inquiry",
   "handle": "@sebasnyc",
-  "role": "Local AI, Retrieval Systems & Plasma Modeling",
-  "location": "New York · Offline-First Archive",
-  "availability": "Open to Research & Systems Engineering",
+  "role": "Open Research Library · Local AI, Engineering & Plasma Physics",
+  "location": "Public Offline-First Knowledge Database",
+  "availability": "433 Open Textbooks & Primary Papers · MIT Open Source",
   "kanji_mark": "洄游",
-  "colophon_left": "RESEARCH NOTEBOOK & SYSTEMS FOLIO BY SEBASTIAN CANALES — ON-DEVICE INFERENCE, HYBRID RAG, ROBOTICS & PLASMA MODELING.",
+  "colophon_left": "ATELIER OF INQUIRY — PUBLIC RESEARCH DATABASE & LOCAL KNOWLEDGE WORKSTATION ACROSS 12 TECHNICAL PILLARS.",
   "colophon_right": "433 INDEXED RESOURCES (84 OPEN TEXTBOOKS · 349 PAPERS) · 374 LOCAL PDFS · 77,830 CHUNKS IN SQLITE FTS5 + 256-DIM VECTORS.",
-  "statement": "I build local-first research tools that stay fast and inspectable on a single laptop: SQLite-backed retrieval pipelines, quantized inference workflows, and numerical plasma surrogates.",
+  "statement": "A public, local-first research library and knowledge database built for deep self-study: SQLite FTS5 hybrid retrieval, verified open-access textbooks, primary papers, and an interactive concept universe that runs offline.",
   "links": [
     {
       "label": "Archive",
@@ -61,17 +61,17 @@
       "num": "P.02",
       "year": "2026",
       "domain": "Systems & Generative Art",
-      "title": "Coupled Vorticity Sky & Ferrofluid Metaball Compositor",
-      "summary": "Vanilla Canvas 2D and SVG feColorMatrix backdrop pairing baked impasto eddies with 14 curl-driven ferrofluid streams and drifting petals.",
+      "title": "Coupled Vorticity Sky & Radial Ink Backdrop",
+      "summary": "Lightweight Canvas 2D backdrop pairing baked impasto eddies with smooth radial-gradient ink droplets and drifting petals.",
       "stack": [
         "HTML5 Canvas",
-        "SVG feColorMatrix",
         "Curl Field",
+        "Offscreen Sprites",
         "CSS Tokens"
       ],
       "url": "#portfolio",
       "repo": "",
-      "case_study": "## Rendering Pipeline & Visual Ergonomics\nBuilt in plain Canvas 2D and SVG filters with zero WebGL or external animation dependencies.\n\n### Design Decisions\n- **Shared Curl Field**: Both `#oilCanvas` (baked once on resize) and `14` edge/specimen symbiote streams sample `skyFlowVector(x, y)` so droplets follow the same flow topology.\n- **SVG Metaball Coalescence**: A Gaussian blur (`stdDeviation=\"7.5\"`) and alpha threshold matrix (`#venom-goo`) merge and split dark silhouettes around pointer trajectories.\n- **Reading Comfort**: Content cards stay on matte plum (`#0a0810` / `rgba(16, 13, 24, 0.96)`) or Daylight Ivory (`#f5f0e4`) surfaces, pause `requestAnimationFrame` automatically when `document.hidden`, and expose curl, drift, and magnet controls."
+      "case_study": "## Rendering Pipeline & Visual Ergonomics\nBuilt in plain Canvas 2D with pre-baked sprites and zero external animation dependencies.\n\n### Design Decisions\n- **Shared Curl Field**: Both `#oilCanvas` (baked once on resize) and cached edge streams sample `skyFlowVector(x, y)` so droplets follow the same flow topology without per-frame GC churn.\n- **60fps Composite Layer**: Pre-baked `64x64` radial-gradient ink sprites replace expensive SVG filter blurs so compositing stays lightweight.\n- **Reading Comfort**: Content cards stay on matte plum (`#0a0810` / `rgba(16, 13, 24, 0.96)`) or Daylight Ivory (`#f5f0e4`) surfaces, pause `requestAnimationFrame` automatically when offscreen, hidden, or reading, and expose curl, drift, and magnet controls."
     },
     {
       "num": "P.03",

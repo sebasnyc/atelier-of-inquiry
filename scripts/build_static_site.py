@@ -43,15 +43,15 @@ def _rewrite_static_seo_meta(
     """Replace stale static SEO description tags with current catalog counts."""
     desc = html_lib.escape(
         (
-            f"Sebastian Canales (@sebasnyc) — systems engineering portfolio and offline library of "
+            f"Atelier of Inquiry (@sebasnyc) — public offline-first research library of "
             f"{textbook_count} open textbooks and {paper_count} papers across {domain_count} technical disciplines."
         ),
         quote=True,
     )
     og_desc = html_lib.escape(
         (
-            f"Systems portfolio and {total_count}-resource research archive ({textbook_count} open textbooks, "
-            f"{paper_count} papers, {chunk_count:,} indexed chunks) with hybrid search, concept map, and PDF reader."
+            f"Public {total_count}-resource research database ({textbook_count} open textbooks, "
+            f"{paper_count} papers, {chunk_count:,} indexed chunks) with hybrid search, concept universe, and PDF reader."
         ),
         quote=True,
     )

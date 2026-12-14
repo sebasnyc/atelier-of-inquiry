@@ -1,0 +1,13 @@
+A.T.E.L.I.E.R. — Desktop Companion & Public Research Library
+=============================================================
+
+What this installer sets up:
+  - Standalone Windows x64 desktop application (Qt WebEngine + System Tray)
+  - 433-resource catalog (84 open textbooks + 349 research papers across 12 pillars)
+  - Hybrid offline search (SQLite FTS5 + 256-dim vector retrieval, 77,830 passages)
+  - Interactive Grand Knowledge Universe, Markdown notes vault, and PDF reader
+  - Automatic background knowledge sync with the live website and GitHub Releases
+
+Where your personal data lives:
+  - Notes, PDFs, highlights, and your local database are stored safely in
+    %LOCALAPPDATA%\ATELIER so upgrades or uninstalls never erase your work.

@@ -22,7 +22,7 @@ import rag_engine
 ALLOWED_VAULT_EXTS = {".md", ".markdown", ".txt", ".rst", ".py", ".ts", ".js", ".json"}
 SKIP_DIR_NAMES = {".git", "node_modules", "__pycache__", ".venv", "venv", "papers", "site"}
 ALLOWED_CONFIRMED_ACTIONS = {"ingest_arxiv", "index_vault_folder", "rebuild_static_public"}
-VAULT_DIR = db.ROOT_DIR / "vault"
+VAULT_DIR = db.VAULT_DIR
 
 _WHISPER_MODEL: Any = None
 

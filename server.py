@@ -24,8 +24,8 @@ import updater
 
 _SYNC_STARTED = False
 
-STATIC_DIR = db.ROOT_DIR / "static"
-PORTFOLIO_PATH = db.ROOT_DIR / "portfolio.json"
+STATIC_DIR = db.STATIC_DIR
+PORTFOLIO_PATH = db.PORTFOLIO_PATH
 
 
 class PaperDBHandler(BaseHTTPRequestHandler):
@@ -103,11 +103,11 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/knowledge_manifest.json":
-            self._send_file(db.ROOT_DIR / "site" / "knowledge_manifest.json", "application/json; charset=utf-8")
+            self._send_file(db.BUNDLE_DIR / "site" / "knowledge_manifest.json", "application/json; charset=utf-8")
             return
 
         if path == "/knowledge_bundle.json.gz":
-            self._send_file(db.ROOT_DIR / "site" / "knowledge_bundle.json.gz", "application/gzip")
+            self._send_file(db.BUNDLE_DIR / "site" / "knowledge_bundle.json.gz", "application/gzip")
             return
 
         if path.startswith("/art/"):
