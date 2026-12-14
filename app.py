@@ -88,22 +88,35 @@ def open_app_window(url: str, *, companion_hud: bool = False) -> None:
         webbrowser.open(url)
 
 
+def _ps_quote(value: str) -> str:
+    return value.replace("'", "''")
+
+
 def install_desktop_shortcut() -> Path:
-    desktop = Path.home() / "Desktop"
-    shortcut = desktop / "Atelier.lnk"
     vbs_launcher = ROOT_DIR / "Atelier.vbs"
+    fallback_desktop = Path.home() / "Desktop"
     ps_script = (
+        "$desktop = [Environment]::GetFolderPath('Desktop'); "
+        f"if (-not $desktop) {{ $desktop = '{_ps_quote(str(fallback_desktop))}' }}; "
+        "$shortcutPath = Join-Path $desktop 'A.T.E.L.I.E.R.lnk'; "
         "$ws = New-Object -ComObject WScript.Shell; "
-        f"$s = $ws.CreateShortcut('{str(shortcut)}'); "
+        "$s = $ws.CreateShortcut($shortcutPath); "
         "$s.TargetPath = 'wscript.exe'; "
-        f"$s.Arguments = '\"{str(vbs_launcher)}\"'; "
-        f"$s.WorkingDirectory = '{str(ROOT_DIR)}'; "
-        f"$s.IconLocation = '{str(ICON_PATH)}'; "
+        f"$s.Arguments = '\"{_ps_quote(str(vbs_launcher))}\"'; "
+        f"$s.WorkingDirectory = '{_ps_quote(str(ROOT_DIR))}'; "
+        f"$s.IconLocation = '{_ps_quote(str(ICON_PATH))}'; "
         "$s.Description = 'A.T.E.L.I.E.R. — Desktop Companion & Obsidian Research Vault'; "
-        "$s.Save()"
+        "$s.Save(); "
+        "Write-Output $shortcutPath"
     )
-    subprocess.run(["powershell", "-NoProfile", "-Command", ps_script], check=True)
-    return shortcut
+    proc = subprocess.run(
+        ["powershell", "-NoProfile", "-Command", ps_script],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    out = proc.stdout.strip()
+    return Path(out) if out else (fallback_desktop / "A.T.E.L.I.E.R.lnk")
 
 
 def run_winforms_tray(host: str, port: int, initial_hash: str) -> None:
@@ -111,9 +124,12 @@ def run_winforms_tray(host: str, port: int, initial_hash: str) -> None:
     base_url = f"http://{host}:{port}"
     open_app_window(f"{base_url}/{initial_hash}", companion_hud=(initial_hash == "#companion"))
 
-    browser_path = str(_find_app_browser() or "")
-    prof_base = str(Path(os.environ.get("LOCALAPPDATA", str(ROOT_DIR))) / "AtelierCompanion")
-    vault_dir = str(ROOT_DIR / "vault")
+    browser_path = _ps_quote(str(_find_app_browser() or ""))
+    prof_base = _ps_quote(str(Path(os.environ.get("LOCALAPPDATA", str(ROOT_DIR))) / "AtelierCompanion"))
+    vault_dir = _ps_quote(str(ROOT_DIR / "vault"))
+    root_dir_ps = _ps_quote(str(ROOT_DIR))
+    vbs_path_ps = _ps_quote(str(ROOT_DIR / "Atelier.vbs"))
+    icon_path_ps = _ps_quote(str(ICON_PATH))
 
     ps_tray = f"""
 Add-Type -AssemblyName System.Windows.Forms
@@ -121,6 +137,9 @@ Add-Type -AssemblyName System.Drawing
 $browser = '{browser_path}'
 $profBase = '{prof_base}'
 $baseUrl = '{base_url}'
+$rootDir = '{root_dir_ps}'
+$vbsPath = '{vbs_path_ps}'
+$iconPath = '{icon_path_ps}'
 
 function Launch-AppView($hash, $isHud) {{
   $u = "$baseUrl/$hash"
@@ -141,7 +160,7 @@ function Launch-AppView($hash, $isHud) {{
 }}
 
 $tray = New-Object System.Windows.Forms.NotifyIcon
-$tray.Icon = New-Object System.Drawing.Icon('{str(ICON_PATH)}')
+$tray.Icon = New-Object System.Drawing.Icon($iconPath)
 $tray.Text = 'A.T.E.L.I.E.R. — Desktop Companion & Vault'
 $tray.Visible = $true
 
@@ -149,30 +168,72 @@ $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $mComp = $menu.Items.Add('Open A.T.E.L.I.E.R. Companion (HUD)')
 $mNotes = $menu.Items.Add('Open Obsidian Notes Studio')
 $mDaily = $menu.Items.Add("Open Today's Daily Note")
+$mClip = $menu.Items.Add('Capture Clipboard to Daily Note')
 [void]$menu.Items.Add('-')
 $mArchive = $menu.Items.Add('Open 101-Paper Archive (App)')
 $mGraph = $menu.Items.Add('Open Knowledge Graph (App)')
 $mWeb = $menu.Items.Add('Open Website in Browser')
 $mVaultDir = $menu.Items.Add('Open Local Vault Folder')
 [void]$menu.Items.Add('-')
+$mShortcut = $menu.Items.Add('Create Desktop Shortcut')
 $mUpdate = $menu.Items.Add('Check for Updates')
 $mQuit = $menu.Items.Add('Quit A.T.E.L.I.E.R.')
 
 $mComp.Add_Click({{ Launch-AppView '#companion' $true }})
 $mNotes.Add_Click({{ Launch-AppView '#notes' $false }})
 $mDaily.Add_Click({{ Launch-AppView '#daily' $false }})
+$mClip.Add_Click({{
+  try {{
+    $clipText = [System.Windows.Forms.Clipboard]::GetText()
+    if ([string]::IsNullOrWhiteSpace($clipText)) {{
+      $tray.ShowBalloonTip(3000, 'A.T.E.L.I.E.R.', 'Clipboard has no text to capture.', [System.Windows.Forms.ToolTipIcon]::Warning)
+      return
+    }}
+    $json = (@{{ text = $clipText.Trim() }} | ConvertTo-Json -Compress)
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
+    $resp = Invoke-RestMethod -Uri "$baseUrl/api/vault/daily/append" -Method Post -Body $bytes -ContentType 'application/json; charset=utf-8' -TimeoutSec 10
+    $tray.ShowBalloonTip(3500, 'A.T.E.L.I.E.R. — Daily Note', "Captured clipboard to $($resp.rel_path).", [System.Windows.Forms.ToolTipIcon]::Info)
+  }} catch {{
+    $tray.ShowBalloonTip(3500, 'A.T.E.L.I.E.R. — Daily Note', "Clipboard capture failed: $($_.Exception.Message)", [System.Windows.Forms.ToolTipIcon]::Error)
+  }}
+}})
 $mArchive.Add_Click({{ Launch-AppView '#archive' $false }})
 $mGraph.Add_Click({{ Launch-AppView '#graph' $false }})
 $mWeb.Add_Click({{ Start-Process "$baseUrl/" }})
 $mVaultDir.Add_Click({{ Start-Process 'explorer.exe' '{vault_dir}' }})
+$mShortcut.Add_Click({{
+  try {{
+    $desktop = [Environment]::GetFolderPath('Desktop')
+    $shortcutPath = Join-Path $desktop 'A.T.E.L.I.E.R.lnk'
+    $ws = New-Object -ComObject WScript.Shell
+    $s = $ws.CreateShortcut($shortcutPath)
+    $s.TargetPath = 'wscript.exe'
+    $s.Arguments = '"' + $vbsPath + '"'
+    $s.WorkingDirectory = $rootDir
+    $s.IconLocation = $iconPath
+    $s.Description = 'A.T.E.L.I.E.R. — Desktop Companion & Obsidian Research Vault'
+    $s.Save()
+    $tray.ShowBalloonTip(3500, 'A.T.E.L.I.E.R.', 'Created Desktop shortcut: A.T.E.L.I.E.R.lnk', [System.Windows.Forms.ToolTipIcon]::Info)
+  }} catch {{
+    $tray.ShowBalloonTip(3500, 'A.T.E.L.I.E.R.', "Failed to create Desktop shortcut: $($_.Exception.Message)", [System.Windows.Forms.ToolTipIcon]::Error)
+  }}
+}})
 $mUpdate.Add_Click({{
   try {{
     $resp = Invoke-RestMethod -Uri "$baseUrl/api/app/update" -Method Post -Body '{{}}' -ContentType 'application/json' -TimeoutSec 15
-    $msg = if ($resp.status -eq 'updated') {{ "Updated to $($resp.commit)." }} elseif ($resp.status -eq 'up_to_date') {{ "Already up to date ($($resp.commit))." }} else {{ "Update check: $($resp.status)" }}
-    $tray.ShowBalloonTip(3500, 'A.T.E.L.I.E.R.', $msg, [System.Windows.Forms.ToolTipIcon]::Info)
-    if ($resp.status -eq 'updated') {{ Launch-AppView '#companion' $true }}
+    if ($resp.status -eq 'updated') {{
+      $tray.ShowBalloonTip(4000, 'A.T.E.L.I.E.R. — Updated', "Updated to $($resp.commit) ($($resp.ahead) commit(s)).", [System.Windows.Forms.ToolTipIcon]::Info)
+      Launch-AppView '#companion' $true
+    }} elseif ($resp.status -eq 'up_to_date') {{
+      $tray.ShowBalloonTip(3500, 'A.T.E.L.I.E.R. — Up to date', "Up to date ($($resp.commit)).", [System.Windows.Forms.ToolTipIcon]::Info)
+    }} elseif ($resp.status -eq 'dirty_skipped') {{
+      $tray.ShowBalloonTip(4000, 'A.T.E.L.I.E.R. — Update skipped', "Local uncommitted changes exist ($($resp.ahead) update(s) ready).", [System.Windows.Forms.ToolTipIcon]::Warning)
+    }} else {{
+      $detail = if ($resp.detail) {{ ": $($resp.detail)" }} else {{ "" }}
+      $tray.ShowBalloonTip(4000, 'A.T.E.L.I.E.R. — Update error', "Update $($resp.status)$detail", [System.Windows.Forms.ToolTipIcon]::Error)
+    }}
   }} catch {{
-    $tray.ShowBalloonTip(3000, 'A.T.E.L.I.E.R.', 'Unable to reach update service.', [System.Windows.Forms.ToolTipIcon]::Warning)
+    $tray.ShowBalloonTip(3500, 'A.T.E.L.I.E.R. — Update error', "Unable to reach update service: $($_.Exception.Message)", [System.Windows.Forms.ToolTipIcon]::Error)
   }}
 }})
 $mQuit.Add_Click({{
@@ -198,10 +259,16 @@ def main() -> None:
     parser.add_argument("--hash", default="#companion", help="Initial view (#companion, #notes, #daily, #atelier, #archive, #graph)")
     parser.add_argument("--no-tray", action="store_true", help="Open window without tray daemon")
     parser.add_argument("--no-auto-update", action="store_true", help="Skip startup git auto-update check")
-    parser.add_argument("--install-shortcut", action="store_true", help="Create a Desktop .lnk shortcut")
+    parser.add_argument(
+        "--create-shortcut",
+        "--install-shortcut",
+        dest="create_shortcut",
+        action="store_true",
+        help="Create A.T.E.L.I.E.R.lnk Desktop shortcut",
+    )
     args = parser.parse_args()
 
-    if args.install_shortcut:
+    if args.create_shortcut:
         lnk = install_desktop_shortcut()
         print(f"Created shortcut: {lnk}")
         return

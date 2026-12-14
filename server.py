@@ -292,6 +292,22 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json(updater.get_app_version())
             return
 
+        if path == "/api/companion/briefing":
+            ver = updater.get_app_version()
+            with db.get_connection() as conn:
+                briefing = jarvis_engine.get_companion_briefing(conn, update_summary=ver)
+            self._send_json(briefing)
+            return
+
+        if path == "/api/companion/search":
+            q = qs.get("q", [""])[0]
+            top_k_raw = qs.get("top_k", ["8"])[0]
+            top_k = min(int(top_k_raw), 25) if top_k_raw.isdigit() and int(top_k_raw) > 0 else 8
+            with db.get_connection() as conn:
+                res = jarvis_engine.companion_search(conn, q, top_k=top_k)
+            self._send_json(res)
+            return
+
         if path == "/api/jarvis/status":
             ollama_url = qs.get("ollama_url", ["http://127.0.0.1:11434"])[0]
             with db.get_connection() as conn:

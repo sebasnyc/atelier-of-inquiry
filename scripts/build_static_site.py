@@ -6,12 +6,94 @@ import argparse
 import json
 import shutil
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
 import db  # noqa: E402
+
+VOID_TAGS = frozenset(
+    {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+)
+
+
+class _StudioMutationStripper(HTMLParser):
+    """Record exact source spans of HTML elements carrying `.studio-mutation`."""
+
+    def __init__(self, html: str) -> None:
+        super().__init__(convert_charrefs=False)
+        self.html = html
+        self.line_starts: list[int] = []
+        offset = 0
+        for line in html.splitlines(keepends=True):
+            self.line_starts.append(offset)
+            offset += len(line)
+        self.skip_depth = 0
+        self.span_start = 0
+        self.spans: list[tuple[int, int]] = []
+
+    def _pos_to_idx(self, lineno: int, col: int) -> int:
+        if lineno <= 0:
+            return col
+        idx = min(lineno - 1, len(self.line_starts) - 1)
+        return self.line_starts[idx] + col
+
+    @staticmethod
+    def _has_studio_mutation(attrs: list[tuple[str, str | None]]) -> bool:
+        for k, v in attrs:
+            if k.lower() == "class" and v:
+                return "studio-mutation" in v.split()
+        return False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        t = tag.lower()
+        if self.skip_depth > 0:
+            if t not in VOID_TAGS:
+                self.skip_depth += 1
+            return
+        if self._has_studio_mutation(attrs):
+            start_idx = self._pos_to_idx(*self.getpos())
+            raw_tag = self.get_starttag_text() or ""
+            if t in VOID_TAGS or raw_tag.rstrip().endswith("/>"):
+                self.spans.append((start_idx, start_idx + len(raw_tag)))
+            else:
+                self.skip_depth = 1
+                self.span_start = start_idx
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if self.skip_depth == 0 and self._has_studio_mutation(attrs):
+            start_idx = self._pos_to_idx(*self.getpos())
+            raw_tag = self.get_starttag_text() or ""
+            self.spans.append((start_idx, start_idx + len(raw_tag)))
+
+    def handle_endtag(self, tag: str) -> None:
+        if self.skip_depth <= 0 or tag.lower() in VOID_TAGS:
+            return
+        self.skip_depth -= 1
+        if self.skip_depth == 0:
+            end_start = self._pos_to_idx(*self.getpos())
+            close_gt = self.html.find(">", end_start)
+            end_idx = (close_gt + 1) if close_gt != -1 else end_start
+            self.spans.append((self.span_start, end_idx))
+
+
+def strip_studio_mutations(html: str) -> str:
+    """Remove all DOM elements carrying the `studio-mutation` class."""
+    parser = _StudioMutationStripper(html)
+    parser.feed(html)
+    parser.close()
+    if not parser.spans:
+        return html
+    out: list[str] = []
+    cursor = 0
+    for start, end in parser.spans:
+        if start >= cursor:
+            out.append(html[cursor:start])
+            cursor = end
+    out.append(html[cursor:])
+    return "".join(out)
 
 
 def main() -> None:
@@ -80,6 +162,11 @@ def main() -> None:
         m_data = json.loads(manifest_src.read_text(encoding="utf-8"))
         m_data["name"] = "Atelier of Inquiry"
         m_data["start_url"] = "./#portfolio"
+        if args.public:
+            m_data["shortcuts"] = [
+                {"name": "Research Archive", "short_name": "Archive", "url": "./#archive"},
+                {"name": "Concept Map", "short_name": "Graph", "url": "./#graph"},
+            ]
         (site_dir / "manifest.json").write_text(json.dumps(m_data, indent=2), encoding="utf-8")
 
     json_str = json.dumps(papers, ensure_ascii=False)
@@ -104,6 +191,8 @@ def main() -> None:
     )
 
     template = (ROOT_DIR / "static" / "index.html").read_text(encoding="utf-8")
+    if args.public:
+        template = strip_studio_mutations(template)
     safe_papers = json_str.replace("</script>", "<\\/script>")
     safe_portfolio = portfolio_str.replace("</script>", "<\\/script>")
     safe_graph = graph_str.replace("</script>", "<\\/script>")
@@ -116,8 +205,9 @@ def main() -> None:
     )
     static_html = template.replace("  <script>", inject_tag, 1)
     (site_dir / "index.html").write_text(static_html, encoding="utf-8")
-    mode_lbl = "public (private notes stripped)" if args.public else "full"
-    print(f"Built standalone static website at {site_dir / 'index.html'} ({len(papers)} papers, {mode_lbl}) + reading_list.xml")
+    (site_dir / ".nojekyll").write_text("", encoding="utf-8")
+    mode_lbl = "public (private notes & studio UI stripped)" if args.public else "full"
+    print(f"Built standalone static website at {site_dir / 'index.html'} ({len(papers)} papers, {mode_lbl}) + reading_list.xml + .nojekyll")
 
 
 if __name__ == "__main__":

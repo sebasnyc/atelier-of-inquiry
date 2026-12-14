@@ -218,6 +218,12 @@ def main() -> None:
         status, _, _ = req("DELETE", f"/api/jarvis/memory/{mem_item['id']}")
         assert status == 200
 
+        with db.get_connection() as c_prep:
+            c_prep.execute(
+                "DELETE FROM vault_docs WHERE rel_path IN ('verify_note.md', '_VerifyTest.md', '_VerifyRenamed.md')"
+            )
+            c_prep.commit()
+
         status, _, data = req(
             "POST",
             "/api/jarvis/vault/upload",
@@ -263,6 +269,25 @@ def main() -> None:
         assert status == 200
         tree_payload = json.loads(data.decode("utf-8"))
         assert len(tree_payload["docs"]) >= 1
+        assert "word_count" in tree_payload["docs"][0] and "tags" in tree_payload["docs"][0]
+
+        # Test Companion Briefing & Unified Hybrid Search (papers + vault/margin notes)
+        status, _, data = req("GET", "/api/companion/briefing")
+        assert status == 200
+        briefing = json.loads(data.decode("utf-8"))
+        assert briefing["library"]["total_papers"] == 101
+        assert "unread_papers" in briefing["library"]
+        assert "active_reminders" in briefing["memory"] and "active_facts" in briefing["memory"]
+        assert "rel_path" in briefing["daily_note"] and "exists" in briefing["daily_note"] and "line_count" in briefing["daily_note"]
+        assert "margin_highlights_count" in briefing
+        assert "commit" in briefing["update"]
+
+        status, _, data = req("GET", "/api/companion/search?q=quantization")
+        assert status == 200
+        c_search = json.loads(data.decode("utf-8"))
+        assert c_search["query"] == "quantization"
+        assert len(c_search["paper_hits"]) >= 1
+        assert len(c_search["note_hits"]) >= 1
 
         status, _, data = req(
             "PUT",

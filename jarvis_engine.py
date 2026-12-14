@@ -227,6 +227,47 @@ def sync_watched_vaults(conn: sqlite3.Connection) -> dict[str, int]:
     return {"folders": len(rows), "indexed_files": total_updated, "new_chunks": total_chunks}
 
 
+def _extract_vault_metadata(text: str) -> tuple[int, list[str]]:
+    """Compute word count and deduplicated lowercase tags from YAML frontmatter and inline #tags."""
+    word_count = len(re.findall(r"\S+", text))
+    tags: set[str] = set()
+
+    body = text
+    fm_match = re.match(r"^---\s*\r?\n(.*?)\r?\n---\s*(?:\r?\n|$)", text, flags=re.DOTALL)
+    if fm_match:
+        fm = fm_match.group(1)
+        body = text[fm_match.end() :]
+        inline_fm = re.search(r"^tags\s*:\s*\[([^\]]*)\]", fm, flags=re.MULTILINE | re.IGNORECASE)
+        if inline_fm:
+            for item in inline_fm.group(1).split(","):
+                t = item.strip().strip("\"'#").lower()
+                if t:
+                    tags.add(t)
+        else:
+            scalar_fm = re.search(r"^tags\s*:\s*([^\r\n]+)", fm, flags=re.MULTILINE | re.IGNORECASE)
+            if scalar_fm and scalar_fm.group(1).strip():
+                for item in scalar_fm.group(1).split(","):
+                    t = item.strip().strip("\"'#").lower()
+                    if t:
+                        tags.add(t)
+            else:
+                list_fm = re.search(r"^tags\s*:\s*\r?\n((?:\s*-\s*[^\r\n]+\r?\n?)+)", fm, flags=re.MULTILINE | re.IGNORECASE)
+                if list_fm:
+                    for line in list_fm.group(1).splitlines():
+                        t = line.strip().lstrip("-").strip().strip("\"'#").lower()
+                        if t:
+                            tags.add(t)
+
+    scrubbed = re.sub(r"```.*?```", " ", body, flags=re.DOTALL)
+    scrubbed = re.sub(r"`[^`\r\n]+`", " ", scrubbed)
+    for m in re.finditer(r"(?:^|[\s(\[,])#([A-Za-z][A-Za-z0-9_/-]{0,40})\b", scrubbed):
+        t = m.group(1).lower()
+        if not re.fullmatch(r"[0-9a-f]{3}|[0-9a-f]{6}", t):
+            tags.add(t)
+
+    return word_count, sorted(tags)
+
+
 def list_vault_docs(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     rows = conn.execute(
         """
@@ -236,7 +277,15 @@ def list_vault_docs(conn: sqlite3.Connection) -> list[dict[str, Any]]:
         ORDER BY d.updated_at DESC, d.id DESC
         """
     ).fetchall()
-    return [dict(r) for r in rows]
+    docs: list[dict[str, Any]] = []
+    for r in rows:
+        d = dict(r)
+        text = _extract_note_content_from_doc(conn, r)
+        word_count, tags = _extract_vault_metadata(text)
+        d["word_count"] = word_count
+        d["tags"] = tags
+        docs.append(d)
+    return docs
 
 
 def delete_vault_doc(conn: sqlite3.Connection, doc_id: int) -> bool:
@@ -1066,4 +1115,156 @@ def get_combined_graph(conn: sqlite3.Connection, include_vault: bool = True) -> 
                     edges.append({"source": src_nid, "target": tgt_nid, "weight": 2.5, "shared_tags": ["wikilink"], "cross_domain": False, "edge_type": "wikilink"})
 
     return {"nodes": nodes, "edges": edges}
+
+
+def get_companion_briefing(
+    conn: sqlite3.Connection, update_summary: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Return compact structured briefing for the Companion HUD Live Pulse."""
+    import datetime as dt
+
+    total_papers = conn.execute("SELECT COUNT(*) FROM papers").fetchone()[0]
+    pdfs_downloaded = conn.execute("SELECT COUNT(*) FROM papers WHERE pdf_downloaded = 1").fetchone()[0]
+    status_rows = conn.execute(
+        "SELECT reading_status, COUNT(*) AS cnt FROM papers GROUP BY reading_status"
+    ).fetchall()
+    status_map = {r["reading_status"]: int(r["cnt"]) for r in status_rows}
+
+    paper_chunks = conn.execute("SELECT COUNT(*) FROM paper_chunks").fetchone()[0]
+    vault_docs = conn.execute("SELECT COUNT(*) FROM vault_docs").fetchone()[0]
+    vault_chunks = conn.execute("SELECT COUNT(*) FROM vault_chunks").fetchone()[0]
+
+    active_facts = conn.execute(
+        "SELECT COUNT(*) FROM jarvis_memory WHERE status = 'active' AND category != 'reminder'"
+    ).fetchone()[0]
+    active_reminders = conn.execute(
+        "SELECT COUNT(*) FROM jarvis_memory WHERE status = 'active' AND category = 'reminder'"
+    ).fetchone()[0]
+
+    today = dt.date.today().isoformat()
+    daily_rel = f"Daily/{today}.md"
+    daily_file = VAULT_DIR / daily_rel
+    daily_doc = conn.execute(
+        "SELECT * FROM vault_docs WHERE lower(rel_path) = lower(?)", (daily_rel,)
+    ).fetchone()
+
+    daily_exists = daily_file.is_file() or (daily_doc is not None)
+    line_count = 0
+    word_count = 0
+    if daily_file.is_file():
+        try:
+            txt = daily_file.read_text(encoding="utf-8", errors="ignore")
+            line_count = len(txt.splitlines())
+            word_count = len(re.findall(r"\S+", txt))
+        except OSError:
+            pass
+    elif daily_doc is not None:
+        txt = _extract_note_content_from_doc(conn, daily_doc)
+        line_count = len(txt.splitlines())
+        word_count = len(re.findall(r"\S+", txt))
+
+    note_rows = conn.execute("SELECT notes FROM papers WHERE trim(notes) != ''").fetchall()
+    margin_notes_papers = len(note_rows)
+    margin_highlights_count = 0
+    for nr in note_rows:
+        notes_txt = nr["notes"] or ""
+        quote_lines = sum(1 for ln in notes_txt.splitlines() if ln.lstrip().startswith(">"))
+        margin_highlights_count += max(quote_lines, 1)
+
+    return {
+        "library": {
+            "total_papers": int(total_papers),
+            "pdfs_downloaded": int(pdfs_downloaded),
+            "paper_chunks": int(paper_chunks),
+            "unread_papers": status_map.get("unread", 0),
+            "reading_papers": status_map.get("reading", 0),
+            "read_papers": status_map.get("read", 0),
+            "favorite_papers": status_map.get("favorite", 0),
+            "vault_docs": int(vault_docs),
+            "vault_chunks": int(vault_chunks),
+        },
+        "memory": {
+            "active_reminders": int(active_reminders),
+            "active_facts": int(active_facts),
+            "total_active": int(active_reminders) + int(active_facts),
+        },
+        "daily_note": {
+            "rel_path": daily_rel,
+            "exists": bool(daily_exists),
+            "line_count": int(line_count),
+            "word_count": int(word_count),
+            "doc_id": int(daily_doc["id"]) if daily_doc is not None else None,
+        },
+        "margin_highlights_count": int(margin_highlights_count),
+        "margin_notes_papers": int(margin_notes_papers),
+        "update": update_summary or {},
+    }
+
+
+def _search_margin_notes(conn: sqlite3.Connection, query: str, top_k: int = 5) -> list[dict[str, Any]]:
+    """Search non-empty paper margin notes for query tokens or phrases."""
+    q_low = query.strip().lower()
+    if not q_low:
+        return []
+    tokens = [t for t in re.findall(r"[a-z0-9_.-]{2,}", q_low)]
+    rows = conn.execute(
+        "SELECT id, title, domain, notes FROM papers WHERE trim(notes) != ''"
+    ).fetchall()
+    hits: list[dict[str, Any]] = []
+    for r in rows:
+        notes = r["notes"] or ""
+        notes_low = notes.lower()
+        title_low = (r["title"] or "").lower()
+        phrase_hit = q_low in notes_low
+        tok_hits = sum(1 for t in tokens if t in notes_low or t in title_low) if tokens else 0
+        if not phrase_hit and tok_hits == 0:
+            continue
+        score = 0.025 + (0.025 if phrase_hit else 0.0) + (0.02 * tok_hits / max(len(tokens), 1))
+        idx = notes_low.find(q_low) if phrase_hit else -1
+        if idx == -1 and tokens:
+            for t in tokens:
+                pos = notes_low.find(t)
+                if pos != -1:
+                    idx = pos
+                    break
+        if idx > 60:
+            start = max(0, idx - 60)
+            snippet = ("..." if start > 0 else "") + notes[start : start + 300].strip()
+        else:
+            snippet = notes[:300].strip()
+        hits.append(
+            {
+                "source_type": "margin_note",
+                "paper_id": int(r["id"]),
+                "title": r["title"],
+                "rel_path": f"Margin Notes · Paper #{r['id']}",
+                "heading": f"Margin Notes ({r['domain']})",
+                "score": round(score, 4),
+                "text": snippet,
+            }
+        )
+    hits.sort(key=lambda x: x["score"], reverse=True)
+    return hits[:top_k]
+
+
+def companion_search(conn: sqlite3.Connection, query: str, *, top_k: int = 8) -> dict[str, Any]:
+    """Unified hybrid search across the 101-paper RAG corpus and Obsidian vault + margin notes."""
+    q = query.strip()
+    if not q:
+        return {"query": "", "total_hits": 0, "paper_hits": [], "note_hits": []}
+
+    paper_hits = rag_engine.hybrid_search(conn, q, top_k=top_k)
+    vault_hits = [
+        {**h, "source_type": "vault"}
+        for h in hybrid_search_vault(conn, q, top_k=top_k)
+    ]
+    margin_hits = _search_margin_notes(conn, q, top_k=max(3, top_k // 2))
+    note_hits = sorted(vault_hits + margin_hits, key=lambda x: x.get("score", 0.0), reverse=True)[:top_k]
+
+    return {
+        "query": q,
+        "total_hits": len(paper_hits) + len(note_hits),
+        "paper_hits": paper_hits,
+        "note_hits": note_hits,
+    }
 
