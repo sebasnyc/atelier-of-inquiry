@@ -128,12 +128,10 @@ def _run_package_verification() -> int:
 
 
 def _notify_running_instance(url_hash: str) -> bool:
-    """Wake an existing single-instance Qt companion via QLocalSocket."""
+    """Wake an existing single-instance Qt companion via QLocalSocket (without creating QCoreApplication)."""
     try:
-        from PySide6.QtCore import QCoreApplication
         from PySide6.QtNetwork import QLocalSocket
 
-        _app = QCoreApplication.instance() or QCoreApplication(sys.argv[:1])
         sock = QLocalSocket()
         sock.connectToServer(IPC_SERVER_NAME)
         if not sock.waitForConnected(250):
@@ -165,6 +163,7 @@ def _bring_hwnd_front(hwnd: int) -> None:
         return
     try:
         user32 = ctypes.windll.user32
+        user32.ShowWindow(hwnd, 5)  # SW_SHOW (overrides inherited SW_HIDE if any)
         user32.ShowWindow(hwnd, 9)  # SW_RESTORE
         user32.SetForegroundWindow(hwnd)
     except Exception:
@@ -424,6 +423,7 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
 
     win.show()
     _bring_hwnd_front(int(win.winId()))
+    QTimer.singleShot(250, lambda: _bring_hwnd_front(int(win.winId())))
     return qapp.exec()
 
 
