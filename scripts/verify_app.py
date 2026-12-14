@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT_DIR))
 
 import db  # noqa: E402
 import server  # noqa: E402
+import updater  # noqa: E402
 
 
 def main() -> None:
@@ -263,6 +264,21 @@ def main() -> None:
         assert status == 200
         upd_payload = json.loads(data.decode("utf-8"))
         assert "status" in upd_payload
+
+        # Verify equivocal website <-> app knowledge bundle & sync endpoint
+        manifest_path = ROOT_DIR / "site" / "knowledge_manifest.json"
+        bundle_path = ROOT_DIR / "site" / "knowledge_bundle.json.gz"
+        assert manifest_path.is_file() and bundle_path.is_file()
+        manifest_obj = json.loads(manifest_path.read_text(encoding="utf-8"))
+        assert manifest_obj["paper_count"] == stats["total_papers"]
+        assert manifest_obj["chunk_count"] == rag_stats["total_chunks"]
+        status, _, data = req("GET", "/knowledge_manifest.json")
+        assert status == 200
+        status, _, data = req("GET", "/knowledge_bundle.json.gz")
+        assert status == 200 and len(data) > 100_000
+        local_sync = updater.sync_knowledge_from_website(local_site_dir=ROOT_DIR / "site", force=False)
+        assert local_sync["paper_count"] == stats["total_papers"]
+        assert local_sync["chunk_count"] == rag_stats["total_chunks"]
 
         # Test Obsidian-style vault tree, note save/read, wikilinks & backlinks, and combined graph
         status, _, data = req("GET", "/api/vault/tree")

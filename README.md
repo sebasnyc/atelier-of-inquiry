@@ -23,10 +23,29 @@ This repository hosts **both**:
   - Supports Figure/Table/Equation indexing, soft night PDF viewing, click-to-clip quotes with `(p. N)` citations, and `+ arXiv` ingestion.
 - **Cross-Domain Concept Map (`#graph`)**:
   - Interactive force-directed constellation (`270` tag-overlap & cross-domain bridge edges, plus live Markdown `vault/` note links in local Studio mode).
-- **Auto-Updater (`updater.py`)**:
-  - Background `origin/main` update checks and UI update notifications for the local desktop app, plus GitHub Actions auto-deploy (`pages.yml`) for `site/`.
+- **Auto-Updater & Equivocal Knowledge Sync (`updater.py`, `installer.py`)**:
+  - Website (`site/knowledge_bundle.json.gz` + `site/knowledge_manifest.json`) and desktop SQLite database share the exact **101 monographs × 11,869 RAG chunks**, portfolio, and graph topology.
+  - Both on install and via background/tray **Sync Website & Updates**, the desktop app pulls new source updates (`origin/main`) and hydrates any new website papers/chunks into `papers_db.sqlite`.
 
 ---
+
+## Windows Installer
+
+Download `ATELIER-Setup.exe` from [GitHub Releases](https://github.com/sebasnyc/atelier-of-inquiry/releases/latest) or run from PowerShell:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-ATELIER.ps1
+```
+
+Or run directly via Python:
+
+```powershell
+# Full Windows install to %LOCALAPPDATA%\ATELIER (hydrates website DB + creates Desktop/Start Menu shortcuts + autostart)
+python installer.py
+
+# Build standalone dist/ATELIER-Setup.exe via Windows IExpress
+python scripts/build_installer.py
+```
 
 ## Quick Start
 

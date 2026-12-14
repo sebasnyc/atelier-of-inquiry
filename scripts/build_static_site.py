@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import gzip
+import hashlib
 import json
 import shutil
 import sys
@@ -109,30 +111,46 @@ def main() -> None:
     with db.get_connection() as conn:
         papers = db.query_papers(conn)
         graph = db.get_concept_graph(conn)
-        # Export up to 3 representative dense page chunks per paper (~300 chunks) for client-side static RAG
-        chunk_rows = conn.execute(
+        # Complete RAG corpus across all papers (compressed into knowledge_bundle.json.gz for 1:1 app equivalence)
+        all_chunk_rows = conn.execute(
             """
-            SELECT c.id AS chunk_id, c.paper_id, c.page_number, c.text,
+            SELECT c.id AS chunk_id, c.paper_id, c.page_number, c.chunk_index, c.text,
                    p.title, p.domain, p.subtopic, p.year, p.arxiv_id
             FROM paper_chunks c
             JOIN papers p ON p.id = c.paper_id
-            WHERE c.chunk_index IN (0, 2, 5)
             ORDER BY c.paper_id ASC, c.chunk_index ASC
             """
         ).fetchall()
-        static_chunks = [
+        full_chunks = [
             {
                 "chunk_id": r["chunk_id"],
                 "paper_id": r["paper_id"],
                 "page_number": r["page_number"],
+                "chunk_index": r["chunk_index"],
                 "title": r["title"],
                 "domain": r["domain"],
                 "subtopic": r["subtopic"],
                 "year": r["year"],
                 "arxiv_id": r["arxiv_id"],
-                "text": (r["text"] or "")[:540],
+                "text": r["text"] or "",
             }
-            for r in chunk_rows
+            for r in all_chunk_rows
+        ]
+        # Compact representative excerpt set (<= 3 per paper) embedded inline for instant initial boot
+        static_chunks = [
+            {
+                "chunk_id": c["chunk_id"],
+                "paper_id": c["paper_id"],
+                "page_number": c["page_number"],
+                "title": c["title"],
+                "domain": c["domain"],
+                "subtopic": c["subtopic"],
+                "year": c["year"],
+                "arxiv_id": c["arxiv_id"],
+                "text": c["text"][:540],
+            }
+            for c in full_chunks
+            if c["chunk_index"] in (0, 2, 5)
         ]
 
     if args.public:
@@ -189,6 +207,47 @@ def main() -> None:
     (site_dir / "reading_list.xml").write_text(
         db.to_rss(papers), encoding="utf-8"
     )
+
+    k_hash_src = json.dumps(
+        {
+            "papers": papers,
+            "portfolio": portfolio,
+            "chunk_count": len(full_chunks),
+            "edge_count": len(graph.get("edges") or []),
+        },
+        sort_keys=True,
+        ensure_ascii=False,
+    ).encode("utf-8")
+    knowledge_hash = hashlib.sha256(k_hash_src).hexdigest()[:16]
+    built_at = db._now_iso()
+    knowledge_bundle = {
+        "schema_version": 1,
+        "knowledge_hash": knowledge_hash,
+        "built_at": built_at,
+        "papers": papers,
+        "portfolio": portfolio,
+        "graph": graph,
+        "chunks": full_chunks,
+    }
+    (site_dir / "knowledge_bundle.json.gz").write_bytes(
+        gzip.compress(json.dumps(knowledge_bundle, ensure_ascii=False).encode("utf-8"), compresslevel=9)
+    )
+    knowledge_manifest = {
+        "schema_version": 1,
+        "knowledge_hash": knowledge_hash,
+        "paper_count": len(papers),
+        "chunk_count": len(full_chunks),
+        "edge_count": len(graph.get("edges") or []),
+        "built_at": built_at,
+    }
+    (site_dir / "knowledge_manifest.json").write_text(
+        json.dumps(knowledge_manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    with db.get_connection() as conn:
+        db.set_meta(conn, "website_knowledge_hash", knowledge_hash)
+        db.set_meta(conn, "website_synced_at", built_at)
+        db.set_meta(conn, "website_sync_source", "build_static_site")
+        conn.commit()
 
     template = (ROOT_DIR / "static" / "index.html").read_text(encoding="utf-8")
     if args.public:

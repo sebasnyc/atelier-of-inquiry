@@ -176,7 +176,7 @@ $mWeb = $menu.Items.Add('Open Website in Browser')
 $mVaultDir = $menu.Items.Add('Open Local Vault Folder')
 [void]$menu.Items.Add('-')
 $mShortcut = $menu.Items.Add('Create Desktop Shortcut')
-$mUpdate = $menu.Items.Add('Check for Updates')
+$mUpdate = $menu.Items.Add('Sync Website & Updates')
 $mQuit = $menu.Items.Add('Quit A.T.E.L.I.E.R.')
 
 $mComp.Add_Click({{ Launch-AppView '#companion' $true }})
@@ -220,17 +220,19 @@ $mShortcut.Add_Click({{
 }})
 $mUpdate.Add_Click({{
   try {{
-    $resp = Invoke-RestMethod -Uri "$baseUrl/api/app/update" -Method Post -Body '{{}}' -ContentType 'application/json' -TimeoutSec 15
+    $resp = Invoke-RestMethod -Uri "$baseUrl/api/app/update" -Method Post -Body '{{}}' -ContentType 'application/json' -TimeoutSec 25
+    $ws = $resp.website_sync
+    $kNote = if ($ws -and $ws.paper_count) {{ " Knowledge: $($ws.paper_count) papers, $($ws.chunk_count) chunks." }} else {{ "" }}
     if ($resp.status -eq 'updated') {{
-      $tray.ShowBalloonTip(4000, 'A.T.E.L.I.E.R. — Updated', "Updated to $($resp.commit) ($($resp.ahead) commit(s)).", [System.Windows.Forms.ToolTipIcon]::Info)
+      $tray.ShowBalloonTip(4000, 'A.T.E.L.I.E.R. — Updated', "Synced to $($resp.commit).$kNote", [System.Windows.Forms.ToolTipIcon]::Info)
       Launch-AppView '#companion' $true
     }} elseif ($resp.status -eq 'up_to_date') {{
-      $tray.ShowBalloonTip(3500, 'A.T.E.L.I.E.R. — Up to date', "Up to date ($($resp.commit)).", [System.Windows.Forms.ToolTipIcon]::Info)
+      $tray.ShowBalloonTip(3500, 'A.T.E.L.I.E.R. — Up to date', "Code & website knowledge are in sync ($($resp.commit)).$kNote", [System.Windows.Forms.ToolTipIcon]::Info)
     }} elseif ($resp.status -eq 'dirty_skipped') {{
-      $tray.ShowBalloonTip(4000, 'A.T.E.L.I.E.R. — Update skipped', "Local uncommitted changes exist ($($resp.ahead) update(s) ready).", [System.Windows.Forms.ToolTipIcon]::Warning)
+      $tray.ShowBalloonTip(4000, 'A.T.E.L.I.E.R. — Synced knowledge', "Website knowledge synced; local code edits skipped pull.$kNote", [System.Windows.Forms.ToolTipIcon]::Warning)
     }} else {{
       $detail = if ($resp.detail) {{ ": $($resp.detail)" }} else {{ "" }}
-      $tray.ShowBalloonTip(4000, 'A.T.E.L.I.E.R. — Update error', "Update $($resp.status)$detail", [System.Windows.Forms.ToolTipIcon]::Error)
+      $tray.ShowBalloonTip(4000, 'A.T.E.L.I.E.R. — Update notice', "Status: $($resp.status)$detail$kNote", [System.Windows.Forms.ToolTipIcon]::Info)
     }}
   }} catch {{
     $tray.ShowBalloonTip(3500, 'A.T.E.L.I.E.R. — Update error', "Unable to reach update service: $($_.Exception.Message)", [System.Windows.Forms.ToolTipIcon]::Error)
@@ -275,16 +277,22 @@ def main() -> None:
 
     if not args.no_auto_update:
         try:
-            upd = updater.check_and_pull_update(apply=True, timeout=4)
-            if upd.get("status") == "updated":
-                print(f"[updater] Updated to {upd.get('commit')}; restarting launcher...")
+            upd = updater.check_and_pull_update(apply=True, timeout=6)
+            if upd.get("status") == "updated" and upd.get("ahead", 0) > 0:
+                print(f"[updater] Updated code to {upd.get('commit')}; restarting launcher...")
                 os.execv(sys.executable, [sys.executable, str(Path(__file__).resolve()), *sys.argv[1:], "--no-auto-update"])
         except Exception:
             pass
 
     db.init_db()
     with db.get_connection() as conn:
+        paper_cnt = int(conn.execute("SELECT COUNT(*) FROM papers").fetchone()[0])
         jarvis_engine.ensure_default_vault(conn)
+    if paper_cnt == 0 and not args.no_auto_update:
+        try:
+            updater.sync_knowledge_from_website(force=True, timeout=15)
+        except Exception:
+            pass
     server.start_background_sync()
 
     httpd: ThreadingHTTPServer | None = None

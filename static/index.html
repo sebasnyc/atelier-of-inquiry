@@ -1894,6 +1894,7 @@
         <button type="button" class="primary-tab studio-mutation" data-section="jarvis" title="A.T.E.L.I.E.R. Console (Ctrl+J)">V. A.T.E.L.I.E.R.</button>
       </div>
       <div class="nav-actions">
+        <a class="text-btn" href="https://github.com/sebasnyc/atelier-of-inquiry/releases/latest" target="_blank" rel="noopener noreferrer" title="Download ATELIER-Setup.exe Windows Desktop Companion Installer">Install App ↗</a>
         <a class="text-btn" href="https://github.com/sebasnyc/atelier-of-inquiry" target="_blank" rel="noopener noreferrer" title="Source code &amp; Windows Desktop Companion on GitHub">GitHub ↗</a>
         <button type="button" class="text-btn" id="ivoryThemeBtn" title="Switch between Deep Plum &amp; Daylight Ivory">Daylight Ivory</button>
         <button type="button" class="text-btn" id="calmToggleBtn" title="Dim background motion for long reading">Calm Sky</button>
@@ -2169,7 +2170,7 @@
                 <option value="llama3.2">llama3.2 (Ollama)</option>
                 <option value="qwen2.5:7b">qwen2.5:7b (Ollama)</option>
               </select>
-              <button type="button" class="btn" id="jarvisCheckUpdateBtn" title="Pull latest updates from GitHub origin/main">Check Update</button>
+              <button type="button" class="btn" id="jarvisCheckUpdateBtn" title="Sync app code from GitHub and knowledge from website">Sync &amp; Update</button>
             </div>
             <div id="jarvisVersionLine" style="font-family:var(--font-mono);font-size:10px;color:var(--ink-dim);">Build: checking...</div>
           </div>
@@ -2266,7 +2267,8 @@
           <button type="button" class="btn" id="resetFieldBtn" style="width:100%;justify-content:center;">Reset Field</button>
         </div>
       </div>
-      <a class="text-btn" href="https://github.com/sebasnyc/atelier-of-inquiry" target="_blank" rel="noopener noreferrer" title="Source &amp; Desktop Companion App on GitHub">GitHub Source &amp; Desktop App ↗</a>
+      <a class="text-btn" href="https://github.com/sebasnyc/atelier-of-inquiry/releases/latest" target="_blank" rel="noopener noreferrer" title="Download Windows Desktop Companion Installer">Windows Installer ↗</a>
+      <a class="text-btn" href="https://github.com/sebasnyc/atelier-of-inquiry" target="_blank" rel="noopener noreferrer" title="Source code &amp; Desktop Companion App on GitHub">GitHub Source &amp; Desktop App ↗</a>
       <button type="button" class="text-btn studio-mutation" id="openPortfolioEditorBtn">Edit Portfolio</button>
       <button type="button" class="text-btn studio-mutation" id="reloadUpdateBtn" style="display:none;border-color:var(--violet);color:var(--violet-light);" onclick="window.location.reload()">↻ App Updated — Reload</button>
     </div>
@@ -3217,11 +3219,38 @@
       });
     }
 
-    async function clientSearchChunks(query, domain = "", topK = 12) {
-      let pool = window.__STATIC_CHUNKS__;
-      if (!pool) {
-        try { const r = await fetch("./rag_chunks_static.json"); pool = await r.json(); } catch { pool = []; }
+    async function getStaticKnowledgeChunks() {
+      if (window.__STATIC_FULL_CHUNKS__) return window.__STATIC_FULL_CHUNKS__;
+      if (!window.__STATIC_FULL_PROMISE__) {
+        window.__STATIC_FULL_PROMISE__ = (async () => {
+          try {
+            const resp = await fetch("./knowledge_bundle.json.gz");
+            if (resp.ok && typeof DecompressionStream !== "undefined" && resp.body) {
+              const ds = new DecompressionStream("gzip");
+              const text = await new Response(resp.body.pipeThrough(ds)).text();
+              const bundle = JSON.parse(text);
+              if (Array.isArray(bundle.chunks) && bundle.chunks.length) {
+                window.__STATIC_FULL_CHUNKS__ = bundle.chunks;
+                return bundle.chunks;
+              }
+            }
+          } catch {}
+          if (Array.isArray(window.__STATIC_CHUNKS__) && window.__STATIC_CHUNKS__.length) {
+            return window.__STATIC_CHUNKS__;
+          }
+          try {
+            const r = await fetch("./rag_chunks_static.json");
+            return await r.json();
+          } catch {
+            return [];
+          }
+        })();
       }
+      return window.__STATIC_FULL_PROMISE__;
+    }
+
+    async function clientSearchChunks(query, domain = "", topK = 12) {
+      const pool = await getStaticKnowledgeChunks();
       const toks = query.toLowerCase().split(/\W+/).filter(t => t.length > 1);
       if (!toks.length || !pool.length) return [];
       const scored = [];
@@ -3507,13 +3536,14 @@
 
       if (state.readerMode === "text") {
         if (state.staticMode) {
-          const excerpts = (window.__STATIC_CHUNKS__ || []).filter(c => c.paper_id === p.id);
+          const allChunks = await getStaticKnowledgeChunks();
+          const excerpts = (allChunks || []).filter(c => c.paper_id === p.id);
           if (excerpts.length) {
             els.readerStage.style.setProperty("--reader-font-size", `${state.readerFontSize}px`);
             els.readerStage.innerHTML = `
               <div class="text-reader-page">
                 <h2 style="margin-top:0;">${escapeHtml(p.title)}</h2>
-                <p style="opacity:0.75;margin-bottom:20px;">Indexed Excerpts (Static Public Edition · ${excerpts.length} passages)</p>
+                <p style="opacity:0.75;margin-bottom:20px;">Full-Text Knowledge Index (${excerpts.length} indexed passages)</p>
                 ${excerpts.map(pg => `
                   <div class="text-page-block" data-page="${pg.page_number}">
                     <span class="page-marker">Page ${pg.page_number}</span>
@@ -4249,8 +4279,8 @@
       ragBackdrop.classList.add("open");
       const statusEl = document.getElementById("ragIndexStatus");
       if (state.staticMode) {
-        const count = (window.__STATIC_CHUNKS__ || []).length;
-        statusEl.textContent = `Client-Side Static RAG · ${count} indexed PDF excerpts ready offline`;
+        const pool = await getStaticKnowledgeChunks();
+        statusEl.textContent = `Client-Side Equivocal RAG · ${(pool || []).length.toLocaleString()} indexed PDF passages ready`;
         return;
       }
       try {
@@ -5707,7 +5737,8 @@
         const r = await fetch("/api/app/version");
         const v = await r.json();
         const el = document.getElementById("jarvisVersionLine");
-        if (el) el.textContent = `Build: ${v.branch || "main"} @ ${v.commit || "local"}${v.dirty ? " (local edits)" : ""}`;
+        const kSuffix = v.knowledge_hash ? ` · kb ${v.knowledge_hash}` : "";
+        if (el) el.textContent = `Build: ${v.branch || "main"} @ ${v.commit || "local"}${v.dirty ? " (local edits)" : ""}${kSuffix}`;
         return v;
       } catch { return null; }
     }
@@ -5715,7 +5746,7 @@
     document.getElementById("jarvisCheckUpdateBtn")?.addEventListener("click", async (e) => {
       const btn = e.currentTarget;
       btn.disabled = true;
-      btn.textContent = "Checking...";
+      btn.textContent = "Syncing...";
       try {
         const r = await fetch("/api/app/update", {
           method: "POST",
@@ -5724,21 +5755,24 @@
         });
         const d = await r.json();
         await refreshVersionStatus();
+        refreshCompanionPulse();
+        const ws = d.website_sync || {};
+        const kbInfo = ws.paper_count ? ` (${ws.paper_count} papers, ${ws.chunk_count} chunks)` : "";
         if (d.status === "updated") {
-          showToast(`Updated to ${d.commit} — reloading...`);
+          showToast(`Synced to ${d.commit}${kbInfo} — reloading...`);
           setTimeout(() => window.location.reload(), 900);
         } else if (d.status === "up_to_date") {
-          showToast(`Already up to date (${d.commit})`);
+          showToast(`Code & website knowledge up to date (${d.commit})${kbInfo}`);
         } else if (d.status === "dirty_skipped") {
-          showToast(`Update ready (${d.ahead} behind) — commit local edits first`);
+          showToast(`Website synced${kbInfo}; commit local edits to pull code`);
         } else {
-          showToast(`Update status: ${d.status}`);
+          showToast(`Update status: ${d.status}${kbInfo}`);
         }
       } catch {
-        showToast("Update check failed");
+        showToast("Update sync failed");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Check Update";
+        btn.textContent = "Sync & Update";
       }
     });
 

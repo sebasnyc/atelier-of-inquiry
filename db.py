@@ -204,6 +204,12 @@ CREATE TABLE IF NOT EXISTS vault_folders (
     folder_label TEXT NOT NULL DEFAULT 'vault',
     last_synced_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS app_meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL
+);
 """
 
 
@@ -702,4 +708,20 @@ def to_rss(papers: list[dict[str, Any]], title: str = "Atelier of Inquiry — Re
         "  <description>Curated research papers on Local AI, RAG, and Plasma Physics.</description>\n"
         + "\n".join(items)
         + "\n</channel>\n</rss>\n"
+    )
+
+
+def get_meta(conn: sqlite3.Connection, key: str, default: str = "") -> str:
+    row = conn.execute("SELECT value FROM app_meta WHERE key = ?", (key,)).fetchone()
+    return str(row["value"]) if row else default
+
+
+def set_meta(conn: sqlite3.Connection, key: str, value: str) -> None:
+    conn.execute(
+        """
+        INSERT INTO app_meta (key, value, updated_at)
+        VALUES (?, ?, ?)
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+        """,
+        (key, str(value), _now_iso()),
     )

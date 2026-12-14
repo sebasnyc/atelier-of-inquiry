@@ -102,6 +102,14 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_file(STATIC_DIR / "manifest.json", "application/manifest+json; charset=utf-8")
             return
 
+        if path == "/knowledge_manifest.json":
+            self._send_file(db.ROOT_DIR / "site" / "knowledge_manifest.json", "application/json; charset=utf-8")
+            return
+
+        if path == "/knowledge_bundle.json.gz":
+            self._send_file(db.ROOT_DIR / "site" / "knowledge_bundle.json.gz", "application/gzip")
+            return
+
         if path.startswith("/art/"):
             rel_name = urllib.parse.unquote(path[len("/art/"):])
             safe_name = Path(rel_name).name
@@ -449,6 +457,13 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         if self.path == "/api/app/update":
             apply_flag = bool(body.get("apply", True)) if isinstance(body, dict) else True
             res = updater.check_and_pull_update(apply=apply_flag)
+            self._send_json(res)
+            return
+
+        if self.path == "/api/app/sync-website":
+            force_flag = bool(body.get("force", True)) if isinstance(body, dict) else True
+            source_url = (body.get("source_url") or updater.SITE_BASE_URL) if isinstance(body, dict) else updater.SITE_BASE_URL
+            res = updater.sync_knowledge_from_website(source_url=str(source_url), force=force_flag)
             self._send_json(res)
             return
 
