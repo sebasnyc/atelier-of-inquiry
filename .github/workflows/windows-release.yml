@@ -40,10 +40,10 @@ jobs:
 
       - name: Smoke-test frozen ATELIER.exe
         run: |
-          & .\dist\ATELIER\ATELIER.exe --version
-          if ($LASTEXITCODE -ne 0) { throw "Frozen version check failed." }
-          & .\dist\ATELIER\ATELIER.exe --verify-package
-          if ($LASTEXITCODE -ne 0) { throw "Frozen package smoke test failed." }
+          $p1 = Start-Process -FilePath ".\dist\ATELIER\ATELIER.exe" -ArgumentList "--version" -Wait -PassThru -NoNewWindow
+          if ($p1.ExitCode -ne 0) { throw "Frozen version check failed ($($p1.ExitCode))." }
+          $p2 = Start-Process -FilePath ".\dist\ATELIER\ATELIER.exe" -ArgumentList "--verify-package" -Wait -PassThru -NoNewWindow
+          if ($p2.ExitCode -ne 0) { throw "Frozen package smoke test failed ($($p2.ExitCode))." }
 
       - name: Install Inno Setup 6
         run: |
@@ -76,8 +76,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         with:
-          tag_name: ${{ github.ref_name == 'main' && 'v1.1.0' || github.ref_name }}
-          name: "A.T.E.L.I.E.R. Desktop & Library (${{ github.ref_name == 'main' && 'v1.1.0' || github.ref_name }})"
+          tag_name: ${{ github.ref_name == 'main' && 'v1.1.2' || github.ref_name }}
+          name: "A.T.E.L.I.E.R. Desktop & Library (${{ github.ref_name == 'main' && 'v1.1.2' || github.ref_name }})"
           generate_release_notes: true
           files: |
             dist/ATELIER-*-Windows-x64-Setup.exe
