@@ -123,7 +123,10 @@ def search(conn: sqlite3.Connection, q: str, *, top_k: int = 8, domain: str = ""
 
         search_fn = rag_engine.hybrid_search
     pool = max(top_k * (6 if pids else 2), 24)
-    hits = search_fn(conn, q, top_k=pool, domain=domain) if q.strip() else []
+    try:
+        hits = search_fn(conn, q, top_k=pool, domain=domain) if q.strip() else []
+    except Exception:  # noqa: BLE001 - embeddings missing or brain down: keyword search still answers
+        hits = _scoped_fts(conn, q, pids, pool)
     if pids is not None:
         hits = [h for h in hits if h["paper_id"] in pids]
         if len(hits) < top_k:
@@ -138,17 +141,17 @@ def search(conn: sqlite3.Connection, q: str, *, top_k: int = 8, domain: str = ""
             "message": "" if ok else ("Not in your library. Closest passages are weak matches." if hits else "Not in your library.")}
 
 
-def _scoped_fts(conn: sqlite3.Connection, q: str, pids: set[int], n: int) -> list[dict[str, Any]]:
+def _scoped_fts(conn: sqlite3.Connection, q: str, pids: set[int] | None, n: int) -> list[dict[str, Any]]:
     toks = terms(q)[:8]
-    if not toks or not pids:
+    if not toks or (pids is not None and not pids):
         return []
     expr = " OR ".join(f'"{t}"*' for t in toks)
-    ph = ",".join("?" * len(pids))
+    scope = f"AND c.paper_id IN ({','.join('?' * len(pids))})" if pids else ""
     try:
         rows = conn.execute(f"SELECT c.id, c.paper_id, c.page_number, c.text, p.title, p.domain, p.year FROM chunks_fts f "
                             f"JOIN paper_chunks c ON c.id = f.rowid JOIN papers p ON p.id = c.paper_id "
-                            f"WHERE chunks_fts MATCH ? AND c.paper_id IN ({ph}) ORDER BY bm25(chunks_fts) LIMIT ?",
-                            (expr, *sorted(pids), n)).fetchall()
+                            f"WHERE chunks_fts MATCH ? {scope} ORDER BY bm25(chunks_fts) LIMIT ?",
+                            (expr, *sorted(pids or ()), n)).fetchall()
     except sqlite3.OperationalError:
         return []
     return [{"chunk_id": r[0], "paper_id": r[1], "page_number": r[2], "text": r[3], "title": r[4], "domain": r[5], "year": r[6],
@@ -159,7 +162,7 @@ def _scoped_fts(conn: sqlite3.Connection, q: str, pids: set[int], n: int) -> lis
 # Answers pinned to the page
 # ---------------------------------------------------------------------------
 _KEY = re.compile(r"\[(S\d{1,2}(?:\s*[,;]\s*S\d{1,2})*)\]")
-_SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9(\"'“])")
+_SENT = re.compile(r"(?<=[.!?\]])\s+(?=[A-Z0-9(\"'“])")
 _CANT_RE = re.compile(r"can(?:no|')t (?:be )?answer|not (?:in|covered by) the (?:passages|library|sources)|don'?t (?:contain|cover|answer)", re.I)
 
 _SYS = ("You answer questions using ONLY the numbered sources. End every sentence with the source key(s) it comes from, like [S2] "
@@ -207,10 +210,15 @@ def _extractive(q: str, sources: list[dict[str, Any]]) -> str:
         sents = [x for x in _SENT.split(s.get("text") or "") if 40 <= len(x) <= 400]
         if not sents:
             continue
-        best = max(sents, key=lambda x: len(set(terms(x)) & qt))
-        if set(terms(best)) & qt:
-            out.append(f"{best.strip().rstrip('.')}. [S{i + 1}]")
-    return " ".join(out)
+        best = max(sents, key=lambda x: len(set(terms(x)) & qt)).strip().rstrip(".")
+        if not set(terms(best)) & qt:
+            continue
+        prev = next((o for o in out if o[0] == best), None)
+        if prev:
+            prev[1].append(f"S{i + 1}")
+        else:
+            out.append((best, [f"S{i + 1}"]))
+    return " ".join(f"{t}. [{', '.join(k)}]" for t, k in out)
 
 
 def pinned_answer(conn: sqlite3.Connection, question: str, *, top_k: int = 6, domain: str = "", pids: set[int] | None = None,

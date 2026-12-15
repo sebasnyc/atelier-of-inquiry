@@ -19,6 +19,7 @@ _LABEL = re.compile(
 _SOLUTION = re.compile(r"\b(Solution|Answer)\s*[.:]?\s+", re.I)
 _TERM = [re.compile(p, re.I) for p in (
     r"\bis (?:called|said to be|known as|termed) (?:an? |the )?([a-z][\w\- ]{2,40}?)(?:\s+if\b|\s+when\b|[.,;:]|$)",
+    r"^(?:an? |the )?([a-z][\w\- ]{2,30}?)(?: [A-Z]\w?)? (?:is|are) ([a-z][\w\-]{3,20}) (?:if|when)\b",
     r"\bwe (?:call|say) (?:that )?.{0,40}? (?:is )?(?:an? |the )?([a-z][\w\- ]{2,40}?)(?:\s+if\b|[.,;:])",
     r"^(?:an? |the )?([a-z][\w\- ]{2,40}?) (?:is|are) (?:an?|the|defined as)\b",
     r"\bthe ([a-z][\w\- ]{2,40}?) (?:of .{1,30} )?is defined (?:as|by|to be)\b",
@@ -43,7 +44,7 @@ def term_of(body: str) -> str:
     for p in _TERM:
         m = p.search(first)
         if m:
-            t = m.group(1).strip(" -")
+            t = (f"{m.group(2)} {m.group(1)}" if m.lastindex == 2 else m.group(1)).strip(" -")
             if 2 < len(t) <= 40 and not re.search(r"\b(this|that|it|which|following)\b", t, re.I):
                 return t
     return ""

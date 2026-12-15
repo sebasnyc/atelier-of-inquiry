@@ -252,9 +252,14 @@ def register(tool: Any, _i: Any, _s: Any) -> None:
 
     @tool("course_shelf", "Show a course shelf (Calc III, Differential Equations, Physics II, Linear Algebra, Organic Chemistry, or one "
           "the user added): its textbooks, chapters, cards due. Or search inside it with `query`.",
-          {"course": _s("Course name or code"), "query": _s("Optional search inside the course's works")}, ("course",))
-    def t_course(conn, course: str, query: str = "") -> dict:
+          {"course": _s("Course name or code (empty lists all shelves)"), "query": _s("Optional search inside the course's works")})
+    def t_course(conn, course: str = "", query: str = "") -> dict:
         import atelier_courses
+
+        if not course:
+            cs = atelier_courses.list_courses(conn)
+            return {"result": {"courses": [{"name": c["name"], "code": c["code"], "works": len(c["works"]), "due": c["due"]} for c in cs]},
+                    "summary": f"{len(cs)} course shelves"}
 
         if query:
             r = atelier_courses.search(conn, course, query, top_k=5)

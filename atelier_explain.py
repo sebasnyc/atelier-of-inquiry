@@ -137,11 +137,13 @@ def check(conn: sqlite3.Connection, explanation: str, *, topic: str = "", chunk_
     made = 0
     if make_cards:
         st.ensure(conn)
-        for kind, items in (("gap", res["missing"]), ("misconception", res["wrong"])):
+        seen: set[str] = set()
+        for kind, items in (("gap", res["missing"][:3]), ("misconception", res["wrong"][:3])):
             for it in items:
                 quote = it.get("quote") or _quote(passage, it["point"])
-                if not quote:
+                if not quote or quote in seen:
                     continue
+                seen.add(quote)
                 cz = st._cloze(quote) if kind == "gap" and len(it["point"].split()) <= 2 else None
                 if cz and it["point"].lower().split()[0][:5] in cz[1].lower():
                     front, back = f"Fill the blank: “{cz[0]}”", f"{cz[1]}\n\n“{quote}”"

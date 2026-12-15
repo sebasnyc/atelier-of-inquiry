@@ -101,7 +101,7 @@ def seed_spring(conn: sqlite3.Connection, term: str = "Spring 2027") -> int:
 
 
 def get(conn: sqlite3.Connection, course: str | int) -> dict[str, Any] | None:
-    ensure(conn)
+    seed_spring(conn)
     if isinstance(course, int) or str(course).isdigit():
         r = conn.execute("SELECT * FROM course_shelves WHERE id = ?", (int(course),)).fetchone()
     else:

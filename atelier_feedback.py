@@ -111,7 +111,7 @@ def export(conn: sqlite3.Connection, out_dir: Path | None = None) -> dict[str, A
 
 def counts(conn: sqlite3.Connection) -> dict[str, int]:
     ensure(conn)
-    r = conn.execute("SELECT SUM(verdict = 'up'), SUM(verdict = 'down'), SUM(better_answer != ''), SUM(exported = 0) FROM answer_feedback").fetchone()
+    r = conn.execute("SELECT SUM(verdict = 'up'), SUM(verdict = 'down'), SUM(correction != '' OR better_answer != ''), SUM(exported = 0) FROM answer_feedback").fetchone()
     return {"up": r[0] or 0, "down": r[1] or 0, "corrected": r[2] or 0, "new": r[3] or 0}
 
 
