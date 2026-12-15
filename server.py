@@ -473,6 +473,17 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                 self._send_json({"error": f"Failed to extract PDF text: {exc}"}, status=500)
             return
 
+        m_cit = re.match(r"^/api/papers/(\d+)/citations$", path)
+        if m_cit:
+            paper_id = int(m_cit.group(1))
+            lim = qs.get("limit", ["200"])[0]
+            with db.get_connection() as conn:
+                if not db.get_paper(conn, paper_id):
+                    self._send_json({"error": "Not found"}, status=404)
+                    return
+                self._send_json(db.get_citations(conn, paper_id, limit=int(lim) if lim.isdigit() else 200))
+            return
+
         m_hl = re.match(r"^/api/papers/(\d+)/highlights$", path)
         if m_hl:
             paper_id = int(m_hl.group(1))

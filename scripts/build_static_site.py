@@ -1,4 +1,9 @@
-"""Build standalone static website snapshot in site/index.html + JSON + RSS."""
+"""Build standalone static website snapshot in site/index.html + JSON + RSS.
+
+The full knowledge bundle (site/knowledge_bundle.json.gz) and its search shards (site/search/) are build outputs and are
+gitignored. --publish-bundle uploads the bundle to the rolling "knowledge-bundle" GitHub release, where the Pages
+workflow picks it up and shards it at deploy time (scripts/shard_bundle.py).
+"""
 
 from __future__ import annotations
 
@@ -9,6 +14,7 @@ import html as html_lib
 import json
 import re
 import shutil
+import subprocess
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
@@ -17,6 +23,11 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
 import db  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import shard_bundle  # noqa: E402
+
+BUNDLE_RELEASE_TAG = "knowledge-bundle"
 
 VOID_TAGS = frozenset(
     {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
@@ -165,6 +176,10 @@ def main() -> None:
         action="store_true",
         help="Strip private personal notes, ratings, and reading_status for public hosting",
     )
+    parser.add_argument("--no-license-filter", action="store_true",
+                        help="Show full text for every license (default: abstract only unless CC-BY/CC-BY-SA/CC0)")
+    parser.add_argument("--publish-bundle", action="store_true",
+                        help=f"Upload the bundle to the '{BUNDLE_RELEASE_TAG}' GitHub release for the Pages deploy (needs gh)")
     args = parser.parse_args()
 
     db.init_db()
@@ -197,7 +212,10 @@ def main() -> None:
             }
             for r in all_chunk_rows
         ]
-        # Compact representative excerpt set (<= 2 per resource) embedded inline for fast initial boot
+        citations = db.citations_export(conn)
+        # Compact representative excerpt set (<= 2 per resource) embedded inline for fast initial boot;
+        # papers without an open license (see shard_bundle.full_text_allowed) contribute their abstract only
+        tier1_src, _ = shard_bundle.public_chunks(papers, full_chunks, license_filter=not args.no_license_filter)
         static_chunks = [
             {
                 "chunk_id": c["chunk_id"],
@@ -211,7 +229,7 @@ def main() -> None:
                 "arxiv_id": c["arxiv_id"],
                 "text": c["text"][:320],
             }
-            for c in full_chunks
+            for c in tier1_src
             if c["chunk_index"] in (0, 2)
         ]
 
@@ -292,9 +310,13 @@ def main() -> None:
         "portfolio": portfolio,
         "graph": graph,
         "chunks": full_chunks,
+        "citations": citations,
     }
     (site_dir / "knowledge_bundle.json.gz").write_bytes(
         gzip.compress(_dump_compact(knowledge_bundle).encode("utf-8"), compresslevel=6)
+    )
+    shard_info = shard_bundle.write_shards(
+        knowledge_bundle, site_dir / "search", license_filter=not args.no_license_filter
     )
     knowledge_manifest = {
         "schema_version": 1,
@@ -343,8 +365,27 @@ def main() -> None:
     print(
         f"Built standalone static website at {site_dir / 'index.html'} "
         f"({total_count} resources: {textbook_count} textbooks, {paper_count} papers, {mode_lbl}) "
-        f"+ reading_list.xml + .nojekyll"
+        f"+ reading_list.xml + .nojekyll + {shard_info['shards']} search shards"
     )
+    if args.publish_bundle:
+        publish_bundle(site_dir)
+
+
+def publish_bundle(site_dir: Path) -> None:
+    """Replace the bundle asset on the rolling prerelease (prerelease so /releases/latest never points at it)."""
+    gh = shutil.which("gh")
+    if not gh:
+        raise SystemExit("gh CLI not found; install it or upload site/knowledge_bundle.json.gz to the release by hand")
+    files = [str(site_dir / "knowledge_bundle.json.gz"), str(site_dir / "knowledge_manifest.json")]
+    view = subprocess.run([gh, "release", "view", BUNDLE_RELEASE_TAG], cwd=ROOT_DIR, capture_output=True, text=True)
+    if view.returncode != 0:
+        subprocess.run(
+            [gh, "release", "create", BUNDLE_RELEASE_TAG, "--prerelease", "--latest=false",
+             "--title", "Atelier knowledge bundle", "--notes", "Search bundle used by the Pages deploy. Replaced on every build."],
+            cwd=ROOT_DIR, check=True,
+        )
+    subprocess.run([gh, "release", "upload", BUNDLE_RELEASE_TAG, *files, "--clobber"], cwd=ROOT_DIR, check=True)
+    print(f"Uploaded bundle to release '{BUNDLE_RELEASE_TAG}'. Commit site/knowledge_manifest.json and push to deploy.")
 
 
 if __name__ == "__main__":

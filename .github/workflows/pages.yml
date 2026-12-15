@@ -25,6 +25,24 @@ jobs:
         uses: actions/checkout@v4
       - name: Setup Pages
         uses: actions/configure-pages@v5
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # The ~18 MB knowledge bundle is not committed; it lives on the rolling "knowledge-bundle" prerelease
+      # (uploaded by `python scripts/build_static_site.py --public --publish-bundle`) and is sharded here.
+      - name: Fetch knowledge bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release download knowledge-bundle -R "$GITHUB_REPOSITORY" -p knowledge_bundle.json.gz -D site --clobber; then
+            echo "BUNDLE_OK=1" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No knowledge-bundle release asset; deploying without full-text search shards."
+          fi
+      - name: Shard search index
+        if: env.BUNDLE_OK == '1'
+        run: python scripts/shard_bundle.py --bundle site/knowledge_bundle.json.gz --out site/search
       - name: Upload static site bundle
         uses: actions/upload-pages-artifact@v3
         with:
