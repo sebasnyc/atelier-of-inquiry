@@ -854,6 +854,21 @@ def sk_theme(conn, text, low, m):
     return Out("theme", "Deep Plum.", ui_actions=[{"type": "set_theme", "value": "dark"}])
 
 
+def sk_checkin(conn, text, low, m):
+    kind = ""
+    if "water" in low or "hydrat" in low:
+        kind = "water"
+    elif "eye" in low:
+        kind = "eyes"
+    elif "posture" in low or "shoulder" in low:
+        kind = "posture"
+    elif "stretch" in low:
+        kind = "stretch"
+    ev = sched.trigger_checkin(kind=kind, idx=int(time.time()) % 4, emit=False)
+    msg = ev["text"]
+    return Out("checkin", msg, speak=msg)
+
+
 def sk_arxiv(conn, text, low, m):
     aid = m.group("id")
     pa = tools.arxiv_pending(aid)
@@ -923,6 +938,7 @@ _SKILL_DEFS: list[tuple[str, re.Pattern[str], Callable[..., Any]]] = [
     ("plan", re.compile(r"^(?:let'?s )?(?:plan (?:out )?(?:today|my day|the day|tomorrow)|(?:my |today'?s )?(?:plan|priorities|top (?:three|3))(?: (?:for )?today)?(?: is| are)?(?=[:,-])|what(?:'?s| is) (?:my |the |today'?s )?plan(?: for today)?|read(?: me)? (?:my |today'?s )?plan)(?:\s*[:,-]\s*(?P<x>.+?))?" + _E), sk_plan),
     ("wrap_up", re.compile(r"^(?:let'?s )?(?:wrap (?:it |things |the day )?up|wrap-?up|end of (?:the )?day|close (?:out )?(?:the|my) day|(?:that'?s|it'?s) a wrap|i'?m done for (?:the day|today|tonight)|evening (?:review|wrap)|day'?s done)(?:\s*[:,-]\s*(?P<x>.+?))?" + _E), sk_wrap),
     ("theme", re.compile(r"^(?:switch|change|set|go|turn|use)(?: (?:to|on|the theme to))? (?:the )?(?:light|dark|ivory|plum|solarcore|solar|daylight ivory|deep plum)(?: mode| theme)?(?: on)?|(?:light|dark) (?:mode|theme)(?: (?:on|please))?|(?:daylight ivory|deep plum|solarcore)" + _E), sk_theme),
+    ("checkin", re.compile(r"^(?:check on me|wellness check(?:-?in)?|hydration check|water break(?: check)?|give me a (?:wellness )?check-?in|how am i doing)" + _E), sk_checkin),
     ("arxiv_news", re.compile(r"^(?:what(?:'?s| is| has been) new (?:on|from) arxiv|(?:any )?new (?:arxiv )?papers(?: on arxiv| today)?|arxiv (?:updates|news|digest)|check arxiv)" + _E), sk_arxiv_news),
     ("arxiv", re.compile(r"^(?:add|ingest|fetch|import|grab|get)(?: the)?(?: arxiv)?(?: paper)?:?\s*(?:arxiv:?\s*)?(?P<id>[a-z-]+/\d{7}|\d{4}\.\d{4,5})(?:v\d+)?(?: (?:to|into) the library)?" + _E), sk_arxiv),
     ("index_folder", re.compile(r"^(?:index|scan|ingest)\s+(?:the\s+|my\s+)?(?:folder|vault|notes|markdowns?)\s+(?:at\s+|in\s+)?(?P<x>[\"']?(?:[A-Za-z]:\\|/).+)$"), sk_index_folder),

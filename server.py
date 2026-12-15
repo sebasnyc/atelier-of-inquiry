@@ -848,6 +848,12 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json(_desktop_window(body if isinstance(body, dict) else {}))
             return
 
+        if self.path == "/api/companion/checkin":
+            kind = str(body.get("kind") or "") if isinstance(body, dict) else ""
+            ev = atelier_scheduler.trigger_checkin(kind=kind)
+            self._send_json({"ok": True, "event": ev})
+            return
+
         if self.path == "/api/app/update":
             apply_flag = bool(body.get("apply", True)) if isinstance(body, dict) else True
             res = updater.check_and_pull_update(apply=apply_flag)

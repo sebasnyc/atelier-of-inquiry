@@ -255,8 +255,9 @@
       <hr />
       <div class="hd">COMPANION</div>
       <button role="menuitem" id="mAvatar">Companion <small id="mAvatarV">archivist</small></button>
-      <button role="menuitem" id="mOutfit">Outfit <small id="mOutfitV">lunar haori</small></button>
+      <button role="menuitem" id="mOutfit">Outfit <small id="mOutfitV">lunar kimono</small></button>
       <button role="menuitem" id="mRoam">Roam screen <small id="mRoamV">on</small></button>
+      <button role="menuitem" id="mCheckin">Check-ins <small id="mCheckinV">55m</small></button>
       <button role="menuitem" id="mReply">Replies <small id="mReplyV">both</small></button>
       <button role="menuitem" id="mVoice">Voice <small id="mVoiceV">on · M</small></button>
       <button role="menuitem" id="mMic">Mic mode <small id="mMicV">click on/off</small></button>
@@ -288,7 +289,7 @@
     playing: null, synthPulse: 0, busy: false, sid: null, history: [], showHistory: false,
     desktop: null, lastSize: "", lastZone: "", expH: 0, pendingWake: false, typing: false,
     micMode: "toggle", live: false, liveStarting: false,
-    avatar: "girl", outfit: "haori", roam: true, lookX: 0, lookY: 0,
+    avatar: "girl", outfit: "kimono", roam: true, lookX: 0, lookY: 0,
     toolAt: -1e9, toolAmp: 0, alertUntil: 0, alert: 0, lastActive: performance.now(), hover: false, pushQ: [], turnTools: 0,
     turn: 0, chatAbort: null, bargeOn: true, bargeBusy: false, pendingConfirm: null, nowSaying: "",
   };
@@ -343,7 +344,7 @@
   }
   const girlImgs = {};
   function getGirlImg(outfit) {
-    const key = (window.AtelierGirl && window.AtelierGirl.OUTFITS[outfit]) ? outfit : "haori";
+    const key = window.AtelierGirl ? window.AtelierGirl.normOutfit(outfit) : "kimono";
     if (!girlImgs[key]) {
       const im = new Image();
       im.onload = () => { if (S.avatar === "girl") loop(); };
@@ -353,20 +354,22 @@
     return girlImgs[key];
   }
   function applyOutfit(name, persist) {
-    const o = (window.AtelierGirl && window.AtelierGirl.OUTFITS[name]) ? name : "haori";
+    const o = window.AtelierGirl ? window.AtelierGirl.normOutfit(name) : "kimono";
+    const changed = o !== S.outfit;
     S.outfit = o;
     getGirlImg(o);
     if (persist) { ls.set("outfit", o); saveSetting({ companion_outfit: o }); }
     const ov = $("mOutfitV");
     if (ov && window.AtelierGirl) ov.textContent = window.AtelierGirl.getOutfit(o).label;
+    if (changed && girlActor) girlActor.triggerEmote("twirl", 0.7);
     loop();
   }
   const girlActor = window.AtelierGirl ? window.AtelierGirl.createActor() : null;
   S.avatar = ls.get("avatar", "girl") === "orb" ? "orb" : "girl";
-  S.outfit = (qs.get("outfit") || ls.get("outfit", "haori"));
-  if (!window.AtelierGirl || !window.AtelierGirl.OUTFITS[S.outfit]) S.outfit = "haori";
+  S.outfit = window.AtelierGirl ? window.AtelierGirl.normOutfit(qs.get("outfit") || ls.get("outfit", "kimono")) : "kimono";
   getGirlImg(S.outfit);
   S.roam = ls.get("roam", true) !== false;
+  S.checkinOn = true; S.checkinMin = 55;
   if (qs.get("avatar")) S.avatar = qs.get("avatar") === "orb" ? "orb" : "girl";
   document.body.classList.toggle("avatar-girl", S.avatar === "girl");
   function applyTheme(name, persist) {
@@ -381,7 +384,7 @@
   window.addEventListener("storage", e => {
     if (e.key === "atelier.theme") applyTheme(ls.get("theme", "dark"), false);
     if (e.key === "atelier.avatar") applyAvatar(ls.get("avatar", "girl"), false);
-    if (e.key === "atelier.outfit") applyOutfit(ls.get("outfit", "haori"), false);
+    if (e.key === "atelier.outfit") applyOutfit(ls.get("outfit", "kimono"), false);
     if (e.key === "atelier.roam") { S.roam = ls.get("roam", true) !== false; syncMenu(); }
   });
   applyTheme(qs.get("theme") || S.theme, false);
@@ -446,6 +449,8 @@
       if (s.companion_avatar && !qs.get("avatar")) { applyAvatar(s.companion_avatar, false); ls.set("avatar", S.avatar); }
       if (s.companion_outfit && !qs.get("outfit")) { applyOutfit(s.companion_outfit, false); ls.set("outfit", S.outfit); }
       if (typeof s.companion_roam === "boolean") { S.roam = s.companion_roam; ls.set("roam", S.roam); }
+      if (typeof s.checkin_enabled === "boolean") S.checkinOn = s.checkin_enabled;
+      if (typeof s.checkin_interval_min === "number") S.checkinMin = s.checkin_interval_min;
       setMicMode(s.mic_mode === "push" ? "push" : "toggle");
       if (WK) WK.refresh();
       applySpeaker();
@@ -472,6 +477,7 @@
     if ($("mAvatarV")) $("mAvatarV").textContent = S.avatar === "girl" ? "archivist" : "orb";
     if ($("mOutfitV") && window.AtelierGirl) $("mOutfitV").textContent = window.AtelierGirl.getOutfit(S.outfit).label;
     if ($("mRoamV")) $("mRoamV").textContent = S.roam ? "on" : "off";
+    if ($("mCheckinV")) $("mCheckinV").textContent = S.checkinOn ? `${S.checkinMin || 55}m` : "off";
     $("mReplyV").textContent = { both: "voice + bubbles", voice: "voice only", bubbles: "bubbles only" }[S.replyMode];
     $("mHandsV").textContent = S.handsFree ? `on · “${S.wake}”` : "off";
     $("mHistoryV").textContent = S.showHistory ? "shown" : "hidden";
@@ -519,7 +525,7 @@
   function pulseTool(amp = 1) { S.toolAt = performance.now(); S.toolAmp = amp; touch(); paintWord(); loop(); }
   function raiseAlert(ms) { S.alertUntil = Math.max(S.alertUntil, performance.now() + ms); touch(); if (S.mode === "sleep") setMode("rest"); paintWord(); loop(); }
   function clearAlert() { S.alertUntil = 0; paintWord(); }
-  function wake() { touch(); if (S.mode === "sleep" && !S.forced) setMode("rest"); }
+  function wake() { touch(); if (S.mode === "sleep" && !S.forced) { setMode("rest"); if (girlActor) girlActor.triggerEmote("wave", 1.8); } }
   function maybeSleep() {
     if (S.forced || S.mode !== "rest" || S.capture || S.busy || S.playing || TM.list.length || S.alertUntil > performance.now()) return;
     if (performance.now() - S.lastActive > SLEEP_MS) setMode("sleep");
@@ -1348,9 +1354,9 @@
     if (d.ts > EV.ts) EV.ts = d.ts;
     if (d.ts && Date.now() / 1000 - d.ts > 900 && d.type !== "timer") d = { ...d, speak: false }; // stale replay: show, don't speak
     switch (d.type) {
-      case "say": wake(); deliver({ text: d.text, speak: d.speak, actions: d.pending_actions }); break;
+      case "say": wake(); deliver({ text: d.text, speak: d.speak, actions: d.pending_actions, emote: d.emote, kind: d.kind, label: d.label }); break;
       case "brief": wake(); deliver({ text: d.text + (d.card ? "\n\n---\n" + (typeof d.card === "string" ? d.card : d.card.body_md || "") : ""), speak: d.speak, label: "BRIEF" }); break;
-      case "bubble": wake(); deliver({ text: d.text, speak: false, actions: d.pending_actions }); break;
+      case "bubble": wake(); deliver({ text: d.text, speak: !!d.speak, actions: d.pending_actions, emote: d.emote, kind: d.kind, label: d.kind === "checkin" ? "CHECK-IN" : d.label }); break;
       case "reminder": wake(); chime("alert"); raiseAlert(9000); deliver({ text: d.text, speak: d.speak, label: "REMINDER", alert: true }); break;
       case "timer": wake(); onTimerEvent(d); break;
       case "state": {
@@ -1369,6 +1375,7 @@
   // show now; speak when the stage is free (never over the user or another reply)
   function deliver(m) {
     const text = String(m.text || "").trim(); if (!text) return;
+    if (girlActor && (m.emote || m.kind === "checkin")) girlActor.triggerEmote(m.emote || "care", 4.2);
     S.history.push({ kind: "ai", text, label: m.label });
     // pushed messages can carry pending actions (e.g. apply_update) → same Confirm/Cancel row as chat replies
     const acts = Array.isArray(m.actions) ? m.actions.filter(a => a && a.action) : [];
@@ -1487,7 +1494,7 @@
       const pose = girlActor.step(dt, t, {
         mode, energy: S.energy, lookX: S.lookX, lookY: S.lookY,
         roam: S.roam && !qs.get("demo"), canRoam: S.desktop === true,
-        hovered: S.hover, dragging: false, busy, screen: scr, winPos,
+        hovered: S.hover, dragging: false, busy, typing: S.typing, screen: scr, winPos,
         onMove: (nx, ny) => {
           if (now - lastMoveSent > 24) { lastMoveSent = now; winOp({ action: "move", x: nx, y: ny }); }
         }
@@ -1661,10 +1668,14 @@
       return;
     }
     if (b.id === "mOutfit") {
-      const order = ["haori", "cafe", "scholar"];
+      const order = window.AtelierGirl ? Object.keys(window.AtelierGirl.OUTFITS) : ["kimono"];
       const next = order[(order.indexOf(S.outfit) + 1) % order.length];
       applyOutfit(next, true);
-      if (girlActor) girlActor.triggerGlitch(0.35);
+      return;
+    }
+    if (b.id === "mCheckin") {
+      S.checkinOn = !S.checkinOn; syncMenu(); saveSetting({ checkin_enabled: S.checkinOn });
+      if (S.checkinOn && girlActor) girlActor.triggerEmote("care", 2.2);
       return;
     }
     if (b.id === "mRoam") {

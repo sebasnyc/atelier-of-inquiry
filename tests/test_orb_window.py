@@ -51,10 +51,15 @@ class OrbWindowTest(unittest.TestCase):
                 st = atelier_brain.save_settings({"companion_avatar": "orb", "companion_roam": False})
                 self.assertEqual(st["companion_avatar"], "orb")
                 self.assertIs(st["companion_roam"], False)
-                st2 = atelier_brain.save_settings({"companion_avatar": "girl", "companion_outfit": "cafe", "companion_roam": True})
+                st2 = atelier_brain.save_settings({"companion_avatar": "girl", "companion_outfit": "nocturne", "companion_roam": True, "checkin_enabled": True, "checkin_interval_min": 45})
                 self.assertEqual(st2["companion_avatar"], "girl")
-                self.assertEqual(st2["companion_outfit"], "cafe")
+                self.assertEqual(st2["companion_outfit"], "nocturne")
                 self.assertIs(st2["companion_roam"], True)
+                self.assertIs(st2["checkin_enabled"], True)
+                self.assertEqual(st2["checkin_interval_min"], 45)
+                # Legacy outfit names migrate cleanly to new names
+                st3 = atelier_brain.save_settings({"companion_outfit": "haori"})
+                self.assertEqual(st3["companion_outfit"], "kimono")
                 with self.assertRaises(ValueError):
                     atelier_brain.save_settings({"companion_avatar": "invalid"})
                 with self.assertRaises(ValueError):
@@ -66,7 +71,7 @@ class OrbWindowTest(unittest.TestCase):
         self.assertIn("Better counsel first", prompt)
         self.assertIn("not subservient", prompt)
         self.assertTrue((Path(server.STATIC_DIR) / "atelier_girl.js").is_file())
-        for art_name in ("atelier_girl.png", "atelier_girl_cafe.png", "atelier_girl_scholar.png"):
+        for art_name in ("atelier_girl.png", "atelier_girl_cafe.png", "atelier_girl_scholar.png", "atelier_girl_nocturne.png", "atelier_girl_koi.png", "atelier_girl_trench.png", "atelier_girl_lounge.png", "atelier_girl_solarcore.png"):
             self.assertTrue((Path(server.STATIC_DIR) / "art" / art_name).is_file())
 
 

@@ -675,6 +675,8 @@ class Scheduler:
         self.stop = threading.Event()
         self.busy: set[str] = set()
         self.last_daily = 0.0
+        self.last_checkin = time.time()
+        self.checkin_idx = 0
 
     def start(self) -> None:
         if self.thread and self.thread.is_alive():
@@ -700,6 +702,23 @@ class Scheduler:
         if now - self.last_daily >= 20:
             self.last_daily = now
             self._daily(conn)
+            self._maybe_checkin(now)
+
+    def _maybe_checkin(self, now: float) -> None:
+        s = _settings()
+        if not s.get("checkin_enabled", True):
+            return
+        try:
+            mins = max(15, min(240, int(s.get("checkin_interval_min", 55) or 55)))
+        except (TypeError, ValueError):
+            mins = 55
+        if now - self.last_checkin < mins * 60:
+            return
+        if not (hub.clients() and _present()):
+            return
+        self.last_checkin = now
+        trigger_checkin(idx=self.checkin_idx)
+        self.checkin_idx += 1
 
     def _claim(self, conn: sqlite3.Connection, r: dict[str, Any], sql: str, args: tuple) -> bool:
         cur = conn.execute(sql + " AND status = 'active' AND due_ts = ?", (*args, r["due_ts"]))
@@ -809,6 +828,31 @@ class Scheduler:
 
     def _brief_job(self) -> None:
         brief(push=True)
+
+
+def trigger_checkin(kind: str = "", idx: int = 0, emit: bool = True) -> dict[str, Any]:
+    """Send a periodic, dryly caring wellness prompt (water break, eye rest, posture, stretch)."""
+    hour = dt.datetime.now().hour
+    late_msg = (
+        "Past midnight check-in: coffee isn't a substitute for sleep or water. "
+        "Grab a glass of water — or say “wrap up” when you're ready to call it a night."
+    )
+    day_prompts = [
+        ("water", "Hydration check: when did you last drink plain water instead of running purely on focus? Grab a glass."),
+        ("eyes", "Quick favor to your eyes — look twenty feet away from the monitor for twenty seconds before the next section."),
+        ("posture", "Notice where your shoulders have crept up to. Drop them, unclench your jaw, and take one slow breath."),
+        ("stretch", "Studio intermission: stand up and stretch for thirty seconds. The library isn't going to wander off."),
+    ]
+    if kind:
+        hit = next(((k, m) for k, m in day_prompts if k == kind), None)
+        chosen_kind, msg = hit or ("water", day_prompts[0][1])
+    elif hour >= 23 or hour < 4:
+        chosen_kind, msg = "late", late_msg
+    else:
+        chosen_kind, msg = day_prompts[idx % len(day_prompts)]
+    if not emit:
+        return {"type": "bubble", "text": msg, "speak": True, "kind": "checkin", "focus": chosen_kind, "emote": "care"}
+    return publish("bubble", msg, speak=True, kind="checkin", focus=chosen_kind, emote="care")
 
 
 def brief(push: bool = False) -> dict[str, Any]:

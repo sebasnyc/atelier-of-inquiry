@@ -67,8 +67,10 @@ DEFAULTS: dict[str, Any] = {
     "fish_agent_enabled": True,
     "fish_agent_on_site": True,
     "companion_avatar": "girl",
-    "companion_outfit": "haori",
+    "companion_outfit": "kimono",
     "companion_roam": True,
+    "checkin_enabled": True,
+    "checkin_interval_min": 55,
     "speak_replies": True,
     "hands_free": False,
     "reply_mode": "both",
@@ -112,17 +114,17 @@ _ENUMS = {
     "voice_provider": ("system", "fish", "browser", "off"),
     "voice_fx": ("original", "studio", "helmet", "radio", "android", "deep", "hall", "ethereal"),
     "companion_avatar": ("girl", "orb"),
-    "companion_outfit": ("haori", "cafe", "scholar"),
+    "companion_outfit": ("kimono", "cafe", "waistcoat", "nocturne", "koi", "trench", "lounge", "solarcore"),
     "fish_model": ("s2.1-pro-free", "s3-pro-free", "s2.1-pro", "s2-pro", "s3-pro"),
     "units": ("F", "C"),
     "reply_mode": ("both", "voice", "bubbles"),
     "mic_mode": ("toggle", "push"),
     "wake_engine": ("auto", "model", "fallback"),
 }
-_INTS = {"voice_rate": (-5, 5), "wake_sensitivity": (1, 10), "voice_fx_amount": (0, 10), "voice_pitch": (-6, 6), "voice_room": (0, 10)}
+_INTS = {"voice_rate": (-5, 5), "wake_sensitivity": (1, 10), "voice_fx_amount": (0, 10), "voice_pitch": (-6, 6), "voice_room": (0, 10), "checkin_interval_min": (15, 240)}
 _BOOLS = ("barge_in", "openrouter_free_only", "speak_replies", "hands_free", "agent_tools", "morning_brief", "evening_nudge", "arxiv_watch", "toasts",
           "screen_context_enabled", "daily_backup", "calendar_in_brief", "mail_in_brief", "wake_word_enabled",
-          "fish_agent_enabled", "fish_agent_on_site", "companion_roam")
+          "fish_agent_enabled", "fish_agent_on_site", "companion_roam", "checkin_enabled")
 _LISTS = ("pc_apps", "pc_folders", "screen_sensitive_keywords")
 _HOTKEY_RE = re.compile(r"(?:(?:win|ctrl|alt|shift)\+){1,4}(?:[a-z0-9]|f(?:[1-9]|1[0-2])|space)", re.I)
 _PREFERRED = ("atelier-tuned", "qwen3.5", "qwen2.5", "qwen3", "llama3.1", "gemma4", "gemma3", "llama3.2", "mistral", "phi4")
@@ -352,6 +354,8 @@ def save_settings(patch: dict[str, Any]) -> dict[str, Any]:
                 if not isinstance(v, str):
                     raise ValueError(f"{k} must be text.")
                 v = v.strip()
+                if k == "companion_outfit":
+                    v = {"haori": "kimono", "scholar": "waistcoat"}.get(v, v)
                 if len(v) > 300:
                     raise ValueError(f"{k} is too long.")
                 if k in _ENUMS and v not in _ENUMS[k]:

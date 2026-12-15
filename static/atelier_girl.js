@@ -1,52 +1,98 @@
-/* A.T.E.L.I.E.R. Archivist Companion Renderer
-   WebGL skeletal cutout rig supporting 3 outfits (haori · cafe · scholar),
-   real walking gait (hip stride, knee bend, counter-arm swing, double-beat walk bounce),
-   crouch-leap-squash hops, perched sitting kicks, directional facing flip, origami familiars,
-   reactive astrolabe halo, Reze voice lip-sync, wave-glitch transitions & desktop roaming. */
+/* A.T.E.L.I.E.R. Archivist Companion Renderer (v1.6.3)
+   WebGL skeletal cutout rig supporting 8 v1.5.0-face-locked outfits
+   (kimono · cafe · waistcoat · nocturne · koi · trench · lounge · solarcore),
+   real walking gait, crouch-leap-squash hops, perched sitting kicks, stretches,
+   peeks, celebratory twirls, rich anime facial emotives, Reze lip-sync acting beats,
+   caring wellness check-in sparkles, origami familiars & desktop roaming. */
 (function () {
   const TAU = Math.PI * 2;
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
   const lerp = (a, b, k) => a + (b - a) * k;
 
+  // All 8 outfits share the locked v1.5.0 head/face/bob offsets relative to neck!
+  const FACE_OFF = { eyeL: [-12, -34], eyeR: [18, -35], browL: [-12, -45], browR: [18, -46], cheekL: [-20, -24], cheekR: [24, -25], mouth: [3, -14] };
+
   const OUTFITS = {
-    haori: {
-      label: "lunar haori",
+    kimono: {
+      label: "lunar kimono",
       src: "/art/atelier_girl.png",
       width: 400, height: 600, pad: 80,
-      axis: 201, neck: [201, 126], face: [200, 93], eyeL: [-16, -38], eyeR: [12, -38], mouth: [-1, -14],
-      shL: [164, 152], shR: [236, 154], hipY: 256, sitHip: 324, kneeY: 422, legSplitX: 196, kneeLx: 176, kneeRx: 215,
-      legMinY: 356, armEnable: 0, winkStatic: false, legSpanX: 40.0,
-      armLRect: [215, 305, 118, 255, -0.10, 112],
-      armRRect: [215, 340, 260, 275, 0.12, 268],
+      axis: 201, neck: [201, 128], face: [201, 95], shL: [164, 152], shR: [236, 154],
+      hipY: 256, sitHip: 324, kneeY: 422, legSplitX: 196, kneeLx: 176, kneeRx: 215, legMinY: 356, legSpanX: 40.0,
+      armEnable: 0, armLRect: [150, 300, 140, 210, -0.2, 130], armRRect: [150, 320, 250, 220, 0.2, 265],
       armDirL: [-0.68, 0.73], armDirR: [0.30, 0.954],
     },
     cafe: {
-      label: "midnight cafe",
+      label: "cafe knit",
       src: "/art/atelier_girl_cafe.png",
       width: 400, height: 600, pad: 80,
-      axis: 206, neck: [208, 142], face: [207, 102], eyeL: [-16, -46], eyeR: [10, -46], mouth: [-2, -20],
-      shL: [160, 172], shR: [246, 178], hipY: 266, sitHip: 338, kneeY: 432, legSplitX: 205, kneeLx: 185, kneeRx: 222,
-      legMinY: 365, armEnable: 0, winkStatic: true, legSpanX: 95.0,
-      armLRect: [155, 290, 145, 220, -0.1, 145],
-      armRRect: [155, 290, 265, 220, 0.1, 265],
+      axis: 208, neck: [208, 141], face: [208, 108], shL: [162, 172], shR: [246, 178],
+      hipY: 266, sitHip: 338, kneeY: 432, legSplitX: 205, kneeLx: 185, kneeRx: 222, legMinY: 368, legSpanX: 85.0,
+      armEnable: 0, armLRect: [155, 290, 145, 220, -0.1, 145], armRRect: [155, 290, 265, 220, 0.1, 265],
       armDirL: [-0.45, 0.89], armDirR: [0.45, 0.89],
     },
-    scholar: {
-      label: "observatory",
+    waistcoat: {
+      label: "waistcoat",
       src: "/art/atelier_girl_scholar.png",
       width: 400, height: 600, pad: 80,
-      axis: 200, neck: [200, 134], face: [200, 98], eyeL: [-16, -41], eyeR: [14, -41], mouth: [0, -19],
-      shL: [160, 152], shR: [239, 152], hipY: 242, sitHip: 332, kneeY: 414, legSplitX: 200, kneeLx: 162, kneeRx: 236,
-      legMinY: 332, armEnable: 1, winkStatic: false, legSpanX: 110.0,
-      armLRect: [155, 255, 140, 200, -0.10, 134],
-      armRRect: [148, 325, 252, 215, 0.72, 294],
+      axis: 200, neck: [200, 134], face: [200, 101], shL: [160, 152], shR: [239, 152],
+      hipY: 242, sitHip: 332, kneeY: 414, legSplitX: 200, kneeLx: 162, kneeRx: 236, legMinY: 332, legSpanX: 100.0,
+      armEnable: 1, armLRect: [155, 255, 140, 200, -0.10, 134], armRRect: [148, 325, 252, 215, 0.72, 294],
       armDirL: [-0.30, 0.954], armDirR: [0.76, 0.65],
+    },
+    nocturne: {
+      label: "starry nocturne",
+      src: "/art/atelier_girl_nocturne.png",
+      width: 400, height: 600, pad: 80,
+      axis: 200, neck: [200, 134], face: [200, 101], shL: [158, 154], shR: [242, 154],
+      hipY: 248, sitHip: 326, kneeY: 422, legSplitX: 200, kneeLx: 178, kneeRx: 222, legMinY: 352, legSpanX: 70.0,
+      armEnable: 0, armLRect: [195, 315, 142, 240, -0.18, 132], armRRect: [195, 325, 256, 240, 0.45, 276],
+      armDirL: [-0.36, 0.93], armDirR: [0.55, 0.83],
+    },
+    koi: {
+      label: "koi hakama",
+      src: "/art/atelier_girl_koi.png",
+      width: 400, height: 600, pad: 80,
+      axis: 200, neck: [200, 129], face: [200, 96], shL: [158, 152], shR: [242, 152],
+      hipY: 248, sitHip: 326, kneeY: 424, legSplitX: 200, kneeLx: 178, kneeRx: 222, legMinY: 356, legSpanX: 46.0,
+      armEnable: 0, armLRect: [155, 300, 136, 220, -0.15, 128], armRRect: [155, 300, 264, 220, 0.15, 272],
+      armDirL: [-0.35, 0.93], armDirR: [0.35, 0.93],
+    },
+    trench: {
+      label: "archivist trench",
+      src: "/art/atelier_girl_trench.png",
+      width: 400, height: 600, pad: 80,
+      axis: 200, neck: [200, 129], face: [200, 96], shL: [160, 150], shR: [242, 150],
+      hipY: 248, sitHip: 326, kneeY: 428, legSplitX: 200, kneeLx: 178, kneeRx: 222, legMinY: 372, legSpanX: 46.0,
+      armEnable: 1, armLRect: [160, 310, 134, 220, -0.12, 126], armRRect: [195, 330, 260, 245, 0.42, 278],
+      armDirL: [-0.28, 0.96], armDirR: [0.46, 0.88],
+    },
+    lounge: {
+      label: "silk robe",
+      src: "/art/atelier_girl_lounge.png",
+      width: 400, height: 600, pad: 80,
+      axis: 200, neck: [200, 129], face: [200, 96], shL: [156, 152], shR: [244, 152],
+      hipY: 248, sitHip: 326, kneeY: 424, legSplitX: 200, kneeLx: 178, kneeRx: 222, legMinY: 348, legSpanX: 52.0,
+      armEnable: 0, armLRect: [155, 310, 134, 220, -0.15, 125], armRRect: [155, 310, 266, 220, 0.15, 275],
+      armDirL: [-0.35, 0.93], armDirR: [0.35, 0.93],
+    },
+    solarcore: {
+      label: "solarcore coat",
+      src: "/art/atelier_girl_solarcore.png",
+      width: 400, height: 600, pad: 80,
+      axis: 200, neck: [200, 130], face: [200, 97], shL: [162, 150], shR: [238, 150],
+      hipY: 248, sitHip: 324, kneeY: 422, legSplitX: 200, kneeLx: 178, kneeRx: 222, legMinY: 345, legSpanX: 46.0,
+      armEnable: 0, armLRect: [155, 310, 138, 220, -0.15, 128], armRRect: [155, 310, 262, 220, 0.15, 272],
+      armDirL: [-0.35, 0.93], armDirR: [0.35, 0.93],
     },
   };
 
-  function getOutfit(name) {
-    return OUTFITS[name] || OUTFITS.haori;
+  const ALIASES = { haori: "kimono", scholar: "waistcoat" };
+  function normOutfit(name) {
+    const k = ALIASES[name] || name;
+    return OUTFITS[k] ? k : "kimono";
   }
+  function getOutfit(name) { return OUTFITS[normOutfit(name)]; }
 
   const VERT = `
 attribute vec2 aPos;
@@ -76,9 +122,8 @@ uniform vec3 uRim, uAccent;
 
 uniform vec2 uNeck, uFace, uShL, uShR, uArmDirL, uArmDirR;
 uniform float uAxis, uHipY, uSitHip, uKneeY, uLegSplit, uKneeLx, uKneeRx, uLegMinY, uLegSpanX;
-uniform vec4 uArmLBox1, uArmRBox1; // [minY, maxY, x0, midY]
-uniform vec2 uArmBox2;             // [slopeL, cut2L]
-uniform vec2 uArmBox3;             // [slopeR, cut2R]
+uniform vec4 uArmLBox1, uArmRBox1;
+uniform vec2 uArmBox2, uArmBox3;
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -228,11 +273,6 @@ vec2 bend(vec2 q) {
   q.x -= uHair * hw * (0.65 + 0.35 * sin(q.y * 0.048));
   q.y -= uHair * 0.18 * hw * sin(q.x * 0.045);
   return q;
-}
-
-float armAlpha(vec2 q) {
-  vec2 qL = armLeft(q), qR = armRight(q);
-  return max(armL(qL) * tex(qL).a, armR(qR) * tex(qR).a);
 }
 
 vec4 rig(vec2 q) {
@@ -411,10 +451,137 @@ void main() {
     ctx.restore();
   }
 
+  function drawStarburst(ctx, x, y, r, col) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU, rad = i % 2 === 0 ? r : r * 0.32;
+      if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawFaceOverlay(ctx, s, th) {
+    const F = FACE_OFF;
+    const expr = s.expr || "calm";
+    const bl = clamp(s.blink, 0, 1);
+
+    // 1. Subtle expressive blush bloom on happy / care / tease emotives
+    const blush = s.blush || (expr === "happy" || expr === "care" ? 0.55 : expr === "tease" || expr === "smug" ? 0.35 : 0);
+    if (blush > 0.04) {
+      for (const [cx, cy] of [F.cheekL, F.cheekR]) {
+        const rg = ctx.createRadialGradient(cx, cy, 1, cx, cy, 10.5);
+        rg.addColorStop(0, `rgba(232,118,144,${0.42 * blush})`);
+        rg.addColorStop(1, "rgba(232,118,144,0)");
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.ellipse(cx, cy, 10.5, 6.0, 0, 0, TAU); ctx.fill();
+      }
+    }
+
+    // 2. Expressive eyes & brow accents (happy curves, affectionate care, playful wink, blinking, sleepy shut)
+    if (expr === "happy" || expr === "care") {
+      for (const [ex, ey] of [F.eyeL, F.eyeR]) {
+        ctx.fillStyle = "#fce0cd";
+        ctx.beginPath(); ctx.ellipse(ex, ey, 11, 6.2, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = "#181224"; ctx.lineWidth = 2.05; ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(ex - 8.5, ey + 2.0);
+        ctx.quadraticCurveTo(ex, ey - 5.2, ex + 8.5, ey + 2.0);
+        ctx.stroke();
+      }
+    } else if (bl > 0.14 || expr === "smug" || expr === "tease") {
+      for (const [ex, ey, side] of [[F.eyeL[0], F.eyeL[1], -1], [F.eyeR[0], F.eyeR[1], 1]]) {
+        if ((expr === "smug" || expr === "tease") && side < 0) continue;
+        const w = 10.5, h = (expr === "smug" || expr === "tease") ? 6.0 : 5.5 * bl;
+        ctx.fillStyle = "#fce0cd";
+        ctx.beginPath(); ctx.ellipse(ex, ey, w, h, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = "#181224"; ctx.lineWidth = 1.95; ctx.lineCap = "round";
+        ctx.beginPath();
+        if (expr === "smug" || expr === "tease") {
+          ctx.moveTo(ex - 8, ey + 1.6); ctx.quadraticCurveTo(ex, ey - 3.6, ex + 8, ey + 1.6);
+        } else {
+          ctx.moveTo(ex - 8.5, ey - 0.5); ctx.quadraticCurveTo(ex, ey + 3.2 * bl, ex + 8.5, ey - 0.5);
+        }
+        ctx.stroke();
+      }
+    } else {
+      // Awake iris gaze-tracking highlight glint!
+      const gx = clamp(s.lookX, -1, 1) * 1.6, gy = clamp(s.lookY, -1, 1) * 1.1;
+      ctx.fillStyle = "rgba(255,252,244,0.72)";
+      for (const [ex, ey] of [F.eyeL, F.eyeR]) {
+        ctx.beginPath(); ctx.arc(ex - 2.4 + gx, ey - 1.8 + gy, 1.35, 0, TAU); ctx.fill();
+      }
+    }
+
+    // Subtle brow tilt / arch accents when curious, smug, or surprised
+    if (expr === "curious" || expr === "smug" || expr === "alert") {
+      ctx.strokeStyle = "#1c1428"; ctx.lineWidth = 1.4; ctx.lineCap = "round";
+      const lift = expr === "alert" ? -2.8 : -2.0;
+      ctx.beginPath();
+      ctx.moveTo(F.browL[0] - 6, F.browL[1] + lift); ctx.quadraticCurveTo(F.browL[0], F.browL[1] + lift - 1.6, F.browL[0] + 6, F.browL[1] + lift * 0.4);
+      if (expr === "alert") {
+        ctx.moveTo(F.browR[0] - 6, F.browR[1] + lift * 0.4); ctx.quadraticCurveTo(F.browR[0], F.browR[1] + lift - 1.6, F.browR[0] + 6, F.browR[1] + lift);
+      }
+      ctx.stroke();
+    }
+
+    // 3. Reze-style mouth + emotive grin / surprised O / gentle smile
+    const mo = clamp(s.mouthOpen, 0, 1);
+    const [mx, my] = F.mouth;
+    if (mo > 0.08) {
+      const smileW = (expr === "happy" || expr === "care") ? 1.4 : (expr === "alert" ? -0.6 : 0.4);
+      const mw = 3.1 + (1 - mo * 0.35) * 1.5 + smileW;
+      const mh = 1.0 + mo * 3.1;
+      ctx.fillStyle = "#fce0cd";
+      ctx.beginPath(); ctx.ellipse(mx, my, 6.8, 3.2, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#3c1728";
+      ctx.beginPath(); ctx.ellipse(mx, my + 0.3, mw, mh, 0, 0, TAU); ctx.fill();
+      if (mh > 2.2) {
+        ctx.fillStyle = "#d98ba2";
+        ctx.beginPath(); ctx.ellipse(mx, my + mh * 0.42, mw * 0.62, mh * 0.40, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = "#faf3eb";
+        ctx.fillRect(mx - mw * 0.58, my - mh * 0.56, mw * 1.16, 1.05);
+      }
+      ctx.strokeStyle = "#1a1326"; ctx.lineWidth = 1.05;
+      ctx.beginPath(); ctx.ellipse(mx, my + 0.3, mw, mh, 0, 0, TAU); ctx.stroke();
+    } else if (expr === "smug" || expr === "tease" || expr === "happy") {
+      ctx.fillStyle = "#fce0cd";
+      ctx.beginPath(); ctx.ellipse(mx, my, 6.2, 2.5, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "#1a1326"; ctx.lineWidth = 1.25; ctx.lineCap = "round";
+      ctx.beginPath();
+      if (expr === "smug" || expr === "tease") {
+        ctx.moveTo(mx - 4.2, my + 0.6); ctx.quadraticCurveTo(mx + 0.6, my + 1.6, mx + 5.2, my - 1.3);
+      } else {
+        ctx.moveTo(mx - 5.2, my - 0.8); ctx.quadraticCurveTo(mx, my + 2.4, mx + 5.2, my - 0.8);
+      }
+      ctx.stroke();
+    }
+
+    // 4. Tiny manga emote pop near temple on alert / curious / care!
+    if (s.emotePop > 0.05) {
+      ctx.save();
+      ctx.globalAlpha = clamp(s.emotePop, 0, 1);
+      if (expr === "care") {
+        drawStarburst(ctx, 36, -54, 4.6, `rgb(${th.sage})`);
+        drawStarburst(ctx, 43, -44, 2.8, `rgb(${th.gold})`);
+      } else if (expr === "alert") {
+        drawStarburst(ctx, 36, -56, 5.2, `rgb(${th.gold})`);
+      } else if (expr === "happy") {
+        drawStarburst(ctx, -32, -55, 4.2, `rgb(${th.gold})`);
+        drawStarburst(ctx, 36, -48, 3.4, `rgb(${th.rose})`);
+      }
+      ctx.restore();
+    }
+  }
+
   function render(ctx, W, H, t, image, state) {
     const s = Object.assign({
-      theme: "plum", outfit: "haori", mode: "rest", energy: 0, lookX: 0, lookY: 0, blink: 0, mouthOpen: 0,
-      expr: "calm", head: 0, hair: 0, mane: 0, coatSway: 0,
+      theme: "plum", outfit: "kimono", mode: "rest", energy: 0, lookX: 0, lookY: 0, blink: 0, mouthOpen: 0,
+      expr: "calm", blush: 0, emotePop: 0, head: 0, hair: 0, mane: 0, coatSway: 0,
       armL: 0, armR: 0, longL: 1, longR: 1,
       sit: 0, bend: 0, kickL: 0, kickR: 0, walkL: 0, walkR: 0, kneeL: 0, kneeR: 0,
       bob: 0, sx: 1, sy: 1, tilt: 0,
@@ -432,7 +599,7 @@ void main() {
     const drawW = viewW * fitScale, drawH = viewH * fitScale;
     const ox = (pw - drawW) * 0.5, oy = (ph - drawH) * 0.5 + s.bob * fitScale;
 
-    // 1. Subtle holographic ATELIER astrolabe wheel behind her upper shoulders
+    // 1. Subtle holographic ATELIER astrolabe wheel behind upper shoulders
     const auraX = pw * 0.5, auraY = oy + (rig.pad + rig.neck[1]) * fitScale;
     const auraR = 135 * fitScale * (1 + s.energy * 0.14);
     const hg = ctx.createRadialGradient(auraX, auraY, auraR * 0.15, auraX, auraY, auraR * 1.45);
@@ -464,7 +631,7 @@ void main() {
     ctx.strokeStyle = `rgba(${th.gold},${ringAlpha * 0.68})`; ctx.lineWidth = 0.85 * s.dpr; ctx.stroke();
     ctx.restore();
 
-    // 1b. Floating origami cranes & archival notes orbiting smoothly around her shoulders
+    // 1b. Orbiting origami cranes & archival note slips
     if (s.dissolve < 0.4 && s.collapse < 0.4) {
       const sleepDim = s.mode === "sleep" ? 0.28 : 0.86;
       const fSc = Math.max(0.55, fitScale * 1.32);
@@ -483,7 +650,7 @@ void main() {
       drawManuscriptSlip(ctx, m2x, m2y, fSc * 0.72, t * speed, 2.1, th, sleepDim * 0.65 * s.alpha);
     }
 
-    // 2. WebGL cutout skeletal render
+    // 2. WebGL skeletal cutout pass
     if (!glState) glState = setupGL();
     if (glState && image) {
       const { glc, gl, u } = glState;
@@ -511,7 +678,7 @@ void main() {
       gl.uniform1f(u.uLegSplit, rig.legSplitX);
       gl.uniform1f(u.uKneeLx, rig.kneeLx);
       gl.uniform1f(u.uKneeRx, rig.kneeRx);
-      gl.uniform1f(u.uLegMinY, rig.legMinY || 345);
+      gl.uniform1f(u.uLegMinY, rig.legMinY);
       gl.uniform1f(u.uLegSpanX, rig.legSpanX || 100);
       gl.uniform4f(u.uArmLBox1, rig.armLRect[0], rig.armLRect[1], rig.armLRect[2], rig.armLRect[3]);
       gl.uniform4f(u.uArmRBox1, rig.armRRect[0], rig.armRRect[1], rig.armRRect[2], rig.armRRect[3]);
@@ -563,64 +730,27 @@ void main() {
       ctx.translate(-pivX, -pivY);
       ctx.drawImage(glc, ox, oy, drawW, drawH);
 
-      // 3. Head-locked Blink / Wink / Reze Lip-Sync Facial Overlay
-      if (s.collapse < 0.25 && s.dissolve < 0.25 && s.glitch < 0.35) {
+      // 3. Head-locked Blink / Emotive Eyes / Brow / Mouth overlay (aligned identically on all 8 outfits!)
+      if (s.collapse < 0.25 && s.dissolve < 0.25 && s.glitch < 0.35 && Math.abs(s.sx) > 0.25) {
         const nx = ox + (rig.pad + rig.neck[0]) * fitScale;
         const ny = oy + (rig.pad + rig.neck[1]) * fitScale;
         ctx.save();
         ctx.translate(nx, ny);
         ctx.rotate(s.head);
         ctx.scale(fitScale, fitScale);
-
-        const bl = clamp(s.blink, 0, 1);
-        if (bl > 0.15) {
-          for (const [ex, ey, side] of [[rig.eyeL[0], rig.eyeL[1], -1], [rig.eyeR[0], rig.eyeR[1], 1]]) {
-            if (rig.winkStatic && side < 0) continue; // preserve #8 cute native wink eye!
-            if (s.expr === "smug" && side < 0) continue;
-            const w = 10.5, h = 5.5 * bl;
-            ctx.fillStyle = "#fce0cd";
-            ctx.beginPath(); ctx.ellipse(ex, ey, w, h, 0, 0, TAU); ctx.fill();
-            ctx.strokeStyle = "#181224"; ctx.lineWidth = 1.9; ctx.lineCap = "round";
-            ctx.beginPath();
-            if (s.expr === "smug" && side > 0) {
-              ctx.moveTo(ex - 8, ey + 1.5); ctx.quadraticCurveTo(ex, ey - 3.5, ex + 8, ey + 1.5);
-            } else {
-              ctx.moveTo(ex - 8.5, ey - 0.5); ctx.quadraticCurveTo(ex, ey + 3.0 * bl, ex + 8.5, ey - 0.5);
-            }
-            ctx.stroke();
-          }
-        }
-
-        const mo = clamp(s.mouthOpen, 0, 1);
-        if (mo > 0.08) {
-          const [mx, my] = rig.mouth;
-          const mw = 3.2 + (1 - mo * 0.35) * 1.6;
-          const mh = 1.0 + mo * 3.1;
-          ctx.fillStyle = "#fce0cd";
-          ctx.beginPath(); ctx.ellipse(mx, my, 6.2, 3.0, 0, 0, TAU); ctx.fill();
-          ctx.fillStyle = "#3c1728";
-          ctx.beginPath(); ctx.ellipse(mx, my + 0.3, mw, mh, 0, 0, TAU); ctx.fill();
-          if (mh > 2.2) {
-            ctx.fillStyle = "#d98ba2";
-            ctx.beginPath(); ctx.ellipse(mx, my + mh * 0.42, mw * 0.62, mh * 0.40, 0, 0, TAU); ctx.fill();
-            ctx.fillStyle = "#faf3eb";
-            ctx.fillRect(mx - mw * 0.58, my - mh * 0.56, mw * 1.16, 1.05);
-          }
-          ctx.strokeStyle = "#1a1326"; ctx.lineWidth = 1.05;
-          ctx.beginPath(); ctx.ellipse(mx, my + 0.3, mw, mh, 0, 0, TAU); ctx.stroke();
-        }
+        drawFaceOverlay(ctx, s, th);
         ctx.restore();
       }
       ctx.restore();
     }
 
-    // 4. Floating sage & brass sparkles near active hand when speaking/thinking
-    if (s.mode === "speaking" || s.mode === "thinking") {
+    // 4. Floating sparkles on speaking, thinking, caring check-in, or twirl
+    if (s.mode === "speaking" || s.mode === "thinking" || s.emotePop > 0.1) {
       ctx.save();
       if (!th.iv) ctx.globalCompositeOperation = "lighter";
       const hx = ox + (rig.pad + (s.sx < 0 ? 320 : 75)) * fitScale, hy = oy + (rig.pad + 275) * fitScale;
       for (let i = 0; i < 6; i++) {
-        const ang = t * 1.8 + (i / 6) * TAU, rad = (14 + 10 * s.energy) * fitScale;
+        const ang = t * 1.9 + (i / 6) * TAU, rad = (14 + 10 * s.energy) * fitScale;
         const px = hx + Math.cos(ang) * rad, py = hy + Math.sin(ang * 1.4) * rad * 0.6;
         ctx.fillStyle = `rgba(${i % 2 ? th.gold : th.sage},${(0.55 + 0.35 * Math.sin(t * 4 + i)) * s.alpha})`;
         ctx.beginPath(); ctx.arc(px, py, 2.2 * s.dpr, 0, TAU); ctx.fill();
@@ -630,25 +760,39 @@ void main() {
     ctx.restore();
   }
 
-  /* Exposure-sheet Acting + Locomotion + Desktop Roam controller */
+  /* Exposure-sheet Acting + Idle Life Director + Conversational Emotes + Roam */
   function createActor() {
-    let blinkTimer = 2.4, blinkDur = 0, winkTimer = 6.5, glitchPulse = 0;
-    let roamTimer = 2.8; // quick initial stroll shortly after settling so movement feels lively right away!
+    let blinkTimer = 2.2, blinkDur = 0, winkTimer = 7.5, glitchPulse = 0;
+    let roamTimer = 3.0;
     let moveKind = "idle"; // "idle" | "walk" | "hop"
     let movePhase = 0, moveDur = 0, moveFrom = null, moveTo = null;
     let stridePhase = 0, facingTarget = 1, facingCur = 1;
     let sitMode = 0, sitGoal = 0, kickPhase = 0, crouchBeat = 0, landBeat = 0;
+
+    // Idle life micro-choreography (beyond walking)
+    let idleAct = "breathe"; // "breathe" | "stretch" | "peek_l" | "peek_r" | "perch" | "curtsy" | "sway_hum" | "origami_watch" | "drowsy_yawn" | "weight_shift"
+    let idleActTimer = 3.6, idleActDur = 0;
+
+    // Event-triggered emotes ("care", "happy", "twirl", "alert", "wave", "giggle") & speaking beat cycle
+    let emoteName = "", emoteTimer = 0, emoteDur = 0;
+    let speakBeat = "open", speakBeatTimer = 0, twirlAngle = 0;
 
     const pose = {
       head: 0, hair: 0, mane: 0, coatSway: 0,
       armL: 0, armR: 0, sit: 0, bend: 0,
       kickL: 0, kickR: 0, walkL: 0, walkR: 0, kneeL: 0, kneeR: 0,
       bob: 0, sx: 1, sy: 1, tilt: 0, smear: [0, 0],
-      glitch: 0, split: 0, echo: 0, mouthOpen: 0, blink: 0
+      glitch: 0, split: 0, echo: 0, mouthOpen: 0, blink: 0, blush: 0, emotePop: 0
     };
 
     function triggerGlitch(amount) { glitchPulse = Math.max(glitchPulse, amount || 0.35); }
-    function triggerHop() { landBeat = 0.25; }
+    function triggerEmote(name, duration) {
+      emoteName = name || "happy";
+      emoteDur = duration || (emoteName === "care" ? 4.2 : emoteName === "twirl" ? 0.65 : 2.2);
+      emoteTimer = emoteDur;
+      if (emoteName === "twirl") twirlAngle = 0.001;
+      if (emoteName === "happy" || emoteName === "wave") landBeat = 0.25;
+    }
     function isMoving() { return moveKind !== "idle"; }
 
     function startRoam(sc, winPos) {
@@ -667,46 +811,117 @@ void main() {
       const dist = Math.hypot(dx, moveTo.y - moveFrom.y);
       if (dist < 40) return;
 
-      facingTarget = dx > 12 ? -1 : 1; // face walking direction horizontally
+      facingTarget = dx > 12 ? -1 : 1;
       movePhase = 0;
       sitGoal = 0;
+      idleAct = "breathe";
       if (doHop || Math.abs(moveTo.y - moveFrom.y) > 45) {
         moveKind = "hop";
         moveDur = clamp(dist / 360, 0.72, 1.35);
       } else {
         moveKind = "walk";
-        moveDur = clamp(dist / 98, 1.1, 4.6); // crisp organic walking speed (~98 px/s)
+        moveDur = clamp(dist / 98, 1.1, 4.6);
       }
     }
 
     function step(dt, t, opts) {
       const o = Object.assign({
         mode: "rest", energy: 0, lookX: 0, lookY: 0, roam: false,
-        canRoam: false, hovered: false, dragging: false, busy: false,
+        canRoam: false, hovered: false, dragging: false, busy: false, typing: false,
         screen: null, winPos: null, onMove: null
       }, opts || {});
 
-      // Natural blinking cadence + playful Reze half-wink
+      // Blinking
       blinkTimer -= dt;
-      if (blinkTimer <= 0) { blinkDur = 0.16; blinkTimer = 2.4 + Math.random() * 3.8; }
+      if (blinkTimer <= 0) { blinkDur = 0.16; blinkTimer = 2.2 + Math.random() * 3.6; }
       if (blinkDur > 0) blinkDur = Math.max(0, blinkDur - dt);
+
+      // Emote timers & conversational speaking beat cycling
+      if (emoteTimer > 0) {
+        emoteTimer = Math.max(0, emoteTimer - dt);
+        if (emoteTimer === 0) emoteName = "";
+      }
+      if (twirlAngle > 0) {
+        twirlAngle += dt * 11.5;
+        if (twirlAngle >= TAU) twirlAngle = 0;
+      }
+
+      if (o.mode === "speaking") {
+        speakBeatTimer -= dt;
+        if (speakBeatTimer <= 0) {
+          speakBeatTimer = 1.05 + Math.random() * 1.45;
+          const beats = ["open", "nod", "tease", "happy", "curious", "lean", "emphasize", "warm"];
+          speakBeat = beats[Math.floor(Math.random() * beats.length)];
+        }
+      } else {
+        speakBeatTimer = 0;
+      }
+
+      // Expressive face resolution (event emote > mode/speak beat > natural blink/wink)
       winkTimer -= dt;
       let expr = "calm";
+      let tBlush = 0, tEmotePop = 0;
+
       if (o.mode === "sleep") {
         pose.blink = lerp(pose.blink, 1.0, Math.min(1, dt * 8));
+      } else if (emoteName === "care") {
+        expr = "care"; tBlush = 0.85; tEmotePop = Math.sin((emoteTimer / emoteDur) * Math.PI);
+        pose.blink = 0;
+      } else if (emoteName === "happy" || emoteName === "twirl" || emoteName === "wave" || emoteName === "giggle") {
+        expr = "happy"; tBlush = emoteName === "giggle" ? 0.92 : 0.7; tEmotePop = Math.sin((emoteTimer / emoteDur) * Math.PI);
+        pose.blink = 0;
+      } else if (emoteName === "alert") {
+        expr = "alert"; tEmotePop = Math.sin((emoteTimer / emoteDur) * Math.PI);
+        pose.blink = 0;
+      } else if (o.mode === "speaking") {
+        if (o.energy > 0.72 || speakBeat === "happy" || speakBeat === "emphasize") { expr = "happy"; tBlush = 0.45; }
+        else if (speakBeat === "warm") { expr = "care"; tBlush = 0.55; }
+        else if (speakBeat === "tease") { expr = "tease"; tBlush = 0.35; }
+        else if (speakBeat === "curious") { expr = "curious"; }
+        pose.blink = lerp(pose.blink, blinkDur > 0 ? Math.sin((blinkDur / 0.16) * Math.PI) : 0, Math.min(1, dt * 22));
+      } else if (o.mode === "thinking" || o.typing) {
+        expr = "curious";
+        pose.blink = lerp(pose.blink, blinkDur > 0 ? Math.sin((blinkDur / 0.16) * Math.PI) : 0, Math.min(1, dt * 22));
+      } else if (idleAct === "stretch" || idleAct === "sway_hum") {
+        expr = idleAct === "stretch" ? "happy" : "tease"; tBlush = 0.35;
+      } else if (idleAct === "origami_watch") {
+        expr = "curious";
+        pose.blink = lerp(pose.blink, blinkDur > 0 ? Math.sin((blinkDur / 0.16) * Math.PI) : 0, Math.min(1, dt * 22));
+      } else if (idleAct === "drowsy_yawn") {
+        pose.blink = lerp(pose.blink, 0.92, Math.min(1, dt * 7));
       } else if (winkTimer <= 0 && o.mode === "rest" && !o.hovered && moveKind === "idle") {
-        if (winkTimer > -0.85) { expr = "smug"; pose.blink = 1.0; }
-        else { winkTimer = 10 + Math.random() * 14; pose.blink = 0; }
+        if (winkTimer > -0.9) { expr = "smug"; pose.blink = 1.0; }
+        else { winkTimer = 9 + Math.random() * 13; pose.blink = 0; }
       } else {
         const bWave = blinkDur > 0 ? Math.sin((blinkDur / 0.16) * Math.PI) : 0;
         pose.blink = lerp(pose.blink, bWave, Math.min(1, dt * 22));
       }
 
-      // Locomotion & Desktop Roam state machine
+      // Idle life director (keeps her alive between screen walks!)
+      if (moveKind === "idle" && o.mode === "rest" && !o.hovered && !o.dragging && !o.typing && !emoteName) {
+        idleActTimer -= dt;
+        if (idleActTimer <= 0) {
+          if (idleAct !== "breathe") {
+            idleAct = "breathe";
+            sitGoal = 0;
+            idleActTimer = 2.8 + Math.random() * 4.0;
+          } else {
+            const acts = ["stretch", "peek_l", "peek_r", "perch", "curtsy", "sway_hum", "origami_watch", "drowsy_yawn", "weight_shift"];
+            idleAct = acts[Math.floor(Math.random() * acts.length)];
+            idleActDur = idleAct === "perch" ? 5.5 + Math.random() * 3.5 : idleAct === "sway_hum" ? 3.8 + Math.random() * 2.2 : 2.0 + Math.random() * 1.5;
+            idleActTimer = idleActDur;
+            sitGoal = idleAct === "perch" ? 1 : 0;
+          }
+        }
+      } else if (o.mode !== "rest" || o.hovered || o.typing) {
+        idleAct = "breathe";
+        if (o.mode !== "rest") sitGoal = 0;
+      }
+
+      // Locomotion & Desktop Roam
       let moveVx = 0;
       if (o.canRoam && o.roam && o.screen && o.winPos && o.onMove && !o.dragging && !o.busy && (o.mode === "rest" || o.mode === "happy")) {
         if (o.hovered && moveKind === "walk") {
-          // Pause respectfully when hovered so user can click/drag cleanly!
           moveKind = "idle";
           facingTarget = 1;
           roamTimer = 4.5;
@@ -714,27 +929,22 @@ void main() {
           movePhase += dt / moveDur;
           const p = clamp(movePhase, 0, 1);
           if (moveKind === "walk") {
-            // Smooth linear stroll with soft start/stop ramp
             const ramp = p < 0.1 ? (p / 0.1) : p > 0.9 ? ((1 - p) / 0.1) : 1.0;
-            const sCurve = p < 0.5 ? 2 * p * p * 0.5 + 0.5 * p : p; // gentle ease
             const posX = lerp(moveFrom.x, moveTo.x, p);
             const posY = lerp(moveFrom.y, moveTo.y, p);
             moveVx = ((moveTo.x - moveFrom.x) / moveDur) * ramp;
             o.onMove(Math.round(posX), Math.round(posY));
             stridePhase += dt * (7.2 * (0.45 + 0.55 * ramp));
           } else if (moveKind === "hop") {
-            if (p < 0.16) {
-              crouchBeat = p / 0.16;
-            } else if (p < 0.84) {
+            if (p < 0.16) crouchBeat = p / 0.16;
+            else if (p < 0.84) {
               crouchBeat = 0;
               const fp = (p - 0.16) / 0.68;
               const ease = fp < 0.5 ? 2 * fp * fp : 1 - Math.pow(-2 * fp + 2, 2) / 2;
               const arcY = Math.sin(fp * Math.PI) * -46;
               moveVx = (moveTo.x - moveFrom.x) / (moveDur * 0.68);
               o.onMove(Math.round(lerp(moveFrom.x, moveTo.x, ease)), Math.round(lerp(moveFrom.y, moveTo.y, ease) + arcY));
-              if (Math.abs(moveTo.x - moveFrom.x) > 350) {
-                glitchPulse = Math.max(glitchPulse, Math.sin(fp * Math.PI) * 0.42);
-              }
+              if (Math.abs(moveTo.x - moveFrom.x) > 350) glitchPulse = Math.max(glitchPulse, Math.sin(fp * Math.PI) * 0.42);
             } else {
               landBeat = 1 - (p - 0.84) / 0.16;
               o.onMove(Math.round(moveTo.x), Math.round(moveTo.y));
@@ -744,6 +954,8 @@ void main() {
             moveKind = "idle";
             crouchBeat = 0;
             sitGoal = Math.random() < 0.35 ? 1 : 0;
+            idleAct = sitGoal ? "perch" : "breathe";
+            idleActTimer = 5.5;
             facingTarget = 1;
             roamTimer = 6.5 + Math.random() * 8.5;
           }
@@ -758,26 +970,27 @@ void main() {
         moveKind = "idle";
         facingTarget = 1;
         crouchBeat = 0;
-        sitGoal = 0;
       }
 
       if (glitchPulse > 0) glitchPulse = Math.max(0, glitchPulse - dt * 1.9);
       if (landBeat > 0) landBeat = Math.max(0, landBeat - dt * 4.5);
 
       facingCur = lerp(facingCur, facingTarget, Math.min(1, dt * 12));
-      const sxSign = Math.abs(facingCur) < 0.08 ? 0.08 * Math.sign(facingTarget) : facingCur;
+      const twirlCos = twirlAngle > 0 ? Math.cos(twirlAngle) : 1.0;
+      const sxSign = (Math.abs(facingCur) < 0.08 ? 0.08 * Math.sign(facingTarget) : facingCur) * (Math.abs(twirlCos) < 0.12 ? 0.12 * (twirlCos >= 0 ? 1 : -1) : twirlCos);
 
-      // Pose targets combining idle acting + real walking/jumping kinematics
-      let tHead = o.lookX * 0.08 + Math.sin(t * 0.7) * 0.022;
-      let tHair = Math.sin(t * 1.35) * 3.6;
+      // Pose targets (living breath chest micro-scale + fluid drift)
+      const breath = Math.sin(t * 1.45);
+      let tHead = o.lookX * 0.08 + Math.sin(t * 0.7) * 0.025;
+      let tHair = Math.sin(t * 1.35) * 3.8 + Math.cos(t * 0.65) * 1.2;
       let tMane = Math.max(0, Math.sin(t * 0.55) * 0.22);
-      let tCoat = Math.sin(t * 1.05) * 2.5;
-      let tArmL = Math.sin(t * 1.1) * 0.04;
-      let tArmR = Math.cos(t * 0.9) * 0.03;
-      let tBend = Math.sin(t * 0.8) * 0.024;
-      let tBob = Math.sin(t * 1.7) * 2.2;
+      let tCoat = Math.sin(t * 1.05) * 2.8;
+      let tArmL = Math.sin(t * 1.1) * 0.045;
+      let tArmR = Math.cos(t * 0.9) * 0.035;
+      let tBend = Math.sin(t * 0.8) * 0.026;
+      let tBob = Math.sin(t * 1.7) * 2.4;
       let tWalkL = 0, tWalkR = 0, tKneeL = 0, tKneeR = 0;
-      let tScaleY = 1.0, tScaleX = 1.0, tTilt = 0;
+      let tScaleY = 1.0 + breath * 0.006, tScaleX = 1.0 - breath * 0.004, tTilt = 0;
       let tSmearX = 0, tSmearY = 0;
       let tEcho = 0, tMouth = 0;
 
@@ -800,67 +1013,82 @@ void main() {
         tSmearX = -vxN * 4.5;
       } else if (moveKind === "hop") {
         if (crouchBeat > 0) {
-          tScaleY = 1.0 - crouchBeat * 0.10;
-          tScaleX = 1.0 + crouchBeat * 0.07;
-          tBob = crouchBeat * 7.5;
-          tKneeL = crouchBeat * 0.22;
-          tKneeR = crouchBeat * 0.22;
-          tArmL = -crouchBeat * 0.18;
-          tArmR = -crouchBeat * 0.14;
+          tScaleY = 1.0 - crouchBeat * 0.10; tScaleX = 1.0 + crouchBeat * 0.07;
+          tBob = crouchBeat * 7.5; tKneeL = crouchBeat * 0.22; tKneeR = crouchBeat * 0.22;
+          tArmL = -crouchBeat * 0.18; tArmR = -crouchBeat * 0.14;
         } else {
-          tArmL = 0.32;
-          tArmR = 0.24;
-          tWalkL = 0.11;
-          tWalkR = -0.09;
-          tKneeL = 0.28;
-          tKneeR = 0.16;
-          tHair = 9.0;
-          tCoat = 12.0;
-          tMane = 0.65;
-          tScaleY = 1.04;
-          tScaleX = 0.96;
-          tSmearX = -6.5; tSmearY = 2.0;
+          tArmL = 0.32; tArmR = 0.24; tWalkL = 0.11; tWalkR = -0.09; tKneeL = 0.28; tKneeR = 0.16;
+          tHair = 9.0; tCoat = 12.0; tMane = 0.65; tScaleY = 1.04; tScaleX = 0.96; tSmearX = -6.5; tSmearY = 2.0;
+        }
+      } else if (o.mode === "rest") {
+        if (idleAct === "stretch") {
+          tScaleY = 1.036; tScaleX = 0.975; tBob = -5.5; tHead = -0.08; tBend = -0.045;
+          tArmL = 0.26; tArmR = 0.22; tMane = 0.32;
+        } else if (idleAct === "peek_l") {
+          tTilt = -3.4; tBend = -0.055; tHead = 0.10; tHair = -5.0; tCoat = -4.0;
+        } else if (idleAct === "peek_r") {
+          tTilt = 3.4; tBend = 0.055; tHead = -0.10; tHair = 5.0; tCoat = 4.0;
+        } else if (idleAct === "curtsy") {
+          tScaleY = 0.945; tScaleX = 1.04; tBob = 6.0; tHead = 0.08; tArmL = 0.16; tArmR = -0.12;
+        } else if (idleAct === "sway_hum") {
+          const sw = Math.sin(t * 2.3);
+          tTilt = sw * 2.6; tBend = sw * 0.042; tHead = -sw * 0.07;
+          tHair = sw * 6.5; tCoat = sw * 6.0; tBob = -Math.abs(sw) * 3.2;
+        } else if (idleAct === "origami_watch") {
+          tHead = -0.11 + Math.sin(t * 1.6) * 0.03; tTilt = -2.0; tBend = -0.03; tHair = -3.2;
+        } else if (idleAct === "drowsy_yawn") {
+          const yp = idleActDur > 0 ? Math.sin((idleActTimer / idleActDur) * Math.PI) : 0;
+          tHead = 0.07 * yp; tScaleY = 1.0 + yp * 0.022; tBob = -yp * 2.5; tMouth = yp * 0.34;
+        } else if (idleAct === "weight_shift") {
+          tTilt = 2.2; tBend = -0.04; tHead = 0.05; tCoat = 4.5; tHair = 3.8;
         }
       }
 
-      if (landBeat > 0) {
-        tScaleY -= landBeat * 0.08;
-        tScaleX += landBeat * 0.06;
-        tBob += landBeat * 5.0;
+      if (emoteName === "care") {
+        tHead = -0.09 + Math.sin(t * 2.1) * 0.025;
+        tTilt = -2.2;
+        tBob = -Math.abs(Math.sin(t * 2.8)) * 3.5;
+        tArmL = 0.22 + Math.sin(t * 4.5) * 0.08;
+      } else if (emoteName === "wave") {
+        tHead = -0.08 + Math.sin(t * 4.5) * 0.04;
+        tTilt = -2.4 + Math.sin(t * 4.5) * 1.2;
+        tBob = -Math.abs(Math.sin(t * 5.2)) * 5.0;
+        tArmL = 0.28 + Math.sin(t * 8.0) * 0.14;
+      } else if (emoteName === "giggle") {
+        tHead = 0.08 * Math.sin(t * 7.0);
+        tTilt = Math.sin(t * 6.0) * 2.8;
+        tBob = -Math.abs(Math.sin(t * 7.5)) * 4.2;
+      } else if (twirlAngle > 0) {
+        tMane = 0.68; tHair = 9.0; tArmL = 0.32; tArmR = 0.28; tBob = -7.0;
       }
 
+      if (landBeat > 0) { tScaleY -= landBeat * 0.08; tScaleX += landBeat * 0.06; tBob += landBeat * 5.0; }
+
       if (o.mode === "listening") {
-        tHead = -0.065 + o.lookX * 0.11;
-        tArmL = 0.14 + Math.sin(t * 2.2) * 0.04;
-        tMane = 0.22;
-        sitGoal = 0;
+        tHead = -0.075 + o.lookX * 0.12; tTilt = -1.8; tArmL = 0.16 + Math.sin(t * 2.2) * 0.04; tMane = 0.22; sitGoal = 0;
       } else if (o.mode === "thinking") {
-        tHead = 0.055 + Math.sin(t * 1.2) * 0.03;
-        tArmL = 0.26 + Math.sin(t * 2.6) * 0.06;
-        tArmR = -0.06;
-        tHair = Math.sin(t * 2.6) * 7.2;
-        tMane = 0.45 + 0.2 * Math.sin(t * 2.0);
+        tHead = 0.065 + Math.sin(t * 1.2) * 0.035; tTilt = 1.6;
+        tArmL = 0.28 + Math.sin(t * 2.6) * 0.06; tArmR = -0.06;
+        tHair = Math.sin(t * 2.6) * 7.2; tMane = 0.45 + 0.2 * Math.sin(t * 2.0);
         tEcho = 4.2 * (0.5 + 0.5 * Math.sin(t * 3.8));
       } else if (o.mode === "speaking") {
         const e = clamp(o.energy, 0, 1);
         tMouth = clamp(e * 1.15 + 0.12 * Math.abs(Math.sin(t * 14.5)), 0.08, 1);
-        tHead = Math.sin(t * 2.4) * (0.04 + e * 0.05) + o.lookX * 0.06;
-        tArmL = 0.18 + Math.sin(t * 3.1) * (0.08 + e * 0.14);
-        tArmR = 0.05 + Math.cos(t * 2.5) * (0.04 + e * 0.06);
-        tHair = Math.sin(t * 2.1) * (4.5 + e * 4.5);
-        tMane = 0.30 + e * 0.35;
-        tBob = Math.sin(t * 3.2) * (2.5 + e * 3.0);
+        const beatTilt = speakBeat === "nod" ? Math.sin(t * 5.8) * 0.055 : speakBeat === "emphasize" ? Math.sin(t * 7.2) * 0.045 : speakBeat === "curious" ? -0.095 : speakBeat === "warm" ? -0.07 : speakBeat === "lean" ? 0.065 : 0;
+        tHead = beatTilt + Math.sin(t * 2.4) * (0.04 + e * 0.05) + o.lookX * 0.06;
+        tTilt = speakBeat === "lean" ? 2.4 : speakBeat === "curious" || speakBeat === "warm" ? -2.0 : Math.sin(t * 1.8) * 1.4;
+        tArmL = (speakBeat === "open" || speakBeat === "happy" || speakBeat === "emphasize" ? 0.24 : 0.12) + Math.sin(t * 3.6) * (0.08 + e * 0.16);
+        tArmR = 0.06 + Math.cos(t * 2.8) * (0.05 + e * 0.08);
+        tHair = Math.sin(t * 2.1) * (4.5 + e * 4.8);
+        tMane = 0.30 + e * 0.38;
+        tBob = Math.sin(t * 3.4) * (2.6 + e * 3.4) - (speakBeat === "emphasize" ? e * 4.5 : 0);
         sitGoal = 0;
       } else if (o.mode === "sleep") {
-        tHead = 0.085;
-        tHair = Math.sin(t * 0.7) * 1.8;
-        tBob = Math.sin(t * 1.0) * 1.5;
-        tMane = 0;
-        sitGoal = 0;
+        tHead = 0.09; tTilt = 2.0; tHair = Math.sin(t * 0.7) * 1.8; tBob = Math.sin(t * 1.0) * 1.6; tMane = 0; sitGoal = 0;
+      } else if (o.typing && moveKind === "idle") {
+        tHead = -0.085 + Math.sin(t * 1.4) * 0.025; tTilt = -2.1; tBend = -0.032; tBob = -2.2 + Math.sin(t * 2.4) * 1.2; sitGoal = 0;
       } else if (o.hovered && moveKind === "idle") {
-        tHead = -0.05 + o.lookX * 0.09;
-        tArmL = 0.10;
-        tBob += Math.sin(t * 4.2) * 1.4;
+        tHead = -0.05 + o.lookX * 0.09; tArmL = 0.11; tBob += Math.sin(t * 4.2) * 1.5;
       }
 
       sitMode = lerp(sitMode, sitGoal, Math.min(1, dt * 4.5));
@@ -895,41 +1123,24 @@ void main() {
       pose.split = glitchPulse * 7.5;
       pose.echo = lerp(pose.echo, tEcho, sm);
       pose.mouthOpen = lerp(pose.mouthOpen, tMouth, Math.min(1, dt * 24));
+      pose.blush = lerp(pose.blush, tBlush, Math.min(1, dt * 10));
+      pose.emotePop = lerp(pose.emotePop, tEmotePop, Math.min(1, dt * 12));
 
       return {
-        head: pose.head,
-        hair: pose.hair,
-        mane: pose.mane,
-        coatSway: pose.coatSway,
-        armL: pose.armL,
-        armR: pose.armR,
-        longL: 1,
-        longR: 1,
-        sit: pose.sit,
-        bend: pose.bend,
-        kickL: pose.kickL,
-        kickR: pose.kickR,
-        walkL: pose.walkL,
-        walkR: pose.walkR,
-        kneeL: pose.kneeL,
-        kneeR: pose.kneeR,
-        bob: pose.bob,
-        sx: pose.sx,
-        sy: pose.sy,
-        tilt: pose.tilt,
-        smear: pose.smear,
-        blink: pose.blink,
-        mouthOpen: pose.mouthOpen,
-        expr,
+        head: pose.head, hair: pose.hair, mane: pose.mane, coatSway: pose.coatSway,
+        armL: pose.armL, armR: pose.armR, longL: 1, longR: 1,
+        sit: pose.sit, bend: pose.bend, kickL: pose.kickL, kickR: pose.kickR,
+        walkL: pose.walkL, walkR: pose.walkR, kneeL: pose.kneeL, kneeR: pose.kneeR,
+        bob: pose.bob, sx: pose.sx, sy: pose.sy, tilt: pose.tilt, smear: pose.smear,
+        blink: pose.blink, mouthOpen: pose.mouthOpen, expr, blush: pose.blush, emotePop: pose.emotePop,
+        lookX: o.lookX, lookY: o.lookY,
         echo: pose.echo > 0.3 ? [pose.echo, 0] : [0, 0],
-        glitch: pose.glitch,
-        glitchSeed: 1 + ((t * 17) % 97),
-        split: pose.split,
+        glitch: pose.glitch, glitchSeed: 1 + ((t * 17) % 97), split: pose.split,
       };
     }
 
-    return { step, triggerGlitch, triggerHop, isMoving };
+    return { step, triggerGlitch, triggerEmote, isMoving };
   }
 
-  window.AtelierGirl = { render, createActor, OUTFITS, getOutfit };
+  window.AtelierGirl = { render, createActor, OUTFITS, getOutfit, normOutfit };
 })();
