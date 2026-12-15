@@ -278,7 +278,7 @@ def in_zone(x: float, y: float, zone: tuple[int, int, int, int] | None) -> bool:
 
 def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no_auto_update: bool) -> int:
     from PySide6.QtCore import QEvent, QObject, QPoint, QSettings, Qt, QTimer, QUrl, Signal
-    from PySide6.QtGui import QAction, QColor, QGuiApplication, QIcon
+    from PySide6.QtGui import QAction, QColor, QDesktopServices, QGuiApplication, QIcon
     from PySide6.QtNetwork import QLocalServer
     from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile
     from PySide6.QtWebEngineWidgets import QWebEngineView
@@ -738,19 +738,17 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
             def _bg() -> None:
                 try:
                     res = updater.check_and_pull_update(apply=True, timeout=15)
-                    st = res.get("status", "unknown")
-                    QTimer.singleShot(
-                        0,
-                        qapp,
-                        lambda: tray.showMessage(
-                            "A.T.E.L.I.E.R. Sync",
-                            f"Status: {st} ({res.get('paper_count', '?')} resources, {res.get('chunk_count', '?')} chunks).",
-                            app_icon,
-                            3500,
-                        ),
-                    )
+                    try:
+                        import atelier_hub
+                        msg = atelier_hub._summ(res)
+                    except Exception:
+                        msg = str(res.get("status", "unknown")).replace("_", " ").capitalize() + "."
+                    if res.get("paper_count"):
+                        msg += f" Library: {res['paper_count']} resources."
+                    QTimer.singleShot(0, qapp, lambda: tray.showMessage("A.T.E.L.I.E.R. Sync", msg, app_icon, 3500))
                 except Exception as exc:
-                    QTimer.singleShot(0, qapp, lambda: tray.showMessage("Sync Error", str(exc)[:140], app_icon, 3500))
+                    err = f"Couldn't sync: {str(exc)[:120]}"  # bind now: exc is unset once the except block ends
+                    QTimer.singleShot(0, qapp, lambda: tray.showMessage("A.T.E.L.I.E.R. Sync", err, app_icon, 3500))
             threading.Thread(target=_bg, daemon=True).start()
 
         def _make_shortcut() -> None:
@@ -769,28 +767,30 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
         a_orb.triggered.connect(orb.toggle)
         menu.addAction(a_orb)
         menu.addSeparator()
-        for label, h in (
-            ("Open Atelier (Library)", "#archive"),
-            ("Concept Map", "#graph"),
-            ("Notes", "#notes"),
-            ("Today's Note", "#daily"),
-            ("Website", "#room/website"),
-            ("Companion Panel (docked)", "#companion"),
-            ("Settings — Brain · Ears · Voice", "#companion/settings"),
+        more = QMenu("More", menu)
+        for target, label, h in (
+            (menu, "Open Atelier (Library)", "#archive"),
+            (menu, "Concept Map", "#graph"),
+            (menu, "Notes", "#notes"),
+            (menu, "Today's Note", "#daily"),
+            (more, "Website", "#room/website"),
+            (more, "Companion Panel (docked)", "#companion"),
+            (menu, "Settings — Brain · Ears · Voice", "#companion/settings"),
         ):
-            menu.addAction(label).triggered.connect(lambda _=False, h=h: open_main(h, reposition=True if h == "#companion" else None))
+            target.addAction(label).triggered.connect(lambda _=False, h=h: open_main(h, reposition=True if h == "#companion" else None))
         menu.addSeparator()
         menu.addAction("Capture Clipboard to Daily Note").triggered.connect(_capture_clipboard)
-        menu.addAction("Open Local Notes Folder").triggered.connect(
-            lambda: (db.VAULT_DIR.mkdir(parents=True, exist_ok=True), os.startfile(str(db.VAULT_DIR)) if os.name == "nt" else None)
+        more.addAction("Open Local Notes Folder").triggered.connect(
+            lambda: (db.VAULT_DIR.mkdir(parents=True, exist_ok=True), QDesktopServices.openUrl(QUrl.fromLocalFile(str(db.VAULT_DIR))))
         )
-        menu.addSeparator()
-        a_top = QAction("Pin Main Window on Top", menu)
+        more.addSeparator()
+        a_top = QAction("Pin Main Window on Top", more)
         a_top.setCheckable(True)
         a_top.toggled.connect(_pin)
-        menu.addAction(a_top)
-        menu.addAction("Create Desktop Shortcut").triggered.connect(_make_shortcut)
+        more.addAction(a_top)
+        more.addAction("Create Desktop Shortcut").triggered.connect(_make_shortcut)
         menu.addAction("Sync Website & App Updates").triggered.connect(_run_update_check)
+        menu.addMenu(more)
         menu.addSeparator()
         menu.addAction("Quit A.T.E.L.I.E.R.").triggered.connect(quit_app)
         tray.setContextMenu(menu)
@@ -803,10 +803,11 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
 
         tray.activated.connect(_activated)
         tray.show()
-        if os.name == "nt" and not hotkey_ok:
-            QTimer.singleShot(4000, lambda: tray.showMessage("A.T.E.L.I.E.R.", f"Couldn't register the hotkey {hk_spec} — another app may own it. Change it in settings.", app_icon, 4000))
-        if os.name == "nt" and not screen_hotkey_ok:
-            QTimer.singleShot(9000, lambda: tray.showMessage("A.T.E.L.I.E.R.", f"Couldn't register the screen hotkey {shk_spec} — another app may own it. Change it in settings.", app_icon, 4000))
+        taken = [s for s, ok in ((hk_spec, hotkey_ok), (shk_spec, screen_hotkey_ok)) if not ok]
+        if os.name == "nt" and taken:
+            keys = " and ".join(taken)
+            QTimer.singleShot(4000, lambda: tray.showMessage(
+                "A.T.E.L.I.E.R.", f"{keys} {'is' if len(taken) == 1 else 'are'} taken by another app — pick another in Settings → Advanced.", app_icon, 5000))
 
     def _on_push(ev: dict) -> None:
         kind = ev.get("type")
@@ -818,9 +819,10 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
             on = True
 
         def show() -> None:
-            if kind in ("reminder", "timer") and not orb.isVisible():
+            was_visible = orb.isVisible()
+            if kind in ("reminder", "timer") and not was_visible:
                 show_orb()
-            if on and tray is not None and tray.isVisible():
+            if on and not was_visible and tray is not None and tray.isVisible():
                 title = {"reminder": "Reminder", "timer": "Timer", "brief": "Morning brief"}[kind]
                 txt = str(ev.get("text") or "")
                 tray.showMessage(f"A.T.E.L.I.E.R. — {title}", txt[:240] + ("…" if len(txt) > 240 else ""), app_icon, 8000)
