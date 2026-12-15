@@ -535,6 +535,86 @@ CREATE TRIGGER IF NOT EXISTS vault_chunks_emb_ad AFTER DELETE ON vault_chunks BE
 END;
 """
 
+SEMANTIC_SQL = """
+CREATE TABLE IF NOT EXISTS concepts (
+    id INTEGER PRIMARY KEY,
+    key TEXT UNIQUE NOT NULL,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'term',
+    aliases TEXT NOT NULL DEFAULT '[]',
+    df INTEGER NOT NULL DEFAULT 0,
+    src TEXT NOT NULL DEFAULT 'auto'
+);
+
+CREATE TABLE IF NOT EXISTS chunk_concepts (
+    chunk_id INTEGER NOT NULL,
+    concept_id INTEGER NOT NULL,
+    w REAL NOT NULL,
+    PRIMARY KEY (chunk_id, concept_id)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS paper_concepts (
+    paper_id INTEGER NOT NULL,
+    concept_id INTEGER NOT NULL,
+    w REAL NOT NULL,
+    PRIMARY KEY (paper_id, concept_id)
+) WITHOUT ROWID;
+
+CREATE INDEX IF NOT EXISTS idx_paper_concepts_c ON paper_concepts(concept_id);
+
+CREATE TABLE IF NOT EXISTS concept_edges (
+    a INTEGER NOT NULL,
+    b INTEGER NOT NULL,
+    w REAL NOT NULL,
+    n INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (a, b)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS paper_summaries (
+    paper_id INTEGER PRIMARY KEY,
+    summary TEXT NOT NULL DEFAULT '',
+    concepts TEXT NOT NULL DEFAULT '[]',
+    model TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS semantic_state (
+    paper_id INTEGER PRIMARY KEY,
+    hash TEXT NOT NULL,
+    built_at TEXT NOT NULL DEFAULT ''
+);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS paper_docs_fts USING fts5(title, body, concepts);
+
+CREATE TRIGGER IF NOT EXISTS chunks_sem_ad AFTER DELETE ON paper_chunks BEGIN
+    DELETE FROM chunk_concepts WHERE chunk_id = old.id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS papers_sem_ad AFTER DELETE ON papers BEGIN
+    DELETE FROM paper_concepts WHERE paper_id = old.id;
+    DELETE FROM paper_summaries WHERE paper_id = old.id;
+    DELETE FROM semantic_state WHERE paper_id = old.id;
+    DELETE FROM paper_docs_fts WHERE rowid = old.id;
+END;
+"""
+
+_SEM_DONE: set[str] = set()
+
+
+def ensure_semantic_schema(conn: sqlite3.Connection) -> None:
+    """Create the semantic-layer tables if missing (idempotent, no-op once seen)."""
+    try:
+        k = str(conn.execute("PRAGMA database_list").fetchone()[2])
+    except sqlite3.Error:
+        k = ""
+    if k and k in _SEM_DONE:
+        return
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'papers_sem_ad'").fetchone() is None:
+        conn.executescript(SEMANTIC_SQL)
+    if k:
+        _SEM_DONE.add(k)
+
+
 LICENSE_LABELS = (
     "CC-BY-4.0", "CC-BY-SA-4.0", "CC-BY-NC-4.0", "CC-BY-NC-SA-4.0", "CC-BY-ND-4.0", "CC-BY-NC-ND-4.0",
     "CC0-1.0", "MIT", "Apache-2.0", "BSD-3-Clause", "GFDL", "public-domain", "arXiv-nonexclusive", "unknown",
@@ -592,6 +672,7 @@ def init_db(db_path: Path = DB_PATH) -> None:
             shutil.copy2(bundled_pf, PORTFOLIO_PATH)
     with get_connection(db_path) as conn:
         conn.executescript(SCHEMA_SQL)
+        conn.executescript(SEMANTIC_SQL)
         cols = {
             row[1]
             for row in conn.execute("PRAGMA table_info(papers)").fetchall()

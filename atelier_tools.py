@@ -23,7 +23,7 @@ import rag_engine
 _REG: dict[str, dict[str, Any]] = {}
 CONFIRMED = {"open_external", "ingest_arxiv"}
 _HANDLERS: dict[str, Callable[[sqlite3.Connection, dict[str, Any]], dict[str, Any]]] = {}
-PLUGINS = ("atelier_pc", "atelier_screen", "atelier_hub", "atelier_semantic")
+PLUGINS = ("atelier_pc", "atelier_screen", "atelier_hub", "atelier_semantic", "atelier_backup")
 
 
 def confirm_handler(action: str) -> Callable:

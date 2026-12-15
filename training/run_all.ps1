@@ -1,5 +1,7 @@
 # Chain: export -> embedder fine-tune -> LLM fine-tune. Run from anywhere:
 #   powershell -ExecutionPolicy Bypass -File training\run_all.ps1 -Limit 2000
+#   desktop (RTX 4060 Ti 8 GB): -Base qwen2.5-7b      qwen3.5-9b needs a rented GPU: docs\CLOUD_TRAINING.md
+# Every fine-tune writes training\runs\<name>-<time>\recipe.json (replay on a new base: python training\recipe.py replay)
 param(
     [ValidateSet("permissive", "personal")][string]$Licenses = "permissive",
     [int]$Limit = 0,
@@ -7,6 +9,8 @@ param(
     [string]$Model = "qwen2.5:7b",
     [string]$Embed = "nomic",
     [string]$Base = "qwen3-4b",
+    [string]$Name = "atelier-tuned",
+    [string]$EvalJson = "",
     [string]$Python = "python",
     [switch]$IncludeVault,
     [switch]$IncludeChats,
@@ -44,8 +48,11 @@ if (-not $SkipExport) {
 if (-not $SkipEmbed) { Run @("training\finetune_embedder.py", "--base", $Embed) }
 
 if (-not $SkipLLM) {
-    & $Python training\finetune_llm.py --base $Base
+    $l = @("training\finetune_llm.py", "--base", $Base, "--name", $Name)
+    if ($EvalJson) { $l += @("--eval-json", $EvalJson) }
+    & $Python @l
     if ($LASTEXITCODE -eq 3) { Write-Host "LLM fine-tune skipped: not enough GPU here (see above). The embedder and datasets are still done." -ForegroundColor Yellow }
     elseif ($LASTEXITCODE -ne 0) { throw "LLM fine-tune failed ($LASTEXITCODE)" }
 }
-Write-Host "`nDone. Outputs are in training\out\" -ForegroundColor Green
+& $Python training\recipe.py list
+Write-Host "`nDone. Outputs are in training\out\, recipes in training\runs\" -ForegroundColor Green

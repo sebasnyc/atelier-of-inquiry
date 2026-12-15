@@ -1,0 +1,64 @@
+name: Stable channel
+
+# Moves the `stable` branch to each released tag. Checkouts that track origin/stable
+# (scripts/use_stable_channel.ps1) then only pull released code. See docs/HUB.md.
+
+on:
+  release:
+    types: [published]
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to publish to stable (e.g. v1.3.0)'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stable-channel
+  cancel-in-progress: false
+
+jobs:
+  advance:
+    runs-on: ubuntu-latest
+    if: github.event_name != 'release' || !github.event.release.prerelease
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fast-forward stable to the tag
+        env:
+          TAG: ${{ github.event.release.tag_name || github.event.inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          case "$TAG" in
+            v*-*) echo "Pre-release tag $TAG: stable left alone."; exit 0 ;;
+            v*) ;;
+            *) echo "::error::Not a release tag: $TAG"; exit 1 ;;
+          esac
+          git fetch --force --tags origin
+          target=$(git rev-parse "refs/tags/$TAG^{commit}")
+          echo "Tag $TAG -> $target"
+          if git fetch origin +refs/heads/stable:refs/remotes/origin/stable 2>/dev/null; then
+            cur=$(git rev-parse refs/remotes/origin/stable)
+            echo "stable is at $cur"
+            if [ "$cur" = "$target" ]; then
+              echo "Already there."; exit 0
+            fi
+            if git merge-base --is-ancestor "$target" "$cur"; then
+              echo "stable already contains $TAG (newer release published first); not moving it back."; exit 0
+            fi
+            if ! git merge-base --is-ancestor "$cur" "$target"; then
+              echo "::error::stable ($cur) is not an ancestor of $TAG ($target); refusing to rewrite it. Move it by hand if intended."
+              exit 1
+            fi
+          else
+            echo "No stable branch yet; creating it."
+          fi
+          git push origin "$target:refs/heads/stable"
+          echo "stable -> $TAG ($target)" >> "$GITHUB_STEP_SUMMARY"

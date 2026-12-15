@@ -14,3 +14,9 @@ companion_settings.json
 WebProfile/
 papers_db.sqlite-wal
 papers_db.sqlite-shm
+
+# Hub, PC control and backups (local only)
+hub_settings.json
+hub_settings.json.tmp
+pc_actions_log.json
+backups/

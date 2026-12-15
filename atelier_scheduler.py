@@ -742,6 +742,15 @@ class Scheduler:
         s = _settings()
         now = dt.datetime.now()
         today = now.date().isoformat()
+        if s.get("daily_backup", True) and now.time() >= dt.time(*_hhmm(s.get("backup_time"), "03:00")) \
+                and db.get_meta(conn, "backup.last_try") != today and "backup" not in self.busy:
+            db.set_meta(conn, "backup.last_try", today)
+            conn.commit()
+            try:
+                import atelier_backup
+                self._bg("backup", atelier_backup.scheduled_backup)
+            except ImportError:
+                pass
         if s.get("arxiv_watch", True) and now.time() >= dt.time(*_hhmm(s.get("arxiv_time"), "06:00")) \
                 and db.get_meta(conn, "companion.arxiv_date") != today:
             db.set_meta(conn, "companion.arxiv_date", today)

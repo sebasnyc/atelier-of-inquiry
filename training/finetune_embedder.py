@@ -1,4 +1,4 @@
-"""Fine-tune a sentence-transformers embedder on Atelier embed-pairs (MultipleNegativesRankingLoss)."""
+"""Fine-tune a sentence-transformers embedder on Atelier embed-pairs (MultipleNegativesRankingLoss), record the recipe."""
 from __future__ import annotations
 
 import argparse
@@ -11,6 +11,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import hw  # noqa: E402
+import recipe  # noqa: E402
 
 # name: (hf id, trust_remote_code). Prefixes mirror rag_engine: nomic-named models get search_query/search_document.
 PRESETS = {
@@ -66,7 +67,11 @@ def main() -> int:
     ap.add_argument("--max-pairs", type=int, default=0)
     ap.add_argument("--k", type=int, default=10)
     ap.add_argument("--distractors", type=int, default=3000, help="extra train passages added to the eval corpus")
+    ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--out", default="")
+    ap.add_argument("--run-name", default="", help="recipe folder name (default embedder-<base>)")
+    ap.add_argument("--eval-json", default="", help="extra eval results to store in the recipe")
+    ap.add_argument("--replay-of", default="", help=argparse.SUPPRESS)
     ap.add_argument("--check", action="store_true", help="show hardware and exit")
     a = ap.parse_args()
 
@@ -82,9 +87,7 @@ def main() -> int:
     if not tr:
         print(f"No pairs in {data}. Run: python scripts/export_training.py --mode embed-pairs", file=sys.stderr)
         return 2
-    man = {}
-    if (data / "embed_pairs.manifest.json").is_file():
-        man = json.loads((data / "embed_pairs.manifest.json").read_text(encoding="utf-8"))
+    man = recipe.manifest(data, "embedder")
     if a.max_pairs:
         random.Random(1).shuffle(tr)
         tr = tr[: a.max_pairs]
@@ -103,7 +106,31 @@ def main() -> int:
     if dev == "cpu":
         print(f"Training on CPU: expect it to be slow ({len(tr)} pairs).")
 
+    out = Path(a.out or HERE / "out" / f"embedder-{tag}-{dt.datetime.now():%Y%m%d-%H%M}")
+    out.mkdir(parents=True, exist_ok=True)
+    hp = {"loss": "CachedMNRL" if a.cached else "MNRL", "epochs": a.epochs, "batch": bs, "lr": a.lr, "warmup_ratio": 0.1,
+          "max_seq": a.max_seq, "pairs": len(tr), "max_pairs": a.max_pairs, "query_prefix": qp, "doc_prefix": dp, "title": ttl,
+          "k": a.k, "distractors": a.distractors, "seed": a.seed, "precision": "bf16" if half["bf16"] else "fp16" if half["fp16"] else "fp32",
+          "trust_remote_code": trust, "device": dev}
+    run = recipe.start(kind="embedder", name=a.run_name or f"embedder-{tag}", base=hf, preset=a.base if a.base in PRESETS else None,
+                       hparams=hp, cli=recipe.cli_args(a), data=data, out=out, hw_info=d, eval_json=a.eval_json,
+                       extra={"replayed_from": a.replay_of or None})
+    print(f"recipe: {run / 'recipe.json'}")
+    try:
+        return _train(a, d, hf, trust, tr, ev, qp, dp, ttl, dev, bs, half, out, man, run, nomic)
+    except BaseException as e:
+        recipe.finish(run, status="failed", results={"error": f"{type(e).__name__}: {e}"[:500]})
+        raise
+
+
+def _train(a, d, hf, trust, tr, ev, qp, dp, ttl, dev, bs, half, out, man, run, nomic) -> int:
     from sentence_transformers import SentenceTransformer, losses
+    random.seed(a.seed)
+    try:
+        import torch
+        torch.manual_seed(a.seed)
+    except Exception:
+        pass
     model = SentenceTransformer(hf, device=dev, trust_remote_code=trust)
     model.max_seq_length = min(a.max_seq, model.max_seq_length or a.max_seq)
 
@@ -113,8 +140,6 @@ def main() -> int:
 
     loss = (losses.CachedMultipleNegativesRankingLoss(model, mini_batch_size=8) if a.cached
             else losses.MultipleNegativesRankingLoss(model))
-    out = Path(a.out or HERE / "out" / f"embedder-{tag}-{dt.datetime.now():%Y%m%d-%H%M}")
-    out.mkdir(parents=True, exist_ok=True)
     anchors, poss = [qp + r["query"] for r in tr], [doc(r, dp, ttl) for r in tr]
 
     try:
@@ -124,7 +149,7 @@ def main() -> int:
         args = SentenceTransformerTrainingArguments(
             output_dir=str(out / "ckpt"), num_train_epochs=a.epochs, per_device_train_batch_size=bs,
             learning_rate=a.lr, warmup_ratio=0.1, batch_sampler=BatchSamplers.NO_DUPLICATES,
-            logging_steps=25, save_strategy="no", report_to="none", **half)
+            logging_steps=25, save_strategy="no", report_to="none", seed=a.seed, **half)
         SentenceTransformerTrainer(model=model, args=args, loss=loss,
                                    train_dataset=Dataset.from_dict({"anchor": anchors, "positive": poss})).train()
     except ImportError as e:
@@ -153,12 +178,13 @@ def main() -> int:
             "data_filter": man.get("filter", {}), "private_only": man.get("private_only", True),
             "created": dt.datetime.now().isoformat(timespec="seconds")}
     (out / "atelier_embed.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    recipe.finish(run, results={"before": before, "after": after, "dim": meta["dim"]}, eval_json=a.eval_json)
 
     if before and after:
         k = f"recall@{a.k}"
         verdict = "better" if after[k] > before[k] else "not better - keep the base model"
         print(f"\n{k}: {before[k]:.3f} -> {after[k]:.3f}  ({verdict})")
-    print(f"\nsaved: {out}")
+    print(f"\nsaved: {out}\nrecipe: {run}")
     if meta["private_only"]:
         print("!! Trained on private/personal-use data: do not publish these weights.")
     print("Point Atelier at it (PowerShell, this session / permanently):")

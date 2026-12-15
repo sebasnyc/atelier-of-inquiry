@@ -11,6 +11,8 @@ datas = [
     (str(base / "portfolio.json"), "."),
     (str(base / "LICENSE.md"), "."),
     (str(base / "NOTICE.txt"), "."),
+    (str(base / "models.json"), "."),
+    (str(base / "data" / "semantic" / "glossary.json"), "data/semantic"),
 ] + copy_metadata("PySide6") + copy_metadata("numpy") + copy_metadata("pypdf") + copy_metadata("keyring")
 
 a = Analysis(
@@ -27,6 +29,13 @@ a = Analysis(
         "atelier_brain",
         "atelier_voice",
         "atelier_companion",
+        "atelier_tools",
+        "atelier_pc",
+        "atelier_screen",
+        "atelier_hub",
+        "atelier_semantic",
+        "atelier_backup",
+        "atelier_scheduler",
         "psutil",
         "keyring",
         "keyring.backends",

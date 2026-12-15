@@ -647,43 +647,31 @@ def _domain_pids(conn: sqlite3.Connection, domain: str) -> set[int] | None:
     return {r[0] for r in conn.execute("SELECT id FROM papers WHERE domain = ?", (domain,)).fetchall()}
 
 
-def hybrid_search(
-    conn: sqlite3.Connection,
-    query: str,
-    *,
-    top_k: int = 10,
-    domain: str = "",
-    mode: str = "auto",
-) -> list[dict[str, Any]]:
-    """Hybrid semantic (or hashed) vector + BM25 (chunks_fts) search fused with RRF. mode: auto|semantic|hash."""
-    q = query.strip()
-    if not q:
+def _chunk_fts(conn: sqlite3.Connection, expr: str, n: int, domain: str = "") -> list[int]:
+    if not expr:
         return []
-    pool = max(top_k * 5, 60)
-    pids = _domain_pids(conn, domain)
+    where_domain = " AND p.domain = ?" if domain else ""
+    try:
+        return [
+            r[0]
+            for r in conn.execute(
+                f"""
+                SELECT c.id FROM chunks_fts f
+                JOIN paper_chunks c ON c.id = f.rowid
+                JOIN papers p ON p.id = c.paper_id
+                WHERE chunks_fts MATCH ? {where_domain}
+                ORDER BY bm25(chunks_fts) LIMIT ?
+                """,
+                (expr, *((domain,) if domain else ()), n),
+            ).fetchall()
+        ]
+    except sqlite3.OperationalError:
+        return []
+
+
+def _base_lists(conn, q: str, pool: int, pids, domain: str, mode: str):
     used, sem, hsh = vector_ranks(conn, "paper", q, pool, pids, mode)
-
-    fts_ids: list[int] = []
-    expr = fts_expr(q)
-    if expr:
-        where_domain = " AND p.domain = ?" if domain else ""
-        try:
-            fts_ids = [
-                r[0]
-                for r in conn.execute(
-                    f"""
-                    SELECT c.id FROM chunks_fts f
-                    JOIN paper_chunks c ON c.id = f.rowid
-                    JOIN papers p ON p.id = c.paper_id
-                    WHERE chunks_fts MATCH ? {where_domain}
-                    ORDER BY bm25(chunks_fts) LIMIT ?
-                    """,
-                    (expr, *((domain,) if domain else ()), pool),
-                ).fetchall()
-            ]
-        except sqlite3.OperationalError:
-            pass
-
+    fts_ids = _chunk_fts(conn, fts_expr(q), pool, domain)
     if used == "semantic":
         sim = dict(sem)
         lists = [(1.0, [c for c, _ in sem]), (1.0, fts_ids)]
@@ -692,20 +680,30 @@ def hybrid_search(
     else:
         sim = dict(hsh)
         lists = [(1.0, [c for c, _ in hsh]), (1.25, fts_ids)]
-    fused = fuse(*lists)
-    if not fused:
-        return []
+    return used, sim, lists
+
+
+def _add_sims(conn, q: str, used: str, fused: dict[int, float], sim: dict[int, float]) -> None:
     missing = [c for c in fused if c not in sim]
     if missing:
         emb = get_embedder(conn) if used == "semantic" else None
         qv = _qvec(emb, q) if emb else embed_text(q)
+        if qv is None:
+            qv = embed_text(q)
+            emb = None
         sim.update(sims_for(conn, "paper", emb.name if emb else "", qv, missing))
     for c in fused:
         fused[c] += max(0.0, sim.get(c, 0.0)) * 0.015
 
+
+def _results(conn, q: str, fused: dict[int, float], sim: dict[int, float], top_k: int, cap: int = 0) -> list[dict[str, Any]]:
     rr = bool(embed_config(conn)["rerank"])
     take = max(top_k * 3, 20) if rr else top_k
-    order = sorted(fused, key=fused.get, reverse=True)[:take]
+    order = sorted(fused, key=fused.get, reverse=True)
+    if not cap:
+        order = order[:take]
+    else:
+        order = order[: max(take * 4, 80)]
     ph = ",".join("?" * len(order))
     rows = {
         r["id"]: r
@@ -719,6 +717,17 @@ def hybrid_search(
             order,
         ).fetchall()
     }
+    if cap:
+        per: dict[int, int] = {}
+        keep, spill = [], []
+        for cid in order:
+            r = rows.get(cid)
+            if r is None:
+                continue
+            n = per.get(r["paper_id"], 0)
+            (keep if n < cap else spill).append(cid)
+            per[r["paper_id"]] = n + 1
+        order = (keep + spill)[:take]
     results = [
         {
             "chunk_id": cid,
@@ -739,6 +748,241 @@ def hybrid_search(
     if rr:
         results = rerank(conn, q, results)
     return results[:top_k]
+
+
+STRATEGIES = ("classic", "expand", "dual", "dual+expand")
+DEFAULT_STRATEGY = "dual"
+_STRAT_ALIAS = {"default": "classic", "off": "classic", "hybrid": "classic", "full": "dual+expand",
+                "both": "dual+expand", "expand+dual": "dual+expand", "semantic-layer": "dual+expand"}
+
+
+def search_strategy(conn: sqlite3.Connection | None = None, override: str | None = None) -> str:
+    """classic | expand | dual | dual+expand. Arg > ATELIER_SEARCH env > app_meta search_strategy > default."""
+    s = (override or os.environ.get("ATELIER_SEARCH") or _meta(conn, "search_strategy") or DEFAULT_STRATEGY).strip().lower()
+    s = _STRAT_ALIAS.get(s, s)
+    return s if s in STRATEGIES else DEFAULT_STRATEGY
+
+
+def hybrid_search(
+    conn: sqlite3.Connection,
+    query: str,
+    *,
+    top_k: int = 10,
+    domain: str = "",
+    mode: str = "auto",
+    strategy: str | None = None,
+) -> list[dict[str, Any]]:
+    """Hybrid semantic (or hashed) vector + BM25 (chunks_fts) search fused with RRF.
+
+    mode: auto|semantic|hash picks the vector backend (dual|expand|dual+expand also accepted as a strategy).
+    strategy: classic|expand|dual|dual+expand; None reads search_strategy().
+    """
+    q = query.strip()
+    if not q:
+        return []
+    if mode in STRATEGIES or mode in _STRAT_ALIAS:
+        strategy, mode = mode, "auto"
+    st = search_strategy(conn, strategy)
+    if st != "classic" and _sem is not None:
+        return dual_search(conn, q, top_k=top_k, domain=domain, mode=mode, dual="dual" in st, expand="expand" in st)
+    pool = max(top_k * 5, 60)
+    pids = _domain_pids(conn, domain)
+    used, sim, lists = _base_lists(conn, q, pool, pids, domain, mode)
+    fused = fuse(*lists)
+    if not fused:
+        return []
+    _add_sims(conn, q, used, fused, sim)
+    return _results(conn, q, fused, sim, top_k)
+
+
+# ---------------------------------------------------------------------------
+# Dual hybrid retrieval (document level + chunk level) with semantic-layer query expansion
+# ---------------------------------------------------------------------------
+try:
+    import atelier_semantic as _sem
+except Exception:  # pragma: no cover
+    _sem = None
+
+_PVECS: dict[tuple, dict[str, Any]] = {}
+# Tuned on data/eval, numbers in docs/SEARCH.md. Zero weights = measured as not helping; kept as knobs.
+DUAL_DEFAULTS: dict[str, float] = {
+    "n_docs": 10, "w_doc": 0.5, "w_doc2": 0.6, "cap": 0,
+    "w_syn": 0.3, "w_syn_abbr": 1.0, "w_nb": 0.0, "w_cc": 0.0,
+    "w_pfts": 1.0, "w_pvec": 0.0, "w_pvec_hash": 0.0, "w_pcon": 1.0, "pdocs": 1.0, "w_pchunk": 0.0,
+}
+
+
+def paper_vectors(conn: sqlite3.Connection, model: str = "") -> dict[str, Any] | None:
+    """Cached mean-of-chunk vectors per paper for model ('' = hash vectors)."""
+    m = _matrix(conn, "paper", model)
+    if m is None:
+        return None
+    key = (_db_file(conn), model)
+    pv = _PVECS.get(key)
+    if pv and pv["sig"] == m["sig"]:
+        return pv
+    with _LOCK:
+        u, inv = np.unique(m["pids"], return_inverse=True)
+        P = np.zeros((len(u), m["mat"].shape[1]), dtype=np.float32)
+        np.add.at(P, inv, m["mat"])
+        pv = {"sig": m["sig"], "pids": u, "mat": _norm(P)}
+        _PVECS[key] = pv
+        return pv
+
+
+def _phrase_expr(phrases: list[str]) -> str:
+    out = []
+    for ph in phrases:
+        t = re.findall(r"[^\W_]+", _sem.fold(ph))
+        if not t or (len(t) == 1 and len(t[0]) < 2):
+            continue
+        t[-1] = _sem.stem(t[-1].lower())
+        out.append('"' + " ".join(t) + '"*')
+    return " OR ".join(dict.fromkeys(out))
+
+
+def _paper_fts(conn, expr: str, n: int, pids, docs: bool = True) -> list[int]:
+    if not expr:
+        return []
+    rows = []
+    if docs:
+        try:
+            rows = conn.execute(
+                "SELECT rowid FROM paper_docs_fts WHERE paper_docs_fts MATCH ? ORDER BY bm25(paper_docs_fts, 3.0, 1.0, 1.5) LIMIT ?",
+                (expr, n * 3),
+            ).fetchall()
+        except sqlite3.Error:
+            rows = []
+    if not rows:
+        try:
+            rows = conn.execute(
+                "SELECT rowid FROM papers_fts WHERE papers_fts MATCH ? ORDER BY bm25(papers_fts) LIMIT ?", (expr, n * 3)
+            ).fetchall()
+        except sqlite3.Error:
+            return []
+    return [int(r[0]) for r in rows if pids is None or int(r[0]) in pids][:n]
+
+
+def _dual_opts(conn) -> dict[str, float]:
+    raw = os.environ.get("ATELIER_DUAL_OPTS") or _meta(conn, "dual_opts")
+    if not raw:
+        return {}
+    try:
+        return {k: float(v) for k, v in json.loads(raw).items() if k in DUAL_DEFAULTS}
+    except (ValueError, TypeError, AttributeError):
+        return {}
+
+
+def rank_papers(
+    conn: sqlite3.Connection, q: str, *, n: int = 10, domain: str = "", mode: str = "auto",
+    syns: list[str] | None = None, opts: dict[str, float] | None = None, extra: tuple[float, list[int]] | None = None,
+) -> list[tuple[int, float]]:
+    """Level 1: hybrid over paper-level text, concept profiles and mean vectors."""
+    o = {**DUAL_DEFAULTS, **(opts or {})}
+    pids = _domain_pids(conn, domain)
+    pool = max(n * 4, 40)
+    lists: list[tuple[float, list[int]]] = []
+    expr = fts_expr(q)
+    if syns:
+        expr = " OR ".join(x for x in (expr, _phrase_expr(syns)) if x)
+    if o["w_pfts"]:
+        lists.append((o["w_pfts"], _paper_fts(conn, expr, pool, pids, bool(o["pdocs"]))))
+    if o["w_pvec"] or o["w_pvec_hash"]:
+        emb = get_embedder(conn) if mode != "hash" else None
+        pv = paper_vectors(conn, emb.name) if emb is not None else None
+        qv = _qvec(emb, q) if pv is not None else None
+        w = o["w_pvec"]
+        if qv is None or pv is None or pv["mat"].shape[1] != qv.shape[0]:
+            pv, qv, w = paper_vectors(conn, ""), embed_text(q), o["w_pvec_hash"]
+        if pv is not None and w:
+            sims = pv["mat"] @ qv
+            if pids is not None:
+                sims = np.where(np.isin(pv["pids"], np.fromiter(pids, dtype=np.int64)), sims, -np.inf)
+            idx = np.argsort(-sims)[:pool]
+            lists.append((w, [int(pv["pids"][i]) for i in idx if np.isfinite(sims[i])]))
+    if o["w_pcon"] and _sem is not None:
+        L = _sem.layer(conn)
+        sc: dict[int, float] = {}
+        for c, w in L.concepts(q):
+            for p, pw in L.pc.get(c, {}).items():
+                if pids is None or p in pids:
+                    sc[p] = sc.get(p, 0.0) + w * pw
+        if sc:
+            lists.append((o["w_pcon"], sorted(sc, key=sc.get, reverse=True)[:pool]))
+    if extra:
+        lists.append(extra)
+    f = fuse(*lists)
+    return sorted(f.items(), key=lambda x: -x[1])[:n]
+
+
+def dual_search(
+    conn: sqlite3.Connection,
+    query: str,
+    *,
+    top_k: int = 10,
+    domain: str = "",
+    mode: str = "auto",
+    dual: bool = True,
+    expand: bool = True,
+    opts: dict[str, float] | None = None,
+    debug: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Dual hybrid: rank papers (level 1), then chunks (level 2) boosted by paper rank, with optional
+    glossary/concept-graph query expansion on the keyword side. Same return shape as hybrid_search."""
+    q = query.strip()
+    if not q:
+        return []
+    o = {**DUAL_DEFAULTS, **_dual_opts(conn), **(opts or {})}
+    pool = max(top_k * 5, 60)
+    pids = _domain_pids(conn, domain)
+    used, sim, lists = _base_lists(conn, q, pool, pids, domain, mode)
+    syns: list[str] = []
+    if expand and _sem is not None:
+        L = _sem.layer(conn)
+        syns, nbs = L.expand(q)
+        r = L.m.cs_re()
+        rare = r is not None and any(L.df.get(L.m.cs[x.group(1)], 0) < 0.01 * L.n for x in r.finditer(q))
+        w = o["w_syn_abbr"] if rare else o["w_syn"]
+        if syns and w:
+            lists.append((w, _chunk_fts(conn, _phrase_expr(syns), pool, domain)))
+        if nbs and o["w_nb"]:
+            lists.append((o["w_nb"], _chunk_fts(conn, _phrase_expr(nbs), pool, domain)))
+        cs = [c for c, _ in L.concepts(q)[:4]] if o["w_cc"] else []
+        if cs:
+            dw = " AND p.domain = ?" if domain else ""
+            try:
+                lists.append((o["w_cc"], [r[0] for r in conn.execute(
+                    f"SELECT cc.chunk_id FROM chunk_concepts cc JOIN paper_chunks c ON c.id = cc.chunk_id "
+                    f"JOIN papers p ON p.id = c.paper_id WHERE cc.concept_id IN ({','.join('?' * len(cs))}){dw} "
+                    "GROUP BY cc.chunk_id ORDER BY SUM(cc.w) DESC LIMIT ?", (*cs, *((domain,) if domain else ()), pool))]))
+            except sqlite3.Error:
+                pass
+        if debug is not None:
+            debug.update(syns=syns, nbs=nbs, concepts=[L.name.get(c) for c, _ in L.concepts(q)])
+    fused = fuse(*lists)
+    if dual and fused:
+        ids = sorted(fused, key=fused.get, reverse=True)
+        ph = ",".join("?" * len(ids))
+        pof = {r[0]: r[1] for r in conn.execute(f"SELECT id, paper_id FROM paper_chunks WHERE id IN ({ph})", ids)}
+        ev = list(dict.fromkeys(pof[c] for c in ids if c in pof)) if o["w_pchunk"] else []
+        prank = rank_papers(conn, q, n=int(o["n_docs"]), domain=domain, mode=mode, syns=syns if expand else None,
+                            opts=o, extra=(o["w_pchunk"], ev) if ev else None)
+        if debug is not None:
+            debug["papers"] = prank
+        if prank:
+            pr = {p: r for r, (p, _) in enumerate(prank, start=1)}
+            if ids:
+                seen: set[int] = set()
+                for c in sorted(ids, key=fused.get, reverse=True):
+                    p = pof.get(c)
+                    r = pr.get(p)
+                    if r:
+                        fused[c] += o["w_doc"] * (1.0 if p not in seen else o["w_doc2"]) / (50.0 + r)
+                        seen.add(p)
+    if not fused:
+        return []
+    _add_sims(conn, q, used, fused, sim)
+    return _results(conn, q, fused, sim, top_k, int(o["cap"]))
 
 
 def _try_ollama_generate(prompt: str, model: str, base_url: str) -> str | None:

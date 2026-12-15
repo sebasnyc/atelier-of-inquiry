@@ -36,6 +36,8 @@ DEFAULTS: dict[str, Any] = {
     "brain_provider": "local",
     "local_base_url": "http://127.0.0.1:11434/v1",
     "local_model": "",
+    "vision_model": "",
+    "model_profiles": {},
     "openrouter_model": OPENROUTER_FREE_MODEL,
     "openrouter_free_only": True,
     "cloud_base_url": "https://api.openai.com/v1",
@@ -68,6 +70,14 @@ DEFAULTS: dict[str, Any] = {
     "arxiv_time": "06:00",
     "hotkey": "Win+Alt+A",
     "toasts": True,
+    "pc_apps": [],
+    "pc_folders": [],
+    "screen_context_enabled": True,
+    "screen_sensitive_keywords": [],
+    "screen_hotkey": "Win+Alt+S",
+    "backup_dir": "",
+    "daily_backup": True,
+    "backup_time": "03:00",
 }
 
 _ENUMS = {
@@ -78,9 +88,11 @@ _ENUMS = {
     "units": ("F", "C"),
     "reply_mode": ("both", "voice", "bubbles"),
 }
-_BOOLS = ("openrouter_free_only", "speak_replies", "hands_free", "agent_tools", "morning_brief", "evening_nudge", "arxiv_watch", "toasts")
+_BOOLS = ("openrouter_free_only", "speak_replies", "hands_free", "agent_tools", "morning_brief", "evening_nudge", "arxiv_watch", "toasts",
+          "screen_context_enabled", "daily_backup")
+_LISTS = ("pc_apps", "pc_folders", "screen_sensitive_keywords")
 _HOTKEY_RE = re.compile(r"(?:(?:win|ctrl|alt|shift)\+){1,4}(?:[a-z0-9]|f(?:[1-9]|1[0-2])|space)", re.I)
-_PREFERRED = ("qwen2.5", "llama3.1", "qwen3", "llama3.2", "gemma3", "gemma2", "mistral", "phi4", "phi3")
+_PREFERRED = ("atelier-tuned", "qwen3.5", "qwen2.5", "qwen3", "llama3.1", "gemma4", "gemma3", "llama3.2", "mistral", "phi4")
 _LOCK = threading.Lock()
 _STATUS_CACHE: dict[str, Any] = {"at": 0.0, "key": None, "val": None}
 
@@ -104,6 +116,24 @@ def opener(local: bool) -> urllib.request.OpenerDirector:
 # ---------------------------------------------------------------------------
 # URL validation (mirrors Seneca ProviderConfig)
 # ---------------------------------------------------------------------------
+_LAN_NETS = tuple(ipaddress.ip_network(n) for n in (
+    "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "100.64.0.0/10", "fc00::/7", "fe80::/10"))
+
+
+def _lan_host(host: str) -> bool:
+    if host == "localhost":
+        return True
+    if host.endswith((".local", ".home.arpa")):
+        return bool(re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:local|home\.arpa)", host))
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped
+    return ip.is_loopback or any(ip in n for n in _LAN_NETS)
+
+
 def normalize_url(value: str, *, local: bool, route: str = "/chat/completions") -> str:
     value = (value or "").strip()
     if not value or any(ord(c) < 33 for c in value) or "\\" in value:
@@ -119,12 +149,9 @@ def normalize_url(value: str, *, local: bool, route: str = "/chat/completions") 
         raise ValueError("The provider base URL cannot contain a query or fragment.")
     host = u.hostname.lower().rstrip(".")
     if local:
-        h = "127.0.0.1" if host == "localhost" else host
-        try:
-            if not ipaddress.ip_address(h).is_loopback:
-                raise ValueError
-        except ValueError as e:
-            raise ValueError("Local mode accepts only loopback addresses such as 127.0.0.1 or ::1.") from e
+        if not _lan_host(host):
+            raise ValueError("Local mode accepts loopback or private LAN addresses only "
+                             "(127.0.0.1, 192.168.x.x, 10.x.x.x, 172.16-31.x.x, name.local).")
     elif u.scheme != "https":
         raise ValueError("Cloud providers must use HTTPS.")
     path = u.path.rstrip("/")
@@ -174,6 +201,8 @@ def _write_json(path, data: dict[str, Any]) -> None:
 def _raw_settings() -> dict[str, Any]:
     s = dict(DEFAULTS)
     s.update({k: v for k, v in _read_json(SETTINGS_PATH).items() if k in DEFAULTS})
+    mp = s.get("model_profiles")
+    s["model_profiles"] = {k: dict(v) for k, v in mp.items() if isinstance(k, str) and isinstance(v, dict)} if isinstance(mp, dict) else {}
     return s
 
 
@@ -260,6 +289,10 @@ def save_settings(patch: dict[str, Any]) -> dict[str, Any]:
             if k in _BOOLS:
                 if not isinstance(v, bool):
                     raise ValueError(f"{k} must be on or off.")
+            elif k == "model_profiles":
+                v = _clean_profiles(v)
+            elif k in _LISTS:
+                v = _clean_list(k, v)
             elif k == "voice_rate":
                 try:
                     v = max(-5, min(5, int(v)))
@@ -277,7 +310,7 @@ def save_settings(patch: dict[str, Any]) -> dict[str, Any]:
         cur["local_base_url"] = normalize_url(cur["local_base_url"], local=True)
         cur["ears_local_url"] = normalize_url(cur["ears_local_url"], local=True, route="/audio/transcriptions")
         cur["cloud_base_url"] = normalize_url(cur["cloud_base_url"], local=False)
-        for m in ("local_model", "openrouter_model", "cloud_model", "ears_local_model", "groq_model", "openai_stt_model", "openrouter_stt_model"):
+        for m in ("local_model", "vision_model", "openrouter_model", "cloud_model", "ears_local_model", "groq_model", "openai_stt_model", "openrouter_stt_model"):
             cur[m] = _check_model(cur[m])
         if not cur["openrouter_model"]:
             cur["openrouter_model"] = OPENROUTER_FREE_MODEL
@@ -287,13 +320,15 @@ def save_settings(patch: dict[str, Any]) -> dict[str, Any]:
         if not re.fullmatch(r"[A-Za-z][A-Za-z '\-]{1,30}", cur["wake_word"] or ""):
             raise ValueError("The wake word must be 2–31 letters.")
         cur["wake_word"] = cur["wake_word"].lower()
-        for k in ("brief_time", "wrap_time", "arxiv_time"):
+        for k in ("brief_time", "wrap_time", "arxiv_time", "backup_time"):
             m = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", cur[k] or "")
             if not m:
                 raise ValueError(f"{k} must be a 24-hour time like 07:30.")
             cur[k] = f"{int(m.group(1)):02d}:{m.group(2)}"
         if not _HOTKEY_RE.fullmatch(cur["hotkey"] or ""):
             raise ValueError("The hotkey must look like Win+Alt+A or Ctrl+Shift+Space.")
+        if not _HOTKEY_RE.fullmatch(cur["screen_hotkey"] or ""):
+            raise ValueError("The screen hotkey must look like Win+Alt+S.")
         site = urlsplit(cur["site_url"])
         if site.scheme not in ("http", "https") or not site.hostname:
             raise ValueError("The website URL must be http(s).")
@@ -362,6 +397,152 @@ def persona_prompt(ctx: dict[str, Any]) -> str:
     )
 
 
+
+# ---------------------------------------------------------------------------
+# Model profiles (models.json + per-model overrides in settings["model_profiles"])
+# ---------------------------------------------------------------------------
+_BASE_PROFILE: dict[str, Any] = {"think": None, "num_ctx": 8192, "temperature": None, "tools": "auto", "vision": "auto"}
+_FALLBACK_PROFILES: dict[str, dict[str, Any]] = {
+    "atelier-tuned": {"think": False},
+    "qwen3.5": {"think": False},
+    "qwen3": {"think": False},
+}
+_TOOL_MODES = ("auto", "off", "text")
+_MODELS_CACHE: dict[str, Any] = {"key": None, "val": None}
+
+
+def _clean_profile(d: Any, strict: bool = False) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    if not isinstance(d, dict):
+        if strict:
+            raise ValueError("A model profile must be an object.")
+        return out
+
+    def bad(k: str, why: str) -> None:
+        if strict:
+            raise ValueError(f"model profile {k}: {why}")
+
+    for k, v in d.items():
+        if k == "think":
+            if v is None or isinstance(v, bool):
+                out[k] = v
+            else:
+                bad(k, "use true, false or null")
+        elif k == "num_ctx":
+            if v is None or (isinstance(v, int) and not isinstance(v, bool) and 512 <= v <= 262144):
+                out[k] = v
+            else:
+                bad(k, "use a whole number from 512 to 262144")
+        elif k == "temperature":
+            if v is None or (isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 2):
+                out[k] = None if v is None else float(v)
+            else:
+                bad(k, "use a number from 0 to 2, or null")
+        elif k == "tools":
+            if v in _TOOL_MODES:
+                out[k] = v
+            else:
+                bad(k, "use auto, off or text")
+        elif k == "vision":
+            if v == "auto" or isinstance(v, bool):
+                out[k] = v
+            else:
+                bad(k, "use auto, true or false")
+        elif strict:
+            bad(k, "unknown key (think, num_ctx, temperature, tools, vision)")
+    return out
+
+
+def _clean_list(k: str, v: Any) -> list[Any]:
+    if v is None:
+        return []
+    if not isinstance(v, list) or len(v) > 100:
+        raise ValueError(f"{k} must be a list of up to 100 entries.")
+    out: list[Any] = []
+    for e in v:
+        if k == "pc_apps":
+            if not isinstance(e, dict) or not str(e.get("name") or "").strip() or not str(e.get("path") or "").strip():
+                raise ValueError("Each pc_apps entry needs a name and a path.")
+            out.append({"name": str(e["name"]).strip()[:80], "path": str(e["path"]).strip()[:500]})
+        else:
+            if not isinstance(e, str) or not e.strip() or len(e) > 500:
+                raise ValueError(f"Each {k} entry must be short text.")
+            out.append(e.strip())
+    return out
+
+
+def _clean_profiles(v: Any) -> dict[str, dict[str, Any]]:
+    if not isinstance(v, dict):
+        raise ValueError("model_profiles must be an object of model name -> profile.")
+    if len(v) > 50:
+        raise ValueError("Too many model profiles.")
+    out = {}
+    for k, p in v.items():
+        k = _check_model(str(k)).lower()
+        if k:
+            out[k] = _clean_profile(p, strict=True)
+    return out
+
+
+def _models_path():
+    for p in (getattr(db, "BUNDLE_DIR", db.ROOT_DIR) / "models.json", db.ROOT_DIR / "models.json"):
+        if p.is_file():
+            return p
+    return None
+
+
+def _model_table() -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+    p = _models_path()
+    try:
+        key = (str(p), p.stat().st_mtime) if p else None
+    except OSError:
+        key = None
+    if _MODELS_CACHE["val"] is not None and _MODELS_CACHE["key"] == key:
+        return _MODELS_CACHE["val"]
+    base, profs = dict(_BASE_PROFILE), {k: dict(v) for k, v in _FALLBACK_PROFILES.items()}
+    data = _read_json(p) if p else {}
+    if data:
+        base.update(_clean_profile(data.get("defaults")))
+        raw = data.get("profiles")
+        if isinstance(raw, dict):
+            profs = {str(k).lower(): _clean_profile(v) for k, v in raw.items() if not str(k).startswith("_")}
+    _MODELS_CACHE.update(key=key, val=(base, profs))
+    return base, profs
+
+
+def _match(name: str, table: dict[str, Any]) -> str:
+    n = (name or "").strip().lower()
+    short = n.rsplit("/", 1)[-1]
+    if n in table:
+        return n
+    best = ""
+    for k in table:
+        if (short.startswith(k) or n.startswith(k)) and len(k) > len(best):
+            best = k
+    return best
+
+
+def model_profile(name: str | None = None) -> dict[str, Any]:
+    """Effective profile for a model name (default: the configured chat model)."""
+    s = _raw_settings()
+    if name is None:
+        try:
+            name = _resolve(s)["model"]
+        except (BrainUnavailable, ValueError):
+            name = s.get("local_model") or ""
+    base, profs = _model_table()
+    prof = dict(base)
+    k = _match(name, profs)
+    if k:
+        prof.update(profs[k])
+    user = s.get("model_profiles") or {}
+    uk = _match(name, user)
+    if uk:
+        prof.update(_clean_profile(user[uk]))
+    prof["matched"] = uk or k or ""
+    return prof
+
+
 # ---------------------------------------------------------------------------
 # Providers
 # ---------------------------------------------------------------------------
@@ -369,7 +550,7 @@ def _root(base: str) -> str:
     return re.sub(r"/v1$", "", base.rstrip("/"))
 
 
-def _ollama_models(base: str, timeout: float = 1.5) -> list[str] | None:
+def _ollama_models(base: str, timeout: float = 2.0) -> list[str] | None:
     try:
         with opener(True).open(_root(base) + "/api/tags", timeout=timeout) as r:
             data = json.loads(r.read().decode("utf-8"))
@@ -394,7 +575,10 @@ def _pick_model(models: list[str], wanted: str) -> str:
     chat = [m for m in models if "embed" not in m.lower()]
     if wanted:
         for m in chat:
-            if m == wanted or m.split(":")[0] == wanted.split(":")[0]:
+            if m == wanted:
+                return m
+        for m in chat:
+            if m.split(":")[0] == wanted.split(":")[0]:
                 return m
         return ""
     for pref in _PREFERRED:
@@ -443,117 +627,8 @@ def _resolve(s: dict[str, Any]) -> dict[str, Any]:
     raise BrainUnavailable("The brain is set to offline.")
 
 
-def brain_status() -> dict[str, Any]:
-    s = _raw_settings()
-    ck = (s["brain_provider"], s["local_base_url"], s["local_model"], s["openrouter_model"], s["cloud_model"], s["cloud_base_url"])
-    now = time.monotonic()
-    if _STATUS_CACHE["key"] == ck and now - _STATUS_CACHE["at"] < 10 and _STATUS_CACHE["val"]:
-        return dict(_STATUS_CACHE["val"])
-    p = s["brain_provider"]
-    try:
-        c = _resolve(s)
-        val = {"provider": p, "model": c["model"], "label": c["label"], "online": True, "detail": "ready"}
-    except (BrainUnavailable, ValueError) as e:
-        model = {"local": s["local_model"], "openrouter": s["openrouter_model"], "cloud": s["cloud_model"]}.get(p, "")
-        val = {"provider": p, "model": model, "label": "OFFLINE" if p == "offline" else f"{p.upper()} · offline", "online": False, "detail": str(e)}
-    _STATUS_CACHE.update(at=now, key=ck, val=val)
-    return dict(val)
-
-
-def _http_error_detail(e: urllib.error.HTTPError) -> str:
-    try:
-        body = e.read().decode("utf-8", "ignore")[:400]
-        msg = json.loads(body).get("error")
-        if isinstance(msg, dict):
-            msg = msg.get("message")
-        return str(msg or body or e.reason)
-    except Exception:
-        return str(e.reason)
-
-
-def _stream_ollama(c: dict[str, Any], messages: list[dict], temperature: float, max_tokens: int) -> Iterator[str]:
-    body = json.dumps({
-        "model": c["model"], "messages": messages, "stream": True, "keep_alive": "30m",
-        "options": {"temperature": temperature, "num_ctx": 8192, "num_predict": max_tokens},
-    }).encode("utf-8")
-    req = urllib.request.Request(_root(c["base"]) + "/api/chat", data=body, headers={"Content-Type": "application/json"}, method="POST")
-    try:
-        with opener(True).open(req, timeout=180) as r:
-            for raw in r:
-                line = raw.decode("utf-8", "ignore").strip()
-                if not line:
-                    continue
-                obj = json.loads(line)
-                if obj.get("error"):
-                    raise BrainUnavailable(str(obj["error"]))
-                d = (obj.get("message") or {}).get("content") or ""
-                if d:
-                    yield d
-                if obj.get("done"):
-                    break
-    except urllib.error.HTTPError as e:
-        raise BrainUnavailable(f"Ollama error {e.code}: {_http_error_detail(e)}") from e
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
-        raise BrainUnavailable(f"Couldn't reach Ollama ({e}).") from e
-
-
-def _stream_openai(c: dict[str, Any], messages: list[dict], temperature: float, max_tokens: int) -> Iterator[str]:
-    payload: dict[str, Any] = {"model": c["model"], "messages": messages, "stream": True, "temperature": temperature, "max_tokens": max_tokens}
-    headers = {"Content-Type": "application/json", "Accept": "text/event-stream"}
-    if c["key"]:
-        headers["Authorization"] = f"Bearer {c['key']}"
-    if c.get("openrouter"):
-        headers["HTTP-Referer"] = SITE_URL
-        headers["X-Title"] = "ATELIER"
-        if c.get("free_only"):
-            payload["provider"] = {"max_price": {"prompt": 0, "completion": 0, "request": 0}}
-    req = urllib.request.Request(c["base"].rstrip("/") + "/chat/completions", data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
-    try:
-        with opener(c["local"]).open(req, timeout=180 if c["local"] else 60) as r:
-            for raw in r:
-                line = raw.decode("utf-8", "ignore").strip()
-                if not line.startswith("data:"):
-                    continue
-                data = line[5:].strip()
-                if data == "[DONE]":
-                    break
-                try:
-                    obj = json.loads(data)
-                except ValueError:
-                    continue
-                if obj.get("error"):
-                    err = obj["error"]
-                    raise BrainUnavailable(str(err.get("message") if isinstance(err, dict) else err))
-                for ch in obj.get("choices") or []:
-                    d = (ch.get("delta") or {}).get("content") or ""
-                    if d:
-                        yield d
-    except urllib.error.HTTPError as e:
-        hint = {401: "the key was rejected", 402: "the account has no credit", 403: "access was refused", 404: "the model wasn't found",
-                429: "the rate limit was reached"}.get(e.code, "")
-        raise BrainUnavailable(f"{c['label']} error {e.code}{' — ' + hint if hint else ''}: {_http_error_detail(e)}") from e
-    except (urllib.error.URLError, TimeoutError, OSError) as e:
-        raise BrainUnavailable(f"Couldn't reach {c['label']} ({e}).") from e
-
-
-def stream_chat(messages: list[dict], *, temperature: float = 0.4, max_tokens: int = 900) -> Iterator[str]:
-    try:
-        c = _resolve(_raw_settings())
-    except ValueError as e:
-        raise BrainUnavailable(str(e)) from e
-    msgs = [{"role": m["role"], "content": str(m.get("content") or "")} for m in messages if m.get("role") in ("system", "user", "assistant")]
-    if c["kind"] == "ollama":
-        yield from _stream_ollama(c, msgs, temperature, max_tokens)
-    else:
-        yield from _stream_openai(c, msgs, temperature, max_tokens)
-
-
-def complete(messages: list[dict], *, max_tokens: int = 400) -> str:
-    return "".join(stream_chat(messages, max_tokens=max_tokens)).strip()
-
-
 # ---------------------------------------------------------------------------
-# Tool calling (agent rounds)
+# Capabilities
 # ---------------------------------------------------------------------------
 class ToolsUnsupported(BrainUnavailable):
     pass
@@ -562,6 +637,7 @@ class ToolsUnsupported(BrainUnavailable):
 _NO_TOOLS: set[str] = set()
 _CAPS: dict[str, list[str] | None] = {}
 _TOOL_ERR = re.compile(r"(does not support tools|tool use|tool_use|tools? (?:is|are) not supported|function.?call|tool.?call|support.{0,20}tools|unknown (?:field|parameter).{0,20}tools?)", re.I)
+_PARSE_ERR = re.compile(r"(?:error )?pars(?:e|ing) (?:the )?tool.?call|tool.?call.{0,20}pars", re.I)
 
 
 def _ckey(c: dict[str, Any]) -> str:
@@ -582,6 +658,387 @@ def _ollama_caps(c: dict[str, Any]) -> list[str] | None:
     return _CAPS[k]
 
 
+def _caps(c: dict[str, Any]) -> list[str] | None:
+    return _ollama_caps(c) if c["kind"] == "ollama" else None
+
+
+def _tool_mode(c: dict[str, Any], prof: dict[str, Any], caps: list[str] | None) -> str:
+    """'native', 'text' or 'off'."""
+    t = prof.get("tools", "auto")
+    if t == "off":
+        return "off"
+    if t == "text":
+        return "text"
+    if _ckey(c) in _NO_TOOLS:
+        return "off"
+    if c["kind"] == "ollama" and caps is not None and "tools" not in caps:
+        return "off"
+    return "native"
+
+
+def _has_vision(c: dict[str, Any], prof: dict[str, Any], caps: list[str] | None, explicit: bool = False) -> bool:
+    v = prof.get("vision", "auto")
+    if isinstance(v, bool):
+        return v
+    if c["kind"] == "ollama":
+        return bool(caps and "vision" in caps)
+    return explicit and c.get("local", False)
+
+
+def _think(c: dict[str, Any], prof: dict[str, Any], caps: list[str] | None) -> bool | None:
+    t = prof.get("think")
+    if c["kind"] != "ollama" or t is None:
+        return None
+    if caps is not None and "thinking" not in caps:
+        return None
+    return t
+
+
+def _ollama_opts(prof: dict[str, Any], temperature: float, max_tokens: int) -> dict[str, Any]:
+    return {"temperature": temperature, "num_ctx": int(prof.get("num_ctx") or 8192), "num_predict": max_tokens}
+
+
+def _temp(t: float | None, prof: dict[str, Any], default: float) -> float:
+    if t is not None:
+        return t
+    pt = prof.get("temperature")
+    return default if pt is None else pt
+
+
+def brain_status() -> dict[str, Any]:
+    s = _raw_settings()
+    ck = (s["brain_provider"], s["local_base_url"], s["local_model"], s["openrouter_model"], s["cloud_model"], s["cloud_base_url"],
+          s.get("vision_model", ""), json.dumps(s.get("model_profiles") or {}, sort_keys=True), str(_model_table()[1].keys()))
+    now = time.monotonic()
+    if _STATUS_CACHE["key"] == ck and now - _STATUS_CACHE["at"] < 10 and _STATUS_CACHE["val"]:
+        return dict(_STATUS_CACHE["val"])
+    p = s["brain_provider"]
+    try:
+        c = _resolve(s)
+        prof = model_profile(c["model"])
+        caps = _caps(c)
+        val = {"provider": p, "model": c["model"], "label": c["label"], "online": True, "detail": "ready",
+               "profile": prof, "capabilities": caps, "tools": _tool_mode(c, prof, caps) if s.get("agent_tools", True) else "off",
+               "vision": _vision_target(c, s) is not None}
+    except (BrainUnavailable, ValueError) as e:
+        model = {"local": s["local_model"], "openrouter": s["openrouter_model"], "cloud": s["cloud_model"]}.get(p, "")
+        val = {"provider": p, "model": model, "label": "OFFLINE" if p == "offline" else f"{p.upper()} · offline", "online": False,
+               "detail": str(e), "profile": model_profile(model), "capabilities": None, "tools": "off", "vision": False}
+    _STATUS_CACHE.update(at=now, key=ck, val=val)
+    return dict(val)
+
+
+def _http_error_detail(e: urllib.error.HTTPError) -> str:
+    try:
+        body = e.read().decode("utf-8", "ignore")[:2000]
+        msg = json.loads(body).get("error")
+        if isinstance(msg, dict):
+            msg = msg.get("message")
+        return str(msg or body or e.reason)
+    except Exception:
+        return str(e.reason)
+
+
+# ---------------------------------------------------------------------------
+# Stream filters: hide <think> blocks, hold text that looks like a tool call
+# ---------------------------------------------------------------------------
+def _tail(s: str, marks: tuple[str, ...]) -> int:
+    """Length of the longest suffix of s that is a proper prefix of a marker."""
+    best = 0
+    for m in marks:
+        for k in range(min(len(m) - 1, len(s)), best, -1):
+            if s.endswith(m[:k]):
+                best = k
+                break
+    return best
+
+
+class _Think:
+    def __init__(self) -> None:
+        self.buf = ""
+        self.inside = False
+        self.text = ""
+
+    def feed(self, d: str) -> str:
+        s, self.buf, out = self.buf + (d or ""), "", []
+        while s:
+            mark = "</think>" if self.inside else "<think>"
+            i = s.find(mark)
+            if i < 0:
+                k = _tail(s, (mark,))
+                part, self.buf = s[: len(s) - k], s[len(s) - k:]
+                if self.inside:
+                    self.text += part
+                else:
+                    out.append(part)
+                break
+            if self.inside:
+                self.text += s[:i] + "\n"
+            else:
+                out.append(s[:i])
+            s, self.inside = s[i + len(mark):], not self.inside
+        return "".join(out)
+
+    def flush(self) -> str:
+        rest, self.buf = self.buf, ""
+        if self.inside:
+            self.text += rest
+            return ""
+        return rest
+
+
+_HOLD = ("{", "[{", "<tool", "[TOOL", "```json", "```\n{", "<function=", "<|tool_call", "<tool_call")
+_MID = ("<tool_call>", "<function=", "<|tool_call")
+
+
+class _Gate:
+    """Streams prose immediately but holds output that looks like a JSON/XML tool call."""
+
+    def __init__(self) -> None:
+        self.buf = ""
+        self.mode = ""
+        self.hold = ""
+        self.emitted = False
+
+    def _pass(self, s: str) -> str:
+        idx = [s.find(m) for m in _MID if m in s]
+        if idx:
+            i = min(idx)
+            self.mode, self.hold, self.buf = "hold", s[i:], ""
+            out = s[:i]
+        else:
+            k = _tail(s, _MID)
+            out, self.buf = s[: len(s) - k], s[len(s) - k:]
+        self.emitted = self.emitted or bool(out.strip())
+        return out
+
+    def feed(self, d: str) -> str:
+        if not d:
+            return ""
+        if self.mode == "hold":
+            self.hold += d
+            return ""
+        if self.mode == "pass":
+            return self._pass(self.buf + d)
+        self.buf += d
+        s = self.buf.lstrip()
+        if not s:
+            return ""
+        if s.startswith(_HOLD):
+            self.mode, self.hold, self.buf = "hold", self.buf, ""
+            return ""
+        if len(s) < 12 and any(p.startswith(s) for p in _HOLD):
+            return ""
+        self.mode = "pass"
+        out, self.buf = self.buf, ""
+        return self._pass(out)
+
+    def held(self) -> str:
+        return self.hold + self.buf
+
+
+# ---------------------------------------------------------------------------
+# Plain chat
+# ---------------------------------------------------------------------------
+def _stream_ollama(c: dict[str, Any], messages: list[dict], temperature: float | None, max_tokens: int) -> Iterator[str]:
+    prof, caps = model_profile(c["model"]), _ollama_caps(c)
+    payload: dict[str, Any] = {"model": c["model"], "messages": messages, "stream": True, "keep_alive": "30m",
+                               "options": _ollama_opts(prof, _temp(temperature, prof, 0.4), max_tokens)}
+    th = _think(c, prof, caps)
+    if th is not None:
+        payload["think"] = th
+    req = urllib.request.Request(_root(c["base"]) + "/api/chat", data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
+    tf = _Think()
+    try:
+        with opener(True).open(req, timeout=180) as r:
+            for raw in r:
+                line = raw.decode("utf-8", "ignore").strip()
+                if not line:
+                    continue
+                obj = json.loads(line)
+                if obj.get("error"):
+                    raise BrainUnavailable(str(obj["error"]))
+                d = tf.feed((obj.get("message") or {}).get("content") or "")
+                if d:
+                    yield d
+                if obj.get("done"):
+                    break
+        d = tf.flush()
+        if d:
+            yield d
+    except urllib.error.HTTPError as e:
+        raise BrainUnavailable(f"Ollama error {e.code}: {_http_error_detail(e)}") from e
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
+        raise BrainUnavailable(f"Couldn't reach Ollama ({e}).") from e
+
+
+def _openai_req(c: dict[str, Any], payload: dict[str, Any], stream: bool = True) -> urllib.request.Request:
+    headers = {"Content-Type": "application/json"}
+    if stream:
+        headers["Accept"] = "text/event-stream"
+    if c["key"]:
+        headers["Authorization"] = f"Bearer {c['key']}"
+    if c.get("openrouter"):
+        headers["HTTP-Referer"] = SITE_URL
+        headers["X-Title"] = "ATELIER"
+        if c.get("free_only"):
+            payload["provider"] = {"max_price": {"prompt": 0, "completion": 0, "request": 0}}
+    return urllib.request.Request(c["base"].rstrip("/") + "/chat/completions", data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
+
+
+def _stream_openai(c: dict[str, Any], messages: list[dict], temperature: float | None, max_tokens: int) -> Iterator[str]:
+    prof = model_profile(c["model"])
+    req = _openai_req(c, {"model": c["model"], "messages": messages, "stream": True, "temperature": _temp(temperature, prof, 0.4), "max_tokens": max_tokens})
+    tf = _Think()
+    try:
+        with opener(c["local"]).open(req, timeout=180 if c["local"] else 60) as r:
+            for raw in r:
+                line = raw.decode("utf-8", "ignore").strip()
+                if not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if data == "[DONE]":
+                    break
+                try:
+                    obj = json.loads(data)
+                except ValueError:
+                    continue
+                if obj.get("error"):
+                    err = obj["error"]
+                    raise BrainUnavailable(str(err.get("message") if isinstance(err, dict) else err))
+                for ch in obj.get("choices") or []:
+                    d = tf.feed((ch.get("delta") or {}).get("content") or "")
+                    if d:
+                        yield d
+        d = tf.flush()
+        if d:
+            yield d
+    except urllib.error.HTTPError as e:
+        hint = {401: "the key was rejected", 402: "the account has no credit", 403: "access was refused", 404: "the model wasn't found",
+                429: "the rate limit was reached"}.get(e.code, "")
+        raise BrainUnavailable(f"{c['label']} error {e.code}{' — ' + hint if hint else ''}: {_http_error_detail(e)}") from e
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        raise BrainUnavailable(f"Couldn't reach {c['label']} ({e}).") from e
+
+
+def stream_chat(messages: list[dict], *, temperature: float | None = None, max_tokens: int = 900) -> Iterator[str]:
+    try:
+        c = _resolve(_raw_settings())
+    except ValueError as e:
+        raise BrainUnavailable(str(e)) from e
+    msgs = [{"role": m["role"], "content": str(m.get("content") or "")} for m in messages if m.get("role") in ("system", "user", "assistant")]
+    if c["kind"] == "ollama":
+        yield from _stream_ollama(c, msgs, temperature, max_tokens)
+    else:
+        yield from _stream_openai(c, msgs, temperature, max_tokens)
+
+
+def complete(messages: list[dict], *, max_tokens: int = 400) -> str:
+    return "".join(stream_chat(messages, max_tokens=max_tokens)).strip()
+
+
+# ---------------------------------------------------------------------------
+# Vision
+# ---------------------------------------------------------------------------
+def _vision_target(c: dict[str, Any], s: dict[str, Any]) -> dict[str, Any] | None:
+    vm = (s.get("vision_model") or "").strip()
+    if vm:
+        if c["kind"] == "ollama":
+            m = _pick_model(_ollama_models(c["base"]) or [], vm)
+            if m:
+                t = {**c, "model": m, "label": f"OLLAMA · {m}"}
+                if _has_vision(t, model_profile(m), _ollama_caps(t)):
+                    return t
+        else:
+            models = _openai_models(c["base"], c["key"], c["local"]) if c["local"] else None
+            if models is None or vm in models:
+                t = {**c, "model": vm}
+                if _has_vision(t, model_profile(vm), None, explicit=True):
+                    return t
+    if _has_vision(c, model_profile(c["model"]), _caps(c)):
+        return c
+    return None
+
+
+def vision_supported() -> bool:
+    s = _raw_settings()
+    try:
+        return _vision_target(_resolve(s), s) is not None
+    except (BrainUnavailable, ValueError):
+        return False
+
+
+def _mime(b: bytes) -> str:
+    if b[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if b[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if b[:4] == b"RIFF" and b[8:12] == b"WEBP":
+        return "image/webp"
+    if b[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    return "image/png"
+
+
+def describe_images(prompt: str, images: list[bytes], *, timeout: float = 120, max_tokens: int = 500) -> str:
+    """Ask the vision model (settings vision_model, else the chat model) about one or more images."""
+    import base64
+
+    imgs = [bytes(b) for b in images or [] if b]
+    if not imgs:
+        raise ValueError("describe_images needs at least one image.")
+    if len(imgs) > 8 or any(len(b) > 20 * 1024 * 1024 for b in imgs):
+        raise ValueError("Send at most 8 images of up to 20 MB each.")
+    s = _raw_settings()
+    try:
+        c = _resolve(s)
+    except ValueError as e:
+        raise BrainUnavailable(str(e)) from e
+    t = _vision_target(c, s)
+    if t is None:
+        raise BrainUnavailable(
+            f"{c['model']} can't read images and no vision model is set. Pull one (`ollama pull qwen3.5:9b`) and choose it as the "
+            "chat model, or set vision_model in settings." if c["kind"] == "ollama" else
+            f"{c['label']} isn't marked as able to read images. Set vision: true in its model profile, or use a local Ollama vision model.")
+    prof = model_profile(t["model"])
+    b64 = [base64.b64encode(b).decode("ascii") for b in imgs]
+    try:
+        if t["kind"] == "ollama":
+            payload: dict[str, Any] = {"model": t["model"], "stream": False, "keep_alive": "30m",
+                                       "messages": [{"role": "user", "content": prompt or "Describe this image.", "images": b64}],
+                                       "options": _ollama_opts(prof, _temp(None, prof, 0.2), max_tokens)}
+            th = _think(t, prof, _ollama_caps(t))
+            if th is not None:
+                payload["think"] = th
+            req = urllib.request.Request(_root(t["base"]) + "/api/chat", data=json.dumps(payload).encode("utf-8"),
+                                         headers={"Content-Type": "application/json"}, method="POST")
+            with opener(True).open(req, timeout=timeout) as r:
+                obj = json.loads(r.read().decode("utf-8"))
+            if obj.get("error"):
+                raise BrainUnavailable(str(obj["error"]))
+            text = (obj.get("message") or {}).get("content") or ""
+        else:
+            parts: list[dict[str, Any]] = [{"type": "text", "text": prompt or "Describe this image."}]
+            parts += [{"type": "image_url", "image_url": {"url": f"data:{_mime(b)};base64,{x}"}} for b, x in zip(imgs, b64)]
+            req = _openai_req(t, {"model": t["model"], "stream": False, "max_tokens": max_tokens, "temperature": _temp(None, prof, 0.2),
+                                  "messages": [{"role": "user", "content": parts}]}, stream=False)
+            with opener(t["local"]).open(req, timeout=timeout) as r:
+                obj = json.loads(r.read().decode("utf-8"))
+            if obj.get("error"):
+                err = obj["error"]
+                raise BrainUnavailable(str(err.get("message") if isinstance(err, dict) else err))
+            text = ((obj.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+    except urllib.error.HTTPError as e:
+        raise BrainUnavailable(f"{t['label']} vision error {e.code}: {_http_error_detail(e)}") from e
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
+        raise BrainUnavailable(f"Couldn't reach {t['label']} for vision ({e}).") from e
+    tf = _Think()
+    return (tf.feed(text if isinstance(text, str) else str(text)) + tf.flush()).strip()
+
+
+# ---------------------------------------------------------------------------
+# Tool calling (agent rounds)
+# ---------------------------------------------------------------------------
 def tools_supported() -> bool:
     s = _raw_settings()
     if not s.get("agent_tools", True):
@@ -590,25 +1047,41 @@ def tools_supported() -> bool:
         c = _resolve(s)
     except (BrainUnavailable, ValueError):
         return False
-    if _ckey(c) in _NO_TOOLS:
-        return False
-    if c["kind"] == "ollama":
-        caps = _ollama_caps(c)
-        if caps is not None and "tools" not in caps:
-            _NO_TOOLS.add(_ckey(c))
-            return False
-    return True
+    caps = _caps(c)
+    mode = _tool_mode(c, model_profile(c["model"]), caps)
+    if mode == "off" and c["kind"] == "ollama" and caps is not None and "tools" not in caps:
+        _NO_TOOLS.add(_ckey(c))
+    return mode != "off"
+
+
+def _loose(s: str) -> Any:
+    s = (s or "").strip()
+    try:
+        return json.loads(s)
+    except ValueError:
+        pass
+    t = re.sub(r",\s*([}\]])", r"\1", s)
+    try:
+        return json.loads(t)
+    except ValueError:
+        pass
+    try:
+        import ast
+
+        v = ast.literal_eval(t)
+        return v if isinstance(v, (dict, list)) else None
+    except Exception:
+        return None
 
 
 def _args(v: Any) -> dict[str, Any]:
     if isinstance(v, dict):
         return v
     if isinstance(v, str) and v.strip():
-        try:
-            d = json.loads(v)
-            return d if isinstance(d, dict) else {"value": d}
-        except ValueError:
+        d = _loose(re.sub(r"^```(?:json)?|```$", "", v.strip()).strip())
+        if d is None:
             return {"_raw": v[:500]}
+        return d if isinstance(d, dict) else {"value": d}
     return {}
 
 
@@ -616,20 +1089,28 @@ def _call_id() -> str:
     return "call_" + os.urandom(6).hex()
 
 
-def _text_calls(text: str, names: set[str]) -> list[dict[str, Any]]:
-    """Some local models emit tool calls as JSON text (optionally inside <tool_call> tags)."""
-    t = re.sub(r"</?tool_call>|```(?:json)?", "", text or "").strip()
-    blobs: list[Any] = []
-    try:
-        blobs = [json.loads(t)]
-    except ValueError:
-        for ln in t.splitlines():
-            ln = ln.strip()
-            if ln.startswith("{"):
-                try:
-                    blobs.append(json.loads(ln))
-                except ValueError:
-                    return []
+def _objs(t: str) -> list[Any] | None:
+    """All JSON values in t, back to back; None if anything else is there."""
+    dec, i, out = json.JSONDecoder(), 0, []
+    t = t.strip()
+    while i < len(t):
+        while i < len(t) and t[i] in " \t\r\n,;":
+            i += 1
+        if i >= len(t):
+            break
+        try:
+            v, i = dec.raw_decode(t, i)
+        except ValueError:
+            rest = t[i:]
+            v = _loose(rest)
+            if v is None:
+                return None
+            i = len(t)
+        out.append(v)
+    return out
+
+
+def _from_blobs(blobs: list[Any], names: set[str]) -> list[dict[str, Any]]:
     if len(blobs) == 1 and isinstance(blobs[0], list):
         blobs = blobs[0]
     out = []
@@ -642,6 +1123,61 @@ def _text_calls(text: str, names: set[str]) -> list[dict[str, Any]]:
             return []
         out.append({"id": _call_id(), "name": name, "args": _args(fn.get("arguments", fn.get("parameters", {})))})
     return out
+
+
+_XML_FN = re.compile(r"<function=([\w.\-]+)>(.*?)(?:</function>|(?=<function=)|$)", re.S)
+_XML_PARAM = re.compile(r"<parameter=([\w.\-]+)>(.*?)(?:</parameter>|(?=<parameter=)|(?=</function>)|$)", re.S)
+
+
+def _xml_calls(text: str, names: set[str]) -> list[dict[str, Any]]:
+    out = []
+    for name, body in _XML_FN.findall(text):
+        if name not in names:
+            return []
+        args: dict[str, Any] = {}
+        for k, v in _XML_PARAM.findall(body):
+            v = v.strip("\n")
+            try:
+                args[k] = json.loads(v)
+            except ValueError:
+                args[k] = v.strip()
+        out.append({"id": _call_id(), "name": name, "args": args})
+    return out
+
+
+def _text_calls(text: str, names: set[str]) -> list[dict[str, Any]]:
+    """Tool calls written as text: JSON (optionally in <tool_call> tags or fences), Qwen3-Coder/Qwen3.5 XML
+    (<function=name><parameter=k>v</parameter></function>), [TOOL_CALLS] lists, or any of these inside <think>."""
+    tf = _Think()
+    t = tf.feed(text or "") + tf.flush()
+    if "<function=" in t:
+        calls = _xml_calls(t, names)
+        if calls:
+            return calls
+    blocks = re.findall(r"<tool_call>(.*?)(?:</tool_call>|$)", t, re.S)
+    if blocks:
+        calls = []
+        for b in blocks:
+            got = _from_blobs(_objs(re.sub(r"```(?:json)?", "", b)) or [], names)
+            if not got:
+                calls = []
+                break
+            calls += got
+        if calls:
+            return calls
+    t = re.sub(r"</?tool_call>|<\|tool_call_(?:begin|end)\|>|<\|tool_calls_section_(?:begin|end)\|>|\[TOOL_CALLS\]|```(?:json)?", "\n", t).strip()
+    if t:
+        blobs = _objs(t)
+        if blobs:
+            calls = _from_blobs(blobs, names)
+            if calls:
+                return calls
+        lines = [ln.strip() for ln in t.splitlines() if ln.strip()]
+        if len(lines) > 1 and all(ln.startswith("{") for ln in lines):
+            blobs = [_loose(ln) for ln in lines]
+            if all(b is not None for b in blobs):
+                return _from_blobs(blobs, names)
+    return []
 
 
 def _wire_ollama(msgs: list[dict]) -> list[dict]:
@@ -673,50 +1209,80 @@ def _wire_openai(msgs: list[dict]) -> list[dict]:
     return out
 
 
-class _Gate:
-    """Streams prose immediately but holds output that looks like a JSON/XML tool call."""
-
-    def __init__(self) -> None:
-        self.buf = ""
-        self.mode = ""
-
-    def feed(self, d: str) -> str:
-        if self.mode == "pass":
-            return d
-        self.buf += d
-        s = self.buf.lstrip()
-        if not s:
-            return ""
-        if self.mode == "hold":
-            return ""
-        if s[0] == "{" or s.startswith(("[{", "<tool", "[TOOL", "```json", "```\n{")):
-            self.mode = "hold"
-            return ""
-        if s[0] in "[<`" and len(s) < 8 and any(p.startswith(s) for p in ("[{", "<tool", "[TOOL", "```json", "```\n{")):
-            return ""
-        self.mode = "pass"
-        out, self.buf = self.buf, ""
-        return out
-
-    def held(self) -> str:
-        return self.buf if self.mode != "pass" else ""
+def _wire_text(msgs: list[dict], tools: list[dict]) -> list[dict]:
+    """Text-only tool protocol for models whose template has no tool support."""
+    specs = "\n".join(json.dumps(t.get("function", t), ensure_ascii=False) for t in tools)
+    howto = ("\n\n# Tools\nYou can call these functions. Each line is one function signature:\n" + specs +
+             "\n\nTo call one, reply with only this and nothing else:\n<tool_call>\n{\"name\": \"<function-name>\", \"arguments\": {<args>}}\n</tool_call>\n"
+             "You may put several <tool_call> blocks in one reply. Results come back as <tool_response>. "
+             "When you have what you need, answer normally without any tags.")
+    out: list[dict] = []
+    for m in msgs:
+        r = m.get("role")
+        if r == "assistant" and m.get("tool_calls"):
+            calls = "\n".join("<tool_call>\n" + json.dumps({"name": c["name"], "arguments": c["args"]}, ensure_ascii=False) + "\n</tool_call>"
+                              for c in m["tool_calls"])
+            pre = str(m.get("content") or "").strip()
+            out.append({"role": "assistant", "content": (pre + "\n" if pre else "") + calls})
+        elif r == "tool":
+            body = f"<tool_response>\n{m.get('name', '')}: {m.get('content') or ''}\n</tool_response>"
+            if out and out[-1]["role"] == "user" and out[-1]["content"].startswith("<tool_response>"):
+                out[-1]["content"] += "\n" + body
+            else:
+                out.append({"role": "user", "content": body})
+        elif r in ("system", "user", "assistant"):
+            out.append({"role": r, "content": str(m.get("content") or "")})
+    if out and out[0]["role"] == "system":
+        out[0] = {"role": "system", "content": out[0]["content"] + howto}
+    else:
+        out.insert(0, {"role": "system", "content": howto.strip()})
+    return out
 
 
 def _tools_error(c: dict[str, Any], code: int, detail: str) -> BrainUnavailable:
-    if code in (400, 404, 422, 501) and _TOOL_ERR.search(detail or ""):
+    if code in (400, 404, 422, 501) and _TOOL_ERR.search(detail or "") and not _PARSE_ERR.search(detail or ""):
         _NO_TOOLS.add(_ckey(c))
         return ToolsUnsupported(f"{c['label']} can't call tools: {detail[:160]}")
     return BrainUnavailable(f"{c['label']} error {code}: {detail[:200]}")
 
 
-def _agent_ollama(c, msgs, tools, temperature, max_tokens) -> Iterator[tuple[str, Any]]:
-    payload: dict[str, Any] = {"model": c["model"], "messages": _wire_ollama(msgs), "stream": True, "keep_alive": "30m",
-                               "options": {"temperature": temperature, "num_ctx": 8192, "num_predict": max_tokens}}
-    if tools:
+def _parse_err_calls(c: dict[str, Any], detail: str, names: set[str]) -> list[dict[str, Any]]:
+    """Ollama reports a tool call it couldn't parse as `error parsing tool call: raw='...', err=...`. Recover it, or
+    raise ToolsUnsupported for this turn only (the caller then answers without tools)."""
+    m = re.search(r"raw='(.*)'(?:,\s*err=|$)", detail or "", re.S)
+    calls = _text_calls(m.group(1), names) if m else []
+    if not calls:
+        raise ToolsUnsupported(f"{c['label']} sent a tool call that couldn't be read: {detail[:160]}")
+    return calls
+
+
+def _native_call(name: str, args: Any, names: set[str]) -> list[dict[str, Any]]:
+    """One native tool call; repairs names/arguments mangled by template or parser bugs."""
+    name = str(name or "").strip()
+    if name in names:
+        return [{"id": _call_id(), "name": name, "args": _args(args)}]
+    clean = re.sub(r"^[^\w]+|[^\w.\-]+$", "", name.split("<")[0].split("(")[0]).strip()
+    if clean in names:
+        return [{"id": _call_id(), "name": clean, "args": _args(args)}]
+    raw = name + ("" if args in (None, "", {}) else " " + (args if isinstance(args, str) else json.dumps(args)))
+    return _text_calls(raw, names) or ([{"id": _call_id(), "name": name, "args": _args(args)}] if name else [])
+
+
+def _agent_ollama(c, msgs, tools, temperature, max_tokens, mode) -> Iterator[tuple[str, Any]]:
+    prof, caps = model_profile(c["model"]), _ollama_caps(c)
+    native = bool(tools) and mode == "native"
+    payload: dict[str, Any] = {"model": c["model"], "stream": True, "keep_alive": "30m",
+                               "messages": _wire_text(msgs, tools) if tools and mode == "text" else _wire_ollama(msgs),
+                               "options": _ollama_opts(prof, _temp(temperature, prof, 0.3), max_tokens)}
+    th = _think(c, prof, caps)
+    if th is not None:
+        payload["think"] = th
+    if native:
         payload["tools"] = tools
+    names = {t["function"]["name"] for t in tools or []}
     req = urllib.request.Request(_root(c["base"]) + "/api/chat", data=json.dumps(payload).encode("utf-8"),
                                  headers={"Content-Type": "application/json"}, method="POST")
-    gate, calls = _Gate(), []
+    tf, gate, calls = _Think(), _Gate(), []
     try:
         with opener(True).open(req, timeout=180) as r:
             for raw in r:
@@ -726,39 +1292,43 @@ def _agent_ollama(c, msgs, tools, temperature, max_tokens) -> Iterator[tuple[str
                 obj = json.loads(line)
                 if obj.get("error"):
                     err = str(obj["error"])
+                    if tools and _PARSE_ERR.search(err):
+                        calls += _parse_err_calls(c, err, names)
+                        break
                     raise _tools_error(c, 400, err) if _TOOL_ERR.search(err) else BrainUnavailable(err)
                 msg = obj.get("message") or {}
+                if msg.get("thinking"):
+                    tf.text += str(msg["thinking"])
                 for tc in msg.get("tool_calls") or []:
                     fn = tc.get("function") or {}
                     if fn.get("name"):
-                        calls.append({"id": tc.get("id") or _call_id(), "name": fn["name"], "args": _args(fn.get("arguments"))})
-                out = gate.feed(msg.get("content") or "")
+                        calls += _native_call(fn["name"], fn.get("arguments"), names) if names else []
+                out = gate.feed(tf.feed(msg.get("content") or ""))
                 if out:
                     yield ("token", out)
                 if obj.get("done"):
                     break
     except urllib.error.HTTPError as e:
-        raise _tools_error(c, e.code, _http_error_detail(e)) from e
+        detail = _http_error_detail(e)
+        if tools and _PARSE_ERR.search(detail):
+            calls = _parse_err_calls(c, detail, names)
+        else:
+            raise _tools_error(c, e.code, detail) from e
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
         raise BrainUnavailable(f"Couldn't reach Ollama ({e}).") from e
-    yield from _finish(gate, calls, tools)
+    yield from _finish(gate, calls, tools, tf)
 
 
-def _agent_openai(c, msgs, tools, temperature, max_tokens) -> Iterator[tuple[str, Any]]:
-    payload: dict[str, Any] = {"model": c["model"], "messages": _wire_openai(msgs), "stream": True, "temperature": temperature, "max_tokens": max_tokens}
-    if tools:
+def _agent_openai(c, msgs, tools, temperature, max_tokens, mode) -> Iterator[tuple[str, Any]]:
+    prof = model_profile(c["model"])
+    payload: dict[str, Any] = {"model": c["model"], "stream": True, "temperature": _temp(temperature, prof, 0.3), "max_tokens": max_tokens,
+                               "messages": _wire_text(msgs, tools) if tools and mode == "text" else _wire_openai(msgs)}
+    if tools and mode == "native":
         payload["tools"] = tools
         payload["tool_choice"] = "auto"
-    headers = {"Content-Type": "application/json", "Accept": "text/event-stream"}
-    if c["key"]:
-        headers["Authorization"] = f"Bearer {c['key']}"
-    if c.get("openrouter"):
-        headers["HTTP-Referer"] = SITE_URL
-        headers["X-Title"] = "ATELIER"
-        if c.get("free_only"):
-            payload["provider"] = {"max_price": {"prompt": 0, "completion": 0, "request": 0}}
-    req = urllib.request.Request(c["base"].rstrip("/") + "/chat/completions", data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
-    gate, parts = _Gate(), {}
+    names = {t["function"]["name"] for t in tools or []}
+    req = _openai_req(c, payload)
+    tf, gate, parts = _Think(), _Gate(), {}
     try:
         with opener(c["local"]).open(req, timeout=180 if c["local"] else 60) as r:
             for raw in r:
@@ -778,6 +1348,9 @@ def _agent_openai(c, msgs, tools, temperature, max_tokens) -> Iterator[tuple[str
                     raise _tools_error(c, int(err.get("code") or 400) if isinstance(err, dict) and str(err.get("code", "")).isdigit() else 400, detail)
                 for ch in obj.get("choices") or []:
                     delta = ch.get("delta") or ch.get("message") or {}
+                    rs = delta.get("reasoning_content") or delta.get("reasoning")
+                    if isinstance(rs, str):
+                        tf.text += rs
                     for tc in delta.get("tool_calls") or []:
                         p = parts.setdefault(tc.get("index", len(parts)), {"id": "", "name": "", "args": ""})
                         p["id"] = tc.get("id") or p["id"]
@@ -785,40 +1358,55 @@ def _agent_openai(c, msgs, tools, temperature, max_tokens) -> Iterator[tuple[str
                         p["name"] = fn.get("name") or p["name"]
                         a = fn.get("arguments")
                         p["args"] += json.dumps(a) if isinstance(a, dict) else (a or "")
-                    out = gate.feed(delta.get("content") or "")
+                    out = gate.feed(tf.feed(delta.get("content") or ""))
                     if out:
                         yield ("token", out)
     except urllib.error.HTTPError as e:
         raise _tools_error(c, e.code, _http_error_detail(e)) from e
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         raise BrainUnavailable(f"Couldn't reach {c['label']} ({e}).") from e
-    calls = [{"id": p["id"] or _call_id(), "name": p["name"], "args": _args(p["args"])} for _i, p in sorted(parts.items()) if p["name"]]
-    yield from _finish(gate, calls, tools)
+    calls = []
+    for _i, p in sorted(parts.items()):
+        if p["name"]:
+            got = _native_call(p["name"], p["args"], names) if names else []
+            calls += [{**g, "id": p["id"] or g["id"]} for g in got[:1]] + got[1:]
+    yield from _finish(gate, calls, tools, tf)
 
 
-def _finish(gate: _Gate, calls: list[dict], tools: list[dict] | None) -> Iterator[tuple[str, Any]]:
+def _finish(gate: _Gate, calls: list[dict], tools: list[dict] | None, tf: _Think | None = None) -> Iterator[tuple[str, Any]]:
+    tail = tf.flush() if tf else ""
+    if tail:
+        out = gate.feed(tail)
+        if out:
+            yield ("token", out)
     held = gate.held()
+    names = {t["function"]["name"] for t in tools or []}
     if not calls and held and tools:
-        calls = _text_calls(held, {t["function"]["name"] for t in tools})
+        calls = _text_calls(held, names)
         if calls:
             held = ""
+    if not calls and tools and tf and tf.text.strip() and not gate.emitted and not held.strip():
+        calls = _text_calls(tf.text, names)
     if held:
         yield ("token", held)
     if calls:
         yield ("calls", calls)
 
 
-def stream_agent(messages: list[dict], tools: list[dict] | None, *, temperature: float = 0.3, max_tokens: int = 900) -> Iterator[tuple[str, Any]]:
+def stream_agent(messages: list[dict], tools: list[dict] | None, *, temperature: float | None = None, max_tokens: int = 900) -> Iterator[tuple[str, Any]]:
     """Yield ("token", str) for prose and finally ("calls", [{id,name,args}]) if the model wants tools.
     Messages may contain assistant {tool_calls:[{id,name,args}]} and {role:"tool", tool_call_id, name, content}."""
     try:
         c = _resolve(_raw_settings())
     except ValueError as e:
         raise BrainUnavailable(str(e)) from e
-    if tools and _ckey(c) in _NO_TOOLS:
-        raise ToolsUnsupported(f"{c['label']} can't call tools.")
+    mode = "native"
+    if tools:
+        mode = _tool_mode(c, model_profile(c["model"]), _caps(c))
+        if mode == "off":
+            raise ToolsUnsupported(f"{c['label']} can't call tools.")
     fn = _agent_ollama if c["kind"] == "ollama" else _agent_openai
-    yield from fn(c, messages, tools, temperature, max_tokens)
+    yield from fn(c, messages, tools, temperature, max_tokens, mode)
 
 
 def brain_label() -> str:

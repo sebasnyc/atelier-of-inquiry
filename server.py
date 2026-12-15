@@ -22,6 +22,7 @@ import queue
 
 import atelier_brain
 import atelier_companion
+import atelier_hub
 import atelier_scheduler
 import atelier_tools
 import atelier_voice
@@ -38,6 +39,7 @@ LOOPBACK = {"127.0.0.1", "localhost", "::1", "[::1]"}
 EXTRA_HOSTS = {h.strip().lower() for h in os.environ.get("ATELIER_ALLOW_HOSTS", "").split(",") if h.strip()}
 DESKTOP_HOOKS: dict[str, Any] = {}
 DESKTOP_ACTIONS = ("size", "drag_zone", "open", "hide", "focus")
+_TOKRE = re.compile(r"token=[^&\s]+")
 
 
 _SERVICES_STARTED = False
@@ -158,7 +160,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
 
     def log_message(self, format: str, *args: Any) -> None:
         # Clean concise logging
-        print(f"[server] {self.address_string()} - {format % args}")
+        msg = _TOKRE.sub("token=***", format % args)
+        print(f"[server] {self.address_string()} - {msg}")
 
     def _write_all(self, data: bytes) -> None:
         try:
@@ -206,9 +209,57 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self._write_all(data)
 
+    def end_headers(self) -> None:
+        c = getattr(self, "_hub_cookie", "")
+        if c:
+            self._hub_cookie = ""
+            self.send_header("Set-Cookie", c)
+        super().end_headers()
+
+    def _deny(self, status: int, err: str) -> None:
+        body = json.dumps({"error": err}).encode("utf-8")
+        self.close_connection = True
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        if status == 401:
+            self.send_header("WWW-Authenticate", 'Bearer realm="atelier"')
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self._write_all(body)
+
+    def _local(self) -> bool:
+        if atelier_hub.is_loopback(self.client_address[0]):
+            return True
+        self._send_json({"error": "Only available on the desktop itself"}, status=403)
+        return False
+
+    def _hub_gate(self) -> str | None:
+        """Non-loopback clients need the hub token (Bearer, ?token= or cookie). Returns their Host or None if denied."""
+        sp = urllib.parse.urlsplit(self.path)
+        pairs = urllib.parse.parse_qsl(sp.query, keep_blank_values=True)
+        qtok = next((v for k, v in pairs if k == "token"), "")
+        code, err, from_q = atelier_hub.gate(self.client_address[0], self.headers.get("Authorization", ""),
+                                             self.headers.get("Cookie", ""), qtok)
+        if code != 200:
+            self._deny(code, err)
+            return None
+        if qtok:
+            q = urllib.parse.urlencode([(k, v) for k, v in pairs if k != "token"])
+            self.path = urllib.parse.urlunsplit(("", "", sp.path, q, sp.fragment))
+        if from_q:
+            self._hub_cookie = atelier_hub.set_cookie_header()
+        return _hostname(self.headers.get("Host", ""))
+
     def _guard(self) -> bool:
-        """Loopback-only API: block DNS rebinding, cross-site requests and non-JSON writes."""
+        """Loopback API (LAN with hub token): block DNS rebinding, cross-site requests and non-JSON writes."""
+        self._hub_cookie = ""
         allowed = LOOPBACK | EXTRA_HOSTS
+        if not atelier_hub.is_loopback(self.client_address[0]):
+            h = self._hub_gate()
+            if h is None:
+                return False
+            allowed = allowed | {h}
         if _hostname(self.headers.get("Host", "")) not in allowed:
             self._send_json({"error": "Forbidden host"}, status=403)
             return False
@@ -465,6 +516,27 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json(updater.get_app_version())
             return
 
+        if path == "/api/update/status":
+            self._send_json(atelier_hub.status(refresh=qs.get("refresh", [""])[0] in ("1", "true")))
+            return
+
+        if path == "/api/hub/info":
+            if self._local():
+                port = self.server.server_address[1]
+                self._send_json(atelier_hub.info(port, str(self.server.server_address[0])))
+            return
+
+        m_ch = re.match(r"^/api/rag/chunk/(\d+)$", path)
+        if m_ch:
+            with db.get_connection() as conn:
+                r = conn.execute("SELECT c.id, c.paper_id, c.page_number, c.chunk_index, c.text, p.title, p.domain "
+                                 "FROM paper_chunks c JOIN papers p ON p.id = c.paper_id WHERE c.id = ?", (int(m_ch.group(1)),)).fetchone()
+            if not r:
+                self._send_json({"error": "Not found"}, status=404)
+                return
+            self._send_json({"chunk_id": r["id"], **{k: r[k] for k in ("paper_id", "page_number", "chunk_index", "text", "title", "domain")}})
+            return
+
         if path == "/api/companion/events":
             self._sse_events(qs)
             return
@@ -700,6 +772,37 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             apply_flag = bool(body.get("apply", True)) if isinstance(body, dict) else True
             res = updater.check_and_pull_update(apply=apply_flag)
             self._send_json(res)
+            return
+
+        if self.path == "/api/update/apply":
+            self._send_json(atelier_hub.apply())
+            return
+
+        if self.path == "/api/update/settings":
+            if self._local():
+                if isinstance(body, dict) and "auto_update" in body:
+                    atelier_hub.save({"auto_update": bool(body["auto_update"])})
+                self._send_json({"ok": True, "auto_update": atelier_hub.load()["auto_update"]})
+            return
+
+        if self.path == "/api/hub/enable":
+            if not self._local():
+                return
+            b = body if isinstance(body, dict) else {}
+            try:
+                if "host" in b:
+                    atelier_hub.save({"hub_host": str(b["host"] or "0.0.0.0")})
+                on = bool(b.get("enabled", True))
+                atelier_hub.enable(on, rotate=bool(b.get("rotate")))
+            except ValueError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=400)
+                return
+            bound, port = str(self.server.server_address[0]), self.server.server_address[1]
+            if on:
+                atelier_hub.start_lan(PaperDBHandler, port, bound)
+            else:
+                atelier_hub.stop_lan()
+            self._send_json({"ok": True, **atelier_hub.info(port, bound)})
             return
 
         if self.path == "/api/app/sync-website":
@@ -1113,10 +1216,7 @@ def start_background_sync(
     _SYNC_STARTED = True
 
     def _run_update_check() -> None:
-        try:
-            updater.check_and_pull_update(apply=True, timeout=8)
-        except Exception:
-            pass
+        atelier_hub.tick()
 
     def _initial_boot_sync() -> None:
         time.sleep(12)
@@ -1140,11 +1240,21 @@ def start_background_sync(
     threading.Thread(target=_loop, daemon=True, name="atelier-bg-sync").start()
 
 
+def attach_hub(httpd: ThreadingHTTPServer) -> list[str]:
+    """Call after creating a loopback-bound server: adds LAN listeners when the hub is enabled."""
+    try:
+        return atelier_hub.start_lan(PaperDBHandler, httpd.server_address[1], str(httpd.server_address[0]))
+    except Exception as exc:
+        print(f"[server] hub: {exc}")
+        return []
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Local AI & RAG Paper Database Web UI")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
+    args.host = atelier_hub.bind_host(args.host)
 
     db.init_db()
     with db.get_connection() as conn:
@@ -1152,7 +1262,12 @@ def main() -> None:
     start_background_sync()
     start_companion_services()
     server = ThreadingHTTPServer((args.host, args.port), PaperDBHandler)
+    if not atelier_hub.is_loopback(args.host) and args.host not in ("0.0.0.0", "::", "localhost"):
+        lo = ThreadingHTTPServer(("127.0.0.1", args.port), PaperDBHandler)
+        threading.Thread(target=lo.serve_forever, daemon=True, name="atelier-loopback").start()
     print(f"Serving Local AI & RAG Paper Database at http://{args.host}:{args.port}")
+    if args.host != "127.0.0.1" and atelier_hub.load()["hub_enabled"]:
+        print("Hub on: LAN clients need the token (GET /api/hub/info from this machine)")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

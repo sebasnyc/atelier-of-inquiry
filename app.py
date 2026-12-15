@@ -593,6 +593,24 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
     hotkey_ok = hotkey.start()
     qapp.aboutToQuit.connect(hotkey.stop)
 
+    def _screen_fire() -> None:
+        # Grab the foreground window first, before the orb appears over it.
+        try:
+            import atelier_screen
+            atelier_screen.hotkey_screen_question()
+        except Exception as exc:
+            print(f"[app] screen hotkey: {exc}")
+        show_orb()
+
+    try:
+        import atelier_screen
+        shk_spec = atelier_screen.hotkey_spec()
+    except Exception:
+        shk_spec = "Win+Alt+S"
+    screen_hotkey = GlobalHotkey(shk_spec, lambda: bridge.call.emit(_screen_fire))
+    screen_hotkey_ok = screen_hotkey.start()
+    qapp.aboutToQuit.connect(screen_hotkey.stop)
+
     def route(h: str) -> None:
         h = (h or "").strip()
         if h in ORB_HASHES:
@@ -711,6 +729,8 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
         tray.show()
         if os.name == "nt" and not hotkey_ok:
             QTimer.singleShot(4000, lambda: tray.showMessage("A.T.E.L.I.E.R.", f"Couldn't register the hotkey {hk_spec} — another app may own it. Change it in settings.", app_icon, 4000))
+        if os.name == "nt" and not screen_hotkey_ok:
+            QTimer.singleShot(9000, lambda: tray.showMessage("A.T.E.L.I.E.R.", f"Couldn't register the screen hotkey {shk_spec} — another app may own it. Change it in settings.", app_icon, 4000))
 
     def _on_push(ev: dict) -> None:
         kind = ev.get("type")
@@ -824,6 +844,7 @@ def main() -> None:
 
     if httpd is not None:
         server.start_companion_services()
+        server.attach_hub(httpd)
     base_url = f"http://{args.host}:{listen_port}"
     try:
         rc = _launch_native_qt_app(

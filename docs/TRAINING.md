@@ -9,10 +9,16 @@ Atelier can turn its own database into training data and fine-tune two local mod
 
 - **Run every day:** `qwen2.5:7b` (about 4.7 GB, fits fully on the GPU, supports tool calls) plus `nomic-embed-text`. `scripts\setup_local_ai.ps1` sets both up and embeds the library.
 - **Embedder fine-tune:** yes, comfortably on the GPU.
-- **LLM fine-tune:** `qwen3-4b` QLoRA is the default and fits; batch size drops to 1 with 8x accumulation automatically on 8 GB. 8B models are too tight with a display attached.
+- **LLM fine-tune:** `qwen3-4b` QLoRA is the default and fits; batch size drops to 1 with 8x accumulation automatically on 8 GB. `qwen2.5-7b` fits too when nothing else is on the GPU.
 - **Two GPUs:** the laptop also has a Radeon 780M. Ollama and torch only use the NVIDIA card through CUDA; keep the laptop plugged in so the RTX runs at full power, and check `nvidia-smi` shows `ollama` while it answers.
 - **Torch:** RTX 50-series needs the cu128 build (below). `hw.py` warns if the wrong one is installed.
 - **RAM is the tight part.** 16 GB in a single stick, and Windows already uses most of it. Before export or training: `ollama stop qwen2.5:7b` (frees VRAM), close browsers and games. A second 16 GB SODIMM would also switch the RAM to dual channel, which speeds up anything that spills off the GPU.
+
+## Sebastian's desktop (RTX 4060 Ti, 8 GB VRAM, 32 GB RAM)
+
+- **LLM fine-tune:** `--base qwen2.5-7b` fits. The 4060 Ti also drives the monitor, which costs about 0.5 GB of VRAM; `hw.py` detects that with `nvidia-smi` (or set `ATELIER_DISPLAY_GPU=1`) and counts 7.5 GB usable. Close games, video and GPU-accelerated browser tabs while it trains.
+- **qwen3.5-9b:** doesn't fit for training on 8 GB. Rent an RTX 4090 for an hour or two: [docs/CLOUD_TRAINING.md](CLOUD_TRAINING.md).
+- **Ollama on the desktop can serve the laptop** over the LAN: [docs/MODELS.md](MODELS.md).
 
 ## Why RAG first
 
@@ -81,14 +87,37 @@ Use `setx` (also printed) to make it permanent, then re-embed the library once: 
 
 ## Step 3: chat LLM (`training/finetune_llm.py`)
 
-4-bit QLoRA. `--base qwen3-4b` (default), `llama3.2-3b`, `llama3.2-1b`, `qwen2.5-1.5b`, `qwen2.5-7b`, `llama3.1-8b`, or any HF id (`--family chatml|llama3 --params 4`). Llama models are gated on Hugging Face (accept the licence, log in). It refuses when the model won't fit (`--force` to try anyway), then writes `lora/`, a `q4_k_m` GGUF, a `Modelfile` with the right chat template, stop tokens and Atelier's system prompt, and prints:
+4-bit QLoRA. `--base qwen3-4b` (default), `qwen2.5-7b`, `qwen3.5-9b` (24 GB GPU, see [CLOUD_TRAINING.md](CLOUD_TRAINING.md)), `llama3.2-3b`, `llama3.2-1b`, `qwen2.5-1.5b`, `llama3.1-8b`, or any HF id (`--family chatml|qwen3|llama3 --params 4`, plus `--multimodal` for an image+text checkpoint). Llama models are gated on Hugging Face (accept the licence, log in). It refuses when the model won't fit (`--force` to try anyway), then writes `lora/`, a `q4_k_m` GGUF, a `Modelfile` with the right chat template (tool-aware, so Atelier's agent tools keep working), stop tokens and Atelier's system prompt, and prints:
 
 ```
 cd training\out\llm-...
 ollama create atelier-tuned -f Modelfile
 ```
 
-Then set Atelier's local model to `atelier-tuned`. If GGUF export fails (Unsloth needs to build llama.cpp, which needs CMake and C++ build tools on Windows) it saves `merged/` instead: Ollama can import Llama-family safetensors directly (`ollama create ... --quantize q4_K_M`); for Qwen pass `--llama-cpp <llama.cpp folder>` to convert.
+Then set Atelier's local model to `atelier-tuned` (or leave the field empty: Atelier prefers `atelier-tuned` when it's pulled).
+
+- **Qwen3 / Qwen3.5 train with thinking off**: every answer is rendered as Qwen's non-thinking format (an empty `<think></think>` block, then the answer), and the Modelfile prompts the same way, so the tuned model answers straight away.
+- **Image+text bases** (`qwen3.5-9b`): only the language model is trained; vision layers stay frozen and the exported GGUF is text-only. Several Qwen3.5 details are unverified, listed in [CLOUD_TRAINING.md](CLOUD_TRAINING.md#whats-unverified-for-qwen35).
+- **LoRA settings** are the same on both trainers now: `--rank 16 --alpha 16 --dropout 0` by default (the plain transformers path used alpha 32 / dropout 0.05 before).
+- **Checkpoints**: one per epoch by default, every N steps with `--save-steps N`. Re-run with the same `--out` and `--resume` to continue after a crash. If GGUF export fails (Unsloth needs to build llama.cpp, which needs CMake and C++ build tools on Windows) it saves `merged/` instead: Ollama can import Llama-family safetensors directly (`ollama create ... --quantize q4_K_M`); for Qwen pass `--llama-cpp <llama.cpp folder>` to convert.
+
+## Recipes: fine-tunes that survive model upgrades
+
+A LoRA only works on the base it was trained on, so when a better base model comes out the fine-tune has to be redone. Every run of `finetune_llm.py` or `finetune_embedder.py` writes `training/runs/<name>-<timestamp>/recipe.json` (and a copy next to the weights) with:
+
+- base model and preset, every hyperparameter (LoRA rank/alpha/dropout, lr, epochs, batch x accumulation, sequence length, seed, thinking off, trainer)
+- the data files' sha256 and record counts, the licence filter and export settings (from `sft.manifest.json` / `embed_pairs.manifest.json`)
+- a library snapshot (paper and chunk counts), the git commit (and whether the tree was dirty), the hardware
+- results (training loss, or the embedder's recall before/after) and eval results if you pass `--eval-json results.json`
+
+```powershell
+python training\recipe.py list
+python training\recipe.py show training\runs\atelier-tuned-qwen2.5-7b-20261215-101500
+python training\recipe.py replay training\runs\atelier-tuned-qwen2.5-7b-20261215-101500 --base qwen3.5-9b
+python training\recipe.py eval training\runs\atelier-tuned-qwen2.5-7b-20261215-101500 runs\tuned.json
+```
+
+`replay` reruns the same hyperparameters on the new base and records `replayed_from`. It checks the data against the recipe's hashes first; if the data changed it says so and prints the export command that matches the recipe (`--strict` refuses instead). Hardware-dependent settings (batch size auto-pick, llama.cpp path) are re-decided on the new machine; the effective batch stays 8. Eval results come from `scripts\eval_answers.py --out` (docs/MODELS.md). Recipes hold no secrets; they include your system prompt and file paths. `ATELIER_RUNS_DIR` moves the runs folder (the cloud script uses `/workspace/atelier/runs`).
 
 ## Hardware tiers
 
@@ -97,22 +126,23 @@ Then set Atelier's local model to `atelier-tuned`. If GGUF export fails (Unsloth
 | none / AMD / CPU | yes, slow | no: use Colab (free T4) |
 | under 4 GB | yes | no: use Colab |
 | 4-6 GB | yes | 1-1.5B, 3B is tight; or Colab |
-| 6-8 GB | yes | up to 4B (8 GB: up to 8B, tight) |
+| 6.5-7 GB usable | yes | up to 4B |
+| 7.2-8 GB usable | yes | up to 8B (7B is the comfortable top) |
 | 12-16 GB | yes | up to 14B |
-| 24 GB+ | yes | up to ~32B |
+| 24 GB+ (rented RTX 4090) | yes | up to ~32B, including qwen3.5-9b |
 
-These assume Unsloth; plain transformers needs about 1.6x the VRAM. `hw.py` prints the real limit for your card.
+"Usable" is VRAM minus ~0.5 GB when the card also drives a monitor. These assume Unsloth; plain transformers needs about 1.6x the VRAM. `hw.py` prints the real limit for your card.
 
 ## Time (estimates, they vary a lot)
 
 - Export: about 2-6 s per chunk with `qwen2.5:7b` on a mid GPU, so 2,000 chunks takes 1-3 h. CPU-only Ollama is much slower; use `--limit` or a 3B writer model. It resumes, so stop and continue any time.
 - Embedder: 5-20 min per 10k pairs on a GPU, 1-4 h on CPU.
-- LLM: 3k examples x 2 epochs on a 4B model, about 30-90 min on an 8 GB RTX card; 1-2 h on a Colab T4.
+- LLM: 3k examples x 2 epochs on a 4B model, about 30-90 min on an 8 GB RTX card; 1-2 h on a Colab T4. A 7B on the desktop takes roughly twice the 4B time; a 9B on a rented 4090 is in the same range as a 4B at home.
 
 ## Raspberry Pi 5 (16 GB)
 
 Can: run the tuned GGUF with Ollama (1-4B at Q4 is realistic, a few tokens/s), run the fine-tuned embedder on CPU for search, run Atelier against them. Copy the GGUF + Modelfile over and `ollama create` there.
-Can't: train. No CUDA, and CPU training is far too slow. Train on the PC or Colab, deploy to the Pi.
+Can't: train. No CUDA, and CPU training is far too slow. Train on the PC, a rented GPU or Colab, deploy to the Pi.
 
 ## Licensing (read this)
 
@@ -123,5 +153,5 @@ Not legal advice, just the rules these scripts enforce and why.
 - **OpenStax** books are CC-BY, but OpenStax's current terms say they may not be used to train LLMs. They are **always excluded**, in every mode (matched by title, venue, URL or a `no-ai-training` mark).
 - **NC** (non-commercial): personal use only, never sell or ship. **ND** (no derivatives): generated Q&A is arguably a derivative, so personal use only.
 - **unknown**: treat as all rights reserved, so personal use only.
-- **`--licenses personal`** includes everything except no-AI-training/OpenStax and prints a warning: the data and any model trained on it are **for private use only**. Same for `--include-vault` / `--include-chats` (your private notes). The manifest records `private_only`, and the fine-tune outputs carry it forward in `atelier_embed.json` / `atelier_llm.json`.
+- **`--licenses personal`** includes everything except no-AI-training/OpenStax and prints a warning: the data and any model trained on it are **for private use only**. Same for `--include-vault` / `--include-chats` (your private notes). The manifest records `private_only`, and the fine-tune outputs carry it forward in `atelier_embed.json` / `atelier_llm.json` and `recipe.json`. This holds for weights trained on a rented GPU too: download them, don't publish them.
 - Base model licences apply too (Llama community licence, Gemma terms, Qwen Apache-2.0).
