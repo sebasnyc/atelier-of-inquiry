@@ -101,7 +101,8 @@ def lic_class(label: str) -> str:
 
 
 def is_openstax(p: dict) -> bool:
-    hay = " ".join(str(p.get(k) or "") for k in ("title", "venue_or_comment", "abs_url", "pdf_url", "abstract"))
+    keys = ("title", "venue_or_comment", "abs_url", "pdf_url", "abstract", "authors_display", "license_url", "notes")
+    hay = " ".join(str(p.get(k) or "") for k in keys)
     return "openstax" in hay.lower()
 
 
@@ -204,7 +205,7 @@ def has_table(conn, t: str) -> bool:
 
 def load_papers(conn, domains: list[str]) -> dict[int, dict]:
     pc = cols(conn, "papers")
-    want = [c for c in ("id", "title", "domain", "subtopic", "abstract", "venue_or_comment", "abs_url", "pdf_url",
+    want = [c for c in ("id", "title", "domain", "subtopic", "abstract", "venue_or_comment", "abs_url", "pdf_url", "authors_display",
                         "notes", "license", "license_url", "no_ai_training", "noai", "ai_training_forbidden", "allow_ai_training") if c in pc]
     rows = conn.execute(f"SELECT {', '.join(want)} FROM papers").fetchall()
     out = {}

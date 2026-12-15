@@ -577,6 +577,13 @@ def index_paper(conn: sqlite3.Connection, paper_id: int) -> int:
     pdf_path = db.ROOT_DIR / paper["local_pdf_path"]
     if not pdf_path.is_file():
         return 0
+    if os.environ.get("ATELIER_EXTRACT", "").lower() != "legacy":
+        try:
+            import atelier_extract  # section-aware chunks; the code below is the fallback
+
+            return int(atelier_extract.index_paper(conn, paper_id)["chunks"])
+        except Exception:
+            pass
 
     conn.execute("DELETE FROM paper_chunks WHERE paper_id = ?", (paper_id,))
     reader = PdfReader(str(pdf_path))

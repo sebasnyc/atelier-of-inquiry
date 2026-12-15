@@ -17,6 +17,7 @@ import shutil
 import sqlite3
 import sys
 import unicodedata
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -167,12 +168,13 @@ def match(books: list[dict[str, Any]], folder: Path, min_score: float) -> tuple[
     return pairs, near
 
 
-def ingest(conn: sqlite3.Connection, pid: int, src: Path) -> dict[str, Any]:
+def ingest(conn: sqlite3.Connection, pid: int, src: Path, *, backends: str | None = None) -> dict[str, Any]:
+    import atelier_extract as ax
     import ingest_alexandria as ia
-    import rag_engine
 
     if not ia.is_valid_pdf(src):
         return {"id": pid, "ok": False, "why": "not a valid PDF"}
+    ax.ensure_schema(conn)
     paper = db.get_paper(conn, pid)
     dst, rel = ia._pdf_target_for_record(paper)
     dst.parent.mkdir(parents=True, exist_ok=True)
@@ -182,19 +184,46 @@ def ingest(conn: sqlite3.Connection, pid: int, src: Path) -> dict[str, Any]:
     old = (paper.get("local_pdf_path") or "", int(bool(paper.get("pdf_downloaded"))), paper.get("pdf_size_bytes"))
     conn.execute("UPDATE papers SET local_pdf_path = ?, pdf_downloaded = 1, pdf_size_bytes = ?, updated_at = ? WHERE id = ?",
                  (rel, dst.stat().st_size, db._now_iso(), pid))
-    n = rag_engine.index_paper(conn, pid)
-    pages = conn.execute("SELECT COUNT(DISTINCT page_number) FROM paper_chunks WHERE paper_id = ?", (pid,)).fetchone()[0]
-    fb = f"{paper['title']}. {paper.get('abstract') or ''}"
-    body = conn.execute("SELECT COUNT(*) FROM paper_chunks WHERE paper_id = ? AND text != ?", (pid, fb)).fetchone()[0] > 0
-    if not body:
+    r = ax.index_paper(conn, pid, backends=backends)
+    if not r["body"]:
+        conn.execute("DELETE FROM paper_chunks WHERE paper_id = ?", (pid,))
+        conn.execute("DELETE FROM extract_state WHERE paper_id = ?", (pid,))
         conn.execute("UPDATE papers SET local_pdf_path = ?, pdf_downloaded = ?, pdf_size_bytes = ? WHERE id = ?", (*old, pid))
         ia.index_metadata_fallback(conn, db.get_paper(conn, pid))
         conn.commit()
         if copied:
             dst.unlink(missing_ok=True)
-        return {"id": pid, "ok": False, "why": "no extractable text (scanned? OCR it first)", "chunks": 0}
+        return {"id": pid, "ok": False, "why": r["why"] or "no extractable text (scanned? OCR it first)", "chunks": 0,
+                "notes": r["notes"]}
     conn.commit()
-    return {"id": pid, "ok": True, "chunks": n, "pages": pages, "path": rel}
+    return {"id": pid, "ok": True, "chunks": r["chunks"], "pages": r["pages"], "sections": r["sections"],
+            "backend": r["backend"], "path": rel, "notes": r["notes"], "openstax": is_openstax(paper)}
+
+
+def is_openstax(p: dict[str, Any]) -> bool:
+    """Same test scripts/export_training.py uses to keep OpenStax books out of training data."""
+    import export_training
+
+    return export_training.is_openstax(p)
+
+
+def summary(results: list[dict[str, Any]], still: int) -> list[str]:
+    ok = [r for r in results if r["ok"]]
+    bad = [r for r in results if not r["ok"]]
+    out = [f"\nSummary: filled {len(ok)} of {len(results)} matched textbooks; {still} still without body text"]
+    if ok:
+        out.append(f"  passages added: {sum(r['chunks'] for r in ok)} over {sum(r['pages'] for r in ok)} pages, "
+                   f"{sum(r['sections'] for r in ok)} sections")
+        by = Counter(r["backend"] for r in ok)
+        out.append("  extractors used: " + ", ".join(f"{k} {v}" for k, v in by.most_common()))
+    if bad:
+        why = Counter(r["why"] for r in bad)
+        out.append("  skipped: " + "; ".join(f"{v} {k}" for k, v in why.most_common()))
+    ox = [r for r in ok if r.get("openstax")]
+    if ox:
+        out.append(f"  {len(ox)} OpenStax book(s): searchable in Atelier, left out of training exports "
+                   "(scripts/export_training.py)")
+    return out
 
 
 def main() -> int:
@@ -213,6 +242,7 @@ def main() -> int:
     ap.add_argument("--data", default="", help="app data folder (holds papers/ and papers_db.sqlite); default: the app's")
     ap.add_argument("--csv", default=str(CSV_OUT))
     ap.add_argument("--no-backup", action="store_true")
+    ap.add_argument("--backends", default=None, help="extractor order, e.g. grobid,marker,pypdf (default: atelier_extract's)")
     a = ap.parse_args()
     if a.data:
         db.ROOT_DIR = Path(a.data)
@@ -264,14 +294,19 @@ def main() -> int:
 
             b = atelier_backup.backup(src=path, tag="prefill")
             print(f"\nbackup: {b['path']}")
-        ok = 0
+        results = []
         for x in pairs:
-            r = ingest(conn, x["id"], x["pdf"])
-            ok += r["ok"]
-            print(f"  #{x['id']:<4} " + (f"{r['chunks']} chunks over {r['pages']} pages" if r["ok"] else f"skipped: {r['why']}"))
-        print(f"\nfilled {ok} of {len(pairs)}; {len(missing(conn))} textbooks still without body text")
-        if ok:
-            print("new passages get semantic vectors automatically when Ollama is running; otherwise run scripts/embed_library.py")
+            r = ingest(conn, x["id"], x["pdf"], backends=a.backends)
+            results.append(r)
+            print(f"  #{x['id']:<4} " + (f"{r['chunks']} passages, {r['sections']} sections over {r['pages']} pages ({r['backend']})"
+                                         if r["ok"] else f"skipped: {r['why']}"))
+            for n in r.get("notes") or []:
+                print(f"         note: {n}")
+        for line in summary(results, len(missing(conn))):
+            print(line)
+        if any(r["ok"] for r in results):
+            print("  new passages get semantic vectors automatically when the embedding model is running; "
+                  "otherwise run scripts/embed_library.py")
     return 0
 
 
