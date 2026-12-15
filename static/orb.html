@@ -266,6 +266,7 @@
 </div>
 <script src="/atelier_ferro.js"></script>
 <script src="/atelier_orb.js"></script>
+<script src="/atelier_wake.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -280,6 +281,9 @@
     toolAt: -1e9, toolAmp: 0, alertUntil: 0, alert: 0, lastActive: performance.now(), hover: false, pushQ: [], turnTools: 0,
   };
   let ctx = null, cw = 0, ch = 0, dpr = 1, raf = 0, lastFrame = 0, idleT = 0;
+  // local wake word: in hands-free (mic not toggled on, no follow-up window) phrases are checked on-device first
+  const WK = window.AtelierWake ? window.AtelierWake.create() : null;
+  const wakeGate = () => !!(WK && WK.active() && S.handsFree && !S.live && !S.win && S.ears !== "browser" && S.ears !== "off");
   const TARGET_SR = 16000, SLEEP_MS = 8 * 60 * 1000, JSON_H = { "Content-Type": "application/json" };
   const qs = new URLSearchParams(location.search);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -380,6 +384,7 @@
       S.handsFree = !!s.hands_free; S.wake = s.wake_word || "atelier"; S.ears = s.ears_provider || "builtin"; S.voice = s.voice_provider || "system";
       S.muted = s.speak_replies === false;
       setMicMode(s.mic_mode === "push" ? "push" : "toggle");
+      if (WK) WK.refresh();
       applySpeaker();
       if (S.mic && S.mic.want !== (s.mic_device || "")) reopenMic();
     } catch {}
@@ -776,6 +781,7 @@
     const cap = S.capture;
     if (cap) {
       cap.chunks.push(pcm); cap.len += pcm.length;
+      if (cap.probe && !cap.wakeP && cap.len >= WK.samples()) probeEarly(cap);
       const thr = Math.max(0.012, S.vad.floor * 3.2);
       if (rms > thr) { cap.voiced += frameMs; cap.quiet = 0; } else cap.quiet += frameMs;
       const secs = cap.len / TARGET_SR;
@@ -785,10 +791,10 @@
       } else if (secs > 20) finishCapture();
       return;
     }
-    if ((!S.handsFree && !S.live) || S.transcribing || S.busy || S.mode === "thinking" || S.mode === "speaking") { S.vad.hot = 0; return; }
+    if ((!S.handsFree && !S.live) || S.transcribing || S.wakeBusy || S.busy || S.mode === "thinking" || S.mode === "speaking") { S.vad.hot = 0; return; }
     const thr = Math.max(0.014, S.vad.floor * 3.4);
     // toggle mic on: every phrase the VAD hears is captured and sent when it ends (no wake word needed)
-    if (rms > thr) { S.vad.hot += frameMs; if (S.vad.hot >= 90) { S.vad.hot = 0; startCapture({ ptt: false, auto: false, fromVad: true, live: S.live }); } }
+    if (rms > thr) { S.vad.hot += frameMs; if (S.vad.hot >= 90) { S.vad.hot = 0; startCapture({ ptt: false, auto: false, fromVad: true, live: S.live, probe: wakeGate() }); } }
     else { S.vad.hot = 0; S.vad.floor = S.vad.floor * 0.97 + rms * 0.03; }
   }
   function wav(chunks, len) {
@@ -812,7 +818,7 @@
     const pre = opts.fromVad ? S.preroll.slice() : [];
     S.capture = { ...opts, chunks: pre, len: pre.reduce((a, c) => a + c.length, 0), voiced: opts.fromVad ? 120 : 0, quiet: 0 };
     if (!opts.fromVad) chime("wake");
-    setMode("listening");
+    if (!opts.probe) setMode("listening"); // a wake probe stays quiet until the wake word is heard
   }
   function cancelCapture(msg) {
     S.capture = null;
@@ -827,6 +833,14 @@
     const secs = cap.len / TARGET_SR;
     if (!S.handsFree && !S.live) releaseMic();
     if (secs < 0.35 || cap.voiced < (cap.ptt ? 60 : 200)) { setMode(S.win ? "listening" : "rest"); return; }
+    if (cap.probe) {
+      S.wakeBusy = true; const d = await WK.probe(cap); S.wakeBusy = false;
+      if (d.hit === false) { setMode(S.mode === "sleep" ? "sleep" : "rest"); return; } // not for me: nothing transcribed
+      if (d.hit === true) {
+        cap.woke = true; wake();
+        if (WK.short(cap)) { if (WK.words(d.rest) >= 2) send(d.rest, true); else { chime("wake"); replyYes(); } return; }
+      } // hit null: the detector is unavailable, use the old transcribe-and-match path
+    }
     S.transcribing = true; setMode("thinking");
     let text = "", err = "";
     try {
@@ -873,7 +887,11 @@
     clearTimeout(S.winTimer);
     S.winTimer = setTimeout(() => { if (S.win === kind && !S.capture && !S.transcribing) { S.win = null; setMode("rest"); } }, ms + 50);
   }
+  function probeEarly(cap) {
+    WK.probe(cap).then(d => { if (S.capture === cap && d.hit === true) { cap.woke = true; wake(); setMode("listening"); } });
+  }
   function handleUtterance(text, cap) {
+    if (cap && cap.woke) { const w = matchWake(text), cmd = w.hit ? w.rest : text; if (WK.words(cmd) >= 2) send(cmd, true); else { chime("wake"); replyYes(); } return; }
     const inWin = S.win && performance.now() < S.winUntil + 1500;
     if (cap && (cap.ptt || cap.auto || cap.live)) { const w = matchWake(text); send(w.hit && w.rest ? w.rest : text, true); return; }
     if (inWin) { S.win = null; const w = matchWake(text); send(w.hit && w.rest ? w.rest : text, true); return; }
