@@ -35,6 +35,7 @@ a = Analysis(
         "atelier_hub",
         "atelier_semantic",
         "atelier_backup",
+        "atelier_connectors",
         "atelier_scheduler",
         "psutil",
         "keyring",

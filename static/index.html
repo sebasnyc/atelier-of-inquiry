@@ -3261,6 +3261,19 @@
             </div>
 
             <div class="set-sec">
+              <h4>Calendar &amp; mail <span><button type="button" class="btn" data-test="calendar">Test calendar</button> <button type="button" class="btn" data-test="mail">Test mail</button></span></h4>
+              <div class="set-row"><span>Calendar link</span><input type="password" data-secret="calendar_ics_url" data-ph="paste secret iCal address (https://…/basic.ics)" autocomplete="off" /></div>
+              <p class="set-hint">Google Calendar: Settings → your calendar → Integrate calendar → <em>Secret address in iCal format</em>. Read-only; the link is kept in your system keychain like an API key.</p>
+              <div class="set-test" data-test-out="calendar"></div>
+              <div class="set-row"><span>IMAP server</span><input type="text" data-k="imap_host" placeholder="imap.gmail.com" /></div>
+              <div class="set-row"><span>Mail user</span><input type="text" data-k="imap_user" placeholder="you@gmail.com" autocomplete="off" /></div>
+              <div class="set-row"><span>App password</span><input type="password" data-secret="imap_password" data-ph="paste app password" autocomplete="off" /></div>
+              <p class="set-hint">Optional. Uses IMAP over SSL with an app password (Gmail: Google Account → Security → App passwords). I only read the sender, subject and date of recent unread mail — nothing is marked read, sent, moved or deleted. Use “forget” to clear a saved link or password.</p>
+              <div class="set-row"><span>In the brief</span><div style="display:flex;gap:12px;flex-wrap:wrap;"><label class="atelier-toggle"><input type="checkbox" data-k="calendar_in_brief" /><span>today's events</span></label><label class="atelier-toggle"><input type="checkbox" data-k="mail_in_brief" /><span>unread mail</span></label></div></div>
+              <div class="set-test" data-test-out="mail"></div>
+            </div>
+
+            <div class="set-sec">
               <h4>Presence</h4>
               <div class="set-row"><span>Speak replies</span><label class="atelier-toggle"><input type="checkbox" data-k="speak_replies" /><span>read answers aloud</span></label></div>
               <div class="set-row"><span>Replies</span><div class="seg">
@@ -9885,7 +9898,7 @@
         f.querySelectorAll("[data-secret]").forEach(el => {
           const has = !!st["has_" + el.dataset.secret];
           el.value = ""; delete el.dataset.clear;
-          el.placeholder = has ? "saved — type to replace" : "paste key";
+          el.placeholder = has ? "saved — type to replace" : (el.dataset.ph || "paste key");
           let fg = el.parentElement.querySelector(".forget");
           if (has && !fg) {
             fg = document.createElement("button"); fg.type = "button"; fg.className = "btn forget"; fg.textContent = "forget";
