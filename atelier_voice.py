@@ -28,7 +28,9 @@ OPENAI_URL = "https://api.openai.com/v1"
 FISH_ENDPOINT = "https://api.fish.audio/v1/tts"
 FISH_MODELS = ("s2.1-pro-free", "s3-pro-free", "s2.1-pro", "s2-pro", "s3-pro")
 FISH_FREE = ("s2.1-pro-free", "s3-pro-free")
+FISH_FALLBACK = "s3-pro-free"  # Fish's documented free model for accounts with no API credit
 FISH_LAST_ERROR = {"text": ""}
+_FISH_TOLD = {"done": False}
 MAX_AUDIO_IN = 25 * 1024 * 1024
 MAX_AUDIO_OUT = 20 * 1024 * 1024
 MAX_TRANSCRIPT = 8000
@@ -380,15 +382,20 @@ def _fish_tts(text: str, s: dict[str, Any], model: str | None = None) -> tuple[b
             data = r.read(MAX_AUDIO_OUT + 1)
     except urllib.error.HTTPError as e:
         status = e.code
+        code = (e.headers.get("x-fish-error-code") or "") if e.headers else ""
         msg = ""
         try:
             body = json.loads(e.read(4000).decode("utf-8", "replace") or "{}")
             msg = str(body.get("message") or body.get("detail") or body.get("reason") or "")[:160]
         except Exception:
             pass
-        hint = {401: "the API key was refused (check it in settings)",
-                402: f"Fish Audio wants payment for {model} (no credits on the account); pick a -free model",
-                403: "Fish Audio refused this request (the voice ID may be private or wrong)",
+        hint = {400: "Fish Audio rejected the request (often a voice ID that doesn't exist)",
+                401: "the API key was refused (check it on Fish Audio's API Keys page and in settings)",
+                402: (f"this API key hit its spending limit (raise it on Fish Audio's API Keys page)"
+                      if code == "api_key_spend_limit_exceeded" else
+                      f"no API credit for {model} (check the balance on Fish Audio's API Billing page)"),
+                403: f"this API key isn't allowed to do this ({code or 'permission'}; check the key's scopes)",
+                429: "too many requests at once to Fish Audio, try again shortly",
                 503: "Fish Audio is busy, try again shortly"}.get(status, f"HTTP {status}")
         FISH_LAST_ERROR["text"] = hint + (f": {msg}" if msg else "")
     except Exception as e:
@@ -402,10 +409,18 @@ def _fish_tts(text: str, s: dict[str, Any], model: str | None = None) -> tuple[b
         else:
             return data, "audio/mpeg"
     # A paid model with no credits: fall back to the free tier so Atelier still speaks in the chosen voice.
+    # Only when the chosen paid model truly can't be used (no credit / spend limit): speak with the free model and say so once.
     if status == 402 and model not in FISH_FREE:
         first = FISH_LAST_ERROR["text"]
-        res = _fish_tts(text, s, model="s2.1-pro-free")
-        FISH_LAST_ERROR["text"] = first + ("; used s2.1-pro-free instead" if res else "; s2.1-pro-free failed too: " + FISH_LAST_ERROR["text"])
+        res = _fish_tts(text, s, model=FISH_FALLBACK)
+        FISH_LAST_ERROR["text"] = first + (f"; used {FISH_FALLBACK} instead" if res else f"; {FISH_FALLBACK} failed too: " + FISH_LAST_ERROR["text"])
+        if res and not _FISH_TOLD["done"]:
+            _FISH_TOLD["done"] = True
+            try:
+                import atelier_scheduler
+                atelier_scheduler.publish("bubble", f"Fish Audio: {first}. I'm using the free {FISH_FALLBACK} model until that's fixed.")
+            except Exception:
+                _LOG.warning("fish fallback notice failed")
         return res
     return None
 
