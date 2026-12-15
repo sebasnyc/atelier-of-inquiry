@@ -90,7 +90,7 @@
     return [v[0] * c + x[0] * s + a[0] * d * (1 - c), v[1] * c + x[1] * s + a[1] * d * (1 - c), v[2] * c + x[2] * s + a[2] * d * (1 - c)];
   }
 
-  let cB = null, cF = null, xB, xF, ferro = null, fq = 0.75;
+  let cB = null, cF = null, xB, xF, ferro = null, fq = 0.75, fSlow = 0, fFast = 0, fAvg = 0, revives = 0;
   function layers(w, h) {
     if (!cB) { cB = document.createElement("canvas"); cF = document.createElement("canvas"); xB = cB.getContext("2d"); xF = cF.getContext("2d"); }
     if (cB.width !== w || cB.height !== h) { cB.width = cF.width = w; cB.height = cF.height = h; }
@@ -98,6 +98,8 @@
   }
   function getFerro() {
     if (ferro === null && window.AtelierFerro) { try { ferro = window.AtelierFerro.create(); } catch { ferro = { ok: false }; } }
+    // a lost GL context (GPU reset, window move/resize on some drivers) comes back instead of leaving the flat fallback for good
+    if (ferro && ferro.lost && !ferro.reviving && revives < 4) { const dead = ferro; dead.reviving = true; revives++; setTimeout(() => { if (ferro === dead) ferro = null; }, 1200); }
     return ferro && ferro.ok ? ferro : null;
   }
 
@@ -250,7 +252,9 @@
       let img = null;
       try { img = F.render(pw, ph, t, p3); } catch { img = null; }
       const dt2 = performance.now() - t0;
-      if (dt2 > 22) fq = Math.max(0.5, fq - 0.05); else if (dt2 < 9) fq = Math.min(1, fq + 0.02);
+      fAvg = fAvg ? fAvg * 0.9 + Math.min(dt2, 60) * 0.1 : dt2;
+      fSlow = fAvg > 22 ? fSlow + 1 : 0; fFast = fAvg < 9 ? fFast + 1 : 0;
+      if (fSlow > 45) { fq = Math.max(0.5, fq - 0.05); fSlow = 0; fAvg = 16; } else if (fFast > 90) { fq = Math.min(1, fq + 0.02); fFast = 0; }
       if (img) ctx.drawImage(img, 0, 0, pw, ph);
     } else {
       fallbackLiquid(ctx, t, { cx, cy, Rs, Rc, E, B, mode: mode === "sleep" ? "rest" : mode, iv, C, dpr, P, Mo, drops, front: false });

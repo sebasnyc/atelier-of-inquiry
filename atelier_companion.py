@@ -349,7 +349,7 @@ def _persona(conn: sqlite3.Connection, agent_on: bool = False) -> str:
     try:
         return brain.persona_prompt(ctx)
     except Exception:
-        return f"You are {NAME}, the resident intelligence of the Atelier of Inquiry. Be calm, precise and brief."
+        return "You are Atelier (one word), the resident intelligence of the Atelier of Inquiry. Be calm, precise and brief."
 
 
 # -------------------------- individual skills ------------------------------

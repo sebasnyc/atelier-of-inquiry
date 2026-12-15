@@ -83,6 +83,18 @@ Ollama has **no password**: anyone on that network can use it. Only do this on a
 
 Search embeddings are separate: the laptop keeps using its own `nomic-embed-text` (small, fine on the laptop). To use the desktop's for embeddings too, set `ATELIER_OLLAMA_URL=http://192.168.1.42:11434` on the laptop; the vectors are the same as long as the embedding model name is the same.
 
+## Local transcription through Ollama
+
+Ollama can also do speech-to-text, so your voice never leaves the PC. Pull the audio model once (it's about the size of a small chat model):
+
+```powershell
+ollama pull gemma4:e2b
+```
+
+Then Settings → Ears → **Ollama (local, private)**. The model field (`ollama_stt_model`) defaults to `gemma4:e2b`. Atelier sends the recording as WAV to `/v1/audio/transcriptions` on the same Ollama URL the brain uses (`local_base_url`), so a desktop Ollama on your LAN works for transcription too. The first clip after a restart is slower while the model loads; requests time out after 120 s.
+
+If Ollama isn't running or the model isn't pulled, the error says which (and the command to fix it). When built-in Whisper (`faster-whisper`) is installed, Atelier falls back to it for that clip and logs the reason. `scripts\setup_local_ai.ps1` asks whether to pull `gemma4:e2b` (default no).
+
 ## Comparing models
 
 `scripts/eval_answers.py` runs eval questions through the same RAG chat path the app uses and scores speed and citations, without touching your settings:

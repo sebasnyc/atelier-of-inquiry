@@ -683,7 +683,7 @@
     }
 
     /* ============================================================
-       IV. LOCAL J.A.R.V.I.S. CONSOLE & AUDIO-REACTIVE ORB
+       IV. LOCAL ATELIER CONSOLE & AUDIO-REACTIVE ORB
        ============================================================ */
     .jarvis-shell {
       background: var(--surface);
@@ -3192,6 +3192,7 @@
                 <select data-k="ears_provider">
                   <option value="builtin">Built-in Whisper (local)</option>
                   <option value="local">Local server (OpenAI-compatible)</option>
+                  <option value="ollama">Ollama (local, private)</option>
                   <option value="groq">Groq</option>
                   <option value="openai">OpenAI</option>
                   <option value="openrouter">OpenRouter</option>
@@ -3206,6 +3207,10 @@
               <div class="set-sub" data-when="ears_provider=local">
                 <div class="set-row"><span>Base URL</span><input type="url" data-k="ears_local_url" placeholder="http://127.0.0.1:8000/v1" /></div>
                 <div class="set-row"><span>Model</span><input type="text" data-k="ears_local_model" placeholder="whisper-1" /></div>
+              </div>
+              <div class="set-sub" data-when="ears_provider=ollama">
+                <div class="set-row"><span>Model</span><input type="text" data-k="ollama_stt_model" placeholder="gemma4:e2b" /></div>
+                <p class="set-hint">Uses the Ollama URL from Brain. First run <code>ollama pull gemma4:e2b</code>. Falls back to built-in Whisper if Ollama fails.</p>
               </div>
               <div class="set-sub" data-when="ears_provider=groq">
                 <div class="set-row"><span>Model</span><input type="text" data-k="groq_model" placeholder="whisper-large-v3-turbo" /></div>
@@ -3238,7 +3243,7 @@
                 <div class="set-row"><span>Pace</span><input type="range" min="-5" max="5" step="1" data-k="voice_rate" /></div>
               </div>
               <div class="set-sub" data-when="voice_provider=fish">
-                <div class="set-row"><span>Model</span><select data-k="fish_model"><option value="s2.1-pro-free">s2.1-pro-free</option><option value="s2.1-pro">s2.1-pro</option><option value="s2-pro">s2-pro</option></select></div>
+                <div class="set-row"><span>Model</span><select data-k="fish_model"><option value="s2.1-pro-free">s2.1-pro-free (free)</option><option value="s3-pro-free">s3-pro-free (free)</option><option value="s2.1-pro">s2.1-pro (paid)</option><option value="s2-pro">s2-pro (paid)</option><option value="s3-pro">s3-pro (paid)</option></select></div>
                 <div class="set-row"><span>Voice ID</span><input type="text" data-k="fish_voice" placeholder="reference id (optional)" /></div>
                 <div class="set-row"><span>API key</span><input type="password" data-secret="fish_api_key" autocomplete="off" /></div>
               </div>
@@ -3252,6 +3257,10 @@
                 <label><input type="radio" name="reply_mode" data-k="reply_mode" value="both" />Voice + bubbles</label>
                 <label><input type="radio" name="reply_mode" data-k="reply_mode" value="voice" />Voice</label>
                 <label><input type="radio" name="reply_mode" data-k="reply_mode" value="bubbles" />Bubbles</label>
+              </div></div>
+              <div class="set-row"><span>Mic</span><div class="seg">
+                <label><input type="radio" name="mic_mode" data-k="mic_mode" value="toggle" />Toggle on/off</label>
+                <label><input type="radio" name="mic_mode" data-k="mic_mode" value="push" />Push-to-talk</label>
               </div></div>
               <div class="set-row"><span>Hands-free</span><label class="atelier-toggle"><input type="checkbox" data-k="hands_free" /><span>always listening for my name</span></label></div>
               <div class="set-row"><span>Wake word</span><input type="text" data-k="wake_word" placeholder="atelier" /></div>
@@ -8403,7 +8412,7 @@
       else await refreshNotesTree(true);
     }
 
-    /* ---- IV. Local J.A.R.V.I.S. Console Controller ---- */
+    /* ---- IV. Local Atelier Console Controller ---- */
     let jarvisState = { initialized: false, sessionId: null, listening: false };
 
     function setOrbMode(label, energy) {
@@ -9148,8 +9157,12 @@
         flush();
         return out.join("");
       }
+      function spokenName(t) {
+        return String(t || "").replace(/\bA\s*\.\s*T\s*\.\s*E\s*\.\s*L\s*\.\s*I\s*\.\s*E\s*\.\s*R\b\.(?=\s+[A-Z])/g, "Atelier.")
+          .replace(/\bA\s*\.\s*T\s*\.\s*E\s*\.\s*L\s*\.\s*I\s*\.\s*E\s*\.\s*R\b\.?/g, "Atelier");
+      }
       function speechText(t) {
-        let s = String(t || "").split(/\n-{3,}\n/)[0];
+        let s = spokenName(String(t || "").split(/\n-{3,}\n/)[0]);
         s = s.replace(/```[\s\S]*?```/g, " ").replace(/`[^`]*`/g, " ")
           .replace(/\[(?:Paper|Vault)[^\]]*\]/gi, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
           .replace(/https?:\/\/\S+/g, "").replace(/^#+\s*/gm, "").replace(/[*_#>|]/g, "")

@@ -62,7 +62,7 @@ thread with a queued Signal). Same loopback guard as all other routes.
   archive + `openReader(id, page)`; `#companion/settings` → companion view with settings drawer open.
 - `atelier_brain.DEFAULTS["reply_mode"] = "both"` validated in (`both`,`voice`,`bubbles`); settings drawer gets a "Replies" radio.
 
-## v4 — JARVIS HUD (orb.html)
+## v4 — Atelier HUD (orb.html)
 **States.** Base modes `rest · listening · thinking · speaking · sleep` (one at a time, `setMode`). Overlays, layered on any base:
 `tool` (cyan data-ring pulse, fx.tool decays over ~1.4 s, re-armed by each `tool` event) and `alert` (amber halo + shock rings,
 held ≥ 8 s or until Esc). `setMode("tool")` / `setMode("alert")` map to the overlays. All transitions are smoothed inside the renderer

@@ -92,7 +92,7 @@ TEMPLATES = {
         ("<|start_header_id|>user<|end_header_id|>\n\n", "<|start_header_id|>assistant<|end_header_id|>\n\n")),
 }
 
-SYSTEM = ("You are A.T.E.L.I.E.R., Sebastian's research archivist. Answer only from the retrieved passages, "
+SYSTEM = ("You are Atelier, Sebastian's research archivist. Answer only from the retrieved passages, "
           "cite every claim as (Title, p. N), and if the passages don't contain the answer, say so plainly instead of guessing.")
 
 

@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "training" / "data"
 
 SYSTEM = (
-    "You are A.T.E.L.I.E.R., Sebastian's research archivist. Answer only from the retrieved passages, "
+    "You are Atelier, Sebastian's research archivist. Answer only from the retrieved passages, "
     "cite every claim as {cite}, and if the passages don't contain the answer, say so plainly instead of guessing."
 )
 CITE = {"title": "(Title, p. N)", "id": "[Paper #ID, p. N]"}
@@ -257,7 +257,7 @@ def main() -> int:
     ap.add_argument("--ctx", type=int, default=3, help="sft: passages per prompt")
     ap.add_argument("--cite-style", default="id", choices=["title", "id"])
     ap.add_argument("--include-vault", action="store_true", help="also use your vault notes (private)")
-    ap.add_argument("--include-chats", action="store_true", help="sft: also use good past Jarvis exchanges (private)")
+    ap.add_argument("--include-chats", action="store_true", help="sft: also use good past Atelier chat exchanges (private)")
     ap.add_argument("--model", default=os.environ.get("ATELIER_TRAIN_LLM_MODEL", "qwen2.5:7b"))
     ap.add_argument("--llm-url", default=os.environ.get("ATELIER_TRAIN_LLM_URL", "http://127.0.0.1:11434"))
     ap.add_argument("--api-key", default=os.environ.get("ATELIER_TRAIN_LLM_KEY", ""))
@@ -488,7 +488,8 @@ def make_sft(llm: LLM, it: dict, c: str, sysmsg: str, pool: list, by_paper: dict
                       "kind": "negative" if neg else "grounded"}}]
 
 
-BAD = re.compile(r"\b(error|traceback|couldn'?t reach|offline|not running|failed|exception)\b", re.I)
+BAD = re.compile(r"\b(error|traceback|couldn'?t reach|offline|not running|failed|exception|j\.?a\.?r\.?v\.?i\.?s)\b", re.I)
+STYLISED = re.compile(r"\bA\s*\.\s*T\s*\.\s*E\s*\.\s*L\s*\.\s*I\s*\.\s*E\s*\.\s*R\b\.?(?!\s+[A-Z])")
 CORRECTION = re.compile(r"^\s*(no[,. ]|wrong|that'?s not|incorrect|not what i)", re.I)
 
 
@@ -502,13 +503,13 @@ def chat_examples(conn, done: set) -> list[dict]:
         nxt = rows[i + 2] if i + 2 < len(rows) else None
         if nxt is not None and nxt["session_id"] == r["session_id"] and nxt["role"] == "user" and CORRECTION.match(nxt["content"]):
             continue
-        uc, rc = u["content"].strip(), r["content"].strip()
+        uc, rc = u["content"].strip(), STYLISED.sub("Atelier", r["content"].strip())
         if len(uc) < 8 or not (40 <= len(rc) <= 4000) or BAD.search(rc):
             continue
         cid = f"j{r['id']}"
         if cid in done:
             continue
-        out.append({"messages": [{"role": "system", "content": "You are A.T.E.L.I.E.R., Sebastian's research archivist and chief of staff. Calm, precise, brief."},
+        out.append({"messages": [{"role": "system", "content": "You are Atelier, Sebastian's research archivist and chief of staff. Calm, precise, brief."},
                                  {"role": "user", "content": uc}, {"role": "assistant", "content": rc}],
                     "meta": {"chunk_id": cid, "paper_id": None, "license": "chat", "kind": "chat"}})
     return out

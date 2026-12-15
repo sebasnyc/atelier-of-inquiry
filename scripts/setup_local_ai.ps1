@@ -26,6 +26,10 @@ if ($Model -like "qwen3.5*") {
 
 Run ollama @("pull", $Model)
 Run ollama @("pull", $Embed)
+# Optional: local speech-to-text through Ollama (Settings > Ears > "Ollama (local, private)")
+Write-Host "`nOptional: gemma4:e2b lets Ollama transcribe your voice on this PC. It's a download about the size of a small chat model (a few GB)." -ForegroundColor Yellow
+$stt = Read-Host "Pull gemma4:e2b for local transcription? [y/N]"
+if ($stt -match '^(y|yes)$') { Run ollama @("pull", "gemma4:e2b") } else { Write-Host "Skipped. Later: ollama pull gemma4:e2b" }
 Run $Python @("-m", "pip", "install", "-r", "requirements.txt", "-r", "requirements-optional.txt")
 if ($PSBoundParameters.ContainsKey("Model")) {
     # pin the chosen model so Atelier doesn't auto-pick another pulled one

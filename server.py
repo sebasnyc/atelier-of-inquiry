@@ -1043,7 +1043,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                         return
                     reply = atelier_brain.complete(
                         [{"role": "system", "content": "Reply with one short sentence."},
-                         {"role": "user", "content": "Say hello as A.T.E.L.I.E.R. in under ten words."}],
+                         {"role": "user", "content": "Say hello as Atelier in under ten words."}],
                         max_tokens=40,
                     )
                     self._send_json({"ok": bool(reply.strip()), "detail": f"{st.get('label')}: {reply.strip()[:160]}"})
@@ -1058,6 +1058,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                     else:
                         vp = atelier_brain.load_settings().get("voice_provider")
                         detail = "voice is off" if vp == "off" else "no server audio; the app will use the browser voice"
+                        if vp == "fish" and atelier_voice.FISH_LAST_ERROR.get("text"):
+                            detail = atelier_voice.FISH_LAST_ERROR["text"] + " — using the browser voice for now"
                         self._send_json({"ok": vp in ("browser", "system"), "detail": f"{vs.get('voice')}: {detail}"})
                 else:
                     self._send_json({"error": "target must be brain, ears or voice"}, status=400)

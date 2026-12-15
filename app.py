@@ -447,6 +447,8 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
                 self.setWindowIcon(app_icon)
             self.zone: tuple[int, int, int, int] | None = None
             self._press: QPoint | None = None
+            self._held = None  # (widget, press event) held back until we know a drag-zone press is a click
+            self._replaying = False
             self._filtered: set[int] = set()
             self._store = QSettings("AtelierOfInquiry", "ATELIER")
             lay = QVBoxLayout(self)
@@ -458,7 +460,11 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
             self.view.page().setBackgroundColor(QColor(0, 0, 0, 0))
             self.view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             self.view.customContextMenuRequested.connect(lambda p: orb_menu.popup(self.view.mapToGlobal(p)))
-            self.view.loadFinished.connect(lambda _ok: self._hook_input())
+            self.view.loadFinished.connect(lambda _ok: (self._hook_input(), self._unzoom()))
+            # the orb never zooms: Ctrl+wheel / pinch are eaten in eventFilter, and any zoom that slips through snaps back
+            zsig = getattr(self.view.page(), "zoomFactorChanged", None)
+            if zsig is not None:
+                zsig.connect(lambda *_: QTimer.singleShot(0, self._unzoom))
             lay.addWidget(self.view)
             self._save_timer = QTimer(self, singleShot=True, interval=400)
             self._save_timer.timeout.connect(self._save_pos)
@@ -489,10 +495,17 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
 
         def set_size(self, w: int, h: int) -> None:
             g = self.geometry()
-            self.setGeometry(*anchored_rect((g.x(), g.y(), g.width(), g.height()), w, h, _work(g.center())))
+            r = anchored_rect((g.x(), g.y(), g.width(), g.height()), w, h, _work(g.center()))
+            if r != (g.x(), g.y(), g.width(), g.height()):
+                self.setGeometry(*r)
 
         def set_zone(self, x: int, y: int, w: int, h: int) -> None:
             self.zone = (x, y, w, h)
+            self._unzoom()
+
+        def _unzoom(self) -> None:
+            if abs(self.view.zoomFactor() - 1.0) > 1e-3:
+                self.view.setZoomFactor(1.0)
 
         def focus_input(self) -> None:
             self.show()
@@ -507,19 +520,53 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
                     self._filtered.add(id(w))
                     w.installEventFilter(self)
 
+        def _replay(self, obj, ev) -> None:
+            self._replaying = True
+            try:
+                QApplication.sendEvent(obj, ev)
+            finally:
+                self._replaying = False
+
         def eventFilter(self, obj, ev) -> bool:
+            if self._replaying:
+                return False
             t = ev.type()
-            if t == QEvent.Type.MouseButtonPress and ev.button() == Qt.MouseButton.LeftButton:
+            E = QEvent.Type
+            if t == E.Wheel and ev.modifiers() & Qt.KeyboardModifier.ControlModifier:
+                return True  # Ctrl+wheel / touchpad pinch → no zoom
+            if t == E.NativeGesture and ev.gestureType() in (Qt.NativeGestureType.ZoomNativeGesture, Qt.NativeGestureType.SmartZoomNativeGesture):
+                return True
+            left = Qt.MouseButton.LeftButton
+            if t in (E.MouseButtonPress, E.MouseButtonDblClick) and ev.button() == left:
                 p = ev.position()
-                self._press = ev.globalPosition().toPoint() if in_zone(p.x(), p.y(), self.zone) else None
-            elif t == QEvent.Type.MouseMove and self._press is not None and ev.buttons() & Qt.MouseButton.LeftButton:
-                if (ev.globalPosition().toPoint() - self._press).manhattanLength() > 5:
-                    self._press = None
-                    h = self.windowHandle()
-                    if h is not None and h.startSystemMove():
-                        return True
-            elif t == QEvent.Type.MouseButtonRelease:
-                self._press = None
+                if in_zone(p.x(), p.y(), self.zone):
+                    # Hold the press back: a drag then never reaches the page as a press without a release (stuck
+                    # pointer state, a stray click → mic toggle after the move). A plain click is replayed on release.
+                    from PySide6.QtGui import QMouseEvent
+                    held = QMouseEvent(t, ev.position(), ev.scenePosition(), ev.globalPosition(), ev.button(), ev.buttons(), ev.modifiers())
+                    held.setTimestamp(ev.timestamp())
+                    self._press, self._held = ev.globalPosition().toPoint(), (obj, held)
+                    return True
+                self._press = self._held = None
+            elif t == E.MouseMove and self._press is not None:
+                if ev.buttons() & left:
+                    if (ev.globalPosition().toPoint() - self._press).manhattanLength() > 5:
+                        self._press = self._held = None
+                        h = self.windowHandle()
+                        if h is not None:
+                            h.startSystemMove()
+                    return True
+                self._press = self._held = None  # button went up somewhere we didn't see
+            elif t == E.MouseButtonRelease and ev.button() == left:
+                held, self._held = self._held, None
+                pressed, self._press = self._press, None
+                if pressed is not None and held is not None:
+                    from PySide6.QtGui import QMouseEvent
+                    rel = QMouseEvent(t, ev.position(), ev.scenePosition(), ev.globalPosition(), ev.button(), ev.buttons(), ev.modifiers())
+                    rel.setTimestamp(ev.timestamp())
+                    self._replay(held[0], held[1])
+                    self._replay(obj, rel)
+                    return True
             return False
 
         def toggle(self) -> None:

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no" />
 <title>A.T.E.L.I.E.R.</title>
 <style>
   :root {
@@ -32,7 +32,9 @@
     --sage: #ffb347; --rose: #ff8a6b; --amber: #ffb347; --data: #78ecff; --on-accent: #03121a;
     --shadow: 0 10px 28px rgba(0, 6, 12, 0.5), 0 0 0 1px rgba(95, 220, 255, 0.04);
   }
-  html, body { margin: 0; height: 100%; background: transparent !important; overflow: hidden; }
+  html, body { margin: 0; height: 100%; background: transparent !important; overflow: hidden; touch-action: pan-x pan-y; overscroll-behavior: none; }
+  :focus { outline: none; }
+  canvas, svg { display: block; -webkit-tap-highlight-color: transparent; }
   body { font-family: var(--body); color: var(--ink); user-select: none; -webkit-font-smoothing: antialiased; }
   #col {
     position: fixed; left: 0; right: 0; bottom: 0;
@@ -156,9 +158,10 @@
   #status {
     position: absolute; top: 2px; left: 0; display: flex; align-items: center; gap: 5px; max-width: 150px;
     font-family: var(--mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-dim);
-    opacity: .5; transition: opacity .3s; pointer-events: none; white-space: nowrap;
+    opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap;
   }
-  #stage:hover #status { opacity: 1; }
+  /* brain/status line sat at the window's top-left at half opacity (the "blotch"): now only on hover */
+  #stage:hover #status { opacity: .9; }
   #status .dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-dim); }
   #status .dot.ok { background: var(--sage); box-shadow: 0 0 6px var(--sage); }
   body.solarcore #status .dot.ok { background: var(--data); box-shadow: 0 0 6px var(--data); }
@@ -187,6 +190,10 @@
   .pill.on, .pill.rec { background: var(--violet); color: var(--on-accent); border-color: var(--violet); }
   .pill.rec { animation: pulse 1.2s infinite; }
   @keyframes pulse { 50% { box-shadow: 0 0 0 5px var(--rule); } }
+  #micBtn { display: inline-flex; align-items: center; gap: 6px; }
+  #micBtn::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-dim); opacity: .6; flex: none; }
+  #micBtn.live::before { background: var(--rose); opacity: 1; box-shadow: 0 0 6px var(--rose); }
+  #micBtn.live { background: var(--violet); color: var(--on-accent); border-color: var(--violet); }
   .pill.dot { padding: 6px 10px; letter-spacing: 0; }
   #menu {
     position: absolute; bottom: calc(100% + 8px); right: -6px; min-width: 220px; display: none; z-index: 5;
@@ -232,7 +239,7 @@
   </div>
   <div id="controls">
     <button class="pill glass" id="typeBtn" type="button" title="Type a message (/ or T)">Type</button>
-    <button class="pill glass" id="micBtn" type="button" title="Hold to talk — or hold Space">Hold mic</button>
+    <button class="pill glass" id="micBtn" type="button" title="Click to turn the mic on or off (Space)" aria-pressed="false">Mic off</button>
     <button class="pill glass dot" id="moreBtn" type="button" title="More (or right-click the orb)" aria-label="More" aria-haspopup="menu" aria-expanded="false">⋯</button>
     <div id="menu" role="menu" aria-label="A.T.E.L.I.E.R. menu">
       <div class="hd">THE ATELIER</div>
@@ -245,6 +252,7 @@
       <div class="hd">COMPANION</div>
       <button role="menuitem" id="mReply">Replies <small id="mReplyV">both</small></button>
       <button role="menuitem" id="mVoice">Voice <small id="mVoiceV">on · M</small></button>
+      <button role="menuitem" id="mMic">Mic <small id="mMicV">toggle on/off</small></button>
       <button role="menuitem" id="mHands">Hands-free <small id="mHandsV">off</small></button>
       <button role="menuitem" id="mTheme">Theme <small id="mThemeV">deep plum</small></button>
       <button role="menuitem" id="mHistory">History <small id="mHistoryV">hidden</small></button>
@@ -267,7 +275,8 @@
     ac: null, mic: null, out: null, capture: null, preroll: [], prerollLen: 0,
     vad: { floor: 0.006, hot: 0 }, transcribing: false, win: null, winUntil: 0, winTimer: 0,
     playing: null, synthPulse: 0, busy: false, sid: null, history: [], showHistory: false,
-    desktop: null, lastSize: "", lastZone: "", pendingWake: false, typing: false,
+    desktop: null, lastSize: "", lastZone: "", expH: 0, pendingWake: false, typing: false,
+    micMode: "toggle", live: false, liveStarting: false,
     toolAt: -1e9, toolAmp: 0, alertUntil: 0, alert: 0, lastActive: performance.now(), hover: false, pushQ: [], turnTools: 0,
   };
   let ctx = null, cw = 0, ch = 0, dpr = 1, raf = 0, lastFrame = 0, idleT = 0;
@@ -331,8 +340,11 @@
       for (const k of col.children) if (getComputedStyle(k).display !== "none") need += k.scrollHeight + 6;
       if ($("menu").classList.contains("on")) need = Math.max(need, $("menu").offsetHeight + $("stage").offsetHeight + 70);
       if ($("toast").classList.contains("on")) need += 40;
-      h = Math.max(340, Math.min(680, Math.ceil(need)));
-    }
+      // every native resize repaints the transparent window a frame late, so grow in coarse steps and
+      // never shrink while expanded — a streaming reply no longer resizes (and jolts) the window per line
+      h = Math.max(340, Math.min(680, Math.ceil(need / 80) * 80), S.expH);
+      S.expH = h;
+    } else S.expH = 0;
     const key = w + "x" + h;
     if (key !== S.lastSize) { S.lastSize = key; winOp({ action: "size", w, h }); }
     requestAnimationFrame(() => {
@@ -343,6 +355,12 @@
   }
   new ResizeObserver(relayout).observe($("col"));
   window.addEventListener("resize", () => { S.lastZone = ""; relayout(); });
+  // the orb never zooms: Ctrl+wheel, touchpad pinch (arrives as Ctrl+wheel), Ctrl +/-/0, Safari-style gestures
+  window.addEventListener("wheel", e => { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, { passive: false, capture: true });
+  window.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && ["+", "=", "-", "_", "0"].includes(e.key)) e.preventDefault();
+  }, { capture: true });
+  for (const g of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(g, e => e.preventDefault(), { passive: false });
 
   /* ---------- settings & status line ---------- */
   async function loadSettings() {
@@ -352,6 +370,7 @@
       S.replyMode = ["both", "voice", "bubbles"].includes(s.reply_mode) ? s.reply_mode : ls.get("reply_mode", "both");
       S.handsFree = !!s.hands_free; S.wake = s.wake_word || "atelier"; S.ears = s.ears_provider || "builtin"; S.voice = s.voice_provider || "system";
       S.muted = s.speak_replies === false;
+      setMicMode(s.mic_mode === "push" ? "push" : "toggle");
     } catch {}
     try {
       const a = await (await fetch("/api/companion/ambient")).json();
@@ -376,6 +395,7 @@
     $("mHistoryV").textContent = S.showHistory ? "shown" : "hidden";
     $("mVoiceV").textContent = (S.muted ? "muted" : "on") + " · M";
     $("mThemeV").textContent = THEME_NAMES[S.theme];
+    $("mMicV").textContent = S.micMode === "push" ? "push-to-talk" : "toggle on/off";
   }
   const speakOn = () => S.replyMode !== "bubbles" && !S.muted && S.voice !== "off";
   const bubblesOn = () => S.replyMode !== "voice";
@@ -391,12 +411,21 @@
     if (m === "tool") { pulseTool(); return; }
     if (m === "alert") { raiseAlert(8000); return; }
     if (!MODES.includes(m)) return;
+    if (m === "sleep" && S.live) { S.live = false; if (!S.capture && !S.handsFree) releaseMic(); }
+    if (m === "rest" && S.live) m = "listening"; // toggle mic on: idle means listening
     if (m !== "sleep") touch();
     S.mode = m;
     paintWord();
-    const mb = $("micBtn"); mb.classList.toggle("rec", !!S.capture); mb.textContent = S.capture ? "Listening" : m === "speaking" ? "Stop" : "Hold mic";
-    if (m === "rest" || m === "sleep") drainPush();
+    paintMic();
+    if (m === "rest" || m === "sleep" || (m === "listening" && S.live && !S.capture)) drainPush();
     loop();
+  }
+  function paintMic() {
+    const mb = $("micBtn"), push = S.micMode === "push", on = !push && S.live;
+    mb.classList.toggle("rec", !!S.capture); mb.classList.toggle("live", on); mb.setAttribute("aria-pressed", String(on));
+    mb.textContent = push ? (S.capture ? "Listening" : S.mode === "speaking" ? "Stop" : "Hold mic")
+      : S.live ? "Mic on" : S.mode === "speaking" ? "Stop" : "Mic off";
+    mb.title = push ? "Hold to talk — or hold Space" : S.live ? "Mic is on — click to turn it off (Space)" : "Click to turn the mic on (Space)";
   }
   function paintWord() {
     const w = $("word"), now = performance.now(), m = S.forced ? S.forced.mode : S.mode;
@@ -436,8 +465,12 @@
     }
     flush(); return out.join("");
   }
+  function spokenName(t) {
+    return String(t || "").replace(/\bA\s*\.\s*T\s*\.\s*E\s*\.\s*L\s*\.\s*I\s*\.\s*E\s*\.\s*R\b\.(?=\s+[A-Z])/g, "Atelier.")
+      .replace(/\bA\s*\.\s*T\s*\.\s*E\s*\.\s*L\s*\.\s*I\s*\.\s*E\s*\.\s*R\b\.?/g, "Atelier");
+  }
   function speechText(t) {
-    let s = String(t || "").split(/\n\s*-{3,}\s*\n/)[0];
+    let s = spokenName(String(t || "").split(/\n\s*-{3,}\s*\n/)[0]);
     s = s.replace(/```[\s\S]*?```/g, " ").replace(/`[^`]*`/g, " ").replace(/\[(?:Paper|Vault)[^\]]*\]/gi, "")
       .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/https?:\/\/\S+/g, "").replace(/^#+\s*/gm, "").replace(/[*_#>|]/g, "")
       .replace(/\be\.g\./gi, "for example").replace(/\bi\.e\./gi, "that is").replace(/\s+/g, " ").trim();
@@ -635,7 +668,7 @@
   function afterReply() {
     if (S.mode === "speaking") setMode("rest");
     if (S.replyMode === "voice") captionDone();
-    if (S.handsFree && S.mic) openWindow("followup", 6000);
+    if (S.handsFree && S.mic && !S.live) openWindow("followup", 6000);
     else if (S.mode !== "listening") setMode("rest");
   }
 
@@ -679,14 +712,15 @@
       if (rms > thr) { cap.voiced += frameMs; cap.quiet = 0; } else cap.quiet += frameMs;
       const secs = cap.len / TARGET_SR;
       if (!cap.ptt) {
-        if ((cap.voiced > 300 && cap.quiet > (cap.auto ? 1300 : 750)) || secs > (cap.auto ? 14 : 12)) finishCapture();
+        if ((cap.voiced > 300 && cap.quiet > (cap.auto ? 1300 : cap.live ? 900 : 750)) || secs > (cap.auto ? 14 : cap.live ? 20 : 12)) finishCapture();
         else if (cap.auto && cap.voiced < 120 && secs > 7) cancelCapture("I didn't catch anything.");
       } else if (secs > 20) finishCapture();
       return;
     }
-    if (!S.handsFree || S.transcribing || S.busy || S.mode === "thinking" || S.mode === "speaking") { S.vad.hot = 0; return; }
+    if ((!S.handsFree && !S.live) || S.transcribing || S.busy || S.mode === "thinking" || S.mode === "speaking") { S.vad.hot = 0; return; }
     const thr = Math.max(0.014, S.vad.floor * 3.4);
-    if (rms > thr) { S.vad.hot += frameMs; if (S.vad.hot >= 90) { S.vad.hot = 0; startCapture({ ptt: false, auto: false, fromVad: true }); } }
+    // toggle mic on: every phrase the VAD hears is captured and sent when it ends (no wake word needed)
+    if (rms > thr) { S.vad.hot += frameMs; if (S.vad.hot >= 90) { S.vad.hot = 0; startCapture({ ptt: false, auto: false, fromVad: true, live: S.live }); } }
     else { S.vad.hot = 0; S.vad.floor = S.vad.floor * 0.97 + rms * 0.03; }
   }
   function wav(chunks, len) {
@@ -715,7 +749,7 @@
   function cancelCapture(msg) {
     S.capture = null;
     if (msg) caption(msg);
-    if (!S.handsFree) releaseMic();
+    if (!S.handsFree && !S.live) releaseMic();
     setMode("rest");
   }
   async function finishCapture() {
@@ -723,7 +757,7 @@
     S.capture = null;
     if (cap.browser) { cap.browser.stop(); return; }
     const secs = cap.len / TARGET_SR;
-    if (!S.handsFree) releaseMic();
+    if (!S.handsFree && !S.live) releaseMic();
     if (secs < 0.35 || cap.voiced < (cap.ptt ? 60 : 200)) { setMode(S.win ? "listening" : "rest"); return; }
     S.transcribing = true; setMode("thinking");
     let text = "", err = "";
@@ -741,14 +775,16 @@
     }
     handleUtterance(text, cap);
   }
-  function browserRecognize() {
+  function browserRecognize(live) {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { toast("Browser speech isn't available here — pick another Ears option in Settings."); return; }
+    if (!SR) { toast("Browser speech isn't available here — pick another Ears option in Settings."); if (live) setLive(false); return; }
     const rec = new SR(); rec.lang = "en-US"; rec.interimResults = true; let fin = "";
-    S.capture = { ptt: false, browser: rec, chunks: [], len: 0, voiced: 0, quiet: 0 }; setMode("listening");
+    S.capture = { ptt: false, live: !!live, browser: rec, chunks: [], len: 0, voiced: 0, quiet: 0 }; setMode("listening");
+    // toggle mic on: one utterance per recognition, restarted once the reply is over, until the mic is turned off
+    const again = () => { if (!S.live || S.capture) return; if (S.busy || S.playing || S.transcribing) { setTimeout(again, 400); return; } browserRecognize(true); };
     rec.onresult = ev => { for (let i = ev.resultIndex; i < ev.results.length; i++) if (ev.results[i].isFinal) fin += ev.results[i][0].transcript + " "; S.level = 0.05 + Math.random() * 0.05; };
-    rec.onend = () => { S.capture = null; const t = fin.trim(); if (t) handleUtterance(t, { ptt: true }); else setMode("rest"); };
-    rec.onerror = () => { S.capture = null; setMode("rest"); };
+    rec.onend = () => { if (S.capture && S.capture.browser !== rec) return; S.capture = null; const t = fin.trim(); if (t) handleUtterance(t, { ptt: !live, live: !!live }); else setMode("rest"); if (live) setTimeout(again, 300); };
+    rec.onerror = e => { if (S.capture && S.capture.browser !== rec) return; S.capture = null; if (live && /not-allowed|audio-capture/.test((e && e.error) || "")) setLive(false); setMode("rest"); };
     rec.start();
   }
 
@@ -771,7 +807,7 @@
   }
   function handleUtterance(text, cap) {
     const inWin = S.win && performance.now() < S.winUntil + 1500;
-    if (cap && (cap.ptt || cap.auto)) { const w = matchWake(text); send(w.hit && w.rest ? w.rest : text, true); return; }
+    if (cap && (cap.ptt || cap.auto || cap.live)) { const w = matchWake(text); send(w.hit && w.rest ? w.rest : text, true); return; }
     if (inWin) { S.win = null; const w = matchWake(text); send(w.hit && w.rest ? w.rest : text, true); return; }
     const w = matchWake(text);
     if (!w.hit) { setMode(S.mode === "sleep" ? "sleep" : "rest"); return; }
@@ -1022,9 +1058,9 @@
     if (d.ts > EV.ts) EV.ts = d.ts;
     if (d.ts && Date.now() / 1000 - d.ts > 900 && d.type !== "timer") d = { ...d, speak: false }; // stale replay: show, don't speak
     switch (d.type) {
-      case "say": wake(); deliver({ text: d.text, speak: d.speak }); break;
+      case "say": wake(); deliver({ text: d.text, speak: d.speak, actions: d.pending_actions }); break;
       case "brief": wake(); deliver({ text: d.text + (d.card ? "\n\n---\n" + (typeof d.card === "string" ? d.card : d.card.body_md || "") : ""), speak: d.speak, label: "BRIEF" }); break;
-      case "bubble": wake(); deliver({ text: d.text, speak: false }); break;
+      case "bubble": wake(); deliver({ text: d.text, speak: false, actions: d.pending_actions }); break;
       case "reminder": wake(); chime("alert"); raiseAlert(9000); deliver({ text: d.text, speak: d.speak, label: "REMINDER", alert: true }); break;
       case "timer": wake(); onTimerEvent(d); break;
       case "state": {
@@ -1044,12 +1080,20 @@
   function deliver(m) {
     const text = String(m.text || "").trim(); if (!text) return;
     S.history.push({ kind: "ai", text, label: m.label });
-    if (bubblesOn()) { const el = bubble("ai", "", { label: m.label, alert: m.alert }); typeInto(el, text, () => finishBubble(el)); }
-    else caption(speechText(text));
+    // pushed messages can carry pending actions (e.g. apply_update) → same Confirm/Cancel row as chat replies
+    const acts = Array.isArray(m.actions) ? m.actions.filter(a => a && a.action) : [];
+    if (bubblesOn()) {
+      const el = bubble("ai", "", { label: m.label, alert: m.alert });
+      typeInto(el, text, () => { if (acts.length) addActions(el, acts); finishBubble(el); });
+    } else {
+      caption(speechText(text));
+      if (acts.length) addActions(bubble("ai", `<p>${esc(speechText(text))}</p>`), acts);
+    }
     if (m.speak && speakOn()) { S.pushQ.push({ text, alert: m.alert }); drainPush(); }
   }
   async function drainPush() {
-    if (S.draining || !S.pushQ.length || S.busy || S.capture || S.transcribing || S.playing || !["rest", "sleep"].includes(S.mode)) return;
+    const idle = ["rest", "sleep"].includes(S.mode) || (S.mode === "listening" && S.live);
+    if (S.draining || !S.pushQ.length || S.busy || S.capture || S.transcribing || S.playing || !idle) return;
     S.draining = true;
     while (S.pushQ.length && !S.busy && !S.capture) {
       const it = S.pushQ.shift();
@@ -1179,18 +1223,64 @@
     if (e.key === "Enter") { e.preventDefault(); submit(); }
     else if (e.key === "Escape") { e.preventDefault(); openInput(false); }
   });
+  /* mic: settings.mic_mode "toggle" (default) = click/Space turns continuous listening on until clicked again;
+     "push" = hold the mic button / Space to talk (push-to-talk) */
   const mic = $("micBtn");
-  const micDown = e => { e.preventDefault(); ensureAudio(); wake(); if (S.mode === "speaking") { stopSpeaking(); afterReply(); return; } startCapture({ ptt: true }); };
+  const micDown = e => { e.preventDefault(); if (S.micMode !== "push") return; ensureAudio(); wake(); if (S.mode === "speaking") { stopSpeaking(); afterReply(); return; } startCapture({ ptt: true }); };
   const micUp = () => { if (S.capture && S.capture.ptt) finishCapture(); };
   mic.addEventListener("pointerdown", micDown);
   mic.addEventListener("pointerup", micUp);
   mic.addEventListener("pointerleave", micUp);
+  mic.addEventListener("click", () => { if (S.micMode !== "push") setLive(!S.live); });
+  function setMicMode(m) {
+    m = m === "push" ? "push" : "toggle";
+    if (m === S.micMode) return;
+    S.micMode = m;
+    if (m === "push" && S.live) setLive(false);
+    paintMic();
+  }
+  async function setLive(on) {
+    on = !!on;
+    if (on === S.live || S.liveStarting) return;
+    ensureAudio(); wake(); clearAlert();
+    if (!on) {
+      S.live = false;
+      const cap = S.capture;
+      if (cap && cap.browser) cap.browser.stop(); // its final words still go through
+      else if (cap) finishCapture();              // send what was said so far (too-short audio is dropped)
+      if (!S.capture && !S.handsFree) releaseMic();
+      chime("off");
+      if (S.mode === "listening" && !S.capture) setMode("rest"); else paintMic();
+      return;
+    }
+    if (S.ears === "off") { toast("Ears are off — pick a transcription option in Settings."); return; }
+    if (S.mode === "speaking") { S.pushQ = []; stopSpeaking(); }
+    S.win = null; clearTimeout(S.winTimer);
+    if (S.capture) { if (S.capture.browser) S.capture.browser.abort(); S.capture = null; }
+    if (S.ears === "browser") { S.live = true; chime("wake"); browserRecognize(true); paintMic(); return; }
+    S.liveStarting = true; paintMic();
+    try { await ensureMic(); } catch (e) { S.liveStarting = false; toast("Microphone unavailable: " + (e.message || e.name)); paintMic(); return; }
+    S.liveStarting = false; S.live = true; S.vad.hot = 0;
+    chime("wake");
+    if (!S.busy && !S.transcribing && S.mode !== "speaking" && S.mode !== "thinking") setMode("listening"); else paintMic();
+  }
   function toggleTalk() {
     ensureAudio(); wake(); clearAlert();
+    if (S.micMode !== "push") {
+      if (S.mode === "speaking") { S.pushQ = []; stopSpeaking(); afterReply(); return; } // click = barge in
+      setLive(!S.live); return;
+    }
     if (S.capture) { if (S.capture.browser) S.capture.browser.stop(); else finishCapture(); return; }
     if (S.mode === "speaking") { stopSpeaking(); afterReply(); return; }
     startCapture({ ptt: false, auto: true });
   }
+  // global hotkey (Win+Alt+A by default) from the desktop app: "listen" when the orb was hidden, else "toggle"
+  window.addEventListener("atelier:hotkey", e => {
+    const act = (e.detail && e.detail.action) || "toggle";
+    if (S.micMode !== "push") { setLive(act === "listen" ? true : !S.live); return; }
+    if (act === "listen" && S.capture) return;
+    toggleTalk();
+  });
   cv.addEventListener("click", toggleTalk);
   cv.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); toggleTalk(); } });
   const el = e => (e.target instanceof Element ? e.target : document.body);
@@ -1206,12 +1296,13 @@
       if (S.alertUntil > performance.now()) clearAlert();
       if (S.mode === "speaking") { S.pushQ = []; stopSpeaking(); setMode("rest"); return; }
       if (S.capture) { if (S.capture.browser) S.capture.browser.abort(); cancelCapture(); return; }
+      if (S.live) { setLive(false); return; }
       if (S.win) { S.win = null; setMode("rest"); return; }
       if (S.typing) openInput(false);
       return;
     }
     if (typingIn(e) || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.code === "Space" && !e.repeat) { e.preventDefault(); micDown(e); }
+    if (e.code === "Space") { e.preventDefault(); if (!e.repeat) { if (S.micMode === "push") micDown(e); else setLive(!S.live); } }
     else if (e.key === "/" || e.key === "t") { e.preventDefault(); openInput(true); }
     else if (e.key === "m") setMuted(!S.muted);
     else if (e.key === "z") { S.pushQ = []; setMode("sleep"); }
@@ -1241,11 +1332,12 @@
       await saveSetting({ reply_mode: next });
       if (next === "bubbles") stopSpeaking();
     } else if (b.id === "mVoice") setMuted(!S.muted);
+    else if (b.id === "mMic") { setMicMode(S.micMode === "push" ? "toggle" : "push"); syncMenu(); saveSetting({ mic_mode: S.micMode }); }
     else if (b.id === "mTheme") applyTheme("next", true);
     else if (b.id === "mHands") {
       S.handsFree = !S.handsFree; syncMenu(); saveSetting({ hands_free: S.handsFree });
       if (S.handsFree) ensureMic().then(() => chime("wake")).catch(err => { S.handsFree = false; syncMenu(); toast("Microphone unavailable: " + (err.message || err.name)); });
-      else { if (!S.capture) releaseMic(); chime("off"); }
+      else { if (!S.capture && !S.live) releaseMic(); chime("off"); }
     } else if (b.id === "mHistory") {
       S.showHistory = !S.showHistory; syncMenu();
       if (S.showHistory) renderHistory(); else { $("bubbles").innerHTML = ""; relayout(); }

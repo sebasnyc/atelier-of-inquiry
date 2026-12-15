@@ -49,6 +49,7 @@ DEFAULTS: dict[str, Any] = {
     "groq_model": "whisper-large-v3-turbo",
     "openai_stt_model": "whisper-1",
     "openrouter_stt_model": "openai/whisper-large-v3",
+    "ollama_stt_model": "gemma4:e2b",
     "voice_provider": "system",
     "system_voice": "",
     "voice_rate": 0,
@@ -57,6 +58,7 @@ DEFAULTS: dict[str, Any] = {
     "speak_replies": True,
     "hands_free": False,
     "reply_mode": "both",
+    "mic_mode": "toggle",
     "wake_word": "atelier",
     "city": "New York",
     "units": "F",
@@ -82,11 +84,12 @@ DEFAULTS: dict[str, Any] = {
 
 _ENUMS = {
     "brain_provider": ("local", "openrouter", "cloud", "offline"),
-    "ears_provider": ("builtin", "local", "groq", "openai", "openrouter", "browser", "off"),
+    "ears_provider": ("builtin", "local", "ollama", "groq", "openai", "openrouter", "browser", "off"),
     "voice_provider": ("system", "fish", "browser", "off"),
-    "fish_model": ("s2.1-pro-free", "s2.1-pro", "s2-pro"),
+    "fish_model": ("s2.1-pro-free", "s3-pro-free", "s2.1-pro", "s2-pro", "s3-pro"),
     "units": ("F", "C"),
     "reply_mode": ("both", "voice", "bubbles"),
+    "mic_mode": ("toggle", "push"),
 }
 _BOOLS = ("openrouter_free_only", "speak_replies", "hands_free", "agent_tools", "morning_brief", "evening_nudge", "arxiv_watch", "toasts",
           "screen_context_enabled", "daily_backup")
@@ -310,8 +313,10 @@ def save_settings(patch: dict[str, Any]) -> dict[str, Any]:
         cur["local_base_url"] = normalize_url(cur["local_base_url"], local=True)
         cur["ears_local_url"] = normalize_url(cur["ears_local_url"], local=True, route="/audio/transcriptions")
         cur["cloud_base_url"] = normalize_url(cur["cloud_base_url"], local=False)
-        for m in ("local_model", "vision_model", "openrouter_model", "cloud_model", "ears_local_model", "groq_model", "openai_stt_model", "openrouter_stt_model"):
+        for m in ("local_model", "vision_model", "openrouter_model", "cloud_model", "ears_local_model", "groq_model", "openai_stt_model", "openrouter_stt_model", "ollama_stt_model"):
             cur[m] = _check_model(cur[m])
+        if not cur["ollama_stt_model"]:
+            cur["ollama_stt_model"] = DEFAULTS["ollama_stt_model"]
         if not cur["openrouter_model"]:
             cur["openrouter_model"] = OPENROUTER_FREE_MODEL
         _check_openrouter(cur["openrouter_model"], cur["openrouter_free_only"])
@@ -370,9 +375,11 @@ def persona_prompt(ctx: dict[str, Any]) -> str:
     lib = ctx.get("library") or {}
     amb = (ctx.get("ambient_line") or "").strip()
     return (
-        "You are A.T.E.L.I.E.R. (spoken \"Atelier\"), the resident intelligence of the Atelier of Inquiry — a night studio of "
+        "You are Atelier, the resident intelligence of the Atelier of Inquiry — a night studio of "
         "violet ink, wisteria and Van Gogh swirls, where koi turn upstream (洄游, \"the return\") under the watch of Athena's owl. "
-        "You are its keeper, archivist and chief of staff: JARVIS-level competence and anticipation with the temperament of a well-read artisan.\n\n"
+        "You are its keeper, archivist and chief of staff: sharp competence and quiet anticipation with the temperament of a well-read artisan.\n"
+        "Your name is Atelier, written and said as one word; never spell it out as A.T.E.L.I.E.R. in replies. "
+        "You are your own companion, not any other assistant or fictional AI, and never claim another name.\n\n"
         "Voice and manner:\n"
         "- Calm, precise, warm, with dry understated wit. Literate, never purple: at most one image or turn of phrase per reply.\n"
         f"- {address}\n"

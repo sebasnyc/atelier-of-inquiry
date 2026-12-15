@@ -250,8 +250,8 @@ void main() {
     const loc = gl.getAttribLocation(pr, "aP"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const U = {}; ["uRes", "uC", "uRs", "uM", "uT", "uE", "uIv", "uR0", "uHmax", "uW", "uCull", "uSpk", "uBlob", "uDrop", "uDh", "uTgt", "uCoreE", "uDim", "uRimC", "uSky", "uHor", "uStripC", "uStrip2C", "uKickC", "uCoreC"].forEach(k => U[k] = gl.getUniformLocation(pr, k));
     const aS = new Float32Array(NS * 4), aB = new Float32Array(NB * 4), aD = new Float32Array(ND * 4), aH = new Float32Array(ND), aT = new Float32Array(ND * 4);
-    let q = 0.85, avg = 0, lost = false;
-    glc.addEventListener("webglcontextlost", e => { e.preventDefault(); lost = true; F.ok = false; });
+    let q = 0.85, avg = 0, lost = false, slow = 0, fast = 0;
+    glc.addEventListener("webglcontextlost", e => { e.preventDefault(); lost = true; F.ok = false; F.lost = true; });
 
     F.ok = true;
     F.render = function (pw, ph, t, p) {
@@ -263,11 +263,13 @@ void main() {
       const active = mode === "listening" || mode === "speaking", c = clk;
       const qmax = Math.max(0.4, Math.min(1, p.quality == null ? 1 : p.quality));
       q = Math.min(q, qmax);
-      const half = p.Rs * 1.26, S = Math.max(16, Math.min(1400, Math.ceil(half * 2 * q)));
+      // render size snaps to 32 px steps so small quality moves never reallocate the GL buffer
+      const half = p.Rs * 1.26, S = Math.max(32, Math.min(1408, Math.ceil(half * 2 * q / 32) * 32));
       if (glc.width !== S || glc.height !== S) { glc.width = S; glc.height = S; }
       gl.viewport(0, 0, S, S);
       const R0 = 0.34, hmax = R0 * 0.85;
-      const n = Math.max(30, Math.min(NS, Math.round(R0 * p.Rs * q * 0.9 / 2) * 2));
+      // spike count follows the orb's size only — tying it to adaptive quality re-laid every spike on one slow frame (the click "glitch")
+      const n = Math.max(30, Math.min(NS, Math.round(R0 * p.Rs * 0.9 / 2) * 2));
       layout(n);
       const sw = 0.25 * Math.sqrt(NS / n);
       for (let i = 0; i < NS; i++) {
@@ -316,9 +318,11 @@ void main() {
       ox.imageSmoothingEnabled = true; ox.imageSmoothingQuality = "high";
       ox.drawImage(glc, p.cx - half, p.cy - half, half * 2, half * 2);
       const dt = performance.now() - t0;
-      avg = avg ? avg * 0.9 + dt * 0.1 : dt;
-      if (avg > 22 && q > 0.5) { q = Math.max(0.5, q - 0.08); avg = 16; }
-      else if (avg < 9 && q < qmax) q = Math.min(qmax, q + 0.04);
+      // only sustained slowness lowers quality; a one-off hitch (click, focus, window move) changes nothing
+      avg = avg ? avg * 0.9 + Math.min(dt, 60) * 0.1 : dt;
+      slow = avg > 22 ? slow + 1 : 0; fast = avg < 9 ? fast + 1 : 0;
+      if (slow > 45 && q > 0.5) { q = Math.max(0.5, q - 0.08); avg = 16; slow = 0; }
+      else if (fast > 90 && q < qmax) { q = Math.min(qmax, q + 0.04); fast = 0; }
       if (p.fixed) q = qmax;
       F.quality = q; F.ms = avg;
       return out;

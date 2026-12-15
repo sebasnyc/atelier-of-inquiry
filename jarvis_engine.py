@@ -618,7 +618,7 @@ def execute_confirmed_action(conn: sqlite3.Connection, action: str, params: dict
 
         aid = (params.get("arxiv_id") or "").strip()
         api_url = f"https://export.arxiv.org/api/query?id_list={aid}"
-        req = urllib.request.Request(api_url, headers={"User-Agent": "AtelierJarvis/1.0"})
+        req = urllib.request.Request(api_url, headers={"User-Agent": "Atelier/1.0"})
         with urllib.request.urlopen(req, timeout=25) as resp:
             root = ET.fromstring(resp.read())
         ns = {"atom": "http://www.w3.org/2005/Atom"}
@@ -635,7 +635,7 @@ def execute_confirmed_action(conn: sqlite3.Connection, action: str, params: dict
         local_pdf_path = ""
         pdf_downloaded = False
         pdf_size = None
-        with urllib.request.urlopen(urllib.request.Request(pdf_url, headers={"User-Agent": "AtelierJarvis/1.0"}), timeout=45) as pr:
+        with urllib.request.urlopen(urllib.request.Request(pdf_url, headers={"User-Agent": "Atelier/1.0"}), timeout=45) as pr:
             pdf_bytes = pr.read()
         if pdf_bytes[:5] == b"%PDF-":
             out_pdf.write_bytes(pdf_bytes)

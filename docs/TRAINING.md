@@ -68,7 +68,7 @@ Reads `papers_db.sqlite`, cleans pypdf junk (spaced letters, ligatures, hyphen b
 | `--licenses permissive\|personal` | see Licensing |
 | `--limit N`, `--domains Plasma`, `--per-paper 40` | scope |
 | `--include-vault` | add your vault notes (private) |
-| `--include-chats` | sft: add past Jarvis exchanges that look good (private) |
+| `--include-chats` | sft: add past Atelier chat exchanges that look good (private) |
 | `--cite-style title\|id` | `(Title, p. N)` or Atelier's in-app `[Paper #ID, p. N]` |
 | `--model`, `--llm-url`, `--api-key` | Ollama by default; any OpenAI-compatible server via a `/v1` URL or a key (env `ATELIER_TRAIN_LLM_MODEL/URL/KEY`) |
 | `--fresh` | start over (otherwise it resumes and skips finished chunks) |

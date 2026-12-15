@@ -1,4 +1,4 @@
-"""Index a personal Markdown / notes folder into Atelier's local Jarvis vault."""
+"""Index a personal Markdown / notes folder into Atelier's local vault."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import jarvis_engine  # noqa: E402
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Index Markdown/notes directory into local Jarvis vault.")
+    parser = argparse.ArgumentParser(description="Index Markdown/notes directory into the local Atelier vault.")
     parser.add_argument("folder", help="Path to your Markdown, Obsidian vault, or notes folder")
     parser.add_argument("--label", default=None, help="Optional label for this vault folder")
     args = parser.parse_args()
