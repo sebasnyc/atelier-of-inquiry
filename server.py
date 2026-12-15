@@ -25,6 +25,7 @@ import atelier_companion
 import atelier_hearing  # r2-voice
 import atelier_hub
 import atelier_memory
+import atelier_presence  # r2-presence
 import atelier_scheduler
 import atelier_study
 import atelier_tools
@@ -179,6 +180,18 @@ def _desktop_window(body: dict[str, Any]) -> dict[str, Any]:
     except Exception as exc:
         return {"ok": False, "error": str(exc)[:160]}
     return {"ok": True}
+
+
+# --- r2-presence: chat wrapper (mood tags, waving off a check-in) ---
+def _presence_chat(events: Any, msg: str, session_id: Any) -> Any:
+    try:
+        quick = atelier_presence.wave_off_reply(msg, session_id)
+        if quick is not None:
+            return iter(quick)
+        return atelier_presence.wrap_chat(events, msg, atelier_scheduler.publish)
+    except Exception:
+        return events
+# --- end r2-presence ---
 
 
 class PaperDBHandler(BaseHTTPRequestHandler):
@@ -390,6 +403,28 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         if path in ("/atelier_orb.js", "/atelier_ferro.js", "/atelier_girl.js", "/atelier_wake.js", "/atelier_voicefx.js", "/atelier_speech.js"):
             self._send_file(STATIC_DIR / path.lstrip("/"), "application/javascript; charset=utf-8")
             return
+
+        # --- r2-presence: presence page, avatar packs, presence API ---
+        if path == "/atelier_presence.js":
+            self._send_file(STATIC_DIR / "atelier_presence.js", "application/javascript; charset=utf-8")
+            return
+        if path in ("/presence", "/presence.html"):
+            self._send_file(STATIC_DIR / "presence.html", "text/html; charset=utf-8")
+            return
+        if path.startswith("/avatars/"):
+            parts = urllib.parse.unquote(path[len("/avatars/"):]).split("/")
+            hit = atelier_presence.pack_file(parts[0], parts[1]) if len(parts) == 2 else None
+            if hit is None:
+                self.send_error(HTTPStatus.NOT_FOUND, "Avatar file not found")
+            else:
+                self._send_file(hit[0], hit[1])
+            return
+        if path.startswith("/api/presence/"):
+            res = atelier_presence.api_get(path, qs)
+            if res is not None:
+                self._send_json(res[0], status=res[1])
+                return
+        # --- end r2-presence ---
 
         if path == "/vendor/fish-agent/widget-1.2.1.js":
             self._send_file(STATIC_DIR / "vendor" / "fish-agent" / "widget-1.2.1.js", "application/javascript; charset=utf-8")
@@ -912,6 +947,25 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json(d, status=status)
             return
 
+        # --- r2-presence: Claude Code hook events (watch only) and presence API ---
+        if self.path.startswith("/api/presence/"):
+            ppath = urllib.parse.urlsplit(self.path).path
+            if ppath == "/api/presence/claude":
+                import atelier_claudecode
+                pset = atelier_presence.load_settings()
+                if pset.get("claude_code"):
+                    atelier_presence.ensure_started()
+                    atelier_claudecode.handle(body if isinstance(body, dict) else {}, atelier_scheduler.publish, pset)
+                self.send_response(HTTPStatus.NO_CONTENT)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            res = atelier_presence.api_post(ppath, body if isinstance(body, dict) else {}, self.server.server_address[1])
+            if res is not None:
+                self._send_json(res[0], status=res[1])
+                return
+        # --- end r2-presence ---
+
         if self.path == "/api/desktop/window":
             self._send_json(_desktop_window(body if isinstance(body, dict) else {}))
             return
@@ -1007,14 +1061,14 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self.end_headers()
             try:
                 with db.get_connection() as conn:
-                    for ev_name, payload in jarvis_engine.stream_chat_events(
+                    for ev_name, payload in _presence_chat(jarvis_engine.stream_chat_events(  # r2-presence: mood tags
                         conn,
                         session_id=int(session_id) if session_id else None,
                         message=msg,
                         ollama_model=ollama_model,
                         ollama_url=ollama_url,
                         approvals=bool(body.get("approvals")),  # r2-agent: client shows approval cards
-                    ):
+                    ), msg, session_id):
                         chunk = f"event: {ev_name}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n".encode("utf-8")
                         self.wfile.write(chunk)
                         self.wfile.flush()

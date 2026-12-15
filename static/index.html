@@ -3369,6 +3369,7 @@
                 <label><input type="radio" name="companion_avatar" data-k="companion_avatar" value="orb" />Ferrofluid orb</label>
               </div></div>
               <div class="set-row"><span>Screen roaming</span><label class="atelier-toggle"><input type="checkbox" data-k="companion_roam" /><span>wander gently along the desktop while idle</span></label></div>
+              <div class="set-row"><span>Presence</span><a href="/presence">Games, perching, welcome back, Peek, Claude Code, your own avatar</a></div><!-- r2-presence -->
               <div class="set-row"><span>Speak replies</span><label class="atelier-toggle"><input type="checkbox" data-k="speak_replies" /><span>read answers aloud</span></label></div>
               <div class="set-row"><span>Replies</span><div class="seg">
                 <label><input type="radio" name="reply_mode" data-k="reply_mode" value="both" />Voice + bubbles</label>
@@ -9370,6 +9371,7 @@
       const studioView = () => (window.innerWidth < 720 ? "companion" : "jarvis");
       function routeHash(h) {
         let m;
+        if (h === "#presence" && !state.staticMode) { location.href = "/presence"; return true; } // r2-presence: games, perch, avatar packs, Claude Code
         if ((m = h.match(/^#room\/([a-z_]+)$/i)) && !state.staticMode) {
           switchSection(studioView()); later(() => window.ATELIER?.openRoom?.(m[1].toLowerCase()));
         } else if ((m = h.match(/^#paper\/(\d+)(?:\/(\d+))?$/))) {

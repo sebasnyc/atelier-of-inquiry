@@ -1,0 +1,543 @@
+/* Atelier presence: how the companion lives on the desktop.
+   - game / full-screen awareness (park, stop roaming, pause hands-free mic, hold nudges until the game ends)
+   - perching on real windows and the taskbar, walking instead of teleporting, avoiding the cursor, crossing monitors
+   - mood tags -> face, audio -> mouth shapes (visemes), next timer / reminder in her aura
+   - welcome back with a "fewer check-ins" wave-off, sleepy late at night, Peek mode, Claude Code captions
+   Pure helpers are exported for tests (node). Runtime starts with AtelierPresence.attach(api) from orb.html. */
+(function (root) {
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+  const lerp = (a, b, k) => a + (b - a) * k;
+
+  /* ---------- mood tags ---------- */
+  const MOODS = ["happy", "thinking", "sad", "excited", "calm"];
+  const MOOD_ALIASES = {
+    happy: "happy", glad: "happy", playful: "happy", amused: "happy", proud: "happy", warm: "happy", smug: "happy",
+    thinking: "thinking", curious: "thinking", thoughtful: "thinking", pondering: "thinking", focused: "thinking",
+    sad: "sad", sorry: "sad", concerned: "sad", worried: "sad", apologetic: "sad", gentle: "sad",
+    excited: "excited", surprised: "excited", eager: "excited", thrilled: "excited", delighted: "excited",
+    calm: "calm", neutral: "calm", serious: "calm", relaxed: "calm", sleepy: "calm",
+  };
+  function parseMood(text) {
+    let mood = null;
+    const out = String(text || "").replace(/\[\s*(?:mood\s*:\s*)?([a-z]{3,12})\s*\]|\(\s*mood\s*:\s*([a-z]{3,12})\s*\)/gi, (m, a, b) => {
+      const w = MOOD_ALIASES[String(a || b).toLowerCase()];
+      if (!w) return m;
+      mood = w; return "";
+    });
+    return { mood, text: mood ? out.replace(/[ \t]{2,}/g, " ").replace(/^[ \t]+/gm, "") : out };
+  }
+
+  /* ---------- visemes: vowel-ish mouth shapes from the speech spectrum ----------
+     bytes: AnalyserNode.getByteFrequencyData output. F1 (300-900 Hz) opens the jaw; strong F2 (1.6-3 kHz) over F1
+     spreads the lips (E/I); energy piled low with little F2 rounds them (O/U); hiss (4-8 kHz) shows teeth (S). */
+  function visemeFromSpectrum(bytes, sampleRate, fftSize) {
+    const n = bytes ? bytes.length : 0;
+    if (!n) return { open: 0, wide: 0, round: 0, shape: "M" };
+    const hz = (sampleRate || 48000) / (fftSize || n * 2);
+    const band = (a, b) => {
+      const i0 = Math.max(1, Math.floor(a / hz)), i1 = Math.min(n - 1, Math.max(i0, Math.ceil(b / hz)));
+      let s = 0; for (let i = i0; i <= i1; i++) s += bytes[i]; return s / ((i1 - i0 + 1) * 255);
+    };
+    const low = band(250, 900), mid = band(900, 1600), high = band(1600, 3200), hiss = band(4000, 8000);
+    const energy = low * 0.5 + mid * 0.3 + high * 0.2;
+    const open = clamp((energy - 0.06) / 0.38, 0, 1);
+    if (open < 0.08) return { open: 0, wide: 0, round: 0, shape: "M" };
+    const voiced = low + mid + high + 1e-6;
+    const wide = clamp((high / voiced - 0.22) * 3.2, 0, 1);
+    const round = clamp((low / voiced - 0.55) * 3.0 - wide * 0.5, 0, 1);
+    let shape = "A";
+    if (hiss > Math.max(low, 0.12) * 1.1) shape = "S";
+    else if (wide > 0.5) shape = open > 0.5 ? "E" : "I";
+    else if (round > 0.45) shape = open > 0.45 ? "O" : "U";
+    return { open, wide, round, shape };
+  }
+
+  /* ---------- roaming geometry (logical screen px) ---------- */
+  // window left edge for a seat on a ledge: avoid the caption buttons (right ~170 px) and the very left edge
+  function seatX(ledge, winW, rnd, bodyW) {
+    const r = rnd == null ? Math.random() : rnd, half = winW / 2, body = bodyW || 160;
+    const lo = ledge.x0 + body * 0.4, hi = ledge.x1 - (ledge.kind === "window" ? 170 : body * 0.4);
+    const cx = hi > lo ? lo + r * (hi - lo) : (ledge.x0 + ledge.x1) / 2;
+    return Math.round(cx - half);
+  }
+  function monitorOf(x, y, monitors) {
+    for (let i = 0; i < (monitors || []).length; i++) {
+      const r = monitors[i].rect; if (x >= r[0] && x < r[2] && y >= r[1] && y < r[3]) return i;
+    }
+    return 0;
+  }
+  // the cursor is "in her way" near her seat strip, outside her own body box (hover over her is a look, not a threat)
+  function cursorThreat(cursor, box, pad) {
+    if (!cursor || !box) return false;
+    const [x, y] = cursor, p = pad == null ? 70 : pad;
+    const inBody = x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1;
+    const near = x >= box.x0 - p && x <= box.x1 + p && y >= box.y1 - 40 && y <= box.y1 + 70;
+    return near && !inBody;
+  }
+  // where to wait out a game: another monitor if there is one, else the bottom-right edge of this one
+  function parkSpot(monitors, gameMon, winW, winH, curMon) {
+    const ms = monitors || [];
+    let i = gameMon == null ? (curMon || 0) : gameMon;
+    if (ms.length > 1 && gameMon != null) { const other = ms.findIndex((_, k) => k !== gameMon); if (other >= 0) i = other; }
+    const m = ms[i]; if (!m) return null;
+    const w = m.work;
+    return { x: Math.round(w[2] - winW), y: Math.round(w[3] - winH - 4), mon: i };  // inside the work area: the app clamps there anyway
+  }
+  function pickWeighted(items, rnd) {
+    const tot = items.reduce((a, b) => a + b.w, 0); if (!tot) return null;
+    let r = (rnd == null ? Math.random() : rnd) * tot;
+    for (const it of items) { r -= it.w; if (r <= 0) return it; }
+    return items[items.length - 1];
+  }
+  function isLate(d, start, end) {
+    const hm = s => { const [h, m] = String(s).split(":").map(Number); return h * 60 + m; };
+    const cur = d.getHours() * 60 + d.getMinutes(), a = hm(start || "23:30"), b = hm(end || "06:00");
+    return a > b ? (cur >= a || cur < b) : (cur >= a && cur < b);
+  }
+  function fmtLeft(sec) {
+    sec = Math.max(0, Math.round(sec));
+    const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+    return h ? `${h}:${String(m).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
+  }
+
+  /* Roamer: walks her window along ledges, hops between them, follows the window she sits on, parks in games.
+     ctx per step: {winPos:{x,y,w,h}, screen, monitors, ledges, cursor, busy, hovered, mode, roam, canRoam,
+                    park:{x,y}|null, avoid, cross, sitDrop, onMove}
+     returns {walk: 0|1, face: ±1, hop: 0..1, sit: 0|1, glitch: 0..1, parked} */
+  function createRoamer(rand) {
+    const R = rand || Math.random;
+    let cur = null, plan = [], move = null, idle = 6 + R() * 6, face = 1, sitting = false, lastSent = null, settle = 0, cool = 0;
+    let G = -4;  // feet gap: px between her feet and the window's bottom edge
+    const standY = (ledgeY, h) => Math.round(ledgeY - h + G);
+    const yFor = (ledge, h, sit, drop) => standY(ledge.y, h) + (sit && ledge.kind === "window" ? Math.round(drop || 0) : 0);
+    const floorOf = (ctx, mi) => (ctx.ledges || []).find(l => l.kind === "floor" && l.mon === mi) || floorFromScreen(ctx);
+    function floorFromScreen(ctx) {
+      const s = ctx.screen || { wx: 0, wy: 0, ww: 1920, wh: 1080 };
+      return { kind: "floor", x0: s.wx, x1: s.wx + s.ww, y: s.wy + s.wh, mon: 0, hwnd: 0 };
+    }
+    function send(ctx, x, y) { lastSent = { x: Math.round(x), y: Math.round(y) }; ctx.onMove(lastSent.x, lastSent.y); }
+    function startWalk(ctx, tx, speed) {
+      const p = ctx.winPos; if (Math.abs(tx - p.x) < 6) return false;
+      move = { type: "walk", x: p.x, y: p.y, tx, speed: speed || 105 }; face = tx > p.x ? 1 : -1; sitting = false; return true;
+    }
+    function startHop(ctx, to, ledge, glitch) {
+      const p = ctx.winPos, d = Math.hypot(to.x - p.x, to.y - p.y);
+      move = { type: "hop", from: { x: p.x, y: p.y }, to, ledge, ph: 0, dur: clamp(d / 520, 0.45, 1.2), glitch: !!glitch, arc: clamp(d * 0.12, 18, 70) };
+      face = to.x >= p.x ? 1 : -1; sitting = false;
+    }
+    function choose(ctx) {
+      const p = ctx.winPos, w = p.w, h = p.h, mons = ctx.monitors || [];
+      const here = monitorOf(p.x + w / 2, p.y + h - 10, mons);
+      const opts = [];
+      for (const l of ctx.ledges || []) {
+        if (l.kind === "window") opts.push({ w: 3, l });
+        else if (l.mon === here) opts.push({ w: 3, l });
+        else if (ctx.cross) opts.push({ w: 1, l });
+      }
+      if (!opts.length) opts.push({ w: 1, l: floorFromScreen(ctx) });
+      const pick = pickWeighted(opts, R()); if (!pick) return;
+      const L = pick.l, sx = seatX(L, w, R()), sit = L.kind === "window" || R() < 0.3;
+      const cl = cur || floorOf(ctx, here);
+      plan = [];
+      if (sameLedge(cl, L)) plan.push({ type: "walk", x: sx }, { type: "rest", sit });
+      else if (L.mon !== here && mons.length > 1) {
+        const tm = mons[L.mon], goingRight = tm.rect[0] >= mons[here].rect[2] - 2;
+        const edge = goingRight ? mons[here].work[2] - w + 20 : mons[here].work[0] - 20;
+        const enter = goingRight ? tm.work[0] - 20 : tm.work[2] - w + 20;
+        plan.push({ type: "walk", x: edge }, { type: "hop", to: { x: enter, y: standY(L.y, h) }, ledge: L, glitch: true },
+                  { type: "walk", x: sx }, { type: "rest", sit });
+      } else {
+        const under = clamp(sx, Math.min(cl.x0, cl.x1 - w), Math.max(cl.x0, cl.x1 - w));
+        if (Math.abs(under - p.x) > 140) plan.push({ type: "walk", x: under });
+        plan.push({ type: "hop", to: { x: sx, y: yFor(L, h, sit, ctx.sitDrop) }, ledge: L, sit }, { type: "rest", sit });
+      }
+    }
+    function sameLedge(a, b) { return a && b && a.kind === b.kind && a.mon === b.mon && (a.kind === "floor" || a.hwnd === b.hwnd); }
+    function nextStep(ctx) {
+      const s = plan.shift(); if (!s) return;
+      if (s.type === "walk") { if (!startWalk(ctx, s.x)) nextStep(ctx); }
+      else if (s.type === "hop") startHop(ctx, s.to, s.ledge, s.glitch);
+      else if (s.type === "rest") {
+        sitting = !!s.sit; idle = 12 + R() * 16;
+        if (sitting && cur && cur.kind === "window") send(ctx, ctx.winPos.x, yFor(cur, ctx.winPos.h, true, ctx.sitDrop));
+      }
+    }
+    function step(dt, ctx) {
+      const out = { walk: 0, face, hop: 0, sit: sitting ? 1 : 0, glitch: 0, parked: false };
+      const p = ctx.winPos; if (!p || !ctx.onMove) return out;
+      G = ctx.feetGap != null ? ctx.feetGap : -4;
+      cool = Math.max(0, cool - dt);
+      // parked for a game: go straight there, no walking over the game
+      if (ctx.park) {
+        move = null; plan = []; sitting = false; cur = null;
+        if (Math.abs(p.x - ctx.park.x) > 8 || Math.abs(p.y - ctx.park.y) > 8) { if (cool <= 0) { send(ctx, ctx.park.x, ctx.park.y); cool = 0.6; } }
+        out.parked = true; out.sit = 0; return out;
+      }
+      if (!(ctx.canRoam && ctx.roam)) { move = null; plan = []; return out; }
+      // she was dragged somewhere: forget the ledge, rest a while
+      if (!move && lastSent && settle <= 0 && (Math.abs(p.x - lastSent.x) > 48 || Math.abs(p.y - lastSent.y) > 48)) {
+        cur = null; plan = []; sitting = false; idle = 25; lastSent = null;
+      }
+      settle = Math.max(0, settle - dt);
+      // ride along with (or fall off) the window she's sitting on
+      if (cur && cur.kind === "window" && !move) {
+        const now = (ctx.ledges || []).find(l => l.kind === "window" && l.hwnd === cur.hwnd);
+        if (!now) {
+          const fl = floorOf(ctx, cur.mon); cur = null;
+          startHop(ctx, { x: clamp(p.x, fl.x0, fl.x1 - p.w), y: standY(fl.y, p.h) }, fl); plan = [{ type: "rest", sit: false }];
+        } else if (now.y !== cur.y || now.x0 !== cur.x0) {
+          const dx = now.x0 - cur.x0, dy = now.y - cur.y; cur = now;
+          send(ctx, p.x + dx, p.y + dy); settle = 0.5;
+        }
+      }
+      // step out of the cursor's way
+      if (ctx.avoid && !move && !ctx.hovered && cur && ctx.cursor) {
+        const top = p.y + (ctx.bodyTop || p.h * 0.45), box = { x0: p.x + p.w * 0.25, x1: p.x + p.w * 0.75, y0: top, y1: p.y + p.h };
+        if (cursorThreat(ctx.cursor, box)) {
+          const away = ctx.cursor[0] < p.x + p.w / 2 ? 1 : -1;
+          const tx = clamp(p.x + away * 230, cur.x0 - p.w * 0.25, cur.x1 - p.w * 0.75);
+          if (startWalk(ctx, tx, 230)) plan = [{ type: "rest", sit: sitting }];
+        }
+      }
+      if (move && move.type === "walk") {
+        const d = move.tx - move.x, stepPx = Math.sign(d) * Math.min(Math.abs(d), move.speed * dt);
+        move.x += stepPx;
+        const L = cur || floorOf(ctx, monitorOf(p.x + p.w / 2, p.y + p.h - 10, ctx.monitors));
+        const ty = standY(L.y, p.h);  // standing up from a seat eases up instead of jumping
+        move.y += clamp(ty - move.y, -420 * dt, 420 * dt);
+        send(ctx, move.x, move.y); out.walk = 1; out.face = face;
+        if (Math.abs(move.tx - move.x) < 1) { move = null; settle = 0.6; nextStep(ctx); }
+        return out;
+      }
+      if (move && move.type === "hop") {
+        move.ph = Math.min(1, move.ph + dt / move.dur);
+        const e = move.ph < 0.5 ? 2 * move.ph * move.ph : 1 - Math.pow(-2 * move.ph + 2, 2) / 2;
+        const arc = Math.sin(move.ph * Math.PI) * -move.arc;
+        send(ctx, lerp(move.from.x, move.to.x, e), lerp(move.from.y, move.to.y, e) + arc);
+        out.hop = move.ph; out.face = face; out.glitch = move.glitch ? Math.sin(move.ph * Math.PI) * 0.5 : 0;
+        if (move.ph >= 1) { cur = move.ledge || cur; move = null; settle = 0.6; nextStep(ctx); }
+        return out;
+      }
+      if (plan.length) { nextStep(ctx); return out; }
+      if (!cur) cur = floorOf(ctx, monitorOf(p.x + p.w / 2, p.y + p.h - 10, ctx.monitors));
+      if (!ctx.busy && !ctx.hovered && ctx.mode === "rest") {
+        idle -= dt;
+        if (idle <= 0) { idle = 14 + R() * 16; choose(ctx); }
+      }
+      out.sit = sitting ? 1 : 0;
+      return out;
+    }
+    return { step, get ledge() { return cur; }, get sitting() { return sitting; } };
+  }
+
+  const P = {
+    MOODS, MOOD_ALIASES, parseMood, visemeFromSpectrum, seatX, monitorOf, cursorThreat, parkSpot, pickWeighted, isLate, fmtLeft,
+    createRoamer,
+  };
+
+  /* =====================================================================================================
+     Runtime (browser only)
+     ===================================================================================================== */
+  if (typeof document === "undefined") { if (typeof module !== "undefined") module.exports = P; root.AtelierPresence = P; return; }
+
+  const JSON_H = { "Content-Type": "application/json" };
+  const R = {
+    api: null, st: null, settings: {}, mood: "calm", moodAt: 0, held: [], heldIds: new Set(), peek: false, peekCall: null,
+    quiet: false, game: { on: false }, roamer: createRoamer(), vis: { open: 0, wide: 0, round: 0 }, fbuf: null,
+    capT: 0, pollT: 0, seen: new Set(), lastGame: false, sitDrop: 100, bodyTop: 300, feetGap: -4, ignoreHotkey: 0, pack: null,
+  };
+  const now = () => performance.now();
+  const $ = id => document.getElementById(id);
+  const post = (url, body) => fetch(url, { method: "POST", headers: JSON_H, body: JSON.stringify(body || {}) }).then(r => r.json()).catch(() => null);
+
+  function css() {
+    const st = document.createElement("style");
+    st.textContent = `
+      #presCap { position:absolute; left:50%; top:-6px; transform:translate(-50%,-100%); max-width:236px; padding:5px 10px; font-size:11.5px;
+        line-height:1.35; border-radius:10px; opacity:0; pointer-events:none; transition:opacity .25s; z-index:5; text-align:center; }
+      #presCap.on { opacity:1; pointer-events:auto; }
+      #presCap.alert { box-shadow:0 0 0 1px rgba(240,180,92,.6), 0 0 14px rgba(240,180,92,.35); }
+      #presCap .row { display:flex; gap:6px; justify-content:center; margin-top:5px; }
+      #presCap button { all:unset; cursor:pointer; font-size:11px; padding:2px 8px; border-radius:8px; background:rgba(176,138,230,.22); }
+      #presCap button:hover, #presCap button:focus-visible { background:rgba(176,138,230,.42); }`;
+    document.head.appendChild(st);
+  }
+  function capEl() {
+    let el = $("presCap");
+    if (!el) { el = document.createElement("div"); el.id = "presCap"; el.className = "glass"; el.setAttribute("aria-live", "polite"); ($("stage") || document.body).appendChild(el); }
+    return el;
+  }
+  function showCap(text, opts = {}) {
+    const el = capEl();
+    el.innerHTML = "";
+    const t = document.createElement("div"); t.textContent = text; el.appendChild(t);
+    if (opts.buttons) {
+      const row = document.createElement("div"); row.className = "row";
+      for (const [label, fn] of opts.buttons) { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(); hideCap(); }; row.appendChild(b); }
+      el.appendChild(row);
+    }
+    el.classList.toggle("alert", !!opts.alert); el.classList.add("on");
+    clearTimeout(R.capT); R.capT = setTimeout(hideCap, opts.ms || 5000);
+    if (R.api && R.api.relayout) R.api.relayout();
+  }
+  function hideCap() { const el = $("presCap"); if (el) el.classList.remove("on"); if (R.api && R.api.relayout) R.api.relayout(); }
+
+  function setMood(m, hold) { if (MOODS.includes(m)) { R.mood = m; R.moodAt = now() + (hold || 0); } }
+  function moodNow() {
+    const S = R.api && R.api.S;
+    if (S && (S.mode === "speaking" || S.busy)) return R.mood;
+    return now() - R.moodAt < 25000 ? R.mood : "calm";
+  }
+
+  /* ---------- push events ---------- */
+  function onPush(d) {
+    if (!d || !d.type || d._pres) return false;
+    if (d.type === "presence") {
+      if (d.id != null) { if (R.seen.has(d.id)) return true; R.seen.add(d.id); if (R.seen.size > 300) R.seen.clear(); }
+      presence(d); return true;
+    }
+    const nudge = ["say", "brief", "bubble"].includes(d.type);
+    if (nudge && R.game.on && R.settings.hold_nudges_in_games !== false) {
+      if (d.id == null || !R.heldIds.has(d.id)) { R.held.push(d); if (d.id != null) R.heldIds.add(d.id); }
+      return true;
+    }
+    if (nudge && R.quiet && d.speak) { R.api.push({ ...d, speak: false, _pres: true }); return true; }
+    return false;
+  }
+  function presence(d) {
+    const api = R.api, k = d.kind, stale = d.ts && Date.now() / 1000 - d.ts > 120;
+    if (stale && ["welcome", "claude", "battery", "mood"].includes(k)) return;  // replayed after a reload: old news
+    if (k === "mood") setMood(d.mood);
+    else if (k === "game") { R.game.on = !!d.on; if (!d.on) releaseHeld(); poll(); }
+    else if (k === "quiet") R.quiet = !!d.on;
+    else if (k === "peek") { R.peek = !!d.on; R.settings.peek = R.peek; syncMenu(); if (R.peek) peekHide(true); }
+    else if (k === "settings") loadSettings();
+    else if (k === "battery") api.push({ type: "bubble", text: d.text, id: d.id, _pres: true });
+    else if (k === "welcome") {
+      if (R.game.on) return;
+      api.push({ type: "say", text: d.text, speak: !!d.speak && !R.quiet, id: d.id, _pres: true });
+      showCap("Check-ins like this OK?", { ms: 60000, buttons: [["Thanks", () => post("/api/presence/checkin", { op: "thanks" })],
+        ["Fewer check-ins", () => post("/api/presence/checkin", { op: "wave_off" }).then(r => r && r.message && api.toast(r.message))]] });
+    } else if (k === "claude") {
+      if (d.mood) setMood(d.mood, -15000);
+      if (d.glitch && api.glitch) api.glitch(0.35);
+      showCap(d.text, { alert: !!d.alert, ms: d.alert ? 12000 : 4500 });
+      if (d.speak && !R.game.on && !R.quiet) api.push({ type: "say", text: d.text, speak: true, id: d.id, _pres: true });
+      else if (d.speak && d.alert) R.held.push({ type: "bubble", text: d.text, id: d.id });
+    }
+  }
+  function releaseHeld() {
+    const list = R.held.splice(0); R.heldIds.clear();
+    if (!list.length) return;
+    for (const d of list) R.api.push({ ...d, speak: false, _pres: true });
+    if (!R.quiet) R.api.push({ type: "say", text: `GG. I saved ${list.length === 1 ? "a note" : list.length + " notes"} while you played.`, speak: true, _pres: true, id: "gg-" + Date.now() });
+  }
+
+  /* ---------- state polling ---------- */
+  async function loadSettings() {
+    try { const s = await (await fetch("/api/presence/settings")).json(); R.settings = s; R.peek = !!s.peek; syncMenu(); loadPack(s.avatar_pack || ""); } catch {}
+  }
+  async function poll() {
+    clearTimeout(R.pollT);
+    const S = R.api.S, wantLedges = S.avatar === "girl" && S.roam && S.desktop === true && R.settings.perch !== false;
+    try {
+      const r = await fetch("/api/presence/state" + (wantLedges ? "?ledges=1" : ""));
+      if (r.ok) {
+        const st = await r.json(); R.st = st;
+        const was = R.game.on; R.game = st.game || { on: false };
+        if (was && !R.game.on) releaseHeld();
+        R.quiet = !!st.quiet; R.settings = st.settings || R.settings; R.peek = !!R.settings.peek;
+      }
+    } catch {}
+    const fast = wantLedges && !document.hidden;
+    R.pollT = setTimeout(poll, fast ? 800 : 3000);
+  }
+
+  /* ---------- mic pause in games (hands-free listening only; push-to-talk and live mic still work) ---------- */
+  function micGate() {
+    const S = R.api.S, m = S.mic;
+    if (!m || !m.stream) return;
+    const pause = R.game.on && R.settings.pause_mic_in_games !== false && !S.live && !(S.capture && S.capture.ptt);
+    for (const tr of m.stream.getAudioTracks()) {
+      if (pause && tr.enabled) { tr.enabled = false; MUTED.add(tr); }
+      else if (!pause && MUTED.has(tr)) { tr.enabled = true; MUTED.delete(tr); }
+    }
+  }
+  // only ever re-enable tracks this module muted, so other code's mute stays untouched
+  const MUTED = new WeakSet();
+  function micOpen() { const m = R.api.S.mic; if (m && m.stream) for (const tr of m.stream.getAudioTracks()) if (MUTED.has(tr)) { tr.enabled = true; MUTED.delete(tr); } }
+
+  /* ---------- Peek: hidden until the talk key, hides again after answering ---------- */
+  function peekHide(now_) {
+    const S = R.api.S;
+    if (!now_ && (S.busy || S.capture || S.transcribing || S.playing)) return;
+    R.peekCall = null; hideCap();
+    R.api.winOp({ action: "hide" });
+  }
+  function peekTick() {
+    const S = R.api.S, c = R.peekCall; if (!R.peek || !c) return;
+    const working = S.busy || S.capture || S.transcribing || S.playing || S.mode === "thinking" || S.mode === "speaking";
+    const t = now();
+    if (working) { c.work = true; c.last = t; return; }
+    if ((c.work && t - c.last > 2500) || (!c.work && t - c.at > 12000)) {
+      if (S.live && S.micMode !== "push") { R.ignoreHotkey = t; window.dispatchEvent(new CustomEvent("atelier:hotkey", { detail: { action: "toggle" } })); }
+      peekHide(false);
+    }
+  }
+
+  /* ---------- per-frame: actor + render options ---------- */
+  function layout() {
+    // seat drop (window moves down this much to sit on a ledge) and where her body starts, from the live stage size
+    const cv = $("orb"); if (!cv || !root.AtelierGirl || !root.AtelierGirl.layout) return;
+    const r = cv.getBoundingClientRect(); if (!r.width) return;
+    const L = root.AtelierGirl.layout(r.width, r.height);
+    R.sitDrop = Math.round(L.sitDrop); R.bodyTop = Math.round(r.top + L.headTop);
+    R.feetGap = clamp(Math.round(window.innerHeight - (r.top + L.feet)), -4, 40);
+  }
+  function parkTarget(winPos) {
+    const st = R.st, S = R.api.S;
+    if (!st || !R.settings.park_in_games || !(R.game.on || st.fullscreen) || S.forced) return null;
+    const mons = st.monitors || [];
+    const cur = monitorOf(winPos.x + winPos.w / 2, winPos.y + winPos.h - 10, mons);
+    const gameMon = st.fg_center ? monitorOf(st.fg_center[0], st.fg_center[1], mons) : cur;
+    return parkSpot(mons, gameMon, winPos.w, winPos.h, cur);
+  }
+  function actorOpts(base) {
+    const st = R.st || {}, S = R.api.S, s = R.settings || {};
+    const bat = st.battery || {}, onBattery = s.battery_aware !== false && (bat.state === "battery" || bat.state === "low" || bat.state === "critical");
+    const late = st.late === true || (st.late == null && isLate(new Date(), s.late_start, s.late_end));
+    const park = base.winPos ? parkTarget(base.winPos) : null;
+    return {
+      mood: moodNow(), sleepy: late && base.mode === "rest" && !base.hovered, parked: !!park,
+      roamer: {
+        step: (dt, ctx) => R.roamer.step(dt, {
+          ...ctx, monitors: st.monitors || [], ledges: st.ledges || [], cursor: st.cursor, park,
+          roam: ctx.roam && !onBattery, avoid: s.avoid_cursor !== false, cross: s.cross_monitors !== false,
+          sitDrop: R.sitDrop, bodyTop: R.bodyTop, feetGap: R.feetGap,
+        }),
+      },
+    };
+  }
+  function viseme() {
+    const S = R.api.S;
+    if (R.settings.visemes === false || !(S.mode === "speaking" && S.playing && S.playing.src && S.out && S.ac)) {
+      R.vis.open *= 0.6; return R.vis.open > 0.02 ? R.vis : null;
+    }
+    const an = S.out;
+    if (!R.fbuf || R.fbuf.length !== an.frequencyBinCount) R.fbuf = new Uint8Array(an.frequencyBinCount);
+    an.getByteFrequencyData(R.fbuf);
+    const v = visemeFromSpectrum(R.fbuf, S.ac.sampleRate, an.fftSize);
+    R.vis.open = lerp(R.vis.open, v.open, 0.55); R.vis.wide = lerp(R.vis.wide, v.wide, 0.4); R.vis.round = lerp(R.vis.round, v.round, 0.4);
+    R.vis.shape = v.shape;
+    return R.vis;
+  }
+  function renderOpts() {
+    const st = R.st || {}, s = R.settings || {}, S = R.api.S;
+    const late = st.late === true || (st.late == null && isLate(new Date(), s.late_start, s.late_end));
+    return { mood: moodNow(), viseme: viseme(), sleepy: late && S.mode === "rest" && !S.hover };
+  }
+
+  /* ---------- aura: next timer / reminder ---------- */
+  function overlay(ctx, W, H, t, o) {
+    const TM = R.api.TM, nowMs = Date.now();
+    const timer = (TM && TM.list || []).slice().sort((a, b) => a.end - b.end)[0] || null;
+    const rem = R.st && R.st.next_reminder;
+    const remLeft = rem ? rem.due_ts * 1000 - nowMs : Infinity;
+    if (!timer && !(remLeft < 12 * 3600e3)) return;
+    const gold = o.theme === "solarcore" ? "255,190,82" : o.theme === "ivory" ? "162,116,42" : "238,208,148";
+    const sage = o.theme === "solarcore" ? "120,236,255" : o.theme === "ivory" ? "37,111,88" : "139,201,176";
+    const ink = o.theme === "ivory" ? "40,28,60" : "241,232,247";
+    ctx.save(); ctx.setTransform(o.dpr, 0, 0, o.dpr, 0, 0);
+    ctx.font = "500 10px system-ui, 'Segoe UI', sans-serif"; ctx.textBaseline = "middle";
+    if (o.avatar === "orb") {
+      const cx = W / 2, cy = H / 2, r = Math.min(W, H) * 0.47;
+      if (remLeft < 3 * 3600e3) {
+        const f = clamp(1 - remLeft / (3 * 3600e3), 0, 1);
+        ctx.lineCap = "round"; ctx.lineWidth = 1.6;
+        ctx.strokeStyle = `rgba(${sage},0.16)`; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = `rgba(${sage},${0.5 + 0.3 * Math.sin(t * 2) * (remLeft < 600e3 ? 1 : 0)})`;
+        ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); ctx.stroke();
+        const a = -Math.PI / 2 + f * Math.PI * 2;
+        ctx.fillStyle = `rgba(${sage},0.95)`; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2.6, 0, Math.PI * 2); ctx.fill();
+      }
+      if (rem && remLeft < 12 * 3600e3) {
+        const txt = clip(`${rem.when || ""}`, 26);
+        ctx.fillStyle = `rgba(${ink},0.7)`; ctx.textAlign = "center"; ctx.fillText(txt, cx, H - 8);
+      }
+    } else {
+      // small badge at her upper left: a timer ring and/or the next reminder
+      let x = 10, y = 14;
+      if (timer) {
+        const left = (timer.end - nowMs) / 1000, f = clamp(left / Math.max(1, (timer.end - timer.start) / 1000), 0, 1);
+        ctx.lineWidth = 2; ctx.lineCap = "round";
+        ctx.strokeStyle = `rgba(${gold},0.22)`; ctx.beginPath(); ctx.arc(x + 9, y, 8, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = `rgba(${gold},${left < 10 ? 0.6 + 0.4 * Math.sin(t * 9) : 0.9})`;
+        ctx.beginPath(); ctx.arc(x + 9, y, 8, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = `rgba(${ink},0.9)`; ctx.textAlign = "left"; ctx.fillText(fmtLeft(left), x + 22, y);
+        y += 20;
+      }
+      if (rem && remLeft < 12 * 3600e3) {
+        const txt = clip(`${rem.when ? rem.when + " · " : ""}${rem.text}`, 30);
+        const w = ctx.measureText(txt).width + 16;
+        ctx.fillStyle = o.theme === "ivory" ? "rgba(255,250,240,0.78)" : "rgba(20,14,32,0.62)";
+        roundRect(ctx, x, y - 8, w, 16, 8); ctx.fill();
+        ctx.fillStyle = `rgba(${sage},0.95)`; ctx.beginPath(); ctx.arc(x + 7, y, 2.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(${ink},0.88)`; ctx.textAlign = "left"; ctx.fillText(txt, x + 12, y + 0.5);
+      }
+    }
+    ctx.restore();
+  }
+  const clip = (s, n) => (s = String(s || ""), s.length > n ? s.slice(0, n - 1) + "…" : s);
+  function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
+  /* ---------- avatar packs ---------- */
+  async function loadPack(id) {
+    if (!root.AtelierGirl || !root.AtelierGirl.setSprite || !R.api.girlImg) return;
+    if ((R.pack || "") === id) return;
+    R.pack = id;
+    if (!id) {
+      if (!root.AtelierGirl.SPRITE.id) return;
+      R.api.girlImg.addEventListener("load", () => { root.AtelierGirl.setSprite(null); layout(); }, { once: true });
+      R.api.girlImg.src = "/art/atelier_girl.png"; return;
+    }
+    try {
+      const d = await (await fetch("/api/presence/avatars")).json();
+      const p = (d.packs || []).find(x => x.id === id && x.ok);
+      if (!p || !p.calibrated) { R.pack = ""; return; }
+      const g = R.api.girlImg;
+      g.addEventListener("load", () => { root.AtelierGirl.setSprite(root.AtelierGirl.spriteFromPack(p, g)); layout(); if (R.api.loop) R.api.loop(); }, { once: true });
+      g.src = p.url;
+    } catch { R.pack = ""; }
+  }
+
+  /* ---------- menu ---------- */
+  function syncMenu() { const v = $("mPeekV"); if (v) v.textContent = R.peek ? "on · talk key" : "off"; }
+  function wireMenu() {
+    const m = $("menu"); if (!m) return;
+    m.addEventListener("click", e => {
+      const b = e.target.closest && e.target.closest("button"); if (!b) return;
+      if (b.id === "mPeek") post("/api/presence/peek", { on: !R.peek }).then(r => { if (r) { R.peek = !!r.peek; syncMenu(); if (R.peek) { R.api.toast("Peek on. Your talk key brings me back."); setTimeout(() => peekHide(false), 1200); } } });
+    });
+  }
+
+  function attach(api) {
+    R.api = api;
+    P.state = R;
+    css(); wireMenu();
+    window.addEventListener("atelier:hotkey", () => {
+      micOpen();
+      if (R.peek && now() - R.ignoreHotkey > 500) R.peekCall = { at: now(), work: false, last: now() };
+    });
+    window.addEventListener("atelier:presence", e => { const d = e.detail || {}; if (d.type) onPush(d); });
+    const mb = $("micBtn"); if (mb) mb.addEventListener("pointerdown", micOpen, true);
+    document.addEventListener("keydown", e => { if (e.code === "Space") micOpen(); }, true);
+    window.addEventListener("resize", () => setTimeout(layout, 50));
+    setTimeout(layout, 300);
+    loadSettings().then(() => { if (R.peek) setTimeout(() => peekHide(false), 1500); });
+    poll();
+    setInterval(() => { try { micGate(); peekTick(); } catch {} }, 250);
+  }
+
+  Object.assign(P, { attach, onPush, actorOpts, renderOpts, overlay, showCap, setMood, moodNow, _R: R });
+  root.AtelierPresence = P;
+})(typeof window !== "undefined" ? window : globalThis);

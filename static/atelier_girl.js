@@ -21,7 +21,65 @@
     knee: 408,
     shoulderL: { x: 150, y: 152 },
     shoulderR: { x: 246, y: 158 },
+    // rig extras (r2-presence): built-in values reproduce the original look exactly
+    mane: { x: 199, y: 74 }, sitHip: 316, kneeLX: 166, kneeRX: 234, feet: 584,
+    rk: 1, eyeK: 1, rig: { arms: 1, legs: 1, hair: 1 }, skin: "#fce0cd",
+    lids: [[-12, -34], [18, -35]], mouthOff: [3, -14], id: "", version: 0,
   };
+  const BUILTIN = JSON.parse(JSON.stringify(SPRITE));
+  // Bring-your-own avatar pack -> sprite geometry. Points are in the pack image's pixels.
+  function spriteFromPack(p, img) {
+    const P = p.points || {}, W = p.width || (img && img.naturalWidth) || 400, H = p.height || (img && img.naturalHeight) || 600;
+    const pt = (k, d) => {
+      const v = P[k]; if (!v) return d;
+      const x = Array.isArray(v) ? v[0] : v.x, y = Array.isArray(v) ? v[1] : v.y;
+      return isFinite(x) && isFinite(y) ? { x: +x, y: +y } : d;
+    };
+    const neck = pt("neck", { x: W / 2, y: H * 0.21 }), hipP = pt("hip", { x: neck.x, y: neck.y + H * 0.19 });
+    const rk = Math.max(0.2, (hipP.y - neck.y) / (BUILTIN.hip - BUILTIN.neck.y));
+    const eyeL = pt("eyeL", { x: neck.x - 14 * rk, y: neck.y - 42 * rk }), eyeR = pt("eyeR", { x: neck.x + 17 * rk, y: neck.y - 42 * rk });
+    const mouth = pt("mouth", { x: neck.x + 3 * rk, y: neck.y - 14 * rk });
+    const face = pt("face", { x: (eyeL.x + eyeR.x) / 2, y: (eyeL.y + eyeR.y) / 2 + 9 * rk });
+    const knee = pt("knee", { x: neck.x, y: hipP.y + 168 * rk });
+    const axis = neck.x, rig = Object.assign({ arms: 0, legs: 1, hair: 1 }, p.rig || {});
+    const eyeK = Math.max(0.3, Math.hypot(eyeR.x - eyeL.x, eyeR.y - eyeL.y) / 31);
+    return {
+      width: W, height: H, pad: Math.round(Math.max(W, H * 2 / 3) * 0.2), axis,
+      neck, face, eyeL, eyeR, mouth, hip: hipP.y, knee: knee.y,
+      shoulderL: pt("shoulderL", { x: neck.x - 48 * rk, y: neck.y + 24 * rk }),
+      shoulderR: pt("shoulderR", { x: neck.x + 48 * rk, y: neck.y + 30 * rk }),
+      mane: { x: face.x, y: face.y - 21 * rk }, sitHip: hipP.y + 76 * rk,
+      kneeLX: axis - 32 * rk, kneeRX: axis + 36 * rk, feet: H - 4,
+      rk, eyeK, rig: { arms: rig.arms ? 1 : 0, legs: rig.legs ? 1 : 0, hair: rig.hair ? 1 : 0 },
+      skin: skinAt(img, pt("skin", null)) || BUILTIN.skin,
+      lids: [[eyeL.x - neck.x, eyeL.y - neck.y + 8 * rk], [eyeR.x - neck.x, eyeR.y - neck.y + 8 * rk]],
+      mouthOff: [mouth.x - neck.x, mouth.y - neck.y], id: p.id || "pack",
+    };
+  }
+  // skin colour for lids / mouth covers, sampled from the pack image at its "skin" point
+  function skinAt(img, p) {
+    if (!img || !p || !img.complete || !img.naturalWidth) return null;
+    try {
+      const c = document.createElement("canvas"); c.width = c.height = 1;
+      const g = c.getContext("2d"); g.drawImage(img, Math.round(p.x), Math.round(p.y), 1, 1, 0, 0, 1, 1);
+      const d = g.getImageData(0, 0, 1, 1).data;
+      return d[3] > 200 ? "#" + [d[0], d[1], d[2]].map(n => n.toString(16).padStart(2, "0")).join("") : null;
+    } catch { return null; }
+  }
+  function setSprite(sp) {
+    const v = SPRITE.version + 1;
+    Object.assign(SPRITE, JSON.parse(JSON.stringify(sp || BUILTIN)));
+    SPRITE.version = v;
+    return SPRITE;
+  }
+  // where things land on a stage of W x H css px (same fit as render): for seating her on window ledges
+  function layout(W, H) {
+    const viewW = SPRITE.width + SPRITE.pad * 2, viewH = SPRITE.height + SPRITE.pad * 2;
+    const fit = Math.min(W / viewW, H / viewH) * 0.96, oy = (H - viewH * fit) * 0.5;
+    const y = v => oy + (SPRITE.pad + v) * fit;
+    return { fit, headTop: y(SPRITE.mane.y - 40 * SPRITE.rk), feet: y(SPRITE.feet), seat: y(SPRITE.sitHip + 8 * SPRITE.rk),
+             sitDrop: (SPRITE.feet - SPRITE.sitHip - 8 * SPRITE.rk) * fit };
+  }
 
   const VERT = `
 attribute vec2 aPos;
@@ -49,17 +107,9 @@ uniform float uSparkle, uGrade, uAlpha, uPx;
 uniform vec4 uSil;
 uniform vec3 uRim, uAccent;
 
-const vec2 NECK = vec2(198.0, 128.0);
-const vec2 SHOULDER_L = vec2(150.0, 152.0);
-const vec2 SHOULDER_R = vec2(246.0, 158.0);
-const vec2 MANE = vec2(199.0, 74.0);
-const vec2 FACE = vec2(199.0, 95.0);
-const float AXIS = 198.0;
-const float HIP = 240.0;
-const float SIT_HIP = 316.0;
-const float KNEE = 408.0;
-const float KNEE_LX = 166.0;
-const float KNEE_RX = 234.0;
+uniform vec2 NECK, SHOULDER_L, SHOULDER_R, MANE, FACE;
+uniform float AXIS, HIP, SIT_HIP, KNEE, KNEE_LX, KNEE_RX, RK;
+uniform vec3 uRig;
 const vec2 ARM_DIR_L = vec2(-0.76, 0.65);
 const vec2 ARM_DIR_R = vec2(0.32, 0.947);
 
@@ -106,7 +156,7 @@ vec4 cel(vec2 s) {
   if (c.a <= 0.0) return vec4(0.0);
   vec3 h = rgb2hsv(c.rgb);
   float isViolet = smoothstep(0.60, 0.68, h.x) * (1.0 - smoothstep(0.84, 0.90, h.x)) * smoothstep(0.14, 0.35, h.y);
-  float isDarkHair = step(s.y, 148.0) * (1.0 - smoothstep(0.0, 28.0, length(s - FACE))) * (1.0 - smoothstep(0.18, 0.38, h.z));
+  float isDarkHair = step(s.y, NECK.y + 20.0 * RK) * (1.0 - smoothstep(0.0, 28.0 * RK, length(s - FACE))) * (1.0 - smoothstep(0.18, 0.38, h.z));
   float cosmosMask = max(isViolet, isDarkHair * 0.85);
 
   h.y = mix(h.y, min(1.0, h.y * 1.15 + 0.05), isViolet * uGrade);
@@ -124,8 +174,8 @@ vec4 cel(vec2 s) {
 
 float thighScale() { return mix(1.0, 0.34, uSit); }
 
-float legL(vec2 s) { return step(KNEE - 8.0, s.y) * (1.0 - step(200.0, s.x)); }
-float legR(vec2 s) { return step(KNEE - 8.0, s.y) * step(200.0, s.x); }
+float legL(vec2 s) { return step(KNEE - 8.0 * RK, s.y) * (1.0 - step(AXIS + 2.0 * RK, s.x)); }
+float legR(vec2 s) { return step(KNEE - 8.0 * RK, s.y) * step(AXIS + 2.0 * RK, s.x); }
 
 vec2 unsit(vec2 q) {
   if (uSit <= 0.0 || q.y <= SIT_HIP) return q;
@@ -136,19 +186,23 @@ vec2 unsit(vec2 q) {
 }
 
 float armL(vec2 s) {
-  if (s.y < 136.0 || s.y > 328.0) return 0.0;
-  float cutX = s.y < 205.0 ? 156.0 - (s.y - 136.0) * 0.20
-             : s.y < 245.0 ? 142.0 - (s.y - 205.0) * 0.32
-             : 120.0;
-  return step(s.x, cutX);
+  if (uRig.x < 0.5) return 0.0;
+  float d = (s.y - SHOULDER_L.y) / RK;
+  if (d < -16.0 || d > 176.0) return 0.0;
+  float cutX = d < 53.0 ? 6.0 - (d + 16.0) * 0.20
+             : d < 93.0 ? -8.0 - (d - 53.0) * 0.32
+             : -30.0;
+  return step(s.x, SHOULDER_L.x + cutX * RK);
 }
 
 float armR(vec2 s) {
-  if (s.y < 146.0 || s.y > 358.0) return 0.0;
-  float cutX = s.y < 232.0 ? 243.0 + (s.y - 146.0) * 0.14
-             : s.y < 285.0 ? 260.0
-             : 266.0;
-  return step(cutX, s.x);
+  if (uRig.x < 0.5) return 0.0;
+  float d = (s.y - SHOULDER_R.y) / RK;
+  if (d < -12.0 || d > 200.0) return 0.0;
+  float cutX = d < 74.0 ? -3.0 + (d + 12.0) * 0.14
+             : d < 127.0 ? 14.0
+             : 20.0;
+  return step(SHOULDER_R.x + cutX * RK, s.x);
 }
 
 vec2 stretchArm(vec2 s, vec2 sh, vec2 dir, float k) {
@@ -161,11 +215,11 @@ vec2 stretchArm(vec2 s, vec2 sh, vec2 dir, float k) {
 vec2 armLeft(vec2 q)  { return stretchArm(rot(q, SHOULDER_L, -uArmL), SHOULDER_L, ARM_DIR_L, uLongL); }
 vec2 armRight(vec2 q) { return stretchArm(rot(q, SHOULDER_R, uArmR),  SHOULDER_R, ARM_DIR_R, uLongR); }
 
-bool legsRigged() { return uSit > 0.0 || uKickL != 0.0 || uKickR != 0.0; }
+bool legsRigged() { return uRig.y > 0.5 && (uSit > 0.0 || uKickL != 0.0 || uKickR != 0.0); }
 
 vec2 hips(vec2 q) {
   if (uBend == 0.0) return q;
-  return rot(q, vec2(AXIS, HIP), -uBend * smoothstep(HIP - 18.0, HIP + 10.0, q.y));
+  return rot(q, vec2(AXIS, HIP), -uBend * smoothstep(HIP - 18.0 * RK, HIP + 10.0 * RK, q.y));
 }
 
 vec4 torso(vec2 q) {
@@ -183,17 +237,18 @@ vec4 torso(vec2 q) {
 }
 
 vec2 bend(vec2 q) {
-  float tips = smoothstep(26.0, 42.0, abs(q.x - AXIS)) * smoothstep(180.0, 140.0, q.y);
-  q = rot(q, NECK, -uHead * max(smoothstep(145.0, 120.0, q.y), tips));
+  float tips = smoothstep(26.0 * RK, 42.0 * RK, abs(q.x - AXIS)) * smoothstep(NECK.y + 52.0 * RK, NECK.y + 12.0 * RK, q.y);
+  q = rot(q, NECK, -uHead * max(smoothstep(NECK.y + 17.0 * RK, NECK.y - 8.0 * RK, q.y), tips));
+  if (uRig.z < 0.5) return q;
 
   if (uMane != 0.0) {
     vec2 d = q - MANE;
     float spikes = 0.65 + 0.7 * vnoise(vec2(atan(d.y, d.x) * 3.0, 3.0));
-    float w = smoothstep(168.0, 50.0, q.y) * smoothstep(22.0, 42.0, distance(q, FACE));
+    float w = smoothstep(NECK.y + 40.0 * RK, NECK.y - 78.0 * RK, q.y) * smoothstep(22.0 * RK, 42.0 * RK, distance(q, FACE));
     q = MANE + d / (1.0 + uMane * w * 0.24 * spikes);
   }
 
-  float hw = smoothstep(155.0, 12.0, q.y) * smoothstep(22.0, 40.0, distance(q, FACE));
+  float hw = smoothstep(NECK.y + 27.0 * RK, NECK.y - 116.0 * RK, q.y) * smoothstep(22.0 * RK, 40.0 * RK, distance(q, FACE));
   q.x -= uHair * hw * (0.65 + 0.35 * sin(q.y * 0.048));
   q.y -= uHair * 0.18 * hw * sin(q.x * 0.045);
   return q;
@@ -210,7 +265,7 @@ vec4 rig(vec2 q) {
   vec4 r = armR(qR) > 0.0 ? cel(qR) : vec4(0.0);
   vec4 arms = l + r * (1.0 - l.a);
   vec4 b = torso(bend(q));
-  bool joint = distance(q, SHOULDER_L) < 20.0 || distance(q, SHOULDER_R) < 20.0;
+  bool joint = uRig.x > 0.5 && (distance(q, SHOULDER_L) < 20.0 * RK || distance(q, SHOULDER_R) < 20.0 * RK);
   if (joint) return b + arms * (1.0 - b.a);
   if (arms.a < 0.5 && b.a > 0.5 && (uArmL != 0.0 || uArmR != 0.0)) {
     float edge = max(max(armAlpha(q + vec2(2.0, 0.0)), armAlpha(q - vec2(2.0, 0.0))),
@@ -225,7 +280,7 @@ float rigAlpha(vec2 q) { return rig(q).a; }
 vec2 settle(vec2 p) {
   vec2 q = p;
   q.x = AXIS + (q.x - AXIS) / max(1.0 - uCollapse, 0.025);
-  q.y = 300.0 + (q.y - 300.0) / (1.0 + uCollapse * 0.4);
+  q.y = uSize.y * 0.5 + (q.y - uSize.y * 0.5) / (1.0 + uCollapse * 0.4);
   if (uGlitch > 0.0) {
     float bh = mix(6.0, 28.0, hash(vec2(uGlitchSeed, 7.0)));
     float band = floor(q.y / bh);
@@ -239,7 +294,7 @@ vec2 settle(vec2 p) {
 void main() {
   vec2 p = vPx;
   if (uDissolve > 0.0) {
-    vec2 g = rot(p, vec2(198.0, 300.0), 0.55);
+    vec2 g = rot(p, vec2(AXIS, uSize.y * 0.5), 0.55);
     vec2 cell = floor(g / vec2(18.0, 11.0));
     if (hash(cell + floor(uGlitchSeed)) < uDissolve) discard;
   }
@@ -281,7 +336,8 @@ void main() {
     "uView", "uPad", "uTex", "uSize", "uSeed", "uBoil", "uHair", "uHead", "uMane",
     "uArmL", "uArmR", "uLongL", "uLongR", "uSit", "uBend", "uKickL", "uKickR",
     "uSmear", "uEcho", "uGlitch", "uGlitchSeed", "uSplit", "uCollapse", "uDissolve",
-    "uSparkle", "uGrade", "uSil", "uMisreg", "uRim", "uAccent", "uAlpha", "uPx"
+    "uSparkle", "uGrade", "uSil", "uMisreg", "uRim", "uAccent", "uAlpha", "uPx",
+    "NECK", "SHOULDER_L", "SHOULDER_R", "MANE", "FACE", "AXIS", "HIP", "SIT_HIP", "KNEE", "KNEE_LX", "KNEE_RX", "RK", "uRig"
   ];
 
   const THEMES = {
@@ -318,17 +374,28 @@ void main() {
     const loc = gl.getAttribLocation(prog, "aPos"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const u = {}; UNIFORMS.forEach(k => u[k] = gl.getUniformLocation(prog, k));
     const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.uniform1i(u.uTex, 0);
-    gl.uniform2f(u.uSize, SPRITE.width, SPRITE.height);
-    gl.uniform1f(u.uPad, SPRITE.pad);
-    gl.uniform2f(u.uView, SPRITE.width + SPRITE.pad * 2, SPRITE.height + SPRITE.pad * 2);
-    return { glc, gl, u };
+    const st = { glc, gl, u, key: "" };
+    upload(st, image);
+    return st;
+  }
+  // (re)upload the texture and the rig geometry: on first draw, and when an avatar pack swaps the sprite
+  function upload(st, image) {
+    const { gl, u } = st, sp = SPRITE, v2 = (k, p) => gl.uniform2f(u[k], p.x, p.y);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    gl.uniform2f(u.uSize, sp.width, sp.height);
+    gl.uniform1f(u.uPad, sp.pad);
+    gl.uniform2f(u.uView, sp.width + sp.pad * 2, sp.height + sp.pad * 2);
+    v2("NECK", sp.neck); v2("SHOULDER_L", sp.shoulderL); v2("SHOULDER_R", sp.shoulderR); v2("MANE", sp.mane); v2("FACE", sp.face);
+    gl.uniform1f(u.AXIS, sp.axis); gl.uniform1f(u.HIP, sp.hip); gl.uniform1f(u.SIT_HIP, sp.sitHip); gl.uniform1f(u.KNEE, sp.knee);
+    gl.uniform1f(u.KNEE_LX, sp.kneeLX); gl.uniform1f(u.KNEE_RX, sp.kneeRX); gl.uniform1f(u.RK, sp.rk);
+    gl.uniform3f(u.uRig, sp.rig.arms, sp.rig.legs, sp.rig.hair);
+    st.key = (image.src || "") + "#" + sp.version;
   }
 
   let glState = null;
@@ -379,13 +446,94 @@ void main() {
     ctx.restore();
   }
 
+  /* Head-locked face overlay, in neck-local sprite px (already rotated with the head):
+     blink / smug wink, mood faces (happy, excited, sad, thinking, sleepy) and the speaking mouth.
+     The speaking mouth follows visemes (open / wide / round from the voice spectrum) when given. */
+  function face(ctx, s, t) {
+    const sk = SPRITE.skin, K = SPRITE.eyeK, rk = SPRITE.rk, [mx, my] = SPRITE.mouthOff;
+    const mood = s.sleepy && s.mode === "rest" ? "sleepy" : (s.mood || "calm");
+    const ink = "#181224";
+    // eyelids: blink, plus a resting lid for sad / thinking / sleepy
+    const rest = mood === "sleepy" ? 0.55 + 0.15 * Math.sin(t * 0.6) : mood === "sad" ? 0.38 : 0;
+    SPRITE.lids.forEach(([ex, ey], i) => {
+      const side = i ? 1 : -1;
+      if (s.expr === "smug" && side < 0 && s.blink > 0.15) return;
+      const blink = clamp(s.blink, 0, 1), restI = mood === "thinking" && side > 0 ? Math.max(rest, 0.32) : rest;
+      const bl = Math.max(blink, restI), partial = restI > blink;
+      if (bl <= 0.15) return;
+      const w = 10.5 * K, h = 5.5 * bl * K;
+      ctx.save();
+      ctx.translate(ex, ey);
+      if (mood === "sad") ctx.rotate(-side * 0.22);
+      ctx.fillStyle = sk;
+      if (partial) {
+        // partial lid: cover the top of the eye only
+        ctx.beginPath(); ctx.ellipse(0, -h * 0.9, w, h * 1.1, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = ink; ctx.lineWidth = 1.7; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(-8.5 * K, h * 0.1); ctx.quadraticCurveTo(0, h * 0.35, 8.5 * K, h * 0.1); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.ellipse(0, 0, w, h, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = ink; ctx.lineWidth = 1.9; ctx.lineCap = "round";
+        ctx.beginPath();
+        if (s.expr === "smug" && side > 0) { ctx.moveTo(-8 * K, 1.5); ctx.quadraticCurveTo(0, -3.5, 8 * K, 1.5); }
+        else { ctx.moveTo(-8.5 * K, -0.5); ctx.quadraticCurveTo(0, 3.0 * Math.min(1, bl), 8.5 * K, -0.5); }
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+    // blush for warm moods
+    if (mood === "happy" || mood === "excited") {
+      ctx.fillStyle = `rgba(232,120,150,${mood === "excited" ? 0.32 : 0.22})`;
+      for (const [ex, ey] of SPRITE.lids) { ctx.beginPath(); ctx.ellipse(ex + (ex < 0 ? -2 : 2) * rk, ey + 11 * K, 5.5 * K, 2.6 * K, 0, 0, TAU); ctx.fill(); }
+    }
+    const v = s.viseme, mo = clamp(v ? Math.max(v.open, s.mouthOpen * 0.35) : s.mouthOpen, 0, 1);
+    const cover = () => { ctx.fillStyle = sk; ctx.beginPath(); ctx.ellipse(mx, my, 6.2 * K, 3.0 * K, 0, 0, TAU); ctx.fill(); };
+    if (mo > 0.08) {
+      // speaking: jaw from loudness / F1, spread from F2 (E, I), rounding from low energy (O, U)
+      const wide = v ? v.wide : 0, round = v ? v.round : 0;
+      const mw = (3.2 + (1 - mo * 0.35) * 1.6) * (1 + wide * 0.55 - round * 0.38) * K;
+      const mh = (1.0 + mo * 3.1) * (1 + round * 0.25 - wide * 0.3) * K;
+      cover();
+      ctx.fillStyle = "#3c1728";
+      ctx.beginPath(); ctx.ellipse(mx, my + 0.3, mw, mh, 0, 0, TAU); ctx.fill();
+      if (mh > 2.2 * K) {
+        ctx.fillStyle = "#d98ba2";
+        ctx.beginPath(); ctx.ellipse(mx, my + mh * 0.42, mw * 0.62, mh * 0.40, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = "#faf3eb";
+        ctx.fillRect(mx - mw * 0.58, my - mh * 0.56, mw * 1.16, 1.05);
+      } else if (v && v.shape === "S") {
+        ctx.fillStyle = "#faf3eb"; ctx.fillRect(mx - mw * 0.6, my - 0.4, mw * 1.2, 1.2);
+      }
+      ctx.strokeStyle = "#1a1326"; ctx.lineWidth = 1.05;
+      ctx.beginPath(); ctx.ellipse(mx, my + 0.3, mw, mh, 0, 0, TAU); ctx.stroke();
+      return;
+    }
+    // resting mouths per mood (calm keeps the art's own mouth)
+    ctx.strokeStyle = "#2a1626"; ctx.lineWidth = 1.3; ctx.lineCap = "round";
+    if (mood === "happy") {
+      cover(); ctx.beginPath(); ctx.moveTo(mx - 4.2 * K, my - 0.8); ctx.quadraticCurveTo(mx, my + 3.2 * K, mx + 4.2 * K, my - 0.8); ctx.stroke();
+    } else if (mood === "excited") {
+      cover(); ctx.fillStyle = "#3c1728";
+      ctx.beginPath(); ctx.moveTo(mx - 4.4 * K, my - 1); ctx.quadraticCurveTo(mx, my + 5.4 * K, mx + 4.4 * K, my - 1); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#d98ba2"; ctx.beginPath(); ctx.ellipse(mx, my + 2.2 * K, 2.2 * K, 1.1 * K, 0, 0, TAU); ctx.fill();
+    } else if (mood === "sad") {
+      cover(); ctx.beginPath(); ctx.moveTo(mx - 3.6 * K, my + 1.4); ctx.quadraticCurveTo(mx, my - 1.6 * K, mx + 3.6 * K, my + 1.4); ctx.stroke();
+    } else if (mood === "thinking") {
+      cover(); ctx.beginPath(); ctx.moveTo(mx - 2.6 * K, my + 0.8); ctx.lineTo(mx + 3.2 * K, my - 0.6); ctx.stroke();
+    } else if (mood === "sleepy") {
+      const yawn = Math.max(0, Math.sin(t * 0.21) - 0.92) / 0.08;  // a slow yawn every ~30 s
+      if (yawn > 0.05) { cover(); ctx.fillStyle = "#3c1728"; ctx.beginPath(); ctx.ellipse(mx, my + 0.5, 2.6 * K, (1 + yawn * 3.4) * K, 0, 0, TAU); ctx.fill(); }
+    }
+  }
+
   function render(ctx, W, H, t, image, state) {
     const s = Object.assign({
       theme: "plum", mode: "rest", energy: 0, lookX: 0, lookY: 0, blink: 0, mouthOpen: 0,
       expr: "calm", head: 0, hair: 0, mane: 0, armL: 0, armR: 0, longL: 1, longR: 1,
       sit: 0, bend: 0, kickL: 0, kickR: 0, bob: 0, sx: 1, sy: 1, tilt: 0,
       smear: [0, 0], echo: [0, 0], glitch: 0, glitchSeed: 1, split: 0, collapse: 0, dissolve: 0,
-      sparkle: 1.0, grade: 0.75, boil: 0.6, misreg: [2.2, 1.1], alpha: 1.0, dpr: 2, bands: []
+      sparkle: 1.0, grade: 0.75, boil: 0.6, misreg: [2.2, 1.1], alpha: 1.0, dpr: 2, bands: [],
+      mood: "calm", viseme: null, sleepy: false
     }, state || {});
 
     const th = THEMES[s.theme] || THEMES.plum;
@@ -398,7 +546,7 @@ void main() {
     const ox = (pw - drawW) * 0.5, oy = (ph - drawH) * 0.5 + s.bob * fitScale;
 
     // 1. Subtle holographic ATELIER astrolabe aura behind her shoulders
-    const auraX = pw * 0.5, auraY = oy + (SPRITE.pad + 128) * fitScale;
+    const auraX = pw * 0.5, auraY = oy + (SPRITE.pad + SPRITE.neck.y) * fitScale;
     const auraR = 135 * fitScale * (1 + s.energy * 0.14);
     const hg = ctx.createRadialGradient(auraX, auraY, auraR * 0.15, auraX, auraY, auraR * 1.45);
     hg.addColorStop(0, `rgba(${th.glow},${(th.iv ? 0.10 : 0.22 + s.energy * 0.14) * s.alpha})`);
@@ -450,6 +598,7 @@ void main() {
 
     // 2. WebGL cutout skeletal render
     if (!glState && image) glState = setupGL(image);
+    if (glState && image && image.complete && image.naturalWidth && glState.key !== (image.src || "") + "#" + SPRITE.version) upload(glState, image);
     if (glState) {
       const { glc, gl, u } = glState;
       const gw = Math.max(64, Math.ceil(drawW)), gh = Math.max(64, Math.ceil(drawH));
@@ -503,42 +652,7 @@ void main() {
         ctx.rotate(s.head);
         ctx.scale(fitScale, fitScale);
 
-        const bl = clamp(s.blink, 0, 1);
-        if (bl > 0.15) {
-          for (const [ex, ey, side] of [[-12, -34, -1], [18, -35, 1]]) {
-            if (s.expr === "smug" && side < 0) continue;
-            const w = 10.5, h = 5.5 * bl;
-            ctx.fillStyle = "#fce0cd";
-            ctx.beginPath(); ctx.ellipse(ex, ey, w, h, 0, 0, TAU); ctx.fill();
-            ctx.strokeStyle = "#181224"; ctx.lineWidth = 1.9; ctx.lineCap = "round";
-            ctx.beginPath();
-            if (s.expr === "smug" && side > 0) {
-              ctx.moveTo(ex - 8, ey + 1.5); ctx.quadraticCurveTo(ex, ey - 3.5, ex + 8, ey + 1.5);
-            } else {
-              ctx.moveTo(ex - 8.5, ey - 0.5); ctx.quadraticCurveTo(ex, ey + 3.0 * bl, ex + 8.5, ey - 0.5);
-            }
-            ctx.stroke();
-          }
-        }
-
-        const mo = clamp(s.mouthOpen, 0, 1);
-        if (mo > 0.08) {
-          const mx = 3, my = -14;
-          const mw = 3.2 + (1 - mo * 0.35) * 1.6;
-          const mh = 1.0 + mo * 3.1;
-          ctx.fillStyle = "#fce0cd";
-          ctx.beginPath(); ctx.ellipse(mx, my, 6.2, 3.0, 0, 0, TAU); ctx.fill();
-          ctx.fillStyle = "#3c1728";
-          ctx.beginPath(); ctx.ellipse(mx, my + 0.3, mw, mh, 0, 0, TAU); ctx.fill();
-          if (mh > 2.2) {
-            ctx.fillStyle = "#d98ba2";
-            ctx.beginPath(); ctx.ellipse(mx, my + mh * 0.42, mw * 0.62, mh * 0.40, 0, 0, TAU); ctx.fill();
-            ctx.fillStyle = "#faf3eb";
-            ctx.fillRect(mx - mw * 0.58, my - mh * 0.56, mw * 1.16, 1.05);
-          }
-          ctx.strokeStyle = "#1a1326"; ctx.lineWidth = 1.05;
-          ctx.beginPath(); ctx.ellipse(mx, my + 0.3, mw, mh, 0, 0, TAU); ctx.stroke();
-        }
+        face(ctx, s, t);
         ctx.restore();
       }
       ctx.restore();
@@ -565,6 +679,7 @@ void main() {
     let blinkTimer = 2.6, blinkDur = 0, winkTimer = 7.5, glitchPulse = 0;
     let roamTimer = 9.0, hopPhase = 0, hopDuration = 0, hopFrom = null, hopTo = null;
     let sitMode = 0, sitGoal = 0, kickPhase = 0;
+    let walkPhase = 0, walkAmt = 0, faceSx = 1, rHop = 0;
     const pose = {
       head: 0, hair: 0, mane: 0, armL: 0, armR: 0, sit: 0, bend: 0, kickL: 0, kickR: 0,
       bob: 0, glitch: 0, split: 0, echo: 0, mouthOpen: 0, blink: 0
@@ -578,8 +693,10 @@ void main() {
       const o = Object.assign({
         mode: "rest", energy: 0, lookX: 0, lookY: 0, roam: false,
         canRoam: false, hovered: false, dragging: false, busy: false,
-        screen: null, winPos: null, onMove: null
+        screen: null, winPos: null, onMove: null,
+        mood: "calm", sleepy: false, parked: false, roamer: null
       }, opts || {});
+      let walking = 0, faceDir = faceSx < 0 ? -1 : 1;
 
       // Natural blinking cadence + occasional dry Reze half-wink when playful/idle
       blinkTimer -= dt;
@@ -589,12 +706,12 @@ void main() {
       }
       if (blinkDur > 0) blinkDur = Math.max(0, blinkDur - dt);
       winkTimer -= dt;
-      let expr = "calm";
+      let expr = opts && opts.mood && opts.mood !== "calm" ? opts.mood : "calm";
       let winkAmt = 0;
       if (o.mode === "sleep") {
         pose.blink = lerp(pose.blink, 1.0, Math.min(1, dt * 8));
       } else if (winkTimer <= 0 && o.mode === "rest" && !o.hovered) {
-        if (winkTimer > -0.85) { expr = "smug"; winkAmt = 1.0; }
+        if (winkTimer > -0.85) { if (!o.sleepy && o.mood !== "sad") { expr = "smug"; winkAmt = 1.0; } }
         else { winkTimer = 11 + Math.random() * 14; }
         pose.blink = Math.max(blinkDur > 0 ? Math.sin((blinkDur / 0.16) * Math.PI) : 0, winkAmt);
       } else {
@@ -602,6 +719,17 @@ void main() {
         pose.blink = lerp(pose.blink, bWave, Math.min(1, dt * 22));
       }
 
+      // Window-aware roaming (r2-presence): walk along ledges, hop between windows, park in games
+      rHop = 0;
+      if (o.roamer && o.canRoam && o.winPos && o.onMove && !o.dragging) {
+        const r = o.roamer.step(dt, o) || {};
+        walking = r.walk ? 1 : 0;
+        if (r.walk || r.hop) faceDir = r.face < 0 ? -1 : 1;
+        rHop = r.hop || 0;
+        if (r.glitch) glitchPulse = Math.max(glitchPulse, r.glitch);
+        sitGoal = r.parked ? 0.6 : r.sit ? 1 : 0;
+        hopDuration = 0;
+      } else
       // Desktop Roaming & Perched Sitting state machine (mirrors Capri's lively desktop wandering)
       if (o.canRoam && o.roam && o.screen && o.winPos && o.onMove && !o.dragging) {
         if (hopDuration > 0 && hopFrom && hopTo) {
@@ -689,6 +817,34 @@ void main() {
         tArmL = 0.10;
       }
 
+      // mood colours the pose a little (rest and speaking only; listening / thinking keep theirs)
+      if (o.mode === "rest" || o.mode === "speaking") {
+        const m = o.mood;
+        if (m === "happy") { tBob *= 1.25; tArmR += 0.05; tMane += 0.08; }
+        else if (m === "excited") { tBob = tBob * 1.5 + Math.abs(Math.sin(t * 4.2)) * -2.0; tArmL += 0.14; tArmR += 0.10; tMane += 0.25; tHair *= 1.3; }
+        else if (m === "sad") { tHead += 0.07; tBob *= 0.6; tArmL *= 0.5; tArmR *= 0.5; tMane = 0; tBend -= 0.02; }
+        else if (m === "thinking") { tHead += 0.045; tArmL = Math.max(tArmL, 0.24); tEcho = Math.max(tEcho, 1.4); }
+        if (o.sleepy && o.mode === "rest" && !o.hovered) { tHead = 0.075 + Math.sin(t * 0.4) * 0.02; tBob = Math.sin(t * 0.9) * 1.4; tMane = 0; tHair *= 0.5; }
+      }
+
+      // walk cycle: alternating knee kicks, a step bob, a sway; she turns (paper flip) toward where she walks
+      walkAmt = lerp(walkAmt, walking, Math.min(1, dt * 8));
+      if (walkAmt > 0.02) {
+        walkPhase += dt * 9.0;
+        tBob += -Math.abs(Math.sin(walkPhase)) * 4.0 * walkAmt;
+        tArmL += Math.sin(walkPhase) * 0.10 * walkAmt;
+        tArmR -= Math.sin(walkPhase) * 0.08 * walkAmt;
+        tHair += Math.sin(walkPhase * 0.5) * 3.0 * walkAmt;
+        sitGoal = 0;
+      }
+      if (rHop > 0) {
+        tArmL += 0.22 * Math.sin(rHop * Math.PI);
+        tArmR += 0.16 * Math.sin(rHop * Math.PI);
+        tHair += Math.sin(t * 9.0) * 7.0;
+        tMane = 0.65;
+      }
+      faceSx = lerp(faceSx, faceDir, Math.min(1, dt * 7));
+
       if (hopDuration > 0) {
         tArmL += 0.22 * Math.sin(hopPhase * Math.PI);
         tArmR += 0.16 * Math.sin(hopPhase * Math.PI);
@@ -701,6 +857,9 @@ void main() {
         kickPhase += dt * 3.2;
         pose.kickL = Math.max(0, Math.sin(kickPhase)) * 0.28 * sitMode;
         pose.kickR = Math.max(0, -Math.sin(kickPhase)) * 0.28 * sitMode;
+      } else if (walkAmt > 0.05) {
+        pose.kickL = Math.max(0, Math.sin(walkPhase)) * 0.22 * walkAmt;
+        pose.kickR = Math.max(0, -Math.sin(walkPhase)) * 0.22 * walkAmt;
       } else {
         pose.kickL = lerp(pose.kickL, 0, Math.min(1, dt * 8));
         pose.kickR = lerp(pose.kickR, 0, Math.min(1, dt * 8));
@@ -740,11 +899,14 @@ void main() {
         glitch: pose.glitch,
         glitchSeed: 1 + ((t * 17) % 97),
         split: pose.split,
+        // r2-presence: facing (a soft paper flip; never fully edge-on) and mood for the face overlay
+        sx: Math.abs(faceSx) < 0.12 ? (faceSx < 0 ? -0.12 : 0.12) : faceSx,
+        mood: o.mood, sleepy: !!o.sleepy,
       };
     }
 
     return { step, triggerGlitch };
   }
 
-  window.AtelierGirl = { render, createActor, SPRITE };
+  window.AtelierGirl = { render, createActor, SPRITE, setSprite, spriteFromPack, layout, BUILTIN };
 })();

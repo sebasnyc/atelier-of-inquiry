@@ -95,7 +95,28 @@ def split_speech(reply: str) -> tuple[str, str | None]:
 
 
 def _display(reply: str) -> str:
+    reply = _r2_strip_mood(reply)  # r2-presence
     return re.sub(r"\n\s*-{3,}\s*\n", "\n\n", reply or "").strip()
+
+
+# --- r2-presence: mood tags ([happy] [thinking] ...) drive the avatar; never shown or saved ---
+def _r2_mood_line() -> str:
+    try:
+        import atelier_presence
+
+        return atelier_presence.mood_instruction() if atelier_presence.load_settings().get("mood_tags", True) else ""
+    except Exception:
+        return ""
+
+
+def _r2_strip_mood(text: str) -> str:
+    try:
+        import atelier_presence
+
+        return atelier_presence.parse_mood(text or "")[1]
+    except Exception:
+        return text or ""
+# --- end r2-presence ---
 
 
 def _settings() -> dict[str, Any]:
@@ -371,7 +392,7 @@ def _persona(conn: sqlite3.Connection, agent_on: bool = False, query: str = "") 
         except Exception:
             pass
         # --- end r2-voice ---
-        return p
+        return p + _r2_mood_line()  # r2-presence: mood tag for the avatar
     except Exception:
         return (
             "You are Atelier (one word), the resident keeper of the Atelier of Inquiry. "
