@@ -11,7 +11,7 @@ datas = [
     (str(base / "portfolio.json"), "."),
     (str(base / "LICENSE.md"), "."),
     (str(base / "NOTICE.txt"), "."),
-] + copy_metadata("PySide6") + copy_metadata("numpy") + copy_metadata("pypdf")
+] + copy_metadata("PySide6") + copy_metadata("numpy") + copy_metadata("pypdf") + copy_metadata("keyring")
 
 a = Analysis(
     [str(base / "app.py")],
@@ -24,6 +24,14 @@ a = Analysis(
         "PySide6.QtNetwork",
         "numpy",
         "pypdf",
+        "atelier_brain",
+        "atelier_voice",
+        "atelier_companion",
+        "psutil",
+        "keyring",
+        "keyring.backends",
+        "keyring.backends.Windows",
+        "win32ctypes.core",
     ],
     hookspath=[],
     hooksconfig={},

@@ -786,6 +786,306 @@
     .jarvis-input-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
     /* ============================================================
+       A.T.E.L.I.E.R. COMPANION — FERROFLUID STAGE, VOICE & ROOMS
+       ============================================================ */
+    .atelier-hero { display: grid; gap: 8px; }
+    .atelier-stage {
+      position: relative;
+      height: 268px;
+      border: 1px solid var(--rule-strong);
+      background:
+        radial-gradient(ellipse 62% 58% at 50% 50%, rgba(176, 138, 230, 0.16) 0%, rgba(176, 138, 230, 0.04) 48%, transparent 72%),
+        linear-gradient(180deg, rgba(10, 8, 16, 0.2), rgba(7, 5, 12, 0.85));
+      overflow: hidden;
+      box-shadow: inset 0 1px 0 var(--hairline-top);
+    }
+    body.ivory-theme .atelier-stage {
+      background:
+        radial-gradient(ellipse 62% 58% at 50% 50%, rgba(109, 74, 163, 0.12) 0%, rgba(109, 74, 163, 0.03) 52%, transparent 74%),
+        #f8f2e6;
+    }
+    .atelier-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .stage-kanji {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--font-kanji);
+      font-weight: 900;
+      font-size: 54px;
+      line-height: 1.02;
+      color: var(--violet);
+      opacity: 0.09;
+      pointer-events: none;
+      user-select: none;
+    }
+    .stage-margin {
+      position: absolute;
+      z-index: 2;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+      line-height: 1.5;
+      pointer-events: none;
+    }
+    .stage-margin.tl { left: 12px; top: 10px; }
+    .stage-margin.tr { right: 12px; top: 10px; text-align: right; }
+    .stage-margin.bl { left: 12px; bottom: 10px; width: 118px; }
+    .stage-margin.br { right: 12px; bottom: 10px; text-align: right; max-width: 46%; }
+    .m-big {
+      font-family: var(--font-display);
+      font-size: 30px;
+      line-height: 1;
+      letter-spacing: 0.01em;
+      text-transform: none;
+      color: var(--ink);
+    }
+    .m-big small { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.12em; color: var(--ink-dim); margin-left: 3px; }
+    .m-sub { margin-top: 3px; }
+    .m-sub em { font-family: var(--font-display); font-style: italic; text-transform: none; letter-spacing: 0.02em; font-size: 12.5px; color: var(--ink-soft); }
+    .m-bar { display: grid; grid-template-columns: 30px 1fr 30px; align-items: center; gap: 6px; }
+    .m-bar i { display: block; height: 3px; background: var(--rule); position: relative; overflow: hidden; }
+    .m-bar i b { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--violet); transition: width 0.8s ease; }
+    .m-bar span:last-child { text-align: right; color: var(--ink-soft); }
+    .m-run b { color: var(--violet-light); font-weight: 500; }
+    .m-run .dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--ink-dim); margin-left: 5px; vertical-align: 1px; }
+    .m-run .dot.ok { background: var(--sage); }
+    .m-run .dot.off { background: var(--rose); }
+    .stage-hit {
+      position: absolute;
+      z-index: 3;
+      left: 50%;
+      top: 52%;
+      width: 150px;
+      height: 150px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    .stage-hit:focus-visible { outline: 1px dashed var(--violet); outline-offset: 6px; }
+    .atelier-statebar { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 0 2px; }
+    .state-word {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 25px;
+      line-height: 1;
+      color: var(--ink);
+      transition: color 0.3s;
+    }
+    .state-word.listening { color: var(--violet-light); }
+    .state-word.speaking { color: var(--violet); }
+    .state-word.thinking { color: var(--ink-soft); }
+    .state-hint {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+      text-align: right;
+    }
+    .atelier-transcript { display: grid; gap: 5px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 7px 2px; }
+    .t-line { display: grid; grid-template-columns: 92px 1fr; gap: 8px; align-items: baseline; }
+    .t-line > span {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--violet);
+    }
+    .t-line.you > span { color: var(--ink-dim); }
+    .t-line p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .t-line.you p { color: var(--ink-soft); font-style: italic; }
+    .atelier-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .atelier-controls .btn { padding: 5px 10px; font-size: 11.5px; }
+    #jarvisMicBtn.recording { background: var(--violet-light); border-color: var(--violet-light); color: #120d1c; }
+    body.ivory-theme #jarvisMicBtn.recording { color: #fcf9f2; }
+    .atelier-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      color: var(--ink-soft);
+      cursor: pointer;
+      user-select: none;
+    }
+    .atelier-toggle input { accent-color: var(--violet); margin: 0; }
+    .atelier-toggle:has(input:checked) { border-color: var(--violet); color: var(--violet-light); background: rgba(176, 138, 230, 0.08); }
+    .atelier-controls .spacer { flex: 1; }
+    .atelier-timers { display: flex; flex-wrap: wrap; gap: 6px; }
+    .atelier-timers:empty { display: none; }
+    .timer-chip {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      padding: 2px 9px;
+      border: 1px solid var(--violet);
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--violet-light);
+      background: rgba(176, 138, 230, 0.08);
+    }
+    .timer-chip button { border: none; background: none; color: var(--ink-dim); cursor: pointer; padding: 0 0 0 2px; font-size: 12px; }
+    .atelier-card {
+      border: 1px solid var(--rule-strong);
+      border-left: 2px solid var(--violet);
+      background: rgba(12, 9, 19, 0.62);
+      padding: 10px 12px 12px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    body.ivory-theme .atelier-card { background: #fbf7ee; }
+    .atelier-card[hidden] { display: none; }
+    .atelier-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+    .atelier-card-head strong { font-family: var(--font-display); font-weight: 400; font-size: 19px; color: var(--ink); }
+    .atelier-card-head button { border: none; background: none; color: var(--ink-dim); cursor: pointer; font-family: var(--font-mono); font-size: 10.5px; }
+    .atelier-md { font-size: 14px; line-height: 1.55; color: var(--ink-soft); }
+    .atelier-md h1, .atelier-md h2, .atelier-md h3 { font-family: var(--font-display); font-weight: 400; color: var(--ink); margin: 10px 0 4px; font-size: 18px; }
+    .atelier-md p { margin: 0 0 7px; }
+    .atelier-md ul, .atelier-md ol { margin: 0 0 7px; padding-left: 18px; }
+    .atelier-md code { font-family: var(--font-mono); font-size: 12px; color: var(--violet-light); }
+    .atelier-md a { color: var(--violet-light); }
+    .atelier-md .cite { font-family: var(--font-mono); font-size: 10.5px; color: var(--sage); cursor: pointer; }
+
+    /* Rooms: in-app browser over the companion */
+    .atelier-rooms {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      display: none;
+      flex-direction: column;
+      background: var(--ground);
+    }
+    .atelier-rooms.open { display: flex; }
+    .rooms-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--rule-strong);
+      background: var(--surface-solid);
+    }
+    .rooms-tabs { display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    .rooms-tabs::-webkit-scrollbar { display: none; }
+    .rooms-bar .brand { font-family: var(--font-kanji); font-weight: 700; color: var(--violet); font-size: 15px; margin-right: 6px; }
+    .room-tab {
+      border: 1px solid transparent;
+      background: none;
+      color: var(--ink-soft);
+      font-family: var(--font-display);
+      font-size: 15px;
+      padding: 2px 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .room-tab:hover { color: var(--violet-light); }
+    .room-tab.active { color: var(--ink); font-style: italic; border-bottom-color: var(--violet); }
+    .rooms-bar .spacer { flex: 1; }
+    .rooms-bar .btn { padding: 2px 9px; font-size: 13px; line-height: 1.2; flex-shrink: 0; }
+    .rooms-body { position: relative; flex: 1; min-height: 0; }
+    .rooms-body iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--ground); display: none; }
+    .rooms-body iframe.active { display: block; }
+    .rooms-loading {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      font-family: var(--font-display); font-style: italic; font-size: 20px; color: var(--ink-dim); pointer-events: none;
+    }
+    body.embedded-room .poster-sheet,
+    body.embedded-room footer,
+    body.embedded-room .top-nav,
+    body.embedded-room .back-to-top-btn { display: none !important; }
+    body.embedded-room .sheet { padding-top: 8px; }
+    body.embedded-room { overflow-x: hidden; }
+
+    /* Brain · Ears · Voice drawer */
+    .atelier-drawer-backdrop {
+      position: fixed; inset: 0; z-index: 130; display: none;
+      background: rgba(5, 3, 9, 0.55);
+    }
+    body.ivory-theme .atelier-drawer-backdrop { background: rgba(46, 34, 18, 0.22); }
+    .atelier-drawer-backdrop.open { display: block; }
+    .atelier-drawer {
+      position: absolute; top: 0; right: 0; bottom: 0;
+      width: min(460px, 100%);
+      background: var(--surface-solid);
+      border-left: 1px solid var(--rule-strong);
+      box-shadow: -18px 0 48px rgba(0, 0, 0, 0.4);
+      display: flex; flex-direction: column;
+    }
+    .drawer-head { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px 10px; border-bottom: 1px solid var(--rule); }
+    .drawer-head h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 24px; color: var(--ink); }
+    .drawer-head h3 em { color: var(--violet); }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 4px 16px 16px; }
+    .drawer-foot { display: flex; gap: 8px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--rule); }
+    .drawer-foot .note { flex: 1; font-family: var(--font-mono); font-size: 10px; color: var(--ink-dim); }
+    .set-sec { padding: 12px 0 10px; border-bottom: 1px dashed var(--rule); display: grid; gap: 8px; }
+    .set-sec h4 {
+      margin: 0; display: flex; justify-content: space-between; align-items: baseline;
+      font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--violet); font-weight: 500;
+    }
+    .set-sec h4 span { color: var(--ink-dim); letter-spacing: 0.06em; text-transform: none; font-size: 10px; }
+    .set-sec h4 .btn { padding: 1px 7px; font-size: 10px; letter-spacing: 0.04em; text-transform: none; }
+    .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+    .seg label {
+      display: inline-flex; align-items: center; padding: 3px 9px; border: 1px solid var(--rule);
+      font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-soft); cursor: pointer; user-select: none;
+    }
+    .seg input { display: none; }
+    .seg label:has(input:checked) { border-color: var(--violet); color: var(--violet-light); background: rgba(176, 138, 230, 0.1); }
+    .set-row { display: grid; grid-template-columns: 104px 1fr; gap: 8px; align-items: center; }
+    .set-row > span { font-family: var(--font-mono); font-size: 10px; color: var(--ink-dim); letter-spacing: 0.04em; }
+    .set-row input[type="text"], .set-row input[type="password"], .set-row input[type="url"], .set-row select { font-size: 12.5px; padding: 5px 8px; width: 100%; }
+    .set-row input[type="range"] { accent-color: var(--violet); width: 100%; }
+    .set-hint { font-size: 12px; color: var(--ink-dim); line-height: 1.45; margin: 0; }
+    .set-hint a { color: var(--violet-light); }
+    .set-sub { display: none; gap: 8px; }
+    .set-sub.on { display: grid; }
+    .set-test { font-family: var(--font-mono); font-size: 10px; color: var(--ink-dim); min-height: 13px; }
+    .set-test.ok { color: var(--sage); }
+    .set-test.bad { color: var(--rose); }
+
+    body.companion-hud-mode #jarvisView.jarvis-shell {
+      height: 100vh;
+      padding: 10px 12px 14px;
+      display: flex !important;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    body.companion-hud-mode .sheet { padding: 0; }
+    body.companion-hud-mode .jarvis-grid,
+    body.companion-hud-mode .jarvis-rail { display: contents; }
+    body.companion-hud-mode .hud-header-strip { order: 0; margin-bottom: 0; }
+    body.companion-hud-mode .atelier-hero { order: 1; }
+    body.companion-hud-mode .jarvis-chat-stage { order: 2; flex: none; min-height: 0; height: auto; display: flex; flex-direction: column; }
+    body.companion-hud-mode .jarvis-feed { max-height: 34vh; min-height: 120px; margin-bottom: 8px; }
+    body.companion-hud-mode .jarvis-composer { padding-top: 8px; }
+    body.companion-hud-mode .hud-capture-row { order: 3; margin-bottom: 0; }
+    body.companion-hud-mode .hud-live-pulse { order: 4; margin-bottom: 0; }
+    body.companion-hud-mode .hud-unified-search { order: 5; margin-bottom: 0; }
+    body.companion-hud-mode .atelier-runtime { order: 6; }
+    body.companion-hud-mode .hud-rail-block { order: 7; }
+    body.companion-hud-mode .atelier-stage { height: 300px; }
+    body.companion-hud-mode .jarvis-composer .jarvis-prompt-chip:nth-child(n+3) { display: none; }
+    .jarvis-rail .atelier-hero { text-align: left; }
+    .state-word { white-space: nowrap; }
+    .state-hint { flex: 1; }
+    body:not(.companion-hud-mode) .jarvis-grid { grid-template-columns: 360px 1fr; }
+    body:not(.companion-hud-mode) .jarvis-rail .stage-margin.br,
+    body:not(.companion-hud-mode) .jarvis-rail .stage-kanji { display: none; }
+    body:not(.companion-hud-mode) .jarvis-rail .atelier-stage { height: 280px; }
+    @media (max-width: 980px) { body:not(.companion-hud-mode) .jarvis-grid { grid-template-columns: 1fr; } }
+    .atelier-runtime { display: grid; gap: 6px; text-align: left; }
+
+    /* ============================================================
        OBSIDIAN-STYLE NOTES STUDIO (IV. Notes Vault)
        ============================================================ */
     body.obsidian-compact-chrome .poster-sheet { display: none; }
@@ -928,36 +1228,9 @@
     body.companion-hud-mode footer,
     body.companion-hud-mode .back-to-top-btn,
     body.companion-hud-mode .jarvis-topbar { display: none !important; }
-    body.companion-hud-mode .sheet { max-width: 100%; padding: 8px; }
-    body.companion-hud-mode .jarvis-shell {
-      padding: 10px 12px;
-      height: calc(100vh - 16px);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
+    body.companion-hud-mode .sheet { max-width: 100%; }
     body.companion-hud-mode .hud-header-strip,
     body.companion-hud-mode .hud-capture-row { display: flex; }
-    body.companion-hud-mode .jarvis-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      flex: 1;
-      min-height: 0;
-      overflow: hidden;
-    }
-    body.companion-hud-mode .jarvis-rail {
-      border-right: none;
-      padding-right: 0;
-      border-bottom: 1px solid var(--rule);
-      padding-bottom: 8px;
-      gap: 6px;
-      flex-shrink: 0;
-      max-height: 44vh;
-      overflow-y: auto;
-    }
-    body.companion-hud-mode .jarvis-orb-box { height: 84px; }
-    body.companion-hud-mode .jarvis-chat-stage { flex: 1; min-height: 0; height: auto; }
     body.companion-hud-mode .jarvis-feed { padding: 8px 4px; }
     body.companion-hud-mode .jarvis-prompt-chip { font-size: 11px; padding: 3px 7px; }
     .notes-studio {
@@ -2651,14 +2924,14 @@
           <span style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-dim);letter-spacing:0.08em;">COMPANION</span>
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;">
-          <button type="button" class="btn" id="hudOpenNotesBtn" style="padding:3px 8px;font-size:11.5px;">Obsidian</button>
+          <button type="button" class="btn" id="hudOpenNotesBtn" style="padding:3px 8px;font-size:11.5px;">Notes</button>
           <button type="button" class="btn" id="hudOpenArchiveBtn" style="padding:3px 8px;font-size:11.5px;">Archive</button>
           <button type="button" class="btn" id="hudOpenFullBtn" style="padding:3px 8px;font-size:11.5px;">Full</button>
         </div>
       </div>
 
       <div class="hud-capture-row" id="hudQuickCaptureRow">
-        <input id="hudCaptureInput" type="text" placeholder="Quick capture to today's Obsidian daily note (Enter · Ctrl+Shift+D)..." style="flex:1;font-size:12.5px;padding:6px 10px;" aria-label="Quick capture to daily note" />
+        <input id="hudCaptureInput" type="text" placeholder="Capture to today's daily note (Enter · Ctrl+Shift+D)..." style="flex:1;font-size:12.5px;padding:6px 10px;" aria-label="Quick capture to daily note" />
         <button type="button" class="btn" id="hudCaptureBtn" style="padding:5px 10px;font-size:12px;">+ Daily</button>
       </div>
 
@@ -2666,7 +2939,7 @@
 
       <div class="hud-unified-search" id="hudUnifiedSearchWrap">
         <div class="hud-search-bar">
-          <input id="companionSearchInput" type="search" placeholder="Unified Quick Search: Papers + Obsidian Vault + Margin Notes..." style="flex:1;font-size:12.5px;padding:6px 10px;" aria-label="Unified search across papers and vault" />
+          <input id="companionSearchInput" type="search" placeholder="Search the Atelier database — papers, notes, margins..." style="flex:1;font-size:12.5px;padding:6px 10px;" aria-label="Unified search across papers and vault" />
           <button type="button" class="btn" id="companionSearchBtn" style="padding:5px 10px;font-size:11.5px;">Search</button>
           <button type="button" class="btn" id="companionSearchClearBtn" style="display:none;padding:5px 8px;font-size:11.5px;" aria-label="Clear quick search">×</button>
         </div>
@@ -2675,31 +2948,64 @@
 
       <div class="jarvis-grid">
         <aside class="jarvis-rail">
-          <div class="jarvis-orb-box">
-            <div class="jarvis-orb-goo"><canvas id="jarvisOrbGoo"></canvas></div>
-            <canvas id="jarvisOrbSheen"></canvas>
-            <span class="jarvis-orb-status" id="jarvisOrbStatus">Standby</span>
+          <div class="atelier-hero" id="atelierHero">
+            <div class="atelier-stage" id="atelierStage">
+              <canvas id="atelierOrbCanvas" aria-hidden="true"></canvas>
+              <div class="stage-kanji" aria-hidden="true">洄<br>游</div>
+              <div class="stage-margin tl">
+                <div class="m-big" id="mTime">--:--</div>
+                <div class="m-sub" id="mDate">—</div>
+              </div>
+              <div class="stage-margin tr">
+                <div class="m-big" id="mTemp">—</div>
+                <div class="m-sub" id="mWeather"><em>weather offline</em></div>
+              </div>
+              <div class="stage-margin bl" id="mVitals">
+                <div class="m-bar"><span>CPU</span><i><b id="mCpuBar"></b></i><span id="mCpu">—</span></div>
+                <div class="m-bar"><span>MEM</span><i><b id="mMemBar"></b></i><span id="mMem">—</span></div>
+                <div class="m-sub" id="mMemGb">&nbsp;</div>
+              </div>
+              <div class="stage-margin br m-run" id="mRuntime">
+                <div>BRAIN <b id="mBrain">—</b><span class="dot" id="mBrainDot"></span></div>
+                <div>EARS <b id="mEars">—</b><span class="dot" id="mEarsDot"></span></div>
+                <div>VOICE <b id="mVoice">—</b><span class="dot" id="mVoiceDot"></span></div>
+              </div>
+              <button type="button" class="stage-hit" id="atelierOrbHit" aria-label="Speak to A.T.E.L.I.E.R. (click or hold Space)"></button>
+            </div>
+            <div class="atelier-statebar">
+              <div class="state-word" id="atelierStateWord">at rest</div>
+              <div class="state-hint" id="atelierStateHint">Hold Space · click the orb</div>
+            </div>
+            <div class="atelier-transcript" aria-live="polite">
+              <div class="t-line you"><span>You</span><p id="atelierYouLine">—</p></div>
+              <div class="t-line ai"><span>A.T.E.L.I.E.R.</span><p id="atelierAiLine">The atelier is lit. Ask, or say my name.</p></div>
+            </div>
+            <div class="atelier-controls">
+              <button type="button" class="btn btn-primary" id="jarvisMicBtn" title="Click to speak · hold Space">Speak</button>
+              <label class="atelier-toggle" title="Always-on microphone; I answer when you say my name"><input type="checkbox" id="atelierHandsFree" /><span>Hands-free</span></label>
+              <label class="atelier-toggle" title="Speak replies aloud"><input type="checkbox" id="jarvisAutoSpeak" checked /><span>Voice</span></label>
+              <span class="spacer"></span>
+              <button type="button" class="btn" id="atelierRoomsBtn" title="Open the library, concept map, notes or website inside the companion">Rooms</button>
+              <button type="button" class="btn" id="atelierSettingsBtn" title="Brain · Ears · Voice" aria-label="Brain, ears and voice settings">Settings</button>
+            </div>
+            <div class="atelier-timers" id="atelierTimers"></div>
+            <div class="atelier-card" id="atelierCard" hidden>
+              <div class="atelier-card-head"><strong id="atelierCardTitle">Detail</strong><button type="button" id="atelierCardClose">close ×</button></div>
+              <div class="atelier-md" id="atelierCardBody"></div>
+            </div>
           </div>
 
-          <div style="display:grid;gap:6px;">
-            <div class="notes-label" style="margin-top:0;">Local Runtime &amp; Voice</div>
-            <div id="jarvisSysMetrics" style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-soft);line-height:1.55;">Checking Ollama, Whisper &amp; Vault...</div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-              <button type="button" class="btn btn-primary" id="jarvisMicBtn" style="flex:1;justify-content:center;">🎙 Hold / Click Mic</button>
-              <label class="check-row" style="font-size:12.5px;"><input type="checkbox" id="jarvisAutoSpeak" /><span>Speak</span></label>
-            </div>
-            <div style="display:flex;gap:6px;">
-              <select id="jarvisModelSelect" style="flex:1;font-size:12.5px;padding:5px 8px;">
-                <option value="llama3.2">llama3.2 (Ollama)</option>
-                <option value="qwen2.5:7b">qwen2.5:7b (Ollama)</option>
-              </select>
+          <div class="atelier-runtime">
+            <div class="notes-label" style="margin-top:0;">Runtime &amp; Database</div>
+            <div id="jarvisSysMetrics" style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-soft);line-height:1.55;">Checking brain, ears &amp; the Atelier database...</div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <button type="button" class="btn" id="jarvisCheckUpdateBtn" title="Sync app code from GitHub and knowledge from website">Sync &amp; Update</button>
+              <span id="jarvisVersionLine" style="font-family:var(--font-mono);font-size:10px;color:var(--ink-dim);flex:1;">Build: checking...</span>
             </div>
-            <div id="jarvisVersionLine" style="font-family:var(--font-mono);font-size:10px;color:var(--ink-dim);">Build: checking...</div>
           </div>
 
           <details open class="hud-rail-block" style="display:grid;gap:6px;">
-            <summary class="notes-label" style="margin-top:0;">Personal Markdown Vault ▾</summary>
+            <summary class="notes-label" style="margin-top:0;">Notes in the Database ▾</summary>
             <div class="vault-dropzone" id="vaultDropzone">
               Drop <code>.md</code> / <code>.txt</code> files here or click to upload
               <input type="file" id="vaultFileInput" accept=".md,.markdown,.txt,.rst" multiple style="display:none;" />
@@ -2729,7 +3035,7 @@
           <div class="jarvis-topbar">
             <div>
               <h2 class="folio-head" style="margin:0;">A.T.E.L.I.E.R.</h2>
-              <div style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-dim);">Local workspace assistant · PDFs, Markdown vault &amp; voice (Ctrl+J)</div>
+              <div style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-dim);">Keeper of the atelier · library, notes &amp; voice (Ctrl+J · hold Space to speak)</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
               <select id="jarvisSessionSelect" style="width:auto;font-size:12.5px;padding:5px 9px;"></select>
@@ -2743,23 +3049,159 @@
                 <span>A.T.E.L.I.E.R.</span>
                 <button type="button" class="btn jarvis-copy-btn" aria-label="Copy response">Copy</button>
               </div>
-              <div class="jarvis-msg-body">Standing by on private loopback. Drop your Markdown notes into the Vault on the left, query your local PDFs &amp; personal notes together, or say <code>remember ...</code> / <code>remind me to ...</code>.</div>
+              <div class="jarvis-msg-body">The atelier is lit. Ask about anything in the library or your notes — by voice or here. Try <code>brief me</code>, <code>remind me to …</code>, or <code>open the concept map</code>.</div>
             </div>
           </div>
 
           <div class="jarvis-composer">
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="tag-btn jarvis-prompt-chip">Compare KV-cache papers with my notes</button>
-              <button type="button" class="tag-btn jarvis-prompt-chip">What workspace files are in this project?</button>
-              <button type="button" class="tag-btn jarvis-prompt-chip">Remind me to run verification after edits</button>
-              <button type="button" class="tag-btn jarvis-prompt-chip">Rebuild public site</button>
+              <button type="button" class="tag-btn jarvis-prompt-chip">Brief me</button>
+              <button type="button" class="tag-btn jarvis-prompt-chip">Open the concept map</button>
+              <button type="button" class="tag-btn jarvis-prompt-chip">Find papers on tokamak confinement</button>
+              <button type="button" class="tag-btn jarvis-prompt-chip">Plan today</button>
             </div>
             <div class="jarvis-input-row">
-              <input id="jarvisInput" type="text" style="flex:1;min-width:220px;" placeholder="Ask across PDFs, your Markdown vault, workspace tools, or speak with the mic..." />
+              <input id="jarvisInput" type="text" style="flex:1;min-width:220px;" placeholder="Ask A.T.E.L.I.E.R. — or hold Space to speak..." />
               <button type="button" class="btn btn-primary" id="jarvisSendBtn">Send</button>
             </div>
           </div>
         </div>
+      </div>
+
+      <div class="atelier-rooms studio-mutation" id="atelierRooms" role="dialog" aria-label="Atelier rooms">
+        <div class="rooms-bar">
+          <span class="brand">洄</span>
+          <div class="rooms-tabs">
+            <button type="button" class="room-tab" data-room="library">Library</button>
+            <button type="button" class="room-tab" data-room="graph">Concept Map</button>
+            <button type="button" class="room-tab" data-room="notes">Notes</button>
+            <button type="button" class="room-tab" data-room="daily">Daily</button>
+            <button type="button" class="room-tab" data-room="website">Website</button>
+          </div>
+          <button type="button" class="btn" id="roomsFullBtn" title="Leave the companion and open this room full size" aria-label="Open full size">↗</button>
+          <button type="button" class="btn" id="roomsCloseBtn" title="Back to the orb (Esc)" aria-label="Back to the orb">×</button>
+        </div>
+        <div class="rooms-body" id="roomsBody"><div class="rooms-loading" id="roomsLoading">opening the room…</div></div>
+      </div>
+
+      <div class="atelier-drawer-backdrop studio-mutation" id="atelierSettingsBackdrop">
+        <aside class="atelier-drawer" role="dialog" aria-label="Brain, ears and voice settings">
+          <div class="drawer-head"><h3>Brain · Ears · <em>Voice</em></h3><button type="button" class="btn" id="atelierSettingsClose" style="padding:2px 8px;font-size:11px;">×</button></div>
+          <div class="drawer-body" id="atelierSettingsForm">
+            <div class="set-sec">
+              <h4>You</h4>
+              <div class="set-row"><span>Name</span><input type="text" data-k="user_name" placeholder="What should I call you?" /></div>
+              <div class="set-row"><span>Honorific</span><input type="text" data-k="honorific" placeholder="optional — e.g. sir, professor" /></div>
+              <div class="set-row"><span>City</span><input type="text" data-k="city" placeholder="New York" /></div>
+              <div class="set-row"><span>Units</span><div class="seg"><label><input type="radio" name="units" data-k="units" value="F" />°F</label><label><input type="radio" name="units" data-k="units" value="C" />°C</label></div></div>
+            </div>
+
+            <div class="set-sec">
+              <h4>Brain <span><button type="button" class="btn" data-test="brain">Test</button></span></h4>
+              <div class="seg">
+                <label><input type="radio" name="brain_provider" data-k="brain_provider" value="local" />Local</label>
+                <label><input type="radio" name="brain_provider" data-k="brain_provider" value="openrouter" />OpenRouter</label>
+                <label><input type="radio" name="brain_provider" data-k="brain_provider" value="cloud" />Cloud</label>
+                <label><input type="radio" name="brain_provider" data-k="brain_provider" value="offline" />Offline</label>
+              </div>
+              <div class="set-sub" data-when="brain_provider=local">
+                <div class="set-row"><span>Base URL</span><input type="url" data-k="local_base_url" placeholder="http://127.0.0.1:11434/v1" /></div>
+                <div class="set-row"><span>Model</span><input type="text" data-k="local_model" placeholder="blank = best installed model" /></div>
+                <p class="set-hint">Ollama (<code>ollama pull qwen2.5:7b</code>) or LM Studio (<code>http://127.0.0.1:1234/v1</code>). Loopback only — nothing leaves this machine.</p>
+              </div>
+              <div class="set-sub" data-when="brain_provider=openrouter">
+                <div class="set-row"><span>Model</span><input type="text" data-k="openrouter_model" placeholder="openrouter/free" /></div>
+                <div class="set-row"><span>Free only</span><label class="atelier-toggle"><input type="checkbox" data-k="openrouter_free_only" /><span>block paid models</span></label></div>
+                <div class="set-row"><span>API key</span><input type="password" data-secret="openrouter_api_key" autocomplete="off" /></div>
+                <p class="set-hint">Keys from <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">openrouter.ai/settings/keys</a>. Free mode accepts <code>openrouter/free</code> or IDs ending in <code>:free</code>.</p>
+              </div>
+              <div class="set-sub" data-when="brain_provider=cloud">
+                <div class="set-row"><span>Base URL</span><input type="url" data-k="cloud_base_url" placeholder="https://api.openai.com/v1" /></div>
+                <div class="set-row"><span>Model</span><input type="text" data-k="cloud_model" placeholder="exact model id" /></div>
+                <div class="set-row"><span>API key</span><input type="password" data-secret="cloud_api_key" autocomplete="off" /></div>
+                <p class="set-hint">Any OpenAI-compatible HTTPS endpoint.</p>
+              </div>
+              <div class="set-sub" data-when="brain_provider=offline">
+                <p class="set-hint">No model: I search the database and read back the strongest passages.</p>
+              </div>
+              <div class="set-test" data-test-out="brain"></div>
+            </div>
+
+            <div class="set-sec">
+              <h4>Ears <span><button type="button" class="btn" data-test="ears">Test</button></span></h4>
+              <div class="set-row"><span>Transcription</span>
+                <select data-k="ears_provider">
+                  <option value="builtin">Built-in Whisper (local)</option>
+                  <option value="local">Local server (OpenAI-compatible)</option>
+                  <option value="groq">Groq</option>
+                  <option value="openai">OpenAI</option>
+                  <option value="openrouter">OpenRouter</option>
+                  <option value="browser">Browser speech</option>
+                  <option value="off">Off</option>
+                </select>
+              </div>
+              <div class="set-sub" data-when="ears_provider=builtin">
+                <div class="set-row"><span>Whisper</span><select data-k="builtin_whisper_model"><option value="tiny.en">tiny.en — fastest</option><option value="base.en">base.en — balanced</option><option value="small.en">small.en — sharper</option></select></div>
+                <p class="set-hint">Runs on this PC (needs <code>faster-whisper</code>).</p>
+              </div>
+              <div class="set-sub" data-when="ears_provider=local">
+                <div class="set-row"><span>Base URL</span><input type="url" data-k="ears_local_url" placeholder="http://127.0.0.1:8000/v1" /></div>
+                <div class="set-row"><span>Model</span><input type="text" data-k="ears_local_model" placeholder="whisper-1" /></div>
+              </div>
+              <div class="set-sub" data-when="ears_provider=groq">
+                <div class="set-row"><span>Model</span><input type="text" data-k="groq_model" placeholder="whisper-large-v3-turbo" /></div>
+                <div class="set-row"><span>API key</span><input type="password" data-secret="groq_api_key" autocomplete="off" /></div>
+              </div>
+              <div class="set-sub" data-when="ears_provider=openai">
+                <div class="set-row"><span>Model</span><input type="text" data-k="openai_stt_model" placeholder="whisper-1" /></div>
+                <div class="set-row"><span>API key</span><input type="password" data-secret="openai_api_key" autocomplete="off" /></div>
+              </div>
+              <div class="set-sub" data-when="ears_provider=openrouter">
+                <div class="set-row"><span>Model</span><input type="text" data-k="openrouter_stt_model" placeholder="openai/whisper-large-v3" /></div>
+                <p class="set-hint">Uses the OpenRouter key from Brain.</p>
+              </div>
+              <div class="set-sub" data-when="ears_provider=browser">
+                <p class="set-hint">Uses the browser's speech recognition when available (not inside the desktop app's web view).</p>
+              </div>
+              <div class="set-test" data-test-out="ears"></div>
+            </div>
+
+            <div class="set-sec">
+              <h4>Voice <span><button type="button" class="btn" data-test="voice">Test</button></span></h4>
+              <div class="seg">
+                <label><input type="radio" name="voice_provider" data-k="voice_provider" value="system" />System</label>
+                <label><input type="radio" name="voice_provider" data-k="voice_provider" value="fish" />Fish Audio</label>
+                <label><input type="radio" name="voice_provider" data-k="voice_provider" value="browser" />Browser</label>
+                <label><input type="radio" name="voice_provider" data-k="voice_provider" value="off" />Off</label>
+              </div>
+              <div class="set-sub" data-when="voice_provider=system">
+                <div class="set-row"><span>Voice</span><select data-k="system_voice" id="atelierSystemVoices"><option value="">Auto (prefers en-GB)</option></select></div>
+                <div class="set-row"><span>Pace</span><input type="range" min="-5" max="5" step="1" data-k="voice_rate" /></div>
+              </div>
+              <div class="set-sub" data-when="voice_provider=fish">
+                <div class="set-row"><span>Model</span><select data-k="fish_model"><option value="s2.1-pro-free">s2.1-pro-free</option><option value="s2.1-pro">s2.1-pro</option><option value="s2-pro">s2-pro</option></select></div>
+                <div class="set-row"><span>Voice ID</span><input type="text" data-k="fish_voice" placeholder="reference id (optional)" /></div>
+                <div class="set-row"><span>API key</span><input type="password" data-secret="fish_api_key" autocomplete="off" /></div>
+              </div>
+              <div class="set-test" data-test-out="voice"></div>
+            </div>
+
+            <div class="set-sec">
+              <h4>Presence</h4>
+              <div class="set-row"><span>Speak replies</span><label class="atelier-toggle"><input type="checkbox" data-k="speak_replies" /><span>read answers aloud</span></label></div>
+              <div class="set-row"><span>Replies</span><div class="seg">
+                <label><input type="radio" name="reply_mode" data-k="reply_mode" value="both" />Voice + bubbles</label>
+                <label><input type="radio" name="reply_mode" data-k="reply_mode" value="voice" />Voice</label>
+                <label><input type="radio" name="reply_mode" data-k="reply_mode" value="bubbles" />Bubbles</label>
+              </div></div>
+              <div class="set-row"><span>Hands-free</span><label class="atelier-toggle"><input type="checkbox" data-k="hands_free" /><span>always listening for my name</span></label></div>
+              <div class="set-row"><span>Wake word</span><input type="text" data-k="wake_word" placeholder="atelier" /></div>
+              <div class="set-row"><span>Website</span><input type="url" data-k="site_url" placeholder="https://sebasnyc.github.io/atelier-of-inquiry/" /></div>
+              <p class="set-hint">Hands-free keeps the microphone open and sends each phrase to your Ears provider to listen for the wake word — with a cloud provider, that audio leaves this PC.</p>
+            </div>
+          </div>
+          <div class="drawer-foot"><span class="note" id="atelierSettingsNote">Keys are stored in your system keychain.</span><button type="button" class="btn btn-primary" id="atelierSettingsSave">Save</button></div>
+        </aside>
       </div>
     </section>
   </div>
@@ -7897,29 +8339,11 @@
     let jarvisState = { initialized: false, sessionId: null, listening: false };
 
     function setOrbMode(label, energy) {
-      const el = document.getElementById("jarvisOrbStatus");
-      if (el) el.textContent = label;
-      window.__JARVIS_ENERGY__ = energy;
+      window.ATELIER?.legacyMode(label, energy);
     }
 
-    function speakJarvisReply(text) {
-      if (!document.getElementById("jarvisAutoSpeak").checked || !("speechSynthesis" in window)) return;
-      try {
-        window.speechSynthesis.cancel();
-        const clean = text.replace(/\[[^\]]+\]/g, "").replace(/[*#`]/g, "").slice(0, 650);
-        const utt = new SpeechSynthesisUtterance(clean);
-        utt.rate = 1.03;
-        utt.pitch = 0.94;
-        let pulseId = null;
-        utt.onstart = () => {
-          pulseId = setInterval(() => setOrbMode("Speaking…", 0.35 + Math.random() * 0.45), 90);
-        };
-        utt.onend = utt.onerror = () => {
-          if (pulseId) clearInterval(pulseId);
-          setOrbMode("Standby", 0);
-        };
-        window.speechSynthesis.speak(utt);
-      } catch {}
+    function speakJarvisReply(text, speakText) {
+      window.ATELIER?.speakReply(text, speakText);
     }
 
     async function refreshJarvisSidebar() {
@@ -7932,14 +8356,7 @@
           fetch("/api/jarvis/sessions"),
         ]);
         const st = await stRes.json();
-        document.getElementById("jarvisSysMetrics").innerHTML =
-          `Ollama: <b>${st.ollama_online ? "ONLINE" : "OFFLINE (extractive ready)"}</b> · Whisper STT: <b>${st.whisper_installed ? "READY" : "WEB SPEECH"}</b><br/>` +
-          `Library: <b>${st.paper_chunks.toLocaleString()}</b> PDF chunks · Vault: <b>${st.vault_docs}</b> docs (<b>${st.vault_chunks}</b> chunks)<br/>` +
-          `Memory: <b>${st.active_facts}</b> facts · <b>${st.active_reminders}</b> active reminders`;
-        if (st.ollama_models && st.ollama_models.length) {
-          const sel = document.getElementById("jarvisModelSelect");
-          sel.innerHTML = st.ollama_models.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)} (Ollama)</option>`).join("");
-        }
+        window.ATELIER?.onLegacyStatus(st);
 
         const memData = await memRes.json();
         document.getElementById("jarvisMemoryList").innerHTML = (memData.items || []).length
@@ -8142,6 +8559,7 @@
       const msg = (msgText ?? document.getElementById("jarvisInput").value).trim();
       if (!msg || state.staticMode) return;
       document.getElementById("jarvisInput").value = "";
+      window.ATELIER?.onUserSaid(msg);
       appendJarvisMsg("user", msg);
       const botDiv = appendJarvisMsg("assistant", "");
       const bodyEl = botDiv.querySelector(".jarvis-msg-body");
@@ -8156,9 +8574,9 @@
           body: JSON.stringify({
             session_id: jarvisState.sessionId,
             message: msg,
-            ollama_model: document.getElementById("jarvisModelSelect").value || "llama3.2",
           }),
         });
+        if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
         let buffer = "";
@@ -8176,15 +8594,8 @@
           const payload = JSON.parse(dataStr);
           if (evName === "meta") {
             jarvisState.sessionId = payload.session_id;
-            for (const ua of payload.ui_actions || []) {
-              if (ua.type === "set_theme") {
-                const wantIvory = ua.value === "ivory";
-                document.body.classList.toggle("ivory-theme", wantIvory);
-                state.nightPdf = !wantIvory;
-              } else if (ua.type === "open_paper" && ua.paper_id) {
-                openReader(ua.paper_id);
-              }
-            }
+            window.ATELIER?.onMeta(payload);
+            window.ATELIER?.applyUiActions(payload.ui_actions || []);
             const badges = [];
             for (const te of payload.tool_events || []) {
               badges.push(`<span class="tag-btn">Tool: ${escapeHtml(te.tool)} (${escapeHtml(te.summary)})</span>`);
@@ -8213,11 +8624,19 @@
             fullText += payload.delta || "";
             bodyEl.textContent = fullText;
             feed.scrollTop = feed.scrollHeight;
-            setOrbMode("Writing…", 0.25 + (fullText.length % 5) * 0.1);
+            window.ATELIER?.onToken(fullText);
           } else if (evName === "done") {
-            setOrbMode("Standby", 0);
-            speakJarvisReply(fullText);
+            if (payload.reply && payload.reply.length >= fullText.length) {
+              fullText = payload.reply;
+            }
+            if (window.ATELIER?.md) bodyEl.innerHTML = window.ATELIER.md(fullText.replace(/\n\s*-{3,}\s*\n/, "\n\n"));
+            else bodyEl.textContent = fullText;
+            window.ATELIER?.applyUiActions(payload.ui_actions || []);
+            window.ATELIER?.onDone(payload, fullText);
             refreshJarvisSidebar();
+          } else if (evName === "error") {
+            bodyEl.textContent = payload.message || "Something went wrong.";
+            window.ATELIER?.onError(payload.message || "");
           }
         };
 
@@ -8233,8 +8652,8 @@
         }
         if (buffer.trim()) handleSseBlock(buffer);
       } catch (err) {
-        bodyEl.textContent = `A.T.E.L.I.E.R. stream error: ${err.message}`;
-        setOrbMode("Standby", 0);
+        bodyEl.textContent = `A.T.E.L.I.E.R. could not reach the studio: ${err.message}`;
+        window.ATELIER?.onError(err.message);
       }
     }
 
@@ -8385,90 +8804,7 @@
         }
       });
 
-      // Voice Push-to-Talk (Web Speech API + MediaRecorder Whisper fallback)
-      let activeRec = null;
-      let activeStream = null;
-      let meterTimer = null;
-      document.getElementById("jarvisMicBtn").addEventListener("click", async () => {
-        const btn = document.getElementById("jarvisMicBtn");
-        if (jarvisState.listening) {
-          jarvisState.listening = false;
-          btn.textContent = "🎙 Hold / Click Mic";
-          setOrbMode("Processing…", 0.3);
-          if (meterTimer) clearInterval(meterTimer);
-          if (activeRec && activeRec.state !== "inactive") activeRec.stop();
-          if (activeStream) activeStream.getTracks().forEach(t => t.stop());
-          return;
-        }
-        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (SpeechRec) {
-          const rec = new SpeechRec();
-          rec.lang = "en-US";
-          rec.interimResults = true;
-          jarvisState.listening = true;
-          btn.textContent = "⏹ Stop Mic";
-          setOrbMode("Listening…", 0.55);
-          let finalTxt = "";
-          rec.onresult = (ev) => {
-            let interim = "";
-            for (let i = ev.resultIndex; i < ev.results.length; i++) {
-              const t = ev.results[i][0].transcript;
-              if (ev.results[i].isFinal) finalTxt += t + " ";
-              else interim += t;
-            }
-            document.getElementById("jarvisInput").value = (finalTxt + interim).trim();
-            setOrbMode("Listening…", 0.5 + Math.random() * 0.4);
-          };
-          rec.onend = () => {
-            jarvisState.listening = false;
-            btn.textContent = "🎙 Hold / Click Mic";
-            setOrbMode("Standby", 0);
-            const txt = document.getElementById("jarvisInput").value.trim();
-            if (txt) sendJarvisMessage(txt);
-          };
-          rec.start();
-          return;
-        }
-        try {
-          activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          const actx = new (window.AudioContext || window.webkitAudioContext)();
-          const src = actx.createMediaStreamSource(activeStream);
-          const analyser = actx.createAnalyser();
-          src.connect(analyser);
-          const buf = new Uint8Array(analyser.frequencyBinCount);
-          meterTimer = setInterval(() => {
-            analyser.getByteFrequencyData(buf);
-            const avg = buf.reduce((a, b) => a + b, 0) / (buf.length * 140);
-            setOrbMode("Listening…", Math.min(1, avg));
-          }, 60);
-
-          const chunks = [];
-          activeRec = new MediaRecorder(activeStream);
-          activeRec.ondataavailable = ev => { if (ev.data.size) chunks.push(ev.data); };
-          activeRec.onstop = async () => {
-            const blob = new Blob(chunks, { type: "audio/webm" });
-            const reader = new FileReader();
-            reader.onloadend = async () => {
-              const r = await fetch("/api/jarvis/transcribe", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ audio_base64: reader.result, suffix: ".webm" }),
-              });
-              const d = await r.json();
-              setOrbMode("Standby", 0);
-              if (d.text) sendJarvisMessage(d.text);
-              else showToast(d.error || "No speech detected");
-            };
-            reader.readAsDataURL(blob);
-          };
-          jarvisState.listening = true;
-          btn.textContent = "⏹ Stop Mic";
-          activeRec.start();
-        } catch (err) {
-          showToast("Mic access unavailable: " + err.message);
-          setOrbMode("Standby", 0);
-        }
-      });
+      window.ATELIER?.init();
     }
 
     async function refreshVersionStatus() {
@@ -8575,14 +8911,930 @@
         if (e.key === "Enter") { e.preventDefault(); captureToDailyNote(); }
       });
 
-      const h = window.location.hash;
-      if (h === "#archive") switchSection("archive");
-      else if (h === "#graph") switchSection("graph");
-      else if (h === "#notes" && !state.staticMode) switchSection("notes");
-      else if (h === "#daily" && !state.staticMode) switchSection("daily");
-      else if (h === "#companion" && !state.staticMode) switchSection("companion");
-      else if ((h === "#jarvis" || h === "#atelier") && !state.staticMode) switchSection("jarvis");
-      else switchSection("portfolio");
+      const later = (fn, ms = 60) => setTimeout(fn, ms);
+      const studioView = () => (window.innerWidth < 720 ? "companion" : "jarvis");
+      function routeHash(h) {
+        let m;
+        if ((m = h.match(/^#room\/([a-z_]+)$/i)) && !state.staticMode) {
+          switchSection(studioView()); later(() => window.ATELIER?.openRoom?.(m[1].toLowerCase()));
+        } else if ((m = h.match(/^#paper\/(\d+)(?:\/(\d+))?$/))) {
+          switchSection("archive"); later(() => openReader(Number(m[1]), m[2] ? Number(m[2]) : null, "text"), 150);
+        } else if (h === "#companion/settings" && !state.staticMode) {
+          switchSection(studioView()); later(() => window.ATELIER?.openSettings?.());
+        } else if (h === "#archive") switchSection("archive");
+        else if (h === "#graph") switchSection("graph");
+        else if (h === "#notes" && !state.staticMode) switchSection("notes");
+        else if (h === "#daily" && !state.staticMode) switchSection("daily");
+        else if (h === "#companion" && !state.staticMode) switchSection("companion");
+        else if ((h === "#jarvis" || h === "#atelier") && !state.staticMode) switchSection("jarvis");
+        else return false;
+        return true;
+      }
+      if (!routeHash(window.location.hash)) switchSection("portfolio");
+      window.addEventListener("hashchange", () => routeHash(window.location.hash));
+    })();
+  </script>
+  <script>
+    /* ============================================================
+       A.T.E.L.I.E.R. COMPANION — orb, voice loop, rooms, settings
+       ============================================================ */
+    (function () {
+      if (window.self !== window.top) document.body.classList.add("embedded-room");
+      const $ = id => document.getElementById(id);
+      const A = {};
+      const S = {
+        inited: false, mode: "rest", hint: "", forced: null,
+        energy: 0, level: 0, bands: new Float32Array(48), smooth: new Float32Array(48),
+        settings: {}, ambient: null, ambientOk: false, greeted: false,
+        handsFree: false, speak: true, wake: "atelier", ears: "builtin", voice: "system", siteUrl: "https://sebasnyc.github.io/atelier-of-inquiry/",
+        ac: null, mic: null, out: null, capture: null, preroll: [], prerollLen: 0,
+        vad: { floor: 0.006, hot: 0, quiet: 0, inSpeech: false }, transcribing: false,
+        win: null, winUntil: 0, playing: null, synthPulse: 0,
+        timers: [], rooms: {}, room: null, pttKey: false, rafOn: false, lastAmbient: 0,
+      };
+      const TARGET_SR = 16000;
+      const calm = () => document.body.classList.contains("calm-motion") || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+      const visible = () => { const v = $("jarvisView"); return v && v.style.display !== "none"; };
+      const toast = m => (typeof showToast === "function" ? showToast(m) : console.log(m));
+      const esc = s => (typeof escapeHtml === "function" ? escapeHtml(s) : String(s ?? ""));
+      const lsGet = (k, d) => { try { const v = localStorage.getItem("atelier." + k); return v == null ? d : JSON.parse(v); } catch { return d; } };
+      const lsSet = (k, v) => { try { localStorage.setItem("atelier." + k, JSON.stringify(v)); } catch {} };
+
+      /* ---------- state & transcript ---------- */
+      const HINTS = {
+        rest: () => S.earsReady === false && S.ears !== "browser" ? "ears need setup — Settings → Ears" : S.handsFree ? `Say “${cap(S.wake)}” · hold Space` : "Hold Space · click the orb",
+        listening: () => S.capture && S.capture.ptt ? "release Space to send" : S.win === "followup" ? "anything else?" : "go on — I'm listening",
+        thinking: () => S.transcribing ? "transcribing…" : "consulting the stacks…",
+        speaking: () => "Esc to interrupt",
+      };
+      const WORDS = { rest: "at rest", listening: "listening", thinking: "thinking", speaking: "speaking" };
+      function cap(w) { return (w || "").replace(/^\w/, c => c.toUpperCase()); }
+      function setMode(m, hint) {
+        S.mode = m;
+        const w = $("atelierStateWord"), h = $("atelierStateHint");
+        if (w) { w.textContent = WORDS[m] || m; w.className = "state-word " + m; }
+        if (h) h.textContent = hint || (HINTS[m] ? HINTS[m]() : "");
+        const mb = $("jarvisMicBtn");
+        if (mb) {
+          const rec = !!S.capture;
+          mb.classList.toggle("recording", rec);
+          mb.textContent = rec ? "Send" : m === "speaking" ? "Stop" : "Speak";
+        }
+        wakeLoop();
+      }
+      function youLine(t) { const el = $("atelierYouLine"); if (el) el.textContent = t || "—"; }
+      function aiLine(t) { const el = $("atelierAiLine"); if (el) el.textContent = t || ""; }
+
+      A.legacyMode = function (label, energy) {
+        const l = String(label || "").toLowerCase();
+        if (/read|writ|think|process/.test(l)) setMode("thinking");
+        else if (/listen/.test(l)) setMode("listening");
+        else if (/speak/.test(l)) setMode("speaking");
+        else if (S.mode !== "speaking") setMode("rest");
+      };
+
+      /* ---------- markdown & speech text ---------- */
+      function inline(md) {
+        let h = esc(md);
+        h = h.replace(/`([^`]+)`/g, "<code>$1</code>");
+        h = h.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+        h = h.replace(/\[Paper #(\d+)(?:,\s*p\.\s*(\d+))?\]/g, (m, id, pg) => `<span class="cite" data-paper="${id}" data-page="${pg || ""}">${m}</span>`);
+        h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+        return h;
+      }
+      A.md = src => md(src);
+      function md(src) {
+        const out = []; let list = null;
+        const flush = () => { if (list) { out.push(`</${list}>`); list = null; } };
+        for (const raw of String(src || "").split(/\r?\n/)) {
+          const line = raw.trimEnd();
+          let m;
+          if (!line.trim()) { flush(); continue; }
+          if ((m = line.match(/^#{1,4}\s+(.*)/))) { flush(); out.push(`<h3>${inline(m[1])}</h3>`); continue; }
+          if ((m = line.match(/^\s*[-*•]\s+(.*)/))) { if (list !== "ul") { flush(); out.push("<ul>"); list = "ul"; } out.push(`<li>${inline(m[1])}</li>`); continue; }
+          if ((m = line.match(/^\s*\d+[.)]\s+(.*)/))) { if (list !== "ol") { flush(); out.push("<ol>"); list = "ol"; } out.push(`<li>${inline(m[1])}</li>`); continue; }
+          if (/^-{3,}$/.test(line.trim())) { flush(); continue; }
+          flush(); out.push(`<p>${inline(line)}</p>`);
+        }
+        flush();
+        return out.join("");
+      }
+      function speechText(t) {
+        let s = String(t || "").split(/\n-{3,}\n/)[0];
+        s = s.replace(/```[\s\S]*?```/g, " ").replace(/`[^`]*`/g, " ")
+          .replace(/\[(?:Paper|Vault)[^\]]*\]/gi, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+          .replace(/https?:\/\/\S+/g, "").replace(/^#+\s*/gm, "").replace(/[*_#>|]/g, "")
+          .replace(/\be\.g\./gi, "for example").replace(/\bi\.e\./gi, "that is").replace(/\s+/g, " ").trim();
+        if (s.length > 600) { const cut = s.slice(0, 600); const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("! ")); s = end > 200 ? cut.slice(0, end + 1) : cut; }
+        return s;
+      }
+      function firstSentences(t, n = 2) {
+        const s = speechText(t); const parts = s.match(/[^.!?]+[.!?]+/g) || [s];
+        return parts.slice(0, n).join(" ").trim();
+      }
+      function showCard(card, fallbackText) {
+        const box = $("atelierCard"); if (!box) return;
+        let title = "In detail", body = "";
+        if (card && typeof card === "object") { title = card.title || title; body = card.body_md || card.body || ""; }
+        else if (typeof card === "string") body = card;
+        else if (fallbackText) body = fallbackText;
+        if (!body.trim()) { box.hidden = true; return; }
+        $("atelierCardTitle").textContent = title;
+        $("atelierCardBody").innerHTML = md(body);
+        box.hidden = false;
+      }
+
+      /* ---------- audio context & output ---------- */
+      function ensureAudio() {
+        if (!S.ac) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          S.ac = new AC();
+          S.out = S.ac.createAnalyser(); S.out.fftSize = 512; S.out.smoothingTimeConstant = 0.6;
+          S.out.connect(S.ac.destination);
+        }
+        if (S.ac.state === "suspended") S.ac.resume().catch(() => {});
+        return S.ac;
+      }
+      function chime(kind = "wake") {
+        const ac = ensureAudio(); if (!ac) return;
+        const notes = kind === "timer" ? [659.3, 987.8, 659.3, 987.8] : kind === "off" ? [880, 587.3] : [659.3, 987.8];
+        const t0 = ac.currentTime + 0.02;
+        notes.forEach((f, i) => {
+          const o = ac.createOscillator(), g = ac.createGain();
+          o.type = "sine"; o.frequency.value = f;
+          const st = t0 + i * 0.11;
+          g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(0.12, st + 0.015); g.gain.exponentialRampToValueAtTime(0.0008, st + 0.55);
+          o.connect(g); g.connect(ac.destination); o.start(st); o.stop(st + 0.6);
+        });
+      }
+      function stopSpeaking() {
+        const p = S.playing; S.playing = null;
+        if (p && p.src) { try { p.src.onended = null; p.src.stop(); } catch {} }
+        if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch {}
+        if (p && p.done) p.done(false);
+      }
+      function pickVoice() {
+        const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+        return vs.find(v => /en-GB/i.test(v.lang) && /male|george|ryan|daniel|arthur|uk english male/i.test(v.name))
+          || vs.find(v => /en-GB/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
+      }
+      function browserSpeak(text) {
+        return new Promise(res => {
+          if (!window.speechSynthesis || !text) return res(false);
+          try {
+            speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang; }
+            u.rate = 1.02; u.pitch = 0.94;
+            const fin = ok => { if (S.playing && S.playing.utter === u) S.playing = null; res(ok); };
+            u.onboundary = () => { S.synthPulse = 1; };
+            u.onend = () => fin(true); u.onerror = () => fin(false);
+            S.playing = { utter: u, done: fin };
+            speechSynthesis.speak(u);
+            setTimeout(() => { if (S.playing && S.playing.utter === u && !speechSynthesis.speaking && !speechSynthesis.pending) fin(false); }, 4000);
+          } catch { res(false); }
+        });
+      }
+      async function serverSpeak(text) {
+        const ac = ensureAudio(); if (!ac) return null;
+        let r;
+        try {
+          r = await fetch("/api/companion/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+        } catch { return null; }
+        if (r.status !== 200) return null;
+        try {
+          const buf = await ac.decodeAudioData(await r.arrayBuffer());
+          return await new Promise(res => {
+            const src = ac.createBufferSource(); src.buffer = buf; src.connect(S.out);
+            const fin = ok => { if (S.playing && S.playing.src === src) S.playing = null; res(ok); };
+            src.onended = () => fin(true);
+            S.playing = { src, done: fin };
+            src.start();
+          });
+        } catch { return null; }
+      }
+      async function say(text) {
+        const t = speechText(text);
+        if (!t || !S.speak || S.voice === "off") return false;
+        stopSpeaking();
+        setMode("speaking");
+        let ok = null;
+        if (S.voice !== "browser") ok = await serverSpeak(t);
+        if (ok === null) ok = await browserSpeak(t);
+        return ok;
+      }
+      A.speakReply = async function (text, speakText) {
+        await say(speakText || text);
+        afterReply();
+      };
+      function afterReply() {
+        if (S.mode === "speaking") setMode("rest");
+        if (S.handsFree && S.mic) openWindow("followup", 6000);
+        else if (S.mode !== "listening") setMode("rest");
+      }
+
+      /* ---------- microphone, VAD & WAV ---------- */
+      async function ensureMic() {
+        if (S.mic) return S.mic;
+        const ac = ensureAudio(); if (!ac) throw new Error("Web Audio unavailable");
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("microphone API unavailable");
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        const src = ac.createMediaStreamSource(stream);
+        const an = ac.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0.55;
+        const proc = ac.createScriptProcessor(2048, 1, 1);
+        const mute = ac.createGain(); mute.gain.value = 0;
+        src.connect(an); src.connect(proc); proc.connect(mute); mute.connect(ac.destination);
+        proc.onaudioprocess = e => onFrame(e.inputBuffer.getChannelData(0), ac.sampleRate);
+        S.mic = { stream, src, an, proc, mute };
+        return S.mic;
+      }
+      function releaseMic() {
+        const m = S.mic; if (!m) return;
+        S.mic = null;
+        try { m.proc.onaudioprocess = null; m.proc.disconnect(); m.src.disconnect(); m.mute.disconnect(); } catch {}
+        m.stream.getTracks().forEach(t => t.stop());
+        S.level = 0;
+      }
+      function downsample(buf, sr) {
+        if (sr === TARGET_SR) { const o = new Int16Array(buf.length); for (let i = 0; i < buf.length; i++) o[i] = Math.max(-1, Math.min(1, buf[i])) * 0x7fff; return o; }
+        const ratio = sr / TARGET_SR, n = Math.floor(buf.length / ratio), o = new Int16Array(n);
+        for (let i = 0; i < n; i++) {
+          const a = Math.floor(i * ratio), b = Math.min(buf.length, Math.floor((i + 1) * ratio));
+          let s = 0; for (let j = a; j < b; j++) s += buf[j];
+          o[i] = Math.max(-1, Math.min(1, s / Math.max(1, b - a))) * 0x7fff;
+        }
+        return o;
+      }
+      function onFrame(data, sr) {
+        let sum = 0; for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
+        const rms = Math.sqrt(sum / data.length);
+        S.level = rms;
+        const pcm = downsample(data, sr);
+        const frameMs = (data.length / sr) * 1000;
+        S.preroll.push(pcm); S.prerollLen += pcm.length;
+        while (S.prerollLen > TARGET_SR * 0.45 && S.preroll.length > 1) S.prerollLen -= S.preroll.shift().length;
+        const cap = S.capture;
+        if (cap) {
+          cap.chunks.push(pcm); cap.len += pcm.length;
+          const thr = Math.max(0.012, S.vad.floor * 3.2);
+          if (rms > thr) { cap.voiced += frameMs; cap.quiet = 0; } else cap.quiet += frameMs;
+          const secs = cap.len / TARGET_SR;
+          if (!cap.ptt) {
+            const quietLimit = cap.auto ? 1300 : 750;
+            if ((cap.voiced > 300 && cap.quiet > quietLimit) || secs > (cap.auto ? 14 : 12)) finishCapture();
+            else if (cap.auto && cap.voiced < 120 && secs > 7) cancelCapture("I didn't catch anything.");
+          } else if (secs > 20) finishCapture();
+          return;
+        }
+        if (!S.handsFree || S.transcribing || S.mode === "thinking" || S.mode === "speaking") { S.vad.hot = 0; return; }
+        const thr = Math.max(0.014, S.vad.floor * 3.4);
+        if (rms > thr) {
+          S.vad.hot += frameMs;
+          if (S.vad.hot >= 90) { S.vad.hot = 0; startCapture({ ptt: false, auto: false, fromVad: true }); }
+        } else {
+          S.vad.hot = 0;
+          S.vad.floor = S.vad.floor * 0.97 + rms * 0.03;
+        }
+      }
+      function wav(chunks, len) {
+        const buf = new ArrayBuffer(44 + len * 2), v = new DataView(buf);
+        const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+        w(0, "RIFF"); v.setUint32(4, 36 + len * 2, true); w(8, "WAVE"); w(12, "fmt ");
+        v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+        v.setUint32(24, TARGET_SR, true); v.setUint32(28, TARGET_SR * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+        w(36, "data"); v.setUint32(40, len * 2, true);
+        let off = 44; for (const c of chunks) { for (let i = 0; i < c.length; i++, off += 2) v.setInt16(off, c[i], true); }
+        return new Blob([buf], { type: "audio/wav" });
+      }
+      function blobToDataUrl(b) { return new Promise((res, rej) => { const r = new FileReader(); r.onloadend = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); }); }
+
+      async function startCapture(opts) {
+        if (S.capture) return;
+        if (S.ears === "off") { toast("Ears are off — choose a transcription option in Settings."); return; }
+        if (S.ears === "browser") { browserRecognize(); return; }
+        if (S.mode === "speaking") stopSpeaking();
+        try { await ensureMic(); } catch (e) { toast("Microphone unavailable: " + (e.message || e.name)); setMode("rest"); return; }
+        const pre = opts.fromVad ? S.preroll.slice() : [];
+        S.capture = { ...opts, chunks: pre, len: pre.reduce((a, c) => a + c.length, 0), voiced: opts.fromVad ? 120 : 0, quiet: 0 };
+        if (!opts.fromVad) chime("wake");
+        setMode("listening");
+      }
+      function cancelCapture(msg) {
+        S.capture = null;
+        if (msg) aiLine(msg);
+        if (!S.handsFree) releaseMic();
+        setMode("rest");
+      }
+      async function finishCapture() {
+        const cap = S.capture; if (!cap) return;
+        S.capture = null;
+        const secs = cap.len / TARGET_SR;
+        if (!S.handsFree) releaseMic();
+        if (secs < 0.35 || cap.voiced < (cap.ptt ? 60 : 200)) { setMode(S.win ? "listening" : "rest"); return; }
+        S.transcribing = true; setMode("thinking", "transcribing…");
+        let text = "", err = "";
+        try {
+          const audio_base64 = await blobToDataUrl(wav(cap.chunks, cap.len));
+          const r = await fetch("/api/jarvis/transcribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ audio_base64, suffix: ".wav", mime: "audio/wav" }) });
+          const d = r.ok ? await r.json() : { error: r.status === 404 ? "transcription service not running" : `HTTP ${r.status}` };
+          text = (d.text || "").trim(); err = d.error || "";
+        } catch (e) { err = e.message; }
+        S.transcribing = false;
+        if (!text) {
+          if (cap.fromVad && !S.win) { setMode("rest"); return; }
+          if (err) { toast("Ears: " + err + (S.earsReady === false ? " — choose Groq or a local server in Settings → Ears." : "")); aiLine("I couldn't hear that — my ears need setting up (Settings → Ears)."); }
+          setMode(S.win ? "listening" : "rest");
+          return;
+        }
+        handleUtterance(text, cap);
+      }
+      function browserRecognize() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) { toast("Browser speech isn't available here — pick another Ears option in Settings."); return; }
+        const rec = new SR(); rec.lang = "en-US"; rec.interimResults = true;
+        let finalTxt = "";
+        S.capture = { ptt: false, browser: rec, chunks: [], len: 0, voiced: 0, quiet: 0 };
+        setMode("listening");
+        rec.onresult = ev => { let interim = ""; for (let i = ev.resultIndex; i < ev.results.length; i++) { const t = ev.results[i][0].transcript; if (ev.results[i].isFinal) finalTxt += t + " "; else interim += t; } youLine((finalTxt + interim).trim()); S.level = 0.05 + Math.random() * 0.05; };
+        rec.onend = () => { S.capture = null; const t = finalTxt.trim(); if (t) handleUtterance(t, { ptt: true }); else setMode("rest"); };
+        rec.onerror = () => { S.capture = null; setMode("rest"); };
+        rec.start();
+      }
+
+      /* ---------- wake word & routing ---------- */
+      function wakeRe() {
+        const w = (S.wake || "atelier").toLowerCase().trim();
+        const alts = [w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")];
+        if (w === "atelier") alts.push("a\\s?tel+i?[ae]r?s?", "at+[ae]l+[iy]?[ae]r?h?", "a\\s?tell?\\s?(?:ye|yeah|ya)", "a\\s?tally\\s?a", "hotelier", "atelie");
+        return new RegExp(`(?:^|\\b)(?:hey|hi|okay|ok|yo|so)?[\\s,]*(?:${alts.join("|")})\\b[\\s,.!?:;-]*`, "i");
+      }
+      function matchWake(text) {
+        const t = String(text || "").trim();
+        const m = t.match(wakeRe());
+        if (!m) return { hit: false, rest: t };
+        const rest = (t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)).replace(/^[\s,.!?]+|[\s]+$/g, "").trim();
+        return { hit: true, rest };
+      }
+      function openWindow(kind, ms) {
+        S.win = kind; S.winUntil = performance.now() + ms;
+        setMode("listening");
+        clearTimeout(S.winTimer);
+        S.winTimer = setTimeout(() => { if (S.win === kind && !S.capture && !S.transcribing) { S.win = null; setMode("rest"); } }, ms + 50);
+      }
+      function handleUtterance(text, cap) {
+        const inWin = S.win && performance.now() < S.winUntil + 1500;
+        if (cap && (cap.ptt || cap.auto)) { const w = matchWake(text); send(w.hit && w.rest ? w.rest : text); return; }
+        if (inWin) { S.win = null; const w = matchWake(text); send(w.hit && w.rest ? w.rest : text); return; }
+        const w = matchWake(text);
+        if (!w.hit) { setMode("rest"); return; }
+        if (w.rest.split(/\s+/).filter(Boolean).length >= 2) { send(w.rest); return; }
+        chime("wake"); youLine(text); aiLine("Yes?");
+        openWindow("command", 8000);
+      }
+      function send(text) {
+        S.win = null; clearTimeout(S.winTimer);
+        if (!text.trim()) { setMode("rest"); return; }
+        if (typeof sendJarvisMessage === "function") sendJarvisMessage(text);
+      }
+
+      /* ---------- chat hooks ---------- */
+      A.onUserSaid = function (msg) { youLine(msg); aiLine("…"); $("atelierCard") && ($("atelierCard").hidden = true); stopSpeaking(); setMode("thinking"); };
+      A.onToken = function (full) {
+        if (S.mode !== "thinking") setMode("thinking");
+        const t = speechText(full); aiLine(t.length > 220 ? "…" + t.slice(-220) : t);
+        S.synthPulse = Math.min(1, S.synthPulse + 0.25);
+      };
+      A.onMeta = function (p) { S.pendingWake = p && p.skill === "wake"; };
+      A.onDone = function (p, full) {
+        if (S.pendingWake) {
+          S.pendingWake = false; aiLine("Yes?"); chime("wake");
+          const listen = () => { if (S.handsFree && S.mic) openWindow("command", 8000); else startCapture({ ptt: false, auto: true }); };
+          if (S.speak && S.voice !== "off") say("Yes?").then(listen); else listen();
+          return;
+        }
+        const reply = p.reply || full || "";
+        const spoken = p.speak || (reply.length > 320 ? firstSentences(reply) : speechText(reply));
+        aiLine(spoken || speechText(reply));
+        if (p.card) showCard(p.card);
+        else if (reply.length > 420) showCard(null, reply);
+        if (spoken && S.speak && S.voice !== "off") A.speakReply(reply, spoken);
+        else afterReply();
+        if ((p.ui_actions || []).length || /remind|remember|plan|wrap/.test(String(p.mode || "") + reply.slice(0, 40).toLowerCase())) loadAmbient();
+      };
+      A.onError = function (m) { aiLine("I couldn't reach the studio just now" + (m ? ` (${m})` : "") + "."); setMode("rest"); };
+
+      /* ---------- ui actions ---------- */
+      const ROOM_ALIASES = { archive: "library", library: "library", papers: "library", graph: "graph", concept: "graph", map: "graph", concept_map: "graph", notes: "notes", vault: "notes", daily: "daily", today: "daily", website: "website", site: "website", web: "website" };
+      A.applyUiActions = function (list) {
+        for (const ua of list || []) {
+          if (!ua || !ua.type) continue;
+          switch (ua.type) {
+            case "set_theme": {
+              const iv = ua.value === "ivory"; document.body.classList.toggle("ivory-theme", iv);
+              if (typeof state !== "undefined") state.nightPdf = !iv; break;
+            }
+            case "open_paper": if (ua.paper_id && typeof openReader === "function") openReader(Number(ua.paper_id), ua.page ? Number(ua.page) : null, "text"); break;
+            case "open_room": openRoom(ROOM_ALIASES[String(ua.room || "library").toLowerCase()] || "library", ua.url); break;
+            case "close_room": closeRooms(); break;
+            case "timer": addTimer(Number(ua.seconds) || 60, ua.label || "timer"); break;
+            case "cancel_timer": S.timers = ua.label ? S.timers.filter(t => t.label !== ua.label) : []; renderTimers(); break;
+            case "sleep": S.win = null; clearTimeout(S.winTimer); if (S.capture) cancelCapture(); S.sleepAfter = true; break;
+            case "mute": setSpeak(false, true); break;
+            case "unmute": setSpeak(true, true); break;
+            case "refresh_ambient": loadAmbient(); break;
+          }
+        }
+      };
+
+      /* ---------- timers ---------- */
+      function fmt(s) { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 60), r = s % 60; return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:${String(r).padStart(2, "0")}` : `${m}:${String(r).padStart(2, "0")}`; }
+      function addTimer(seconds, label) {
+        const t = { id: Math.random().toString(36).slice(2), label, end: Date.now() + seconds * 1000 };
+        S.timers.push(t); renderTimers();
+      }
+      function renderTimers() {
+        const box = $("atelierTimers"); if (!box) return;
+        box.innerHTML = S.timers.map(t => `<span class="timer-chip" data-id="${t.id}">${esc(t.label)} · <b>${fmt((t.end - Date.now()) / 1000)}</b><button type="button" aria-label="Cancel timer">×</button></span>`).join("");
+      }
+      function tickTimers() {
+        if (!S.timers.length) return;
+        const now = Date.now();
+        for (const t of S.timers.filter(x => x.end <= now)) {
+          S.timers = S.timers.filter(x => x !== t);
+          chime("timer");
+          const line = `The ${t.label.replace(/\s*timer$/i, "")} timer has run its course.`;
+          aiLine(line); toast(`⏱ ${t.label} — done`);
+          if (S.speak) setTimeout(() => say(line).then(() => { if (S.mode === "speaking") setMode("rest"); }), 700);
+        }
+        renderTimers();
+      }
+
+      /* ---------- rooms (in-app browser) ---------- */
+      function roomUrl(room, url) {
+        if (room === "website") return url || S.siteUrl || "https://sebasnyc.github.io/atelier-of-inquiry/";
+        return "/?room=1" + ({ library: "#archive", graph: "#graph", notes: "#notes", daily: "#daily" }[room] || "#archive");
+      }
+      function openRoom(room, url) {
+        const box = $("atelierRooms"), body = $("roomsBody"); if (!box || !body) return;
+        room = room || S.room || "library";
+        box.classList.add("open"); S.room = room;
+        document.querySelectorAll("#atelierRooms .room-tab").forEach(b => b.classList.toggle("active", b.dataset.room === room));
+        let f = S.rooms[room];
+        const want = roomUrl(room, url);
+        if (!f) {
+          f = document.createElement("iframe");
+          f.title = "Atelier · " + room; f.setAttribute("allow", "clipboard-write; fullscreen");
+          f.addEventListener("load", () => { if (S.room === room) $("roomsLoading").style.display = "none"; });
+          S.rooms[room] = f; body.appendChild(f);
+          f.src = want;
+          $("roomsLoading").style.display = "grid";
+        } else if (url && f.src !== want) { f.src = want; $("roomsLoading").style.display = "grid"; }
+        else $("roomsLoading").style.display = "none";
+        Object.entries(S.rooms).forEach(([k, el]) => el.classList.toggle("active", k === room));
+      }
+      function closeRooms() { $("atelierRooms")?.classList.remove("open"); }
+      A.openRoom = openRoom; A.closeRooms = closeRooms;
+
+      /* ---------- ambient marginalia ---------- */
+      function tickClock() {
+        const d = new Date();
+        let h = d.getHours(); const ap = h >= 12 ? "pm" : "am"; h = h % 12 || 12;
+        const t = $("mTime"); if (t) t.innerHTML = `${h}:${String(d.getMinutes()).padStart(2, "0")}<small>${ap}</small>`;
+        const dt = $("mDate");
+        if (dt) dt.textContent = d.toLocaleDateString(undefined, { weekday: "long" }) + " · " + d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+        tickTimers();
+        if (S.timers.length) renderTimers();
+      }
+      function dot(id, ok) { const el = $(id); if (el) el.className = "dot " + (ok === true ? "ok" : ok === false ? "off" : ""); }
+      function short(s, n = 18) { s = String(s || "—"); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+      function applySettings(st, fromServer) {
+        if (!st) return;
+        S.settings = { ...S.settings, ...st };
+        if (st.wake_word) S.wake = st.wake_word;
+        if (st.ears_provider) S.ears = st.ears_provider;
+        if (st.voice_provider) S.voice = st.voice_provider;
+        if (st.site_url) S.siteUrl = st.site_url;
+        if (fromServer) {
+          if (typeof st.speak_replies === "boolean") setSpeak(st.speak_replies, false);
+          if (typeof st.hands_free === "boolean" && st.hands_free !== S.handsFree) setHandsFree(st.hands_free, false);
+        }
+      }
+      function renderAmbient(a) {
+        const wx = a.weather || {};
+        if (wx.ok) {
+          $("mTemp").innerHTML = `${Math.round(wx.temp)}°<small>${esc(wx.unit || "")}</small>`;
+          const hl = wx.high != null ? ` · ${Math.round(wx.high)}°/${Math.round(wx.low)}°` : "";
+          $("mWeather").innerHTML = `<em>${esc((wx.condition || "").toLowerCase())}</em><br>${esc(wx.city || "")}${esc(hl)}`;
+          $("mWeather").title = wx.feels != null ? `Feels like ${Math.round(wx.feels)}°` : "";
+        } else { $("mTemp").textContent = "—"; $("mWeather").innerHTML = "<em>weather offline</em>"; }
+        const v = a.vitals || {};
+        const pct = x => (x == null ? 0 : Math.max(0, Math.min(100, x)));
+        $("mCpuBar").style.width = pct(v.cpu_pct) + "%"; $("mCpu").textContent = v.cpu_pct == null ? "—" : Math.round(v.cpu_pct) + "%";
+        $("mMemBar").style.width = pct(v.mem_pct) + "%"; $("mMem").textContent = v.mem_pct == null ? "—" : Math.round(v.mem_pct) + "%";
+        $("mMemGb").textContent = v.mem_total_gb ? `${(+v.mem_used_gb).toFixed(1)} / ${(+v.mem_total_gb).toFixed(1)} GB` : "";
+        const b = a.brain || {}, vo = a.voice || {};
+        $("mBrain").textContent = short(b.label || b.provider || "—"); dot("mBrainDot", b.online);
+        $("mEars").textContent = short(vo.ears || "—", 16); dot("mEarsDot", vo.ears_ready);
+        const er = vo.ears_ready === undefined ? null : !!vo.ears_ready;
+        if (er !== S.earsReady) { S.earsReady = er; if (S.mode === "rest") setMode("rest"); }
+        $("mVoice").textContent = short(vo.voice || "—", 16); dot("mVoiceDot", vo.voice_ready);
+        const ag = a.agenda || {}, rem = (ag.reminders || []).length, today = (ag.today || []).length;
+        let agEl = $("mAgenda");
+        if (!agEl) { agEl = document.createElement("div"); agEl.className = "m-sub"; agEl.id = "mAgenda"; $("mDate")?.after(agEl); }
+        agEl.textContent = [rem ? `${rem} reminder${rem > 1 ? "s" : ""}` : "", today ? `${today} planned` : ""].filter(Boolean).join(" · ");
+        const lib = a.library || {};
+        const sys = $("jarvisSysMetrics");
+        if (sys) sys.innerHTML =
+          `Brain <b>${esc(b.label || b.provider || "—")}</b> — ${b.online ? "online" : esc(b.detail || "offline")}<br/>` +
+          `Ears <b>${esc(vo.ears || "—")}</b> ${vo.ears_ready ? "ready" : "— needs setup (Settings → Ears)"} · Voice <b>${esc(vo.voice || "—")}</b>${vo.voice_ready ? " ready" : ""}<br/>` +
+          `Database <b>${(lib.papers ?? 0).toLocaleString()}</b> titles · <b>${(lib.chunks ?? 0).toLocaleString()}</b> passages · <b>${(lib.notes ?? 0).toLocaleString()}</b> notes`;
+        if (!S.greeted && $("atelierAiLine") && /The atelier is lit/.test($("atelierAiLine").textContent)) {
+          S.greeted = true;
+          const name = (a.user_name || S.settings.user_name || "").trim();
+          aiLine(`${a.greeting || "Evening"}${name ? ", " + name : ""}. The atelier is lit — ${rem ? `${rem} reminder${rem > 1 ? "s" : ""} waiting` : "nothing pressing"}.`);
+        }
+      }
+      async function loadAmbient() {
+        S.lastAmbient = Date.now();
+        try {
+          const r = await fetch("/api/companion/ambient");
+          if (!r.ok) throw new Error(String(r.status));
+          const a = await r.json();
+          S.ambient = a; S.ambientOk = true;
+          applySettings(a.settings, true);
+          renderAmbient(a);
+        } catch { S.ambientOk = false; }
+      }
+      A.onLegacyStatus = function (st) {
+        if (S.ambientOk || !st) return;
+        $("mBrain").textContent = st.ollama_online ? "OLLAMA" : "OFFLINE"; dot("mBrainDot", !!st.ollama_online);
+        $("mEars").textContent = st.whisper_installed ? "WHISPER" : "—"; dot("mEarsDot", !!st.whisper_installed);
+        $("mVoice").textContent = "BROWSER"; dot("mVoiceDot", !!window.speechSynthesis);
+        const sys = $("jarvisSysMetrics");
+        if (sys) sys.innerHTML = `Brain <b>${st.ollama_online ? "Ollama online" : "offline — extractive answers"}</b><br/>Database <b>${(st.paper_chunks || 0).toLocaleString()}</b> passages · <b>${st.vault_docs || 0}</b> notes · <b>${st.active_reminders || 0}</b> reminders`;
+      };
+
+      /* ---------- toggles ---------- */
+      async function saveSettings(patch) {
+        try {
+          const r = await fetch("/api/companion/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) return { ok: false, error: d.error || `HTTP ${r.status}` };
+          applySettings(d, false); return { ok: true, data: d };
+        } catch (e) { return { ok: false, error: e.message }; }
+      }
+      function setSpeak(on, persist) {
+        S.speak = !!on; const cb = $("jarvisAutoSpeak"); if (cb) cb.checked = S.speak; lsSet("speak", S.speak);
+        if (!S.speak) stopSpeaking();
+        if (persist) saveSettings({ speak_replies: S.speak });
+      }
+      async function setHandsFree(on, persist) {
+        const cb = $("atelierHandsFree");
+        if (on && (S.ears === "browser" || S.ears === "off")) { toast("Hands-free needs Whisper or a transcription provider (Settings → Ears)."); on = false; }
+        if (on) {
+          try { await ensureMic(); } catch (e) { toast("Microphone unavailable: " + (e.message || e.name)); on = false; }
+          if (on && S.ac && S.ac.state === "suspended") {
+            setMode("rest", "click anywhere to wake the microphone");
+            const wake = () => { S.ac.resume().then(() => setMode(S.mode)); document.removeEventListener("pointerdown", wake, true); document.removeEventListener("keydown", wake, true); };
+            document.addEventListener("pointerdown", wake, true); document.addEventListener("keydown", wake, true);
+          }
+        } else if (!S.capture) releaseMic();
+        S.handsFree = on; if (cb) cb.checked = on; lsSet("handsFree", on);
+        if (on) S.vad.floor = 0.006;
+        if (S.mode === "rest") setMode("rest");
+        if (persist) saveSettings({ hands_free: on });
+      }
+
+      /* ---------- settings drawer ---------- */
+      const form = () => $("atelierSettingsForm");
+      function syncSubs() {
+        const f = form(); if (!f) return;
+        const val = k => { const r = f.querySelector(`[data-k="${k}"]:checked`) || f.querySelector(`select[data-k="${k}"]`); return r ? r.value : ""; };
+        f.querySelectorAll(".set-sub[data-when]").forEach(el => { const [k, v] = el.dataset.when.split("="); el.classList.toggle("on", val(k) === v); });
+      }
+      function fillForm(st) {
+        const f = form(); if (!f) return;
+        const vs = $("atelierSystemVoices");
+        if (vs && Array.isArray(st.system_voices)) vs.innerHTML = `<option value="">Auto (prefers en-GB)</option>` + st.system_voices.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+        f.querySelectorAll("[data-k]").forEach(el => {
+          const k = el.dataset.k; if (!(k in st)) return;
+          if (el.type === "radio") el.checked = String(st[k]) === el.value;
+          else if (el.type === "checkbox") el.checked = !!st[k];
+          else el.value = st[k] ?? "";
+        });
+        f.querySelectorAll("[data-secret]").forEach(el => {
+          const has = !!st["has_" + el.dataset.secret];
+          el.value = ""; delete el.dataset.clear;
+          el.placeholder = has ? "saved — type to replace" : "paste key";
+          let fg = el.parentElement.querySelector(".forget");
+          if (has && !fg) {
+            fg = document.createElement("button"); fg.type = "button"; fg.className = "btn forget"; fg.textContent = "forget";
+            fg.style.cssText = "padding:1px 6px;font-size:10px;margin-left:6px;";
+            fg.onclick = () => { el.dataset.clear = "1"; el.value = ""; el.placeholder = "will be cleared on save"; fg.remove(); };
+            el.style.width = "calc(100% - 62px)"; el.after(fg);
+          } else if (!has && fg) { fg.remove(); el.style.width = ""; }
+        });
+        syncSubs();
+      }
+      function collect() {
+        const f = form(), patch = {};
+        f.querySelectorAll("[data-k]").forEach(el => {
+          const k = el.dataset.k;
+          if (el.type === "radio") { if (el.checked) patch[k] = el.value; }
+          else if (el.type === "checkbox") patch[k] = el.checked;
+          else if (el.type === "range") patch[k] = Number(el.value);
+          else patch[k] = el.value.trim();
+        });
+        f.querySelectorAll("[data-secret]").forEach(el => { if (el.value.trim()) patch[el.dataset.secret] = el.value.trim(); else if (el.dataset.clear) patch[el.dataset.secret] = ""; });
+        return patch;
+      }
+      async function openSettings() {
+        $("atelierSettingsBackdrop").classList.add("open");
+        const note = $("atelierSettingsNote");
+        try {
+          const r = await fetch("/api/companion/settings");
+          if (!r.ok) throw new Error(String(r.status));
+          const st = await r.json(); fillForm(st); applySettings(st, false);
+          note.textContent = "Keys are kept in your system keychain, never in the page.";
+          $("atelierSettingsSave").disabled = false;
+        } catch {
+          fillForm({ ...S.settings, speak_replies: S.speak, hands_free: S.handsFree });
+          note.textContent = "Settings service isn't running — Voice and Hands-free still work.";
+        }
+      }
+      function closeSettings() { $("atelierSettingsBackdrop")?.classList.remove("open"); }
+      A.openSettings = openSettings; A.closeSettings = closeSettings;
+      async function saveForm() {
+        const btn = $("atelierSettingsSave"), note = $("atelierSettingsNote");
+        btn.disabled = true; btn.textContent = "Saving…";
+        const patch = collect();
+        const res = await saveSettings(patch);
+        btn.disabled = false; btn.textContent = "Save";
+        if (!res.ok) { note.textContent = "Not saved: " + res.error; note.style.color = "var(--rose)"; return false; }
+        note.style.color = ""; note.textContent = "Saved.";
+        fillForm(res.data || {}); setSpeak(!!patch.speak_replies, false);
+        if (patch.hands_free !== S.handsFree) setHandsFree(!!patch.hands_free, false);
+        loadAmbient();
+        return true;
+      }
+      async function runTest(target) {
+        const out = form().querySelector(`[data-test-out="${target}"]`);
+        out.className = "set-test"; out.textContent = "saving & testing…";
+        if (!(await saveForm())) { out.textContent = "fix the settings above first"; out.className = "set-test bad"; return; }
+        try {
+          const r = await fetch("/api/companion/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target }) });
+          const d = r.ok ? await r.json() : { ok: false, detail: r.status === 404 ? "test endpoint not available" : `HTTP ${r.status}` };
+          out.textContent = (d.ok ? "✓ " : "✗ ") + (d.detail || (d.ok ? "working" : "failed"));
+          out.className = "set-test " + (d.ok ? "ok" : "bad");
+          if (target === "voice" && d.ok) say("The atelier is listening. This is how I sound.").then(() => { if (S.mode === "speaking") setMode("rest"); });
+        } catch (e) { out.textContent = "✗ " + e.message; out.className = "set-test bad"; }
+      }
+
+      /* ---------- ferrofluid orb ---------- */
+      const cv = () => $("atelierOrbCanvas");
+      let ctx = null, cw = 0, ch = 0, dpr = 1;
+      const drops = Array.from({ length: 16 }, (_, i) => ({ a: (i / 16) * Math.PI * 2 + i * 0.37, d: 1.35 + ((i * 37) % 9) / 10, s: 0.06 + ((i * 13) % 7) / 60, r: 1.4 + ((i * 7) % 5) * 0.55, ph: i * 1.31 }));
+      function sizeCanvas() {
+        const c = cv(); if (!c) return false;
+        const r = c.getBoundingClientRect(); if (!r.width || !r.height) return false;
+        dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+        if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+        ctx = c.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); cw = r.width; ch = r.height;
+        return true;
+      }
+      const SPK = Array.from({ length: 30 }, (_, i) => 0.55 + 0.45 * Math.abs(Math.sin(i * 2.399 + 0.7) * Math.cos(i * 1.13)));
+      const fbuf = new Uint8Array(512), tbuf = new Uint8Array(1024);
+      function readBands(an, gain) {
+        if (!an) return 0;
+        an.getByteFrequencyData(fbuf);
+        const n = an.frequencyBinCount, lo = 2, hi = Math.min(n - 1, Math.floor(n * 0.62));
+        let tot = 0;
+        for (let i = 0; i < 48; i++) {
+          const a = Math.floor(lo * Math.pow(hi / lo, i / 48)), b = Math.max(a + 1, Math.floor(lo * Math.pow(hi / lo, (i + 1) / 48)));
+          let m = 0; for (let j = a; j < b; j++) m = Math.max(m, fbuf[j]);
+          const v = Math.min(1, Math.pow(m / 255, 1.4) * gain);
+          S.bands[(i * 7) % 48] = v; tot += v;
+        }
+        return tot / 48;
+      }
+      function computeAudio(t) {
+        const m = S.forced ? S.forced.mode : S.mode;
+        let target = 0.05 + Math.sin(t * 1.3) * 0.015, src = null;
+        if (S.forced) {
+          target = S.forced.energy;
+          for (let i = 0; i < 48; i++) S.bands[i] = target * (0.45 + 0.55 * Math.abs(Math.sin(t * 2.1 + i * 1.7) * Math.cos(t * 1.3 + i * 0.6)));
+        } else if (m === "speaking" && S.playing && S.playing.src) {
+          const avg = readBands(S.out, 1.7); target = Math.min(1, 0.18 + avg * 1.6); src = S.out;
+        } else if (m === "speaking") {
+          S.synthPulse *= 0.9;
+          target = 0.3 + S.synthPulse * 0.45;
+          for (let i = 0; i < 48; i++) S.bands[i] = target * (0.35 + 0.65 * Math.abs(Math.sin(t * 9 + i * 2.3) * Math.sin(t * 5.3 + i)));
+        } else if ((m === "listening" || (S.handsFree && m === "rest")) && S.mic) {
+          const avg = readBands(S.mic.an, m === "listening" ? 2.6 : 1.4);
+          target = m === "listening" ? Math.min(1, 0.14 + avg * 2.2 + S.level * 6) : 0.05 + Math.min(0.25, avg * 1.2);
+          src = S.mic.an;
+        } else if (m === "thinking") {
+          S.synthPulse *= 0.94;
+          target = 0.2 + Math.sin(t * 3) * 0.06 + S.synthPulse * 0.12;
+          for (let i = 0; i < 48; i++) S.bands[i] = 0.25 + 0.25 * Math.sin(t * 2.4 + i * 0.9);
+        } else {
+          for (let i = 0; i < 48; i++) S.bands[i] = 0.3 + 0.3 * Math.sin(t * 0.9 + i * 1.9);
+        }
+        S.energy += (target - S.energy) * (target > S.energy ? 0.22 : 0.08);
+        for (let i = 0; i < 48; i++) S.smooth[i] += (S.bands[i] - S.smooth[i]) * 0.3;
+        return src;
+      }
+      function draw(now) {
+        S.rafOn = false;
+        if (!visible() || document.hidden) { setTimeout(wakeLoop, 600); return; }
+        if (!ctx || !cw) sizeCanvas();
+        if (!ctx) { requestLoop(); return; }
+        const speed = calm() ? 0.35 : 1;
+        const t = now * 0.001 * speed;
+        const mode = S.forced ? S.forced.mode : S.mode;
+        const src = computeAudio(t);
+        const iv = document.body.classList.contains("ivory-theme");
+        if (window.AtelierOrb) {
+          let td = null; if (src) { src.getByteTimeDomainData(tbuf); td = tbuf; }
+          ctx.clearRect(0, 0, cw, ch);
+          AtelierOrb.render(ctx, cw, ch, t, { mode, energy: S.energy, bands: S.smooth, td, ivory: iv, dpr, cy: 0.52, scale: 0.3 });
+          requestLoop(); return;
+        }
+        const RIM = iv ? "109,74,163" : "176,138,230", LIT = iv ? "75,45,125" : "226,212,248";
+        const W = cw, H = ch, cx = W / 2, cy = H * 0.52, R = Math.min(W * 0.16, H * 0.22), E = S.energy;
+        ctx.clearRect(0, 0, W, H);
+
+        // glow pool
+        const g0 = ctx.createRadialGradient(cx, cy, R * 0.6, cx, cy, R * 2.2);
+        g0.addColorStop(0, `rgba(${RIM},${0.16 + E * 0.22})`); g0.addColorStop(1, `rgba(${RIM},0)`);
+        ctx.fillStyle = g0; ctx.fillRect(0, 0, W, H);
+
+        // hand-drawn orbits
+        const spin = mode === "thinking" ? 0.32 : 0.06;
+        ctx.save(); ctx.lineWidth = 1;
+        [[1.78, 0.6, 0, [9, 3]], [1.42, 0.44, 1.1, [5, 3]], [2.05, 0.72, 2.2, [2, 4]]].forEach(([rx, ry, off, dash], k) => {
+          ctx.setLineDash(dash);
+          ctx.strokeStyle = `rgba(${RIM},${(mode === "thinking" ? 0.34 : 0.2) - k * 0.04})`;
+          ctx.beginPath(); ctx.ellipse(cx, cy, R * rx, R * ry, -0.32 + Math.sin(t * spin + off) * 0.18 + (mode === "thinking" ? t * 0.12 * (k % 2 ? -1 : 1) : 0), 0, Math.PI * 2); ctx.stroke();
+        });
+        ctx.setLineDash([]);
+        const ba = t * (mode === "thinking" ? 1.4 : 0.35);
+        const brot = -0.32 + Math.sin(t * spin) * 0.18 + (mode === "thinking" ? t * 0.12 : 0);
+        const bx = Math.cos(ba) * R * 1.78, by = Math.sin(ba) * R * 0.6;
+        ctx.fillStyle = `rgba(${LIT},0.85)`; ctx.beginPath();
+        ctx.arc(cx + bx * Math.cos(brot) - by * Math.sin(brot), cy + bx * Math.sin(brot) + by * Math.cos(brot), 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        // ink droplets
+        for (const d of drops) {
+          const pull = mode === "thinking" ? 0.78 : 1;
+          const a = d.a + t * d.s * (mode === "thinking" ? 5 : 1);
+          const dist = R * (d.d * pull + Math.sin(t * 0.7 + d.ph) * 0.06);
+          const x = cx + Math.cos(a) * dist, y = cy + Math.sin(a) * dist * 0.62;
+          ctx.fillStyle = iv ? "rgba(22,15,32,0.78)" : "rgba(4,3,8,0.92)";
+          ctx.beginPath(); ctx.arc(x, y, d.r, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = `rgba(${LIT},0.45)`; ctx.beginPath(); ctx.arc(x - d.r * 0.3, y - d.r * 0.35, d.r * 0.35, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // ferrofluid body with Rosensweig spikes
+        const N = 30, M = 360, pts = [], tips = [];
+        const rest = mode === "rest" && !S.forced, crown = t * 0.045;
+        for (let i = 0; i < M; i++) {
+          const th = (i / M) * Math.PI * 2;
+          let r = R * (1 + 0.026 * Math.sin(3 * th + t * 0.6) + 0.018 * Math.sin(5 * th - t * 0.85) + 0.012 * Math.sin(t * 1.3));
+          const ph = ((th + crown) / (Math.PI * 2)) * N, k = Math.round(ph), fr = Math.abs(ph - k);
+          const idx = ((k % N) + N) % N, v = SPK[idx];
+          const band = S.smooth[(idx * 3) % 48];
+          const amp = R * (rest ? 0.02 + E * 0.2 : 0.015 + E * 0.78) * v * (0.25 + 0.75 * band);
+          const w = 2.3 + (1 - v) * 0.9;
+          const prof = Math.pow(Math.max(0, 1 - fr * w), 2.6);
+          r += amp * prof;
+          pts.push([cx + Math.cos(th) * r, cy + Math.sin(th) * r * 0.97, r]);
+          if (fr < 0.5 / (M / N) && amp > R * 0.09) tips.push([th, r, amp]);
+        }
+        const path = new Path2D();
+        pts.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y))); path.closePath();
+        const body = ctx.createRadialGradient(cx - R * 0.32, cy - R * 0.38, R * 0.05, cx, cy, R * 1.6);
+        if (iv) { body.addColorStop(0, "#3a2d52"); body.addColorStop(0.4, "#17111f"); body.addColorStop(1, "#050308"); }
+        else { body.addColorStop(0, "#2b2140"); body.addColorStop(0.38, "#0b0813"); body.addColorStop(1, "#010103"); }
+        ctx.save();
+        ctx.shadowColor = `rgba(${RIM},${0.4 + E * 0.25})`; ctx.shadowBlur = 12 + E * 10;
+        ctx.fillStyle = body; ctx.fill(path);
+        ctx.restore();
+        ctx.save(); ctx.clip(path);
+        const hl = ctx.createRadialGradient(cx - R * 0.38, cy - R * 0.46, 0, cx - R * 0.38, cy - R * 0.46, R * 0.62);
+        hl.addColorStop(0, `rgba(${LIT},${iv ? 0.32 : 0.26})`); hl.addColorStop(1, `rgba(${LIT},0)`);
+        ctx.fillStyle = hl; ctx.fillRect(cx - R * 3, cy - R * 3, R * 6, R * 6);
+        ctx.strokeStyle = `rgba(${LIT},0.55)`; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.arc(cx - R * 0.08, cy - R * 0.06, R * 0.72, Math.PI * 1.05, Math.PI * 1.42); ctx.stroke();
+        ctx.strokeStyle = `rgba(${RIM},${0.22 + E * 0.2})`; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(cx, cy + R * 0.04, R * 0.92, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
+        // specular glints on the lit flank of each spike
+        ctx.lineWidth = 1;
+        for (const [th, r, amp] of tips) {
+          const lit = 0.5 + 0.5 * Math.cos(th - Math.PI * 1.25);
+          if (lit < 0.25) continue;
+          const b = r - amp * 0.92, off = 0.022;
+          ctx.strokeStyle = `rgba(${LIT},${0.18 + lit * 0.45})`;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(th - off) * b, cy + Math.sin(th - off) * b * 0.97);
+          ctx.lineTo(cx + Math.cos(th - 0.004) * (r - 1.5), cy + Math.sin(th - 0.004) * (r - 1.5) * 0.97);
+          ctx.stroke();
+        }
+        ctx.restore();
+        ctx.strokeStyle = `rgba(${RIM},${0.22 + E * 0.2})`; ctx.lineWidth = 0.9; ctx.stroke(path);
+
+        // ink waveform beneath
+        const wy = Math.min(H - 14, cy + R * 1.55), ww = R * 1.15;
+        ctx.beginPath();
+        let td = null;
+        if (src) { src.getByteTimeDomainData(tbuf); td = tbuf; }
+        for (let i = 0; i <= 64; i++) {
+          const u = i / 64, x = cx - ww + u * ww * 2, env = Math.sin(u * Math.PI);
+          let dy = Math.sin(u * 9 + t * 1.6) * 1.2 + Math.sin(u * 23 - t * 2.1) * 0.6;
+          if (td) dy += ((td[Math.floor(u * (src.fftSize - 1))] - 128) / 128) * 30 * Math.min(1, 0.4 + E);
+          else dy += Math.sin(u * 31 + t * 7) * E * 9;
+          i ? ctx.lineTo(x, wy + dy * env) : ctx.moveTo(x, wy + dy * env);
+        }
+        ctx.strokeStyle = `rgba(${RIM},${0.4 + E * 0.45})`; ctx.lineWidth = 1.1; ctx.stroke();
+        requestLoop();
+      }
+      function requestLoop() { if (!S.rafOn) { S.rafOn = true; requestAnimationFrame(draw); } }
+      function wakeLoop() { if (S.inited) requestLoop(); }
+      window.__ATELIER_DEBUG_STATE__ = function (mode, energy = 0.6) {
+        S.forced = mode ? { mode, energy } : null;
+        if (mode) { const w = $("atelierStateWord"); if (w) { w.textContent = WORDS[mode] || mode; w.className = "state-word " + mode; } $("atelierStateHint").textContent = HINTS[mode] ? HINTS[mode]() : ""; }
+        else setMode(S.mode);
+        requestLoop();
+      };
+
+      /* ---------- wiring ---------- */
+      A.init = function () {
+        if (S.inited || (typeof state !== "undefined" && state.staticMode)) return;
+        S.inited = true;
+        for (const [g, u] of [["AtelierFerro", "/atelier_ferro.js"], ["AtelierOrb", "/atelier_orb.js"]]) if (!window[g]) { const sc = document.createElement("script"); sc.src = u; document.head.appendChild(sc); }
+        S.speak = lsGet("speak", true); $("jarvisAutoSpeak").checked = S.speak;
+        $("jarvisAutoSpeak").addEventListener("change", e => setSpeak(e.target.checked, true));
+        $("atelierHandsFree").checked = false;
+        $("atelierHandsFree").addEventListener("change", e => setHandsFree(e.target.checked, true));
+        const toggleTalk = () => {
+          if (S.capture) { if (S.capture.browser) S.capture.browser.stop(); else finishCapture(); return; }
+          if (S.mode === "speaking") { stopSpeaking(); afterReply(); return; }
+          startCapture({ ptt: false, auto: true });
+        };
+        $("atelierOrbHit").addEventListener("click", toggleTalk);
+        $("jarvisMicBtn").addEventListener("click", toggleTalk);
+        $("atelierRoomsBtn").addEventListener("click", () => openRoom(S.room || "library"));
+        $("roomsCloseBtn").addEventListener("click", closeRooms);
+        $("roomsFullBtn").addEventListener("click", () => {
+          const room = S.room || "library"; closeRooms();
+          if (room === "website") window.open(roomUrl("website"), "_blank", "noopener");
+          else if (typeof switchSection === "function") switchSection({ library: "archive", graph: "graph", notes: "notes", daily: "daily" }[room]);
+        });
+        document.querySelectorAll("#atelierRooms .room-tab").forEach(b => b.addEventListener("click", () => openRoom(b.dataset.room)));
+        $("atelierSettingsBtn").addEventListener("click", openSettings);
+        $("atelierSettingsClose").addEventListener("click", closeSettings);
+        $("atelierSettingsBackdrop").addEventListener("click", e => { if (e.target.id === "atelierSettingsBackdrop") closeSettings(); });
+        $("atelierSettingsSave").addEventListener("click", saveForm);
+        form().addEventListener("change", syncSubs);
+        form().querySelectorAll("[data-test]").forEach(b => b.addEventListener("click", () => runTest(b.dataset.test)));
+        $("atelierCardClose").addEventListener("click", () => { $("atelierCard").hidden = true; });
+        $("atelierCardBody").addEventListener("click", e => { const c = e.target.closest(".cite"); if (c && typeof openReader === "function") openReader(Number(c.dataset.paper), c.dataset.page ? Number(c.dataset.page) : null, "text"); });
+        $("atelierTimers").addEventListener("click", e => { const chip = e.target.closest(".timer-chip"); if (e.target.tagName === "BUTTON" && chip) { S.timers = S.timers.filter(t => t.id !== chip.dataset.id); renderTimers(); } });
+
+        const typing = e => { const tg = (e.target && e.target.tagName) || ""; return ["INPUT", "TEXTAREA", "SELECT"].includes(tg) || (e.target && e.target.isContentEditable); };
+        const overlays = () => $("atelierRooms")?.classList.contains("open") || $("atelierSettingsBackdrop")?.classList.contains("open") || document.querySelector(".reader-backdrop.open");
+        document.addEventListener("keydown", e => {
+          if (!visible()) return;
+          if (e.key === "Escape") {
+            if ($("atelierSettingsBackdrop")?.classList.contains("open")) { closeSettings(); e.stopImmediatePropagation(); return; }
+            if ($("atelierRooms")?.classList.contains("open") && !document.querySelector(".reader-backdrop.open")) { closeRooms(); e.stopImmediatePropagation(); return; }
+            if (S.mode === "speaking") { stopSpeaking(); setMode("rest"); e.stopImmediatePropagation(); return; }
+            if (S.capture) { if (S.capture.browser) S.capture.browser.abort(); cancelCapture(); e.stopImmediatePropagation(); return; }
+            if (S.win) { S.win = null; setMode("rest"); e.stopImmediatePropagation(); return; }
+          }
+          if (e.code === "Space" && !e.repeat && !typing(e) && !overlays() && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault(); S.pttKey = true;
+            if (!S.capture) startCapture({ ptt: true });
+          }
+        }, true);
+        document.addEventListener("keyup", e => {
+          if (e.code === "Space" && S.pttKey) { S.pttKey = false; if (S.capture && S.capture.ptt) { e.preventDefault(); finishCapture(); } }
+        }, true);
+        window.addEventListener("blur", () => { if (S.pttKey && S.capture && S.capture.ptt) { S.pttKey = false; finishCapture(); } });
+
+        if (window.ResizeObserver && $("atelierStage")) new ResizeObserver(() => { ctx = null; sizeCanvas(); }).observe($("atelierStage"));
+        if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => {};
+        tickClock(); setInterval(tickClock, 1000);
+        loadAmbient();
+        setInterval(() => { if (!document.hidden && Date.now() - S.lastAmbient > 14000) loadAmbient(); }, 5000);
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) { wakeLoop(); if (Date.now() - S.lastAmbient > 8000) loadAmbient(); } });
+        setMode("rest");
+        requestLoop();
+      };
+      window.ATELIER = A;
     })();
   </script>
 </body>

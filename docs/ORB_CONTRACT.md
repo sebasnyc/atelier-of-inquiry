@@ -1,0 +1,63 @@
+# A.T.E.L.I.E.R. Floating Orb — Build Contract
+
+The companion lives on its own on the desktop like Seneca's avatar (`project-seneca-prototype/desktop/seneca_desktop/window.py`
+CompanionWindow + `companion_hud.py` + `quick_chat.py`): a frameless, transparent, always-on-top ferrofluid orb you can drag
+anywhere, with **Type** and **Hold mic** controls. You can speak or type to it; it answers with audio, chat bubbles, or both
+(`reply_mode`). The full Atelier app (library, concept map, notes, daily, website, settings) opens in the main window on demand.
+Backend from `docs/COMPANION_CONTRACT.md` is unchanged and reused.
+
+## Ownership
+| Fork | Files |
+|---|---|
+| E — orb page | `static/orb.html` (new, single self-contained file) |
+| F — desktop + glue | `app.py`, `server.py`, `atelier_brain.py` (add `reply_mode` only), `static/index.html` (small: reply-style option in settings drawer + hash routes), `ATELIER.spec`/README only if needed |
+
+## Page `GET /orb` → `static/orb.html`
+- `html, body` background fully transparent; no page chrome, no scrollbars. Works in plain Chromium too (dev) — then window ops just no-op.
+- Layout, bottom-up: orb canvas (~200×200 CSS px, centered at bottom above the controls), a control row (`Type`, `Hold mic`, `⋯`),
+  and above the orb a bubble column (max width ~340 px). Typed input bar slides in above the controls when `Type` is pressed
+  (Enter sends, Esc closes).
+- Bubbles: user bubbles right-aligned, A.T.E.L.I.E.R. bubbles left-aligned with a tail toward the orb; tokens stream into the
+  bubble; markdown (bold, italics, lists, code, links) + `[Paper #N, p. M]` citations as chips (click → window op `open`
+  with `hash "#paper/N/M"`). Pending actions (from meta) render as Confirm/Cancel inside the bubble (POST `/api/jarvis/confirm-action`).
+  Bubbles fade ~14 s after the reply finishes unless hovered/pinned; a small "history" toggle shows the last ~20 bubbles of the
+  session. When nothing is visible the window collapses back to the orb.
+- reply_mode (from `/api/companion/settings`): `"both"` (default) bubbles + speech; `"voice"` speech only (show a transient
+  one-line caption, no persistent bubble); `"bubbles"` text only. Voice input and typed input both follow reply_mode.
+- Voice: hold the mic button or hold Space while the orb window is focused = push-to-talk; click the orb = toggle talk (stop on
+  silence); hands-free wake word "atelier" when `settings.hands_free` (same VAD/fuzzy wake/follow-up window behaviour as the
+  `#companion` HUD); Esc stops speech. Capture 16 kHz mono WAV → `POST /api/jarvis/transcribe {audio_base64, suffix:".wav", mime:"audio/wav"}`.
+  TTS: `POST /api/companion/tts {text: done.speak}` → play via AudioContext analyser (orb follows it); 204 → `speechSynthesis` (prefer en-GB) unless voice off.
+- Orb: port the ferrofluid renderer from `static/index.html` (`/* ---------- ferrofluid orb ---------- */`, uneven glossy spikes,
+  violet rim, ink droplets, dashed orbits) onto a transparent canvas — no background panel, a soft violet glow only. States:
+  rest / listening / thinking / speaking + tiny state word under/over the orb in Instrument Serif italic. Theme follows
+  `localStorage` theme if any else Deep Plum.
+- `⋯` menu: Open Atelier (`#archive`), Concept Map (`#graph`), Notes (`#notes`), Today (`#daily`), Website (`#room/website`),
+  Settings (`#companion/settings`), Reply style (cycle both/voice/bubbles → POST settings), Hands-free toggle, New conversation, Hide orb.
+- ui_actions from meta: `open_room{room}` → window op `open` with hash `#room/<room>`; `open_paper` → `#paper/<id>/<page>`;
+  `timer` → timer chip near orb + chime + spoken/bubbled "Your <label> timer is up."; `set_theme`, `sleep`, `mute`/`unmute`,
+  `cancel_timer`, `refresh_ambient`; `meta.skill == "wake"` → "Yes?" and listen.
+- Session: keep `session_id` from meta in `sessionStorage`; "New conversation" clears it.
+
+## Window ops (server ↔ Qt)
+`POST /api/desktop/window` JSON, returns `{"ok": true}` in the desktop app, `{"ok": false}` otherwise (never errors in browser dev):
+| body | Qt behaviour |
+|---|---|
+| `{"action":"size","w":W,"h":H}` | resize the orb window to W×H CSS px, keeping the orb visually fixed (bottom edge and horizontal centre anchored), clamped to the screen work area |
+| `{"action":"drag_zone","x":X,"y":Y,"w":W,"h":H}` | page rect (CSS px, relative to window) where a left-press + move >5 px starts `windowHandle().startSystemMove()`; a click without movement passes through to the page |
+| `{"action":"open","hash":"#archive"}` | show/raise the main Atelier window at that hash (any of `#archive #graph #notes #daily #companion #atelier #room/<name> #paper/<id>[/<page>] #companion/settings`) |
+| `{"action":"hide"}` | hide the orb (tray brings it back) |
+| `{"action":"focus"}` | activate the orb window so it receives keyboard input (Type pressed) |
+Page sends `size` + `drag_zone` on load and whenever its layout changes. Collapsed ≈ 230×290; expanded up to ≈ 380×640.
+`server.py` exposes `DESKTOP_HOOKS: dict[str, callable]` that `app.py` fills; handler calls the hook (Qt side marshals onto the GUI
+thread with a queued Signal). Same loopback guard as all other routes.
+
+## Desktop (app.py)
+- `OrbWindow(QWidget)`: `Tool | FramelessWindowHint | WindowStaysOnTopHint`, `WA_TranslucentBackground`, `WA_ShowWithoutActivating`;
+  `QWebEngineView` with transparent page background (`QColor(0,0,0,0)`), loads `{base}/orb`; mic permission same loopback-only rule;
+  no context menu except ours; position persisted (QSettings) and clamped on screen changes; default bottom-right above the taskbar.
+- Launch default: the orb (not the docked HUD). `#companion` IPC/tray/shortcut → show orb. Tray menu: Show/Hide Orb, Open Atelier
+  (library), Concept Map, Notes, Today, Website, Settings, Pin main window on top, Sync & Updates, Quit. Main window opens only on demand.
+- Main window `index.html` routes: `#room/<name>` → companion/console view with that room open; `#paper/<id>[/<page>]` →
+  archive + `openReader(id, page)`; `#companion/settings` → companion view with settings drawer open.
+- `atelier_brain.DEFAULTS["reply_mode"] = "both"` validated in (`both`,`voice`,`bubbles`); settings drawer gets a "Replies" radio.

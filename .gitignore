@@ -7,3 +7,8 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+
+# Companion settings & secrets (keys live in keyring or this local file)
+companion_settings.json
+.companion_secrets.json
+WebProfile/

@@ -1,0 +1,7 @@
+numpy>=2.0.0
+pypdf>=4.0.0
+PySide6>=6.8.0
+psutil>=5.9.0
+keyring>=25.0.0
+# Optional built-in speech-to-text (Ears: Built-in Whisper):
+# faster-whisper>=1.0.0
