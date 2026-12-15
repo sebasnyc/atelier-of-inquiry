@@ -3008,6 +3008,7 @@
           <div class="study-row" style="margin-top:14px;">
             <button type="button" class="btn" id="studyImportBtn" title="Make review cards from your margin notes and clipped quotes">Cards from margin notes</button>
           </div>
+          <div id="lib2AsideMount"></div>
         </aside>
         <div class="broadsheet-main">
           <section>
@@ -3038,6 +3039,7 @@
             <div class="chapter-heading"><h2>Past <em>Trials</em></h2><span id="studyRecentCount"></span></div>
             <div class="reading-highlights" id="studyRecent" style="margin-top:10px;"></div>
           </section>
+          <div id="lib2Mount"></div>
         </div>
       </div>
     </section>
@@ -5084,7 +5086,9 @@
           isFull = Boolean(window.__STATIC_FULL_CHUNKS__);
         }
       }
-      const toks = query.toLowerCase().split(/\W+/).filter(t => t.length > 1);
+      // r2-library: score on content words only, so "what is the..." doesn't dilute the match to 5%
+      const STOPW = new Set("the and are for from how what when where which who why with this that these those into about does did can could would should explain tell show give find define definition describe mean means meaning between versus your you our was were has have had its use used using".split(" "));
+      const toks = [...new Set(query.toLowerCase().split(/\W+/).filter(t => t.length > 2 && !STOPW.has(t)))];
       if (!toks.length || !pool.length) return { hits: [], isFull };
       const scored = [];
       for (let i = 0; i < pool.length; i++) {
@@ -6458,9 +6462,10 @@
             runRagAsk();
           }
         });
-        const answer = hits.length
+        const weak = hits.length && Math.max(...hits.map(h => Number(h.score) || 0)) < 0.5;
+        const answer = hits.length && !weak
           ? hits.map((h, i) => `[${i + 1}] ${h.title} (p. ${h.page_number}): ${(h.text || "").slice(0, 260).replace(/\n/g, " ")}...`).join("\n\n")
-          : "No matching excerpts in the indexed passages for this query.";
+          : hits.length ? "Not in your library: nothing here matches most of your question's key words. Closest passages below." : "Not in your library: no matching excerpts in the indexed passages.";
         area.innerHTML = `
           <div class="notes-label" style="margin-top:0;">Matched Passages (${hits.length} sources${isFull ? "" : " · quick index, loading full PDFs…"})</div>
           <div class="rag-answer-box">${escapeHtml(answer)}</div>
@@ -6469,7 +6474,7 @@
             ${hits.map((s, idx) => `
               <div class="rag-source-chip" data-paper-id="${s.paper_id}" data-page="${s.page_number}">
                 <div class="plate-top" style="margin-bottom:4px;">
-                  <span class="plate-ref">[${idx + 1}] PAGE ${s.page_number} · MATCH ${(Number(s.score) * 100).toFixed(0)}%</span>
+                  <span class="plate-ref">[${idx + 1}] PAGE ${s.page_number} · MATCH ${Math.round(Math.min(1, Number(s.score) || 0) * 100)}%</span>
                   <span>${escapeHtml(s.domain)} · ${escapeHtml(s.year || "")}</span>
                 </div>
                 <div style="font-weight:600;margin-bottom:4px;">${escapeHtml(s.title)}</div>
@@ -6495,13 +6500,14 @@
       const modeBadge = data.mode === "ollama" ? `Answer via local Ollama (${escapeHtml(data.model)})` : "Grounded Excerpts (no local LLM)";
       area.innerHTML = `
         <div class="notes-label" style="margin-top:0;">${modeBadge}</div>
+        ${(data.sources || []).length && Math.max(...data.sources.map(x => x.relevance ?? 1)) < 0.34 ? `<div class="notes-label" style="color:var(--violet);">Not in your library: these are the closest passages, and they're weak matches.</div>` : ""}
         <div class="rag-answer-box">${escapeHtml(data.answer || "")}</div>
         <div class="notes-label">Grounded Sources (click to open passage page)</div>
         <div style="display:grid;gap:8px;">
           ${(data.sources || []).map((s, idx) => `
             <div class="rag-source-chip" data-paper-id="${s.paper_id}" data-page="${s.page_number}">
               <div class="plate-top" style="margin-bottom:4px;">
-                <span class="plate-ref">[${idx + 1}] PAGE ${s.page_number} · SCORE ${Number(s.score).toFixed(3)}</span>
+                <span class="plate-ref">[${idx + 1}] PAGE ${s.page_number} · ${s.match_pct != null ? `MATCH ${s.match_pct}%` : `SCORE ${Number(s.score).toFixed(3)}`}</span>
                 <span>${escapeHtml(s.domain)} · ${escapeHtml(s.year || "")}</span>
               </div>
               <div style="font-weight:600;margin-bottom:4px;">${escapeHtml(s.title)}</div>
@@ -9405,6 +9411,7 @@
   <script src="/atelier_speech.js"></script>
   <script src="/atelier_hearing.js"></script>
   <script src="/atelier_setup.js"></script><!-- r2-health -->
+  <script src="/atelier_library2.js" defer></script>
   <script>
     /* ============================================================
        A.T.E.L.I.E.R. COMPANION — orb, voice loop, rooms, settings
@@ -10955,15 +10962,17 @@
             <p class="study-card-face" style="margin-top:8px;">${esc(c.front)}</p>
             ${N.shown ? `<div class="study-card-face study-card-back">${esc(c.back || "—")}</div>` : ""}</div>
           <div class="study-row">${N.shown
-            ? `<button type="button" class="btn" data-grade="1">Again</button><button type="button" class="btn" data-grade="3">Hard</button>
-               <button type="button" class="btn btn-primary" data-grade="4">Good</button><button type="button" class="btn" data-grade="5">Easy</button>`
+            ? (() => { const pv = c.preview || {}, d = n => n == null ? "" : ` · ${n < 1 ? "today" : n < 30 ? n + "d" : n < 365 ? Math.round(n / 30) + "mo" : (n / 365).toFixed(1) + "y"}`;
+               return `<button type="button" class="btn" data-grade="1">Again${d(pv.Again)}</button><button type="button" class="btn" data-grade="3">Hard${d(pv.Hard)}</button>
+               <button type="button" class="btn btn-primary" data-grade="4">Good${d(pv.Good)}</button><button type="button" class="btn" data-grade="5">Easy${d(pv.Easy)}</button>`; })()
             : `<button type="button" class="btn btn-primary" id="studyShowBtn">Show answer</button>`}
             <span class="hl-sub">${N.cards.length} in this round</span></div>`;
       }
 
       async function refresh() {
         try {
-          const [st, due] = await Promise.all([api("/api/study/stats"), api("/api/study/due?limit=30")]);
+          const cs = window.__STUDY_COURSE__ ? `&course=${encodeURIComponent(window.__STUDY_COURSE__)}` : "";
+          const [st, due] = await Promise.all([api("/api/study/stats"), api("/api/study/due?limit=30" + cs)]);
           renderStats(st); N.cards = due.cards || []; N.shown = false; renderCard();
         } catch (e) { $("studyReview").innerHTML = `<p class="hl-sub">Study ledger unavailable: ${esc(e.message)}</p>`; }
       }
@@ -11064,6 +11073,7 @@
         });
       }
 
+      window.__STUDY_REFRESH__ = () => refresh();
       window.__INIT_STUDY__ = async function () {
         if (!$("studyView")) return;
         if (!N.loaded) { N.loaded = true; wire(); loadScopes(); }

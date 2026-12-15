@@ -417,7 +417,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_file(STATIC_DIR / "index.html", "text/html; charset=utf-8")
             return
 
-        if path in ("/atelier_orb.js", "/atelier_ferro.js", "/atelier_girl.js", "/atelier_wake.js", "/atelier_voicefx.js", "/atelier_speech.js"):
+        if path in ("/atelier_orb.js", "/atelier_ferro.js", "/atelier_girl.js", "/atelier_wake.js", "/atelier_voicefx.js", "/atelier_speech.js", "/atelier_library2.js"):
             self._send_file(STATIC_DIR / path.lstrip("/"), "application/javascript; charset=utf-8")
             return
 
@@ -499,6 +499,23 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json(res, status=code)
             return
 
+        # --- r2-library: /api/lib2/* (honest search, courses, read anything, trail, XP, arXiv, ...) ---
+        if path.startswith("/api/lib2/"):
+            import atelier_lib2
+
+            with db.get_connection() as conn:
+                res, code = atelier_lib2.api_get(conn, path, qs)
+            self._send_json(res, status=code)
+            return
+        if path.startswith("/read/"):  # pinned-answer links: open the studio reader at the cited page
+            m_rd = re.match(r"^/read/(\d+)$", path)
+            pg = qs.get("page", [""])[0]
+            self.send_response(HTTPStatus.FOUND)
+            self.send_header("Location", f"/?read={m_rd.group(1) if m_rd else ''}&page={pg if pg.isdigit() else ''}")
+            self.end_headers()
+            return
+        # --- end r2-library ---
+
         if path == "/api/stats":
             with db.get_connection() as conn:
                 self._send_json(db.get_stats(conn))
@@ -567,6 +584,17 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             return
 
         m_txt = re.match(r"^/api/papers/(\d+)/text$", path)
+        if m_txt:  # r2-library: serve pages from the page-text cache (fast reopen of big textbooks)
+            try:
+                import atelier_reader
+
+                with db.get_connection() as conn:
+                    cached = atelier_reader.cached_pages(conn, int(m_txt.group(1)))
+                if cached:
+                    self._send_json(cached)
+                    return
+            except Exception:
+                pass
         if m_txt:
             paper_id = int(m_txt.group(1))
             with db.get_connection() as conn:
@@ -1178,6 +1206,14 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         if self.path.startswith("/api/study/"):
             with db.get_connection() as conn:
                 res, code = atelier_study.api_post(conn, self.path, body if isinstance(body, dict) else {})
+            self._send_json(res, status=code)
+            return
+
+        if self.path.startswith("/api/lib2/"):  # r2-library
+            import atelier_lib2
+
+            with db.get_connection() as conn:
+                res, code = atelier_lib2.api_post(conn, self.path, body if isinstance(body, dict) else {})
             self._send_json(res, status=code)
             return
 

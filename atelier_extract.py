@@ -694,6 +694,12 @@ def index_paper(conn: sqlite3.Connection, paper_id: int, *, backends: str | list
         return res
     ex = extract(pdf, backends, fns=fns)
     chunks = chunk(ex)
+    try:  # r2-library: drop contents, front matter, author lists, references and index pages
+        import atelier_honest
+
+        chunks = atelier_honest.keep_chunks(chunks)
+    except Exception:
+        pass
     res.update(backend=ex.backend, pages=ex.pages, sections=len(ex.sections), notes=ex.notes)
     if chunks:
         res["chunks"] = write_chunks(conn, paper_id, chunks, ex.backend, ex.pages, len(ex.sections))
