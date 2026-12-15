@@ -22,6 +22,7 @@ import queue
 
 import atelier_brain
 import atelier_companion
+import atelier_hearing  # r2-voice
 import atelier_hub
 import atelier_memory
 import atelier_scheduler
@@ -324,6 +325,16 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         self._send_json(res[1], status=res[0])
         return True
 
+    # --- r2-voice ---
+    def _voice_api(self, method: str, body: Any) -> bool:
+        parsed = urllib.parse.urlparse(self.path)
+        res = atelier_hearing.api(method, parsed.path, urllib.parse.parse_qs(parsed.query), body)
+        if res is None:
+            return False
+        self._send_json(res[1], status=res[0])
+        return True
+    # --- end r2-voice ---
+
     def do_GET(self) -> None:
         if not self._guard():
             return
@@ -332,6 +343,13 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         qs = urllib.parse.parse_qs(parsed.query)
+        # --- r2-voice: hearing log, trust light, wake samples, stock phrases ---
+        if path == "/atelier_hearing.js":
+            self._send_file(STATIC_DIR / "atelier_hearing.js", "application/javascript; charset=utf-8")
+            return
+        if self._voice_api("GET", {}):
+            return
+        # --- end r2-voice ---
 
         if path == "/" or path == "/index.html":
             self._send_file(STATIC_DIR / "index.html", "text/html; charset=utf-8")
@@ -813,6 +831,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             return
         if self._memory_api("DELETE"):
             return
+        if self._voice_api("DELETE", {}):  # r2-voice
+            return
         m_mem = re.match(r"^/api/jarvis/memory/(\d+)$", self.path)
         if m_mem:
             with db.get_connection() as conn:
@@ -837,6 +857,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             return
 
         if self._memory_api("POST", body if isinstance(body, dict) else {}):
+            return
+        if self._voice_api("POST", body):  # r2-voice
             return
 
         if self.path == "/api/fish/agent/session":

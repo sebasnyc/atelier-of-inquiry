@@ -3387,7 +3387,23 @@
               <div class="set-row"><span>Wake model</span><input type="text" data-k="wake_model_path" placeholder="path to atelier.onnx (optional)" /></div>
               <div class="set-row"><span></span><div><button type="button" class="btn" data-test="wake">Test wake word</button></div></div>
               <div class="set-test" data-test-out="wake"></div>
+              <div class="set-row"><span>Teach your wake word</span><div id="atelierWakeTeach"></div></div>
               <p class="set-hint">Hands-free keeps the microphone open. With Local wake on, each phrase is checked on this PC first: a local openWakeWord model keeps everything here until you say “Atelier”; the fallback sends only a 1.5 s clip to your Ears provider (with a cloud provider, that clip leaves this PC). Only what follows the wake word is transcribed as a command. Setup: docs/WAKE_WORD.md.</p>
+            </div>
+
+            <!-- r2-voice: hearing & speaking -->
+            <div class="set-sec">
+              <h4>Hearing &amp; speaking</h4>
+              <div class="set-row"><span>Whisper runs on</span><select data-k="whisper_device"><option value="auto">Auto (GPU when there is one)</option><option value="cuda">GPU (CUDA)</option><option value="cpu">CPU</option></select></div>
+              <div class="set-row"><span>GPU model</span><input type="text" data-k="whisper_gpu_model" placeholder="small.en" /></div>
+              <div class="set-row"><span>Ears</span><div style="display:flex;gap:12px;flex-wrap:wrap;"><label class="atelier-toggle"><input type="checkbox" data-k="whisper_keep_loaded" /><span>keep Whisper loaded</span></label><label class="atelier-toggle"><input type="checkbox" data-k="whisper_hotwords" /><span>expect library and course words</span></label></div></div>
+              <div class="set-row"><span>If Fish fails</span><select data-k="tts_fallback"><option value="auto">Local voice, then system voice</option><option value="system">System voice</option><option value="off">Stay quiet</option></select></div>
+              <div class="set-row"><span>Local voice</span><input type="text" data-k="local_tts_model" placeholder="path to a Piper or Kokoro .onnx (optional)" /></div>
+              <div class="set-row"><span>Conversation</span><div style="display:flex;gap:12px;flex-wrap:wrap;"><label class="atelier-toggle"><input type="checkbox" data-k="conversation_mode" /><span>keep listening until “thanks”</span></label><label class="atelier-toggle"><input type="checkbox" data-k="afterthought" /><span>allow a second thought</span></label><label class="atelier-toggle"><input type="checkbox" data-k="hold_to_talk" /><span>hold the hotkey to talk</span></label></div></div>
+              <div class="set-row"><span>Late night</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><select data-k="late_night"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select><input type="text" data-k="late_night_start" placeholder="23:00" style="width:72px;" aria-label="Late night starts" /><span>to</span><input type="text" data-k="late_night_end" placeholder="07:00" style="width:72px;" aria-label="Late night ends" /></div></div>
+              <div class="set-row"><span>Privacy</span><div style="display:flex;gap:12px;flex-wrap:wrap;"><label class="atelier-toggle"><input type="checkbox" data-k="trust_light" /><span>show a light when audio leaves this PC</span></label><label class="atelier-toggle"><input type="checkbox" data-k="hearing_log" /><span>keep a hearing log</span></label><label class="atelier-toggle"><input type="checkbox" data-k="stock_phrases" /><span>save short phrases</span></label></div></div>
+              <div id="atelierHearingPanel"></div>
+              <p class="set-hint">Late night lowers chimes and her voice and always shows captions. Hold-to-talk: hold the orb hotkey from any app and let go to send. The hearing log keeps the last 20 things she transcribed on this PC only.</p>
             </div>
 
             <div class="set-sec">
@@ -9057,15 +9073,16 @@
             window.ATELIER?.onHush?.();
           } else if (evName === "token") {
             fullText += payload.delta || "";
-            bodyEl.textContent = fullText;
+            bodyEl.textContent = fullText.replace(/\s*\|\|\|\s*/g, "\n\n");
             feed.scrollTop = feed.scrollHeight;
             window.ATELIER?.onToken(fullText);
           } else if (evName === "done") {
             if (payload.reply && payload.reply.length >= fullText.length) {
               fullText = payload.reply;
             }
-            if (window.ATELIER?.md) bodyEl.innerHTML = window.ATELIER.md(fullText.replace(/\n\s*-{3,}\s*\n/, "\n\n"));
-            else bodyEl.textContent = fullText;
+            const shown = fullText.replace(/\s*\|\|\|\s*/g, "\n\n"); // r2-voice: an afterthought reads as its own paragraph
+            if (window.ATELIER?.md) bodyEl.innerHTML = window.ATELIER.md(shown.replace(/\n\s*-{3,}\s*\n/, "\n\n"));
+            else bodyEl.textContent = shown;
             window.ATELIER?.applyUiActions(payload.ui_actions || []);
             window.ATELIER?.onDone(payload, fullText);
             refreshJarvisSidebar();
@@ -9376,6 +9393,7 @@
   <script src="/atelier_wake.js"></script>
   <script src="/atelier_voicefx.js"></script>
   <script src="/atelier_speech.js"></script>
+  <script src="/atelier_hearing.js"></script>
   <script>
     /* ============================================================
        A.T.E.L.I.E.R. COMPANION — orb, voice loop, rooms, settings
@@ -9404,6 +9422,7 @@
       const wakeGate = () => !!(WK && WK.active() && S.handsFree && !S.win && S.ears !== "browser" && S.ears !== "off");
       // live voice: speak as it thinks, talk over it, spoken yes (static/atelier_speech.js)
       const SP = window.AtelierSpeech, BG = SP ? SP.barge() : null, EARS = SP && SP.ears ? SP.ears() : null;
+      if (window.AtelierHearing) AtelierHearing.light({ corner: "bl" }); // r2-voice: trust light
       let Q = null;
       Object.assign(S, { turn: 0, busy: false, silenced: -1, chatCtl: null, fd: null, stream: false, gotToken: false, acts: [],
         pendingConfirm: null, nowSaying: "", bargeOn: true, bargeBusy: false });
@@ -9522,7 +9541,7 @@
           .replace(/\bA\s*\.\s*T\s*\.\s*E\s*\.\s*L\s*\.\s*I\s*\.\s*E\s*\.\s*R\b\.?/g, "Atelier");
       }
       function speechText(t) {
-        let s = spokenName(String(t || "").split(/\n-{3,}\n/)[0]);
+        let s = spokenName(String(t || "").split("|||")[0].split(/\n-{3,}\n/)[0]);
         s = s.replace(/```[\s\S]*?```/g, " ").replace(/`[^`]*`/g, " ")
           .replace(/\[(?:Paper|Vault)[^\]]*\]/gi, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
           .replace(/https?:\/\/\S+/g, "").replace(/^#+\s*/gm, "").replace(/[*_#>|]/g, "")
@@ -9865,7 +9884,9 @@
         const w = matchWake(text), cmd = (w.hit && w.rest ? w.rest : text).trim();
         const talking = !!(S.playing || (Q && Q.busy()));
         const n = cmd.split(/\s+/).filter(Boolean).length;
-        if (!cmd || (talking && SP.selfEcho(cmd, S.nowSaying)) || (talking && n < 2 && !SP.isStop(cmd))) { duck(false); return; }
+        if (!cmd || (talking && SP.selfEcho(cmd, S.nowSaying))) { duck(false); return; }
+        if (S.pendingConfirm && SP.answer(cmd)) { interrupt(); duck(false); send(cmd); return; } // r2-voice: "yes" over the question
+        if (talking && ((SP.isBackchannel && SP.isBackchannel(cmd)) || (n < 2 && !SP.isStop(cmd)))) { duck(false); return; }
         interrupt(); duck(false);
         if (SP.isStop(cmd)) { youLine(cmd); aiLine("Okay."); afterReply(); return; }
         send(cmd);
@@ -9882,7 +9903,7 @@
           if (d.hit === false) { setMode("rest"); return; } // not for me: nothing transcribed
           if (d.hit === true) {
             cap.woke = true;
-            if (WK.short(cap)) { if (WK.words(d.rest) >= 2) send(d.rest); else wakeYes(); return; }
+            if (WK.short(cap) && !(S.pendingConfirm && d.text == null)) { if (wakeGo(d.rest || "")) send(d.rest); else wakeYes(); return; }
           } // hit null: the detector is unavailable, use the old transcribe-and-match path
         }
         S.transcribing = true; setMode("thinking", "transcribing…");
@@ -9923,7 +9944,7 @@
       function matchWake(text) {
         const t = String(text || "").trim();
         const m = t.match(wakeRe());
-        if (!m) return { hit: false, rest: t };
+        if (!m) { const p = SP && SP.wakeMatch ? SP.wakeMatch(t, S.wake) : null; return p && p.hit ? p : { hit: false, rest: t }; } // r2-voice: sound-alikes
         const rest = (t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)).replace(/^[\s,.!?]+|[\s]+$/g, "").trim();
         return { hit: true, rest };
       }
@@ -9934,14 +9955,16 @@
         S.winTimer = setTimeout(() => { if (S.win === kind && !S.capture && !S.transcribing) { S.win = null; setMode("rest"); } }, ms + 50);
       }
       function wakeYes() { chime("wake"); aiLine("Yes?"); openWindow("command", 8000); }
+      // r2-voice: "Atelier, yes" answers a waiting confirm instead of asking "Yes?"
+      const wakeGo = cmd => SP && SP.afterWake ? SP.afterWake(cmd, !!S.pendingConfirm) === "send" : WK.words(cmd) >= 2;
       function handleUtterance(text, cap) {
-        if (cap && cap.woke) { const w = matchWake(text), cmd = w.hit ? w.rest : text; if (WK.words(cmd) >= 2) send(cmd); else { youLine(text); wakeYes(); } return; }
+        if (cap && cap.woke) { const w = matchWake(text), cmd = w.hit ? w.rest : text; if (wakeGo(cmd)) send(cmd); else { youLine(text); wakeYes(); } return; }
         const inWin = S.win && performance.now() < S.winUntil + 1500;
         if (cap && (cap.ptt || cap.auto)) { const w = matchWake(text); send(w.hit && w.rest ? w.rest : text); return; }
         if (inWin) { S.win = null; const w = matchWake(text); send(w.hit && w.rest ? w.rest : text); return; }
         const w = matchWake(text);
         if (!w.hit) { setMode("rest"); return; }
-        if (w.rest.split(/\s+/).filter(Boolean).length >= 2) { send(w.rest); return; }
+        if (wakeGo(w.rest)) { send(w.rest); return; }
         chime("wake"); youLine(text); aiLine("Yes?");
         openWindow("command", 8000);
       }
@@ -9955,7 +9978,7 @@
       A.onUserSaid = function (msg, ctl) {
         if (S.busy) interrupt(); // a new message replaces the one still streaming
         S.turn++; S.busy = true; S.chatCtl = ctl || null; S.acts = []; S.gotToken = false;
-        S.fd = SP && Q ? SP.feeder(speechText) : null; S.stream = !!S.fd;
+        S.fd = SP && Q ? SP.feeder(speechText, 14, { fast: true }) : null; S.stream = !!S.fd;
         youLine(msg); aiLine("…"); $("atelierCard") && ($("atelierCard").hidden = true); stopSpeaking(); setMode("thinking");
       };
       const voiceOk = turn => speakOn() && S.silenced !== turn && turn === S.turn;
@@ -10420,6 +10443,7 @@
       }
       async function openSettings() {
         $("atelierSettingsBackdrop").classList.add("open");
+        if (window.AtelierHearing) AtelierHearing.mountSettings($("atelierHearingPanel"), $("atelierWakeTeach")); // r2-voice
         const note = $("atelierSettingsNote");
         try {
           const r = await fetch("/api/companion/settings");

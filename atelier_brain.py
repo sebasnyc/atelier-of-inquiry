@@ -140,6 +140,30 @@ def _check_wake_model(v: str) -> str:
     return str(p)
 
 
+# --- r2-voice: hearing & speaking settings ---
+DEFAULTS.update({
+    "whisper_device": "auto",        # built-in Whisper: auto = CUDA (float16) when available, else CPU (int8)
+    "whisper_gpu_model": "small.en",  # larger model used on the GPU and kept loaded; empty = same as builtin_whisper_model
+    "whisper_keep_loaded": True,
+    "whisper_hotwords": True,         # bias Whisper toward library / course / command words
+    "tts_fallback": "auto",           # when Fish fails: auto = local neural voice if set up, then the system voice
+    "local_tts_model": "",            # optional Piper or Kokoro .onnx voice for the fallback
+    "stock_phrases": True,            # keep short lines ("Yes?", "Done.") as audio files in the Fish voice
+    "conversation_mode": True,        # keep listening after a reply until "thanks" / "that's all"
+    "hold_to_talk": True,             # hold the orb hotkey to talk from any app
+    "late_night": "auto",
+    "late_night_start": "23:00",
+    "late_night_end": "07:00",
+    "hearing_log": True,
+    "trust_light": True,
+    "afterthought": True,
+})
+_ENUMS.update({"whisper_device": ("auto", "cuda", "cpu"), "tts_fallback": ("auto", "system", "off"), "late_night": ("auto", "on", "off")})
+_BOOLS = _BOOLS + ("whisper_keep_loaded", "whisper_hotwords", "stock_phrases", "conversation_mode", "hold_to_talk",
+                   "hearing_log", "trust_light", "afterthought")
+# --- end r2-voice ---
+
+
 class BrainUnavailable(Exception):
     pass
 

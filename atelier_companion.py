@@ -357,7 +357,15 @@ def _persona(conn: sqlite3.Connection, agent_on: bool = False, query: str = "") 
         "tools": agent_on,
     }
     try:
-        return brain.persona_prompt(ctx)
+        p = brain.persona_prompt(ctx)
+        # --- r2-voice: afterthought line (#47) ---
+        try:
+            import atelier_voice
+            p += atelier_voice.afterthought_rule(s)
+        except Exception:
+            pass
+        # --- end r2-voice ---
+        return p
     except Exception:
         return (
             "You are Atelier (one word), the resident keeper of the Atelier of Inquiry. "
