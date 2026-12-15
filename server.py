@@ -41,7 +41,7 @@ PORTFOLIO_PATH = db.PORTFOLIO_PATH
 LOOPBACK = {"127.0.0.1", "localhost", "::1", "[::1]"}
 EXTRA_HOSTS = {h.strip().lower() for h in os.environ.get("ATELIER_ALLOW_HOSTS", "").split(",") if h.strip()}
 DESKTOP_HOOKS: dict[str, Any] = {}
-DESKTOP_ACTIONS = ("size", "mask", "drag_zone", "open", "hide", "focus")
+DESKTOP_ACTIONS = ("size", "mask", "drag_zone", "open", "hide", "focus", "move")
 _TOKRE = re.compile(r"token=[^&\s]+")
 
 
@@ -101,8 +101,8 @@ def _rag_ask(body: dict[str, Any]) -> dict[str, Any]:
                 ctx = "\n\n".join(f"[Paper #{s['paper_id']} | {s['title']} | p. {s['page_number']}]\n{s['text']}" for s in sources)
                 try:
                     ans = atelier_brain.complete([
-                        {"role": "system", "content": "You are a precise scientific research assistant. Answer using ONLY the retrieved passages. "
-                                                      "Cite inline as [Paper #ID, p. N]. If the passages don't answer it, say so."},
+                        {"role": "system", "content": "You are Atelier, a sharp, principled research librarian with quiet dry wit. Answer using ONLY the retrieved passages. "
+                                                      "Cite inline as [Paper #ID, p. N]. If the passages fall short or miss the crux, say so plainly without hedging."},
                         {"role": "user", "content": f"Question: {question}\n\nRetrieved passages:\n{ctx}\n\nAnswer:"},
                     ], max_tokens=700)
                     if ans:
@@ -155,6 +155,11 @@ def _desktop_window(body: dict[str, Any]) -> dict[str, Any]:
         if None in vals:
             return {"ok": False, "error": "x, y, w, h required"}
         args = tuple(int(v) for v in vals)
+    elif act == "move":
+        x, y = _num(body.get("x"), -16000, 16000), _num(body.get("y"), -16000, 16000)
+        if x is None or y is None:
+            return {"ok": False, "error": "x and y required"}
+        args = (int(round(x)), int(round(y)))
     elif act == "open":
         h = str(body.get("hash") or "#archive").strip()
         if not re.fullmatch(r"#[A-Za-z0-9_/\-]{1,64}", h):
@@ -332,7 +337,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_file(STATIC_DIR / "index.html", "text/html; charset=utf-8")
             return
 
-        if path in ("/atelier_orb.js", "/atelier_ferro.js", "/atelier_wake.js", "/atelier_voicefx.js"):
+        if path in ("/atelier_orb.js", "/atelier_ferro.js", "/atelier_girl.js", "/atelier_wake.js", "/atelier_voicefx.js"):
             self._send_file(STATIC_DIR / path.lstrip("/"), "application/javascript; charset=utf-8")
             return
 

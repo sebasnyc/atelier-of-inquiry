@@ -539,6 +539,14 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
             if r != (g.x(), g.y(), g.width(), g.height()):
                 self.setGeometry(*r)
 
+        def move_to(self, x: int, y: int) -> None:
+            if self._drag is not None or not self.isVisible():
+                return
+            w, h = self.width(), self.height()
+            r = orb_rect(int(x) + w // 2, int(y) + h, w, h, _work(QPoint(int(x) + w // 2, int(y) + h - 1)))
+            if r != (self.x(), self.y(), w, h):
+                self.setGeometry(*r)
+
         def set_size(self, w: int, h: int) -> None:
             pass  # kept for older pages; the window is a fixed size now and set_mask shapes it
 
@@ -685,7 +693,7 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
     for label, fn in (
         ("Open Atelier", lambda: open_main("#archive")),
         ("Settings", lambda: open_main("#companion/settings")),
-        ("Hide orb", orb.hide),
+        ("Hide companion", orb.hide),
         ("Quit A.T.E.L.I.E.R.", quit_app),
     ):
         orb_menu.addAction(label).triggered.connect(fn)
@@ -700,6 +708,7 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
         open=_queued(lambda h: open_main(h)),
         hide=_queued(orb.hide),
         focus=_queued(orb.focus_input),
+        move=_queued(orb.move_to),
     )
     qapp.screenAdded.connect(lambda *_: QTimer.singleShot(0, orb.clamp))
     qapp.screenRemoved.connect(lambda *_: QTimer.singleShot(0, orb.clamp))
@@ -816,7 +825,7 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
                 open_main("#archive")
             main_win.toggle_on_top(checked)
 
-        a_orb = QAction("Show / Hide Orb", menu)
+        a_orb = QAction("Show / Hide Companion", menu)
         a_orb.triggered.connect(orb.toggle)
         menu.addAction(a_orb)
         menu.addSeparator()

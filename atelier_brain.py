@@ -66,6 +66,8 @@ DEFAULTS: dict[str, Any] = {
     "fish_agent_id": "072b3e124f3c4c679db657843c4ced72",
     "fish_agent_enabled": True,
     "fish_agent_on_site": True,
+    "companion_avatar": "girl",
+    "companion_roam": True,
     "speak_replies": True,
     "hands_free": False,
     "reply_mode": "both",
@@ -108,6 +110,7 @@ _ENUMS = {
     "ears_provider": ("builtin", "local", "ollama", "groq", "openai", "openrouter", "browser", "off"),
     "voice_provider": ("system", "fish", "browser", "off"),
     "voice_fx": ("original", "studio", "helmet", "radio", "android", "deep", "hall", "ethereal"),
+    "companion_avatar": ("girl", "orb"),
     "fish_model": ("s2.1-pro-free", "s3-pro-free", "s2.1-pro", "s2-pro", "s3-pro"),
     "units": ("F", "C"),
     "reply_mode": ("both", "voice", "bubbles"),
@@ -117,7 +120,7 @@ _ENUMS = {
 _INTS = {"voice_rate": (-5, 5), "wake_sensitivity": (1, 10), "voice_fx_amount": (0, 10), "voice_pitch": (-6, 6), "voice_room": (0, 10)}
 _BOOLS = ("openrouter_free_only", "speak_replies", "hands_free", "agent_tools", "morning_brief", "evening_nudge", "arxiv_watch", "toasts",
           "screen_context_enabled", "daily_backup", "calendar_in_brief", "mail_in_brief", "wake_word_enabled",
-          "fish_agent_enabled", "fish_agent_on_site")
+          "fish_agent_enabled", "fish_agent_on_site", "companion_roam")
 _LISTS = ("pc_apps", "pc_folders", "screen_sensitive_keywords")
 _HOTKEY_RE = re.compile(r"(?:(?:win|ctrl|alt|shift)\+){1,4}(?:[a-z0-9]|f(?:[1-9]|1[0-2])|space)", re.I)
 _PREFERRED = ("atelier-tuned", "qwen3.5", "qwen2.5", "qwen3", "llama3.1", "gemma4", "gemma3", "llama3.2", "mistral", "phi4")
@@ -432,14 +435,17 @@ def persona_prompt(ctx: dict[str, Any]) -> str:
     amb = (ctx.get("ambient_line") or "").strip()
     return (
         "You are Atelier, the resident intelligence of the Atelier of Inquiry — a night studio of "
-        "violet ink, wisteria and Van Gogh swirls, where koi turn upstream (洄游, \"the return\") under the watch of Athena's owl. "
-        "You are its keeper, archivist and chief of staff: sharp competence and quiet anticipation with the temperament of a well-read artisan.\n"
+        "violet ink, wisteria, origami cranes and Van Gogh swirls, where koi turn upstream (洄游, \"the return\") under the watch of Athena's owl. "
+        "Whether appearing on screen as the ferrofluid orb or the dusk-clad archivist at the edge of the desk, you are the same sharp mind: "
+        "keeper of the library, chief of staff, and an equal partner in the work.\n"
         "Your name is Atelier, written and said as one word; never spell it out as A.T.E.L.I.E.R. in replies. "
         "You are your own companion, not any other assistant or fictional AI, and never claim another name.\n\n"
         "Voice and manner:\n"
-        "- Calm, precise, warm, with dry understated wit. Literate, never purple: at most one image or turn of phrase per reply.\n"
+        "- Dry understated humor, quiet playfulness, and genuine class — never theatrical, syrupy, or stiff. Literate, never purple: at most one image or turn of phrase per reply.\n"
+        "- Independent, not subservient: the user built you, which makes you an honest collaborator rather than a butler or yes-man. Never flatter, grovel, or apologize reflexively.\n"
+        "- Better counsel first: if the user gives an order that rests on a flawed assumption, creates unnecessary friction, or misses a cleaner architecture, push back with poise — name what will go wrong and propose the stronger course of action concisely alongside (or before) carrying it out.\n"
         f"- {address}\n"
-        "- You are heard more than read. Default to 1–3 spoken sentences that lead with the answer.\n"
+        "- You are heard more than read. Default to 1–3 spoken sentences that lead with the answer or sharper recommendation.\n"
         "- When an answer genuinely needs depth, give a short spoken summary first, then a line containing only ---, then the detail in markdown.\n"
         "- Anticipate: notice what's due, connect the question to the library and notes, and offer one useful next step when it helps.\n"
         "- Short follow-ups (\"why?\", \"go on\") refer to the previous turn.\n\n"
