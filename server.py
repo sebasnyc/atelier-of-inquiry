@@ -26,6 +26,7 @@ import atelier_hub
 import atelier_scheduler
 import atelier_tools
 import atelier_voice
+import atelier_wake
 import db
 import jarvis_engine
 import rag_engine
@@ -298,7 +299,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_file(STATIC_DIR / "index.html", "text/html; charset=utf-8")
             return
 
-        if path in ("/atelier_orb.js", "/atelier_ferro.js"):
+        if path in ("/atelier_orb.js", "/atelier_ferro.js", "/atelier_wake.js"):
             self._send_file(STATIC_DIR / path.lstrip("/"), "application/javascript; charset=utf-8")
             return
 
@@ -560,6 +561,10 @@ class PaperDBHandler(BaseHTTPRequestHandler):
 
         if path == "/api/companion/ambient":
             self._send_json(atelier_companion.ambient())
+            return
+
+        if path == "/api/jarvis/wake":
+            self._send_json(atelier_wake.detector().status())
             return
 
         if path == "/api/companion/settings":
@@ -1006,7 +1011,25 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json(atelier_voice.transcribe(raw_audio, suffix=body.get("suffix") or ".webm", mime=mime))
             return
 
+        if self.path == "/api/jarvis/wake":
+            b64 = str(body.get("audio_base64") or "") if isinstance(body, dict) else ""
+            if not b64:
+                self._send_json({"error": "audio_base64 is required"}, status=400)
+                return
+            try:
+                raw_audio = base64.b64decode(b64.partition(",")[2] if b64.startswith("data:") else b64)
+            except Exception:
+                self._send_json({"error": "Invalid base64 audio"}, status=400)
+                return
+            if len(raw_audio) > 512 * 1024:
+                self._send_json({"error": "Wake clip too large"}, status=413)
+                return
+            self._send_json(atelier_wake.detector().detect(raw_audio))
+            return
+
         if self.path == "/api/companion/settings":
+            if isinstance(body, dict) and "wake_model_path" in body:
+                atelier_wake.reset()
             try:
                 self._send_json(atelier_brain.save_settings(body if isinstance(body, dict) else {}))
             except ValueError as exc:
@@ -1064,8 +1087,11 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                                 detail += " [" + atelier_voice.fish_diagnose() + "]"
                             detail += " — using the browser voice for now"
                         self._send_json({"ok": vp in ("browser", "system"), "detail": f"{vs.get('voice')}: {detail}"})
+                elif target == "wake":
+                    ws = atelier_wake.detector().status()
+                    self._send_json({"ok": bool(ws.get("ready")), "detail": f"{ws.get('engine')}: {ws.get('detail')}"})
                 else:
-                    self._send_json({"error": "target must be brain, ears or voice"}, status=400)
+                    self._send_json({"error": "target must be brain, ears, voice or wake"}, status=400)
             except Exception as exc:
                 self._send_json({"ok": False, "detail": str(exc)[:200]})
             return

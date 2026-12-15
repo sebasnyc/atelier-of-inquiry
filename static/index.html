@@ -3274,8 +3274,14 @@
               </div></div>
               <div class="set-row"><span>Hands-free</span><label class="atelier-toggle"><input type="checkbox" data-k="hands_free" /><span>always listening for my name</span></label></div>
               <div class="set-row"><span>Wake word</span><input type="text" data-k="wake_word" placeholder="atelier" /></div>
+              <div class="set-row"><span>Local wake</span><label class="atelier-toggle"><input type="checkbox" data-k="wake_word_enabled" /><span>hear the wake word before transcribing</span></label></div>
+              <div class="set-row"><span>Wake engine</span><select data-k="wake_engine"><option value="auto">Auto</option><option value="model">Local model (openWakeWord)</option><option value="fallback">Fallback (short window)</option></select></div>
+              <div class="set-row"><span>Sensitivity</span><input type="range" min="1" max="10" step="1" data-k="wake_sensitivity" /></div>
+              <div class="set-row"><span>Wake model</span><input type="text" data-k="wake_model_path" placeholder="path to atelier.onnx (optional)" /></div>
+              <div class="set-row"><span></span><div><button type="button" class="btn" data-test="wake">Test wake word</button></div></div>
+              <div class="set-test" data-test-out="wake"></div>
               <div class="set-row"><span>Website</span><input type="url" data-k="site_url" placeholder="https://sebasnyc.github.io/atelier-of-inquiry/" /></div>
-              <p class="set-hint">Hands-free keeps the microphone open and sends each phrase to your Ears provider to listen for the wake word — with a cloud provider, that audio leaves this PC.</p>
+              <p class="set-hint">Hands-free keeps the microphone open. With Local wake on, each phrase is checked on this PC first: a local openWakeWord model keeps everything here until you say “Atelier”; the fallback sends only a 1.5 s clip to your Ears provider (with a cloud provider, that clip leaves this PC). Only what follows the wake word is transcribed as a command. Setup: docs/WAKE_WORD.md.</p>
             </div>
           </div>
           <div class="drawer-foot"><span class="note" id="atelierSettingsNote">Keys are stored in your system keychain.</span><button type="button" class="btn btn-primary" id="atelierSettingsSave">Save</button></div>
@@ -9034,6 +9040,7 @@
       window.addEventListener("hashchange", () => routeHash(window.location.hash));
     })();
   </script>
+  <script src="/atelier_wake.js"></script>
   <script>
     /* ============================================================
        A.T.E.L.I.E.R. COMPANION — orb, voice loop, rooms, settings
@@ -9057,6 +9064,9 @@
       };
       const SLEEP_MS = 10 * 60 * 1000, JSON_H = { "Content-Type": "application/json" };
       const TARGET_SR = 16000;
+      // local wake word: hands-free phrases are checked on-device first (see docs/WAKE_WORD.md)
+      const WK = window.AtelierWake ? window.AtelierWake.create() : null;
+      const wakeGate = () => !!(WK && WK.active() && S.handsFree && !S.win && S.ears !== "browser" && S.ears !== "off");
       const calm = () => document.body.classList.contains("calm-motion") || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
       const visible = () => { const v = $("jarvisView"); return v && v.style.display !== "none"; };
       const toast = m => (typeof showToast === "function" ? showToast(m) : console.log(m));
@@ -9388,6 +9398,7 @@
         const cap = S.capture;
         if (cap) {
           cap.chunks.push(pcm); cap.len += pcm.length;
+          if (cap.probe && !cap.wakeP && cap.len >= WK.samples()) WK.probe(cap).then(d => { if (S.capture === cap && d.hit === true) { cap.woke = true; setMode("listening"); } });
           const thr = Math.max(0.012, S.vad.floor * 3.2);
           if (rms > thr) { cap.voiced += frameMs; cap.quiet = 0; } else cap.quiet += frameMs;
           const secs = cap.len / TARGET_SR;
@@ -9398,11 +9409,11 @@
           } else if (secs > 20) finishCapture();
           return;
         }
-        if (!S.handsFree || S.transcribing || S.mode === "thinking" || S.mode === "speaking") { S.vad.hot = 0; return; }
+        if (!S.handsFree || S.transcribing || S.wakeBusy || S.mode === "thinking" || S.mode === "speaking") { S.vad.hot = 0; return; }
         const thr = Math.max(0.014, S.vad.floor * 3.4);
         if (rms > thr) {
           S.vad.hot += frameMs;
-          if (S.vad.hot >= 90) { S.vad.hot = 0; startCapture({ ptt: false, auto: false, fromVad: true }); }
+          if (S.vad.hot >= 90) { S.vad.hot = 0; startCapture({ ptt: false, auto: false, fromVad: true, probe: wakeGate() }); }
         } else {
           S.vad.hot = 0;
           S.vad.floor = S.vad.floor * 0.97 + rms * 0.03;
@@ -9429,7 +9440,7 @@
         const pre = opts.fromVad ? S.preroll.slice() : [];
         S.capture = { ...opts, chunks: pre, len: pre.reduce((a, c) => a + c.length, 0), voiced: opts.fromVad ? 120 : 0, quiet: 0 };
         if (!opts.fromVad) chime("wake");
-        setMode("listening");
+        if (!opts.probe) setMode("listening"); // a wake probe stays quiet until the wake word is heard
       }
       function cancelCapture(msg) {
         S.capture = null;
@@ -9443,6 +9454,14 @@
         const secs = cap.len / TARGET_SR;
         if (!S.handsFree) releaseMic();
         if (secs < 0.35 || cap.voiced < (cap.ptt ? 60 : 200)) { setMode(S.win ? "listening" : "rest"); return; }
+        if (cap.probe) {
+          S.wakeBusy = true; const d = await WK.probe(cap); S.wakeBusy = false;
+          if (d.hit === false) { setMode("rest"); return; } // not for me: nothing transcribed
+          if (d.hit === true) {
+            cap.woke = true;
+            if (WK.short(cap)) { if (WK.words(d.rest) >= 2) send(d.rest); else wakeYes(); return; }
+          } // hit null: the detector is unavailable, use the old transcribe-and-match path
+        }
         S.transcribing = true; setMode("thinking", "transcribing…");
         let text = "", err = "";
         try {
@@ -9493,7 +9512,9 @@
         clearTimeout(S.winTimer);
         S.winTimer = setTimeout(() => { if (S.win === kind && !S.capture && !S.transcribing) { S.win = null; setMode("rest"); } }, ms + 50);
       }
+      function wakeYes() { chime("wake"); aiLine("Yes?"); openWindow("command", 8000); }
       function handleUtterance(text, cap) {
+        if (cap && cap.woke) { const w = matchWake(text), cmd = w.hit ? w.rest : text; if (WK.words(cmd) >= 2) send(cmd); else { youLine(text); wakeYes(); } return; }
         const inWin = S.win && performance.now() < S.winUntil + 1500;
         if (cap && (cap.ptt || cap.auto)) { const w = matchWake(text); send(w.hit && w.rest ? w.rest : text); return; }
         if (inWin) { S.win = null; const w = matchWake(text); send(w.hit && w.rest ? w.rest : text); return; }
@@ -9709,6 +9730,7 @@
         if (!st) return;
         S.settings = { ...S.settings, ...st };
         if (st.wake_word) S.wake = st.wake_word;
+        if (WK && ("wake_word_enabled" in st || "wake_engine" in st || "ears_provider" in st)) WK.refresh();
         if (st.ears_provider) S.ears = st.ears_provider;
         if (st.voice_provider) S.voice = st.voice_provider;
         if (st.site_url) S.siteUrl = st.site_url;

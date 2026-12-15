@@ -10,6 +10,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 from typing import Any, Iterator
 from urllib.parse import urlsplit, urlunsplit
 
@@ -62,6 +63,10 @@ DEFAULTS: dict[str, Any] = {
     "mic_device": "",
     "speaker_device": "",
     "wake_word": "atelier",
+    "wake_word_enabled": True,
+    "wake_engine": "auto",
+    "wake_sensitivity": 5,
+    "wake_model_path": "",
     "city": "New York",
     "units": "F",
     "site_url": SITE_URL,
@@ -92,14 +97,27 @@ _ENUMS = {
     "units": ("F", "C"),
     "reply_mode": ("both", "voice", "bubbles"),
     "mic_mode": ("toggle", "push"),
+    "wake_engine": ("auto", "model", "fallback"),
 }
 _BOOLS = ("openrouter_free_only", "speak_replies", "hands_free", "agent_tools", "morning_brief", "evening_nudge", "arxiv_watch", "toasts",
-          "screen_context_enabled", "daily_backup")
+          "screen_context_enabled", "daily_backup", "wake_word_enabled")
 _LISTS = ("pc_apps", "pc_folders", "screen_sensitive_keywords")
 _HOTKEY_RE = re.compile(r"(?:(?:win|ctrl|alt|shift)\+){1,4}(?:[a-z0-9]|f(?:[1-9]|1[0-2])|space)", re.I)
 _PREFERRED = ("atelier-tuned", "qwen3.5", "qwen2.5", "qwen3", "llama3.1", "gemma4", "gemma3", "llama3.2", "mistral", "phi4")
 _LOCK = threading.Lock()
 _STATUS_CACHE: dict[str, Any] = {"at": 0.0, "key": None, "val": None}
+
+
+def _check_wake_model(v: str) -> str:
+    v = (v or "").strip().strip('"')
+    if not v:
+        return ""
+    p = Path(os.path.expanduser(v))
+    if p.suffix.lower() not in (".onnx", ".tflite"):
+        raise ValueError("The wake model must be an openWakeWord .onnx or .tflite file.")
+    if not p.is_file():
+        raise ValueError(f"The wake model file wasn't found: {p}")
+    return str(p)
 
 
 class BrainUnavailable(Exception):
@@ -303,6 +321,11 @@ def save_settings(patch: dict[str, Any]) -> dict[str, Any]:
                     v = max(-5, min(5, int(v)))
                 except (TypeError, ValueError) as e:
                     raise ValueError("voice_rate must be a number from -5 to 5.") from e
+            elif k == "wake_sensitivity":
+                try:
+                    v = max(1, min(10, int(v)))
+                except (TypeError, ValueError) as e:
+                    raise ValueError("wake_sensitivity must be a number from 1 to 10.") from e
             else:
                 if not isinstance(v, str):
                     raise ValueError(f"{k} must be text.")
@@ -327,6 +350,8 @@ def save_settings(patch: dict[str, Any]) -> dict[str, Any]:
         if not re.fullmatch(r"[A-Za-z][A-Za-z '\-]{1,30}", cur["wake_word"] or ""):
             raise ValueError("The wake word must be 2–31 letters.")
         cur["wake_word"] = cur["wake_word"].lower()
+        if "wake_model_path" in patch:
+            cur["wake_model_path"] = _check_wake_model(cur["wake_model_path"])
         for k in ("brief_time", "wrap_time", "arxiv_time", "backup_time"):
             m = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", cur[k] or "")
             if not m:
