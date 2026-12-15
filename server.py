@@ -25,6 +25,7 @@ import atelier_companion
 import atelier_hub
 import atelier_memory
 import atelier_scheduler
+import atelier_study
 import atelier_tools
 import atelier_voice
 import atelier_wake
@@ -363,6 +364,12 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             else:
                 data = {}
             self._send_json(data)
+            return
+
+        if path.startswith("/api/study/"):
+            with db.get_connection() as conn:
+                res, code = atelier_study.api_get(conn, path, qs)
+            self._send_json(res, status=code)
             return
 
         if path == "/api/stats":
@@ -974,6 +981,12 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             with db.get_connection() as conn:
                 r = atelier_tools.run(conn, "add_reminder", body if isinstance(body, dict) else {})
             self._send_json({"ok": r["ok"], "summary": r["summary"], "result": r["result"]}, status=201 if r["ok"] else 400)
+            return
+
+        if self.path.startswith("/api/study/"):
+            with db.get_connection() as conn:
+                res, code = atelier_study.api_post(conn, self.path, body if isinstance(body, dict) else {})
+            self._send_json(res, status=code)
             return
 
         if self.path == "/api/companion/wake":

@@ -2608,6 +2608,19 @@
       .plate-bottom { flex-direction: column; align-items: flex-start; }
       .hud-search-bar { flex-wrap: wrap; }
     }
+    /* NOVA study mode */
+    .study-xp-track { height: 6px; border: 1px solid var(--rule-strong); margin: 8px 0 14px; }
+    .study-xp-fill { height: 100%; background: var(--violet); transition: width 0.4s; }
+    .study-card-face { font-family: var(--font-body); font-size: 17px; line-height: 1.55; color: var(--ink); white-space: pre-wrap; margin: 0 0 12px; }
+    .study-card-back { border-top: 1px dashed var(--rule); padding-top: 10px; color: var(--ink-soft); }
+    .study-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+    .study-q { margin-bottom: 12px; }
+    .study-q label { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; cursor: pointer; color: var(--ink-soft); }
+    .study-q label input { accent-color: var(--violet); width: auto; }
+    .study-q.ok { border-left-color: var(--sage); }
+    .study-q.miss { border-left-color: var(--rose); }
+    .study-cite { font-family: var(--font-mono); font-size: 10.5px; color: var(--violet); cursor: pointer; }
+    .study-cite:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -2708,6 +2721,7 @@
         <button type="button" class="primary-tab" data-section="graph">III. Concept Map</button>
         <button type="button" class="primary-tab studio-mutation" data-section="notes" title="Obsidian-Style Markdown Studio">IV. Notes Vault</button>
         <button type="button" class="primary-tab studio-mutation" data-section="jarvis" title="A.T.E.L.I.E.R. Console (Ctrl+J)">V. A.T.E.L.I.E.R.</button>
+        <button type="button" class="primary-tab studio-mutation" data-section="study" title="NOVA study mode: quizzes, review cards, quests">VI. Study</button>
       </div>
       <div class="nav-actions">
         <a class="text-btn" href="https://github.com/sebasnyc/atelier-of-inquiry/releases/latest" target="_blank" rel="noopener noreferrer" title="Download ATELIER-Setup.exe Windows Desktop Companion Installer">Install App ↗</a>
@@ -2981,6 +2995,53 @@
       </div>
     </section>
 
+    <section id="studyView" class="studio-mutation" style="display:none;">
+      <div class="broadsheet">
+        <aside class="broadsheet-aside">
+          <div class="notes-label" style="margin-top:0;">NOVA · Study Ledger</div>
+          <h2 class="folio-head" id="studyLevel">Level 1</h2>
+          <div class="hl-sub" id="studyXpLine">0 XP</div>
+          <div class="study-xp-track"><div class="study-xp-fill" id="studyXpFill" style="width:0%;"></div></div>
+          <div class="ledger-block" id="studyLedger"></div>
+          <div class="notes-label">Daily Quests</div>
+          <div class="ledger-block" id="studyQuests"></div>
+          <div class="study-row" style="margin-top:14px;">
+            <button type="button" class="btn" id="studyImportBtn" title="Make review cards from your margin notes and clipped quotes">Cards from margin notes</button>
+          </div>
+        </aside>
+        <div class="broadsheet-main">
+          <section>
+            <div class="chapter-heading"><h2>Review <em>Cards</em></h2><span id="studyDueLabel">0 due</span></div>
+            <div id="studyReview" style="margin-top:14px;"></div>
+          </section>
+          <section>
+            <div class="chapter-heading"><h2>Quiz <em>Chamber</em></h2><span>Questions cite their source page</span></div>
+            <div style="margin-top:14px;">
+              <div class="mode-switch" id="studyScopeSwitch">
+                <button type="button" class="mode-btn active" data-scope="work">Paper / Textbook</button>
+                <button type="button" class="mode-btn" data-scope="topic">Topic</button>
+                <button type="button" class="mode-btn" data-scope="domain">Domain</button>
+              </div>
+              <div class="study-row">
+                <select id="studyWorkSel" aria-label="Paper or textbook"></select>
+                <input id="studyTopicInput" type="text" placeholder="e.g. tokamak edge-localized modes" style="display:none;" aria-label="Topic" />
+                <select id="studyDomainSel" style="display:none;" aria-label="Domain"></select>
+              </div>
+              <div class="study-row">
+                <select id="studyCountSel" style="width:auto;" aria-label="Number of questions"><option value="3">3 questions</option><option value="4" selected>4 questions</option><option value="6">6 questions</option></select>
+                <button type="button" class="btn btn-primary" id="studyStartBtn">Begin quiz</button>
+              </div>
+              <div id="studyQuiz"></div>
+            </div>
+          </section>
+          <section>
+            <div class="chapter-heading"><h2>Past <em>Trials</em></h2><span id="studyRecentCount"></span></div>
+            <div class="reading-highlights" id="studyRecent" style="margin-top:10px;"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+
     <section id="jarvisView" class="jarvis-shell studio-mutation" style="display:none;">
       <div class="hud-header-strip" id="hudHeaderStrip">
         <div style="display:flex;align-items:baseline;gap:8px;">
@@ -3154,6 +3215,7 @@
             <button type="button" class="room-tab" data-room="graph">Concept Map</button>
             <button type="button" class="room-tab" data-room="notes">Notes</button>
             <button type="button" class="room-tab" data-room="daily">Daily</button>
+            <button type="button" class="room-tab" data-room="study">Study</button>
             <button type="button" class="room-tab" data-room="website">Website</button>
           </div>
           <button type="button" class="btn" id="roomsFullBtn" title="Leave the companion and open this room full size" aria-label="Open full size">↗</button>
@@ -5747,6 +5809,7 @@
     function switchSection(section) {
       if ((section === "jarvis" || section === "companion" || section === "notes" || section === "daily") && state.staticMode) section = "portfolio";
       const wantDaily = section === "daily";
+      if (section === "study" && state.staticMode) section = "portfolio";
       const isCompanion = section === "companion";
       if (wantDaily) section = "notes";
       document.body.classList.toggle("companion-hud-mode", isCompanion);
@@ -5759,6 +5822,9 @@
       if (notesEl) notesEl.style.display = section === "notes" ? "flex" : "none";
       const jarvisEl = document.getElementById("jarvisView");
       if (jarvisEl) jarvisEl.style.display = (section === "jarvis" || isCompanion) ? "block" : "none";
+      const studyEl = document.getElementById("studyView");
+      if (studyEl) studyEl.style.display = section === "study" ? "block" : "none";
+      if (section === "study") window.__INIT_STUDY__?.();
       const activeTab = isCompanion ? "jarvis" : section;
       document.querySelectorAll("#primarySwitch .primary-tab").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.section === activeTab);
@@ -9080,6 +9146,7 @@
         else if (h === "#graph") switchSection("graph");
         else if (h === "#notes" && !state.staticMode) switchSection("notes");
         else if (h === "#daily" && !state.staticMode) switchSection("daily");
+        else if (h === "#study" && !state.staticMode) switchSection("study");
         else if (h === "#companion" && !state.staticMode) switchSection("companion");
         else if ((h === "#jarvis" || h === "#atelier") && !state.staticMode) switchSection("jarvis");
         else return false;
@@ -9607,6 +9674,7 @@
 
       /* ---------- ui actions ---------- */
       const ROOM_ALIASES = { archive: "library", library: "library", papers: "library", graph: "graph", concept: "graph", map: "graph", concept_map: "graph", notes: "notes", vault: "notes", daily: "daily", today: "daily", website: "website", site: "website", web: "website" };
+      Object.assign(ROOM_ALIASES, { study: "study", quiz: "study", review: "study", nova: "study" });
       A.applyUiActions = function (list) {
         for (const ua of list || []) {
           if (!ua || !ua.type) continue;
@@ -9739,6 +9807,7 @@
 
       /* ---------- rooms (in-app browser) ---------- */
       function roomUrl(room, url) {
+        if (room === "study") return "/?room=1#study";
         if (room === "website") return url || S.siteUrl || "https://sebasnyc.github.io/atelier-of-inquiry/";
         return "/?room=1" + ({ library: "#archive", graph: "#graph", notes: "#notes", daily: "#daily" }[room] || "#archive");
       }
@@ -10412,6 +10481,169 @@
       let ft; $("memFilterInput").addEventListener("input", () => { clearTimeout(ft); ft = setTimeout(refresh, 300); });
       refresh();
       setInterval(() => { if (!document.hidden) refresh(); }, 30000);
+    })();
+
+    /* ============================================================
+       NOVA STUDY MODE — quizzes, spaced-repetition cards, XP & quests
+       ============================================================ */
+    (function () {
+      const $ = id => document.getElementById(id);
+      const esc = v => (typeof escapeHtml === "function" ? escapeHtml(v) : String(v ?? ""));
+      const toast = m => (typeof showToast === "function" ? showToast(m) : null);
+      const N = { scope: "work", cards: [], shown: false, quiz: null, loaded: false };
+      async function api(path, body) {
+        const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+        return j;
+      }
+      const cite = c => c ? `<span class="study-cite" data-paper="${c.paper_id}" data-page="${c.page || ""}">${esc(c.title)} · p. ${esc(c.page)}</span>` : "";
+
+      function renderStats(st) {
+        $("studyLevel").innerHTML = `Level ${st.level} <em>${esc(st.title)}</em>`;
+        $("studyXpLine").textContent = `${st.xp} XP · ${st.next_level_xp - st.xp} to level ${st.level + 1}`;
+        $("studyXpFill").style.width = `${Math.round((st.progress || 0) * 100)}%`;
+        const row = (k, v) => `<div class="ledger-item"><span>${esc(k)}</span><span>${esc(v)}</span></div>`;
+        $("studyLedger").innerHTML = row("Streak", `${st.streak} day${st.streak === 1 ? "" : "s"}`) + row("Best streak", st.best_streak)
+          + row("XP today", st.today.xp) + row("Cards due", st.due) + row("Cards in deck", st.cards) + row("Quizzes taken", st.quizzes_taken);
+        $("studyQuests").innerHTML = (st.quests || []).map(q => `<div class="ledger-item"><span>${q.done ? "✓" : "○"} ${esc(q.text)}</span><span>${q.done ? `+${q.xp} XP` : `${q.progress}/${q.target}`}</span></div>`).join("");
+        $("studyDueLabel").textContent = `${st.due} due`;
+        const rec = st.recent || [];
+        $("studyRecentCount").textContent = rec.length ? `${rec.length} recent` : "";
+        $("studyRecent").innerHTML = rec.length ? rec.map((q, i) => `
+          <div class="highlight-line" style="cursor:default;"><span class="hl-id">Q.${String(q.id).padStart(2, "0")}</span>
+            <div><div class="hl-title">${esc(q.title)}</div><div class="hl-sub">${esc(q.domain || "")} · ${esc((q.finished_at || "").slice(0, 10))}</div></div>
+            <span class="hl-id">${Math.round((q.score || 0) * 100)}%</span></div>`).join("")
+          : `<p class="hl-sub">No quizzes yet. Begin one above.</p>`;
+      }
+
+      function renderCard() {
+        const c = N.cards[0];
+        const box = $("studyReview");
+        if (!c) {
+          box.innerHTML = `<p class="hl-sub">Nothing due. Miss a quiz question or clip a quote in the reader and it will return here.</p>`;
+          return;
+        }
+        const src = c.paper_id ? cite({ paper_id: c.paper_id, page: c.page || "", title: c.title || `Paper #${c.paper_id}` }) : "";
+        box.innerHTML = `<div class="hl-item"><span class="hl-badge">${esc(c.kind)}</span>${src}
+            <p class="study-card-face" style="margin-top:8px;">${esc(c.front)}</p>
+            ${N.shown ? `<div class="study-card-face study-card-back">${esc(c.back || "—")}</div>` : ""}</div>
+          <div class="study-row">${N.shown
+            ? `<button type="button" class="btn" data-grade="1">Again</button><button type="button" class="btn" data-grade="3">Hard</button>
+               <button type="button" class="btn btn-primary" data-grade="4">Good</button><button type="button" class="btn" data-grade="5">Easy</button>`
+            : `<button type="button" class="btn btn-primary" id="studyShowBtn">Show answer</button>`}
+            <span class="hl-sub">${N.cards.length} in this round</span></div>`;
+      }
+
+      async function refresh() {
+        try {
+          const [st, due] = await Promise.all([api("/api/study/stats"), api("/api/study/due?limit=30")]);
+          renderStats(st); N.cards = due.cards || []; N.shown = false; renderCard();
+        } catch (e) { $("studyReview").innerHTML = `<p class="hl-sub">Study ledger unavailable: ${esc(e.message)}</p>`; }
+      }
+
+      async function loadScopes() {
+        try {
+          const sc = await api("/api/study/scopes");
+          $("studyWorkSel").innerHTML = (sc.works || []).map(w => `<option value="${w.id}">${esc(w.domain)} · ${esc(w.title)}${w.resource_type === "textbook" ? " (textbook)" : ""}</option>`).join("")
+            || `<option value="">No indexed PDFs yet</option>`;
+          $("studyDomainSel").innerHTML = (sc.domains || []).map(d => `<option>${esc(d)}</option>`).join("");
+        } catch {}
+      }
+
+      function renderQuiz(q, res) {
+        N.quiz = q;
+        const byI = {}; (res?.results || []).forEach(r => { byI[r.i] = r; });
+        const items = q.questions.map(x => {
+          const r = byI[x.i];
+          const cls = r ? (r.correct ? " ok" : " miss") : "";
+          const body = x.type === "mc"
+            ? x.choices.map((c, j) => `<label><input type="radio" name="sq${x.i}" value="${j}" ${r ? "disabled" : ""} ${r && r.given === j ? "checked" : ""}/> ${String.fromCharCode(65 + j)}. ${esc(c)}</label>`).join("")
+            : `<textarea rows="2" data-short="${x.i}" ${r ? "disabled" : ""} placeholder="Your answer">${r ? esc(r.given || "") : ""}</textarea>`;
+          const fb = r ? `<div class="hl-sub" style="margin-top:6px;">${r.correct ? "Correct" : "Answer"}: ${esc(r.answer)}${r.feedback ? ` — ${esc(r.feedback)}` : ""}${x.type === "short" ? ` (${Math.round(r.score * 100)}%)` : ""}</div>` : "";
+          return `<div class="hl-item study-q${cls}"><span class="hl-badge">${x.type === "mc" ? "Choice" : "Short answer"}</span>${cite(x.cite)}
+            <p class="study-card-face" style="margin:6px 0;">${x.i + 1}. ${esc(x.question)}</p>${body}${fb}</div>`;
+        }).join("");
+        const foot = res
+          ? `<p class="hl-sub">${res.correct}/${res.total} correct · +${res.xp} XP${res.cards_made ? ` · ${res.cards_made} card${res.cards_made === 1 ? "" : "s"} added to review` : ""}${(res.quests_completed || []).length ? ` · Quest complete: ${esc(res.quests_completed.join(", "))}` : ""}</p>`
+          : `<div class="study-row"><button type="button" class="btn btn-primary" id="studySubmitBtn">Submit answers</button><span class="hl-sub">${esc(q.title)}</span></div>`;
+        $("studyQuiz").innerHTML = `<div style="margin-top:14px;">${items}${foot}</div>`;
+      }
+
+      async function startQuiz() {
+        const n = Number($("studyCountSel").value) || 4;
+        const body = { n };
+        if (N.scope === "work") body.paper_id = Number($("studyWorkSel").value) || 0;
+        if (N.scope === "topic") body.topic = $("studyTopicInput").value.trim();
+        if (N.scope === "domain") body.domain = $("studyDomainSel").value;
+        if (!body.paper_id && !body.topic && !body.domain) { toast("Pick a paper, topic or domain first"); return; }
+        $("studyStartBtn").disabled = true;
+        $("studyQuiz").innerHTML = `<p class="hl-sub">Atelier is drafting questions from the passages…</p>`;
+        try { renderQuiz(await api("/api/study/quiz", body)); }
+        catch (e) { $("studyQuiz").innerHTML = `<p class="hl-sub">${esc(e.message)}</p>`; }
+        finally { $("studyStartBtn").disabled = false; }
+      }
+
+      async function submitQuiz() {
+        const q = N.quiz; if (!q) return;
+        const answers = {};
+        q.questions.forEach(x => {
+          if (x.type === "mc") { const el = document.querySelector(`input[name="sq${x.i}"]:checked`); if (el) answers[x.i] = Number(el.value); }
+          else answers[x.i] = (document.querySelector(`[data-short="${x.i}"]`)?.value || "").trim();
+        });
+        const btn = $("studySubmitBtn"); if (btn) { btn.disabled = true; btn.textContent = "Grading…"; }
+        try { const res = await api("/api/study/grade", { quiz_id: q.quiz_id, answers }); renderQuiz(q, res); refresh(); }
+        catch (e) { toast(e.message); if (btn) { btn.disabled = false; btn.textContent = "Submit answers"; } }
+      }
+
+      async function grade(g) {
+        const c = N.cards[0]; if (!c) return;
+        try {
+          const r = await api("/api/study/review", { card_id: c.id, grade: g });
+          N.cards.shift(); N.shown = false;
+          if (g < 3) N.cards.push(c);
+          (r.quests_completed || []).forEach(t => toast(`Quest complete: ${t}`));
+          renderCard();
+          renderStats(await api("/api/study/stats"));
+        } catch (e) { toast(e.message); }
+      }
+
+      function wire() {
+        $("studyScopeSwitch").addEventListener("click", e => {
+          const b = e.target.closest("[data-scope]"); if (!b) return;
+          N.scope = b.dataset.scope;
+          document.querySelectorAll("#studyScopeSwitch .mode-btn").forEach(x => x.classList.toggle("active", x === b));
+          $("studyWorkSel").style.display = N.scope === "work" ? "" : "none";
+          $("studyTopicInput").style.display = N.scope === "topic" ? "" : "none";
+          $("studyDomainSel").style.display = N.scope === "domain" ? "" : "none";
+        });
+        $("studyStartBtn").addEventListener("click", startQuiz);
+        $("studyTopicInput").addEventListener("keydown", e => { if (e.key === "Enter") startQuiz(); });
+        $("studyImportBtn").addEventListener("click", async () => {
+          try { const r = await api("/api/study/import-notes", {}); toast(r.made ? `${r.made} new card${r.made === 1 ? "" : "s"} from margin notes` : "No new highlights to turn into cards"); refresh(); }
+          catch (e) { toast(e.message); }
+        });
+        $("studyView").addEventListener("click", e => {
+          if (e.target.id === "studyShowBtn") { N.shown = true; renderCard(); return; }
+          if (e.target.id === "studySubmitBtn") { submitQuiz(); return; }
+          const g = e.target.closest("[data-grade]"); if (g) { grade(Number(g.dataset.grade)); return; }
+          const c = e.target.closest(".study-cite");
+          if (c && typeof openReader === "function") openReader(Number(c.dataset.paper), c.dataset.page ? Number(c.dataset.page) : null, "text");
+        });
+        document.addEventListener("keydown", e => {
+          if ($("studyView").style.display === "none" || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+          if (!N.cards.length || document.querySelector(".reader-backdrop.open")) return;
+          if (e.key === "Enter" && !N.shown) { e.preventDefault(); N.shown = true; renderCard(); }
+          else if (N.shown && { "1": 1, "2": 3, "3": 4, "4": 5 }[e.key]) grade({ "1": 1, "2": 3, "3": 4, "4": 5 }[e.key]);
+        });
+      }
+
+      window.__INIT_STUDY__ = async function () {
+        if (!$("studyView")) return;
+        if (!N.loaded) { N.loaded = true; wire(); loadScopes(); }
+        await refresh();
+        try { const q = await api("/api/study/quiz"); if (q && q.questions && (!N.quiz || N.quiz.quiz_id !== q.quiz_id)) renderQuiz(q); } catch {}
+      };
     })();
   </script>
 </body>

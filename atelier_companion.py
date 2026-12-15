@@ -740,6 +740,15 @@ def sk_private(conn, text, low, m):
                else "Back on the record. I'll suggest what to keep from here on, and save nothing without your say-so.")
 
 
+def _study_line(conn) -> str:
+    try:
+        import atelier_study
+
+        return atelier_study.brief_line(conn)
+    except Exception:
+        return ""
+
+
 def sk_briefing(conn, text, low, m):
     now = dt.datetime.now()
     w = weather()
@@ -750,6 +759,9 @@ def sk_briefing(conn, text, low, m):
     wx = (f"{w['temp']}° and {w['condition'].lower()} in {w['city']}, high {w['high']}°, {w['rain_pct']}% chance of rain" if w.get("ok") else "weather unavailable")
     facts = (f"Time: {now:%A %B %d, %I:%M %p}\nWeather: {wx}\nPlan for today: {plan or 'none yet'}\n"
              f"Reminders ({len(rs)}): {rs[:8]}\nLibrary: {lib['papers']} works, {lib['notes']} notes")
+    study = _study_line(conn)
+    if study:
+        facts += f"\nStudy (mention briefly, cards due first): {study}"
     fallback = (f"{_greeting(now.astimezone())}{', ' + n if n else ''}. It's {now:%I:%M}".replace(" 0", " ") + f", {wx}. "
                 + (f"Today's plan: {_fmt_list(plan)}. " if plan else "No plan set yet — say “plan today” when ready. ")
                 + (f"{len(rs)} reminder{'s' * (len(rs) != 1)}: {_fmt_list(rs[:3])}." if rs else "Your list is clear."))
@@ -758,10 +770,14 @@ def sk_briefing(conn, text, low, m):
         facts += "\n" + cxb["facts"]
     if cxb["line"]:
         fallback += " " + cxb["line"]
+    if study:
+        fallback += f" Study: {study}"
     hint = " Also mention today's calendar events and the unread mail count and senders, briefly." if cxb["facts"] else ""
     reply = _phrase(conn, "Give a spoken morning briefing in 3–4 sentences: greeting, weather, plan, reminders. End with one helpful next step." + hint,
                     facts, fallback, max_tokens=320 if hint else 260)
     body = "\n".join([f"- **Weather** — {wx}", f"- **Plan** — {', '.join(plan) or 'not set'}"] + cxb["card"] + [f"- [ ] {r}" for r in rs[:10]])
+    if study:
+        body += f"\n- **Study** — {study}"
     return Out("briefing", reply, speak=_clean_md(reply), card=body, ui_actions=[{"type": "refresh_ambient"}])
 
 
