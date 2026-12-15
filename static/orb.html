@@ -255,7 +255,7 @@
       <hr />
       <div class="hd">COMPANION</div>
       <button role="menuitem" id="mAvatar">Companion <small id="mAvatarV">archivist</small></button>
-      <button role="menuitem" id="mOutfit">Outfit <small id="mOutfitV">lunar kimono</small></button>
+      <button role="menuitem" id="mOutfit">Outfit <small id="mOutfitV">starry nocturne</small></button>
       <button role="menuitem" id="mRoam">Roam screen <small id="mRoamV">on</small></button>
       <button role="menuitem" id="mCheckin">Check-ins <small id="mCheckinV">55m</small></button>
       <button role="menuitem" id="mReply">Replies <small id="mReplyV">both</small></button>
@@ -289,7 +289,7 @@
     playing: null, synthPulse: 0, busy: false, sid: null, history: [], showHistory: false,
     desktop: null, lastSize: "", lastZone: "", expH: 0, pendingWake: false, typing: false,
     micMode: "toggle", live: false, liveStarting: false,
-    avatar: "girl", outfit: "kimono", roam: true, lookX: 0, lookY: 0,
+    avatar: "girl", outfit: "nocturne", roam: true, lookX: 0, lookY: 0,
     toolAt: -1e9, toolAmp: 0, alertUntil: 0, alert: 0, lastActive: performance.now(), hover: false, pushQ: [], turnTools: 0,
     turn: 0, chatAbort: null, bargeOn: true, bargeBusy: false, pendingConfirm: null, nowSaying: "",
   };
@@ -344,17 +344,17 @@
   }
   const girlImgs = {};
   function getGirlImg(outfit) {
-    const key = window.AtelierGirl ? window.AtelierGirl.normOutfit(outfit) : "kimono";
+    const key = window.AtelierGirl ? window.AtelierGirl.normOutfit(outfit) : "nocturne";
     if (!girlImgs[key]) {
       const im = new Image();
       im.onload = () => { if (S.avatar === "girl") loop(); };
-      im.src = window.AtelierGirl ? window.AtelierGirl.getOutfit(key).src : "/art/atelier_girl.png";
+      im.src = window.AtelierGirl ? window.AtelierGirl.getOutfit(key).src : "/art/atelier_girl_nocturne.png";
       girlImgs[key] = im;
     }
     return girlImgs[key];
   }
   function applyOutfit(name, persist) {
-    const o = window.AtelierGirl ? window.AtelierGirl.normOutfit(name) : "kimono";
+    const o = window.AtelierGirl ? window.AtelierGirl.normOutfit(name) : "nocturne";
     const changed = o !== S.outfit;
     S.outfit = o;
     getGirlImg(o);
@@ -366,7 +366,7 @@
   }
   const girlActor = window.AtelierGirl ? window.AtelierGirl.createActor() : null;
   S.avatar = ls.get("avatar", "girl") === "orb" ? "orb" : "girl";
-  S.outfit = window.AtelierGirl ? window.AtelierGirl.normOutfit(qs.get("outfit") || ls.get("outfit", "kimono")) : "kimono";
+  S.outfit = window.AtelierGirl ? window.AtelierGirl.normOutfit(qs.get("outfit") || ls.get("outfit", "nocturne")) : "nocturne";
   getGirlImg(S.outfit);
   S.roam = ls.get("roam", true) !== false;
   S.checkinOn = true; S.checkinMin = 55;
@@ -384,7 +384,7 @@
   window.addEventListener("storage", e => {
     if (e.key === "atelier.theme") applyTheme(ls.get("theme", "dark"), false);
     if (e.key === "atelier.avatar") applyAvatar(ls.get("avatar", "girl"), false);
-    if (e.key === "atelier.outfit") applyOutfit(ls.get("outfit", "kimono"), false);
+    if (e.key === "atelier.outfit") applyOutfit(ls.get("outfit", "nocturne"), false);
     if (e.key === "atelier.roam") { S.roam = ls.get("roam", true) !== false; syncMenu(); }
   });
   applyTheme(qs.get("theme") || S.theme, false);
@@ -1357,7 +1357,7 @@
       case "say": wake(); deliver({ text: d.text, speak: d.speak, actions: d.pending_actions, emote: d.emote, kind: d.kind, label: d.label }); break;
       case "brief": wake(); deliver({ text: d.text + (d.card ? "\n\n---\n" + (typeof d.card === "string" ? d.card : d.card.body_md || "") : ""), speak: d.speak, label: "BRIEF" }); break;
       case "bubble": wake(); deliver({ text: d.text, speak: !!d.speak, actions: d.pending_actions, emote: d.emote, kind: d.kind, label: d.kind === "checkin" ? "CHECK-IN" : d.label }); break;
-      case "reminder": wake(); chime("alert"); raiseAlert(9000); deliver({ text: d.text, speak: d.speak, label: "REMINDER", alert: true }); break;
+      case "reminder": wake(); chime("alert"); raiseAlert(9000); if (girlActor) girlActor.triggerEmote("startle", 1.8); deliver({ text: d.text, speak: d.speak, label: "REMINDER", alert: true }); break;
       case "timer": wake(); onTimerEvent(d); break;
       case "state": {
         const m = String(d.state || d.text || "").toLowerCase();
@@ -1492,7 +1492,7 @@
         h: window.outerHeight || 680,
       };
       const pose = girlActor.step(dt, t, {
-        mode, energy: S.energy, lookX: S.lookX, lookY: S.lookY,
+        mode, energy: S.energy, bands: S.smooth, lookX: S.lookX, lookY: S.lookY,
         roam: S.roam && !qs.get("demo"), canRoam: S.desktop === true,
         hovered: S.hover, dragging: false, busy, typing: S.typing, screen: scr, winPos,
         onMove: (nx, ny) => {
@@ -1509,15 +1509,26 @@
   function loop() { if (!raf && !document.hidden) raf = requestAnimationFrame(draw); }
   window.addEventListener("resize", () => { ctx = null; });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { lastFrame = 0; loop(); } });
+  let patStroke = 0, lastPatX = 0, lastPatMs = 0;
   $("stage").addEventListener("pointerenter", () => { S.hover = true; wake(); loop(); });
   $("stage").addEventListener("pointermove", e => {
     const r = $("stage").getBoundingClientRect();
     if (r.width && r.height) {
-      S.lookX = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
-      S.lookY = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
+      const rx = (e.clientX - r.left) / r.width, ry = (e.clientY - r.top) / r.height;
+      S.lookX = Math.max(-1, Math.min(1, (rx - 0.5) * 2));
+      S.lookY = Math.max(-1, Math.min(1, (ry - 0.5) * 2));
+      // Gentle head-patting detection over her upper hair/head region!
+      if (S.avatar === "girl" && girlActor && ry > 0.04 && ry < 0.34 && rx > 0.25 && rx < 0.75) {
+        const now = performance.now();
+        if (now - lastPatMs > 700) patStroke = 0;
+        const dx = Math.abs(e.clientX - lastPatX);
+        if (dx > 5 && dx < 90) patStroke += dx;
+        lastPatX = e.clientX; lastPatMs = now;
+        if (patStroke > 125) { patStroke = 0; girlActor.pet(); }
+      }
     }
   });
-  $("stage").addEventListener("pointerleave", () => { S.hover = false; S.lookX = 0; S.lookY = 0; });
+  $("stage").addEventListener("pointerleave", () => { S.hover = false; S.lookX = 0; S.lookY = 0; patStroke = 0; });
 
   /* ---------- demo / test hooks: ?demo=rest|listening|thinking|speaking|tool|alert|sleep|hud [&theme=solarcore] ---------- */
   let demoIv = 0;
@@ -1668,7 +1679,7 @@
       return;
     }
     if (b.id === "mOutfit") {
-      const order = window.AtelierGirl ? Object.keys(window.AtelierGirl.OUTFITS) : ["kimono"];
+      const order = window.AtelierGirl ? Object.keys(window.AtelierGirl.OUTFITS) : ["nocturne"];
       const next = order[(order.indexOf(S.outfit) + 1) % order.length];
       applyOutfit(next, true);
       return;

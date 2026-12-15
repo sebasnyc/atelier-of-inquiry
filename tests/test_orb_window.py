@@ -50,6 +50,7 @@ class OrbWindowTest(unittest.TestCase):
                 atelier_brain.SETTINGS_PATH = Path(tmp) / "companion_settings.json"
                 st = atelier_brain.save_settings({"companion_avatar": "orb", "companion_roam": False})
                 self.assertEqual(st["companion_avatar"], "orb")
+                self.assertEqual(st["companion_outfit"], "nocturne")
                 self.assertIs(st["companion_roam"], False)
                 st2 = atelier_brain.save_settings({"companion_avatar": "girl", "companion_outfit": "nocturne", "companion_roam": True, "checkin_enabled": True, "checkin_interval_min": 45})
                 self.assertEqual(st2["companion_avatar"], "girl")

@@ -3369,10 +3369,10 @@
                 <label><input type="radio" name="companion_avatar" data-k="companion_avatar" value="orb" />Ferrofluid orb</label>
               </div></div>
               <div class="set-row"><span>Archivist outfit</span><select data-k="companion_outfit">
-                <option value="kimono">Lunar Ink Kimono (default)</option>
+                <option value="nocturne">Starry Nocturne Dress (default)</option>
+                <option value="kimono">Lunar Ink Kimono</option>
                 <option value="cafe">Midnight Cafe Knit</option>
                 <option value="waistcoat">Observatory Waistcoat</option>
-                <option value="nocturne">Starry Nocturne Dress</option>
                 <option value="koi">Koi Hakama Poet Blouse</option>
                 <option value="trench">Archivist Trench Coat</option>
                 <option value="lounge">Late-Night Silk Robe</option>
@@ -10234,7 +10234,7 @@
           const al = { haori: "kimono", scholar: "waistcoat" };
           const urls = { kimono: "atelier_girl.png", cafe: "atelier_girl_cafe.png", waistcoat: "atelier_girl_scholar.png", nocturne: "atelier_girl_nocturne.png", koi: "atelier_girl_koi.png", trench: "atelier_girl_trench.png", lounge: "atelier_girl_lounge.png", solarcore: "atelier_girl_solarcore.png" };
           const o = al[st.companion_outfit] || st.companion_outfit;
-          S.outfit = urls[o] ? o : "kimono";
+          S.outfit = urls[o] ? o : "nocturne";
           lsSet("outfit", S.outfit);
           if (S.girlImgs && !S.girlImgs[S.outfit]) {
             const im = new Image(); im.onload = () => requestLoop(); im.src = "/art/" + urls[S.outfit];
@@ -10557,19 +10557,19 @@
         const mode = mode0;
         const src = computeAudio(t);
         const iv = document.body.classList.contains("ivory-theme");
-        const activeStudioGirl = S.girlImgs ? S.girlImgs[S.outfit || "kimono"] : S.girlImg;
+        const activeStudioGirl = S.girlImgs ? S.girlImgs[S.outfit || "nocturne"] : S.girlImg;
         if (S.avatar === "girl" && window.AtelierGirl && activeStudioGirl && activeStudioGirl.complete && activeStudioGirl.naturalWidth > 0) {
           if (!S.girlActor) S.girlActor = window.AtelierGirl.createActor();
           const dt = Math.min(0.05, Math.max(0.008, (now - (S.lastGirlMs || now)) * 0.001));
           S.lastGirlMs = now;
           const pose = S.girlActor.step(dt, t, {
             mode: mode === "sleep" || WORDS[mode] ? mode : "rest",
-            energy: S.forced ? S.forced.energy : S.energy,
+            energy: S.forced ? S.forced.energy : S.energy, bands: S.smooth,
             lookX: 0, lookY: 0, roam: false, canRoam: false, hovered: false, dragging: false, busy: false,
           });
           ctx.clearRect(0, 0, cw, ch);
           AtelierGirl.render(ctx, cw, ch, t, activeStudioGirl, Object.assign({
-            theme: themeName(), outfit: S.outfit || "kimono", mode: mode === "sleep" || WORDS[mode] ? mode : "rest",
+            theme: themeName(), outfit: S.outfit || "nocturne", mode: mode === "sleep" || WORDS[mode] ? mode : "rest",
             energy: S.forced ? S.forced.energy : S.energy, bands: S.smooth, dpr
           }, pose));
           requestLoop(); return;
@@ -10702,8 +10702,8 @@
         const urls = { kimono: "atelier_girl.png", cafe: "atelier_girl_cafe.png", waistcoat: "atelier_girl_scholar.png", nocturne: "atelier_girl_nocturne.png", koi: "atelier_girl_koi.png", trench: "atelier_girl_trench.png", lounge: "atelier_girl_lounge.png", solarcore: "atelier_girl_solarcore.png" };
         const al = { haori: "kimono", scholar: "waistcoat" };
         S.avatar = lsGet("avatar", "girl") === "orb" ? "orb" : "girl";
-        const rawO = lsGet("outfit", "kimono");
-        S.outfit = urls[al[rawO] || rawO] ? (al[rawO] || rawO) : "kimono";
+        const rawO = lsGet("outfit", "nocturne");
+        S.outfit = urls[al[rawO] || rawO] ? (al[rawO] || rawO) : "nocturne";
         S.girlImgs = S.girlImgs || {};
         if (!S.girlImgs[S.outfit]) {
           const im = new Image(); im.onload = () => requestLoop();
