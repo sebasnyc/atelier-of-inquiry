@@ -72,10 +72,12 @@ class StudyError(Exception):
 
 
 def ensure(conn: sqlite3.Connection) -> None:
-    if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'study_cards'").fetchone():
-        return
-    conn.executescript(_SCHEMA)
-    conn.commit()
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'study_cards'").fetchone():
+        conn.executescript(_SCHEMA)
+        conn.commit()
+    import atelier_fsrs  # FSRS columns + one-time SM-2 migration
+
+    atelier_fsrs.ensure(conn)
 
 
 def _today(today: dt.date | None = None) -> dt.date:
@@ -157,10 +159,16 @@ def _card(r: sqlite3.Row, conn: sqlite3.Connection | None = None) -> dict[str, A
     return c
 
 
-def cards_due(conn: sqlite3.Connection, limit: int = 20, today: dt.date | None = None) -> list[dict[str, Any]]:
+def cards_due(conn: sqlite3.Connection, limit: int = 20, today: dt.date | None = None, course: str = "") -> list[dict[str, Any]]:
     ensure(conn)
-    rows = conn.execute("SELECT * FROM study_cards WHERE status = 'active' AND due <= ? ORDER BY due, id LIMIT ?",
-                        (_today(today).isoformat(), max(1, int(limit)))).fetchall()
+    extra, args = "", []
+    if course:  # r2-library: course-scoped review
+        import atelier_courses
+
+        ids = sorted(atelier_courses.pids(conn, course)) or [-1]
+        extra, args = f" AND paper_id IN ({','.join('?' * len(ids))})", ids
+    rows = conn.execute(f"SELECT * FROM study_cards WHERE status = 'active' AND due <= ?{extra} ORDER BY due, id LIMIT ?",
+                        (_today(today).isoformat(), *args, max(1, int(limit)))).fetchall()
     return [_card(r, conn) for r in rows]
 
 
@@ -170,23 +178,25 @@ def due_count(conn: sqlite3.Connection, today: dt.date | None = None) -> int:
                         (_today(today).isoformat(),)).fetchone()[0]
 
 
-def review(conn: sqlite3.Connection, card_id: int, grade: int, today: dt.date | None = None) -> dict[str, Any]:
-    """Apply an SM-2 grade (1 again, 3 hard, 4 good, 5 easy) to a card; award XP; reschedule."""
+def review(conn: sqlite3.Connection, card_id: int, grade: int, today: dt.date | None = None, *,
+           rating: int | None = None) -> dict[str, Any]:
+    """Grade a card with FSRS. `grade` is the old 0-5 scale (1 again, 3 hard, 4 good, 5 easy); `rating` (1-4) wins if given."""
+    import atelier_fsrs as fs
+
     ensure(conn)
-    r = conn.execute("SELECT * FROM study_cards WHERE id = ?", (card_id,)).fetchone()
+    r = conn.execute("SELECT id FROM study_cards WHERE id = ?", (card_id,)).fetchone()
     if not r:
         raise StudyError(f"no card #{card_id}")
-    g = max(0, min(5, int(grade)))
-    ease, ivl, reps = sm2(r["ease"], r["interval"], r["reps"], g)
+    rt = int(rating) if rating in (1, 2, 3, 4) else fs.rating_from_grade(grade)
+    g = {1: 1, 2: 3, 3: 4, 4: 5}[rt]
     d = _today(today)
-    due = (d + dt.timedelta(days=ivl)).isoformat()
-    conn.execute("UPDATE study_cards SET ease = ?, interval = ?, reps = ?, lapses = lapses + ?, due = ?, last_review = ? WHERE id = ?",
-                 (ease, ivl, reps, 1 if g < 3 else 0, due, d.isoformat(), card_id))
+    out = fs.review_card(conn, card_id, rt, d)
     xp = XP_REVIEW.get(g, 2 if g < 3 else 8)
-    log(conn, "review", xp, f"card:{card_id}", {"grade": g}, today=d)
+    log(conn, "review", xp, f"card:{card_id}", {"grade": g, "rating": rt}, today=d)
     done = check_quests(conn, today=d)
     conn.commit()
-    return {"card_id": card_id, "due": due, "interval": ivl, "ease": ease, "xp": xp, "quests_completed": done}
+    return {"card_id": card_id, "due": out["due"], "interval": out["interval"], "stability": out["stability"],
+            "difficulty": out["difficulty"], "rating": rt, "label": out["label"], "xp": xp, "quests_completed": done}
 
 
 def retire_card(conn: sqlite3.Connection, card_id: int) -> bool:
@@ -278,10 +288,23 @@ def _good_chunk(t: str) -> bool:
 
 
 def pick_chunks(conn: sqlite3.Connection, *, paper_id: int = 0, topic: str = "", domain: str = "", n: int = 4,
-                rng: random.Random | None = None) -> list[dict[str, Any]]:
+                rng: random.Random | None = None, pids: set[int] | None = None) -> list[dict[str, Any]]:
     rng = rng or random.Random()
     sel = ("SELECT c.id AS chunk_id, c.paper_id, c.page_number, c.text, p.title, p.domain FROM paper_chunks c "
            "JOIN papers p ON p.id = c.paper_id ")
+    if pids is not None and not paper_id:  # r2-library: course-scoped
+        if topic.strip():
+            import atelier_honest
+
+            hits = atelier_honest.search(conn, topic, top_k=max(n * 3, 8), pids=pids)["hits"]
+            rows = [{"chunk_id": h["chunk_id"], "paper_id": h["paper_id"], "page_number": h["page_number"], "text": h["text"],
+                     "title": h["title"], "domain": h.get("domain", "")} for h in hits]
+            good = [r for r in rows if _good_chunk(r["text"])]
+            return (good or rows)[:n]
+        have = sorted(p for p in pids if conn.execute("SELECT 1 FROM paper_chunks WHERE paper_id = ? LIMIT 1", (p,)).fetchone())
+        if not have:
+            return []
+        paper_id = rng.choice(have)
     if paper_id:
         rows = [dict(r) for r in conn.execute(sel + "WHERE c.paper_id = ? ORDER BY c.page_number, c.chunk_index", (paper_id,))]
     elif topic.strip():
@@ -415,12 +438,20 @@ def public_question(q: dict[str, Any], i: int) -> dict[str, Any]:
 
 
 def generate_quiz(conn: sqlite3.Connection, *, paper_id: int = 0, topic: str = "", domain: str = "", n: int = 4,
-                  complete: Complete | None = None, rng: random.Random | None = None) -> dict[str, Any]:
+                  complete: Complete | None = None, rng: random.Random | None = None, course: str = "") -> dict[str, Any]:
     """Pick chunks for the scope and write `n` questions (MC + short answer), each citing its chunk and page."""
     ensure(conn)
     rng = rng or random.Random()
     n = max(2, min(int(n or 4), 10))
-    chunks = pick_chunks(conn, paper_id=paper_id, topic=topic, domain=domain, n=min(n, 5), rng=rng)
+    cpids, cname = None, ""
+    if course:
+        import atelier_courses
+
+        cc = atelier_courses.get(conn, course)
+        if not cc:
+            raise StudyError(f"No course shelf '{course}'.")
+        cpids, cname = atelier_courses.pids(conn, cc["id"]), cc["name"]
+    chunks = pick_chunks(conn, paper_id=paper_id, topic=topic, domain=domain, n=min(n, 5), rng=rng, pids=cpids)
     if not chunks:
         raise StudyError("No indexed passages for that scope. Index the paper's PDF first, or pick another topic.")
     fn = complete if complete is not None else _default_complete()
@@ -444,6 +475,9 @@ def generate_quiz(conn: sqlite3.Connection, *, paper_id: int = 0, topic: str = "
     dom = domain or next((c.get("domain") or "" for c in chunks if c.get("domain")), "")
     scope = f"paper:{paper_id}" if paper_id else f"topic:{topic}" if topic else f"domain:{domain}" if domain else "random"
     title = titles[0] if len(titles) == 1 else (topic or domain or "Mixed reading")
+    if cname:
+        scope, dom = f"course:{course}|{scope}", cname
+        title = f"{cname}: {title}"
     cur = conn.execute("INSERT INTO study_quizzes (scope, title, domain, questions_json, created_at) VALUES (?, ?, ?, ?, ?)",
                        (scope, title, dom, json.dumps(qs, ensure_ascii=False), db._now_iso()))
     conn.commit()
@@ -593,6 +627,14 @@ def quests_for(conn: sqlite3.Connection, today: dt.date | None = None) -> list[d
     qs = [{"id": "review", "text": f"Review {n_rev} cards", "kind": "review", "target": n_rev},
           {"id": "quiz", "text": f"Quiz on one {dom.lower() or 'library'} {'paper' if dom else 'work'}".replace("  ", " "),
            "kind": "quiz", "target": 1, "domain": dom}]
+    try:  # r2-library: on odd days the quiz quest is a course shelf (course name is stored as the quiz domain)
+        import atelier_courses
+
+        cc = atelier_courses.course_of_day(conn, d.toordinal() // 2) if d.toordinal() % 2 else None
+        if cc:
+            qs[1] = {"id": "quiz", "text": f"Quiz on {cc['name']}", "kind": "quiz", "target": 1, "domain": cc["name"], "course": cc["slug"]}
+    except Exception:
+        pass
     bonus = [{"id": "ace", "text": "Score 80% or better on a quiz", "kind": "ace", "target": 1},
              {"id": "cards", "text": "Turn 3 highlights or notes into cards", "kind": "cards", "target": 3},
              {"id": "clear", "text": "Clear every card due today", "kind": "clear", "target": 1}]
@@ -638,7 +680,7 @@ def stats(conn: sqlite3.Connection, today: dt.date | None = None) -> dict[str, A
     ensure(conn)
     d = _today(today)
     xp = conn.execute("SELECT COALESCE(SUM(xp), 0) FROM study_log").fetchone()[0]
-    days = {r[0] for r in conn.execute("SELECT DISTINCT day FROM study_log WHERE kind IN ('review', 'quiz', 'cards')")}
+    days = {r[0] for r in conn.execute("SELECT DISTINCT day FROM study_log WHERE kind IN ('review', 'quiz', 'cards', 'explain', 'session')")}
     done = {r[0] for r in conn.execute("SELECT ref FROM study_log WHERE day = ? AND kind = 'quest'", (d.isoformat(),))}
     quests = [{**q, "progress": min(q["target"], _quest_progress(conn, q, d)), "done": f"quest:{q['id']}" in done, "xp": XP_QUEST}
               for q in quests_for(conn, today=d)]
@@ -678,7 +720,26 @@ def recent_quizzes(conn: sqlite3.Connection, limit: int = 8) -> list[dict[str, A
 
 
 def brief_line(conn: sqlite3.Connection, today: dt.date | None = None) -> str:
-    """One line for the morning brief: cards due, streak, open quests."""
+    """One line for the morning brief: cards due, streak, open quests (+ where to resume reading, new arXiv picks)."""
+    base = _study_brief(conn, today)
+    extra = []
+    try:  # r2-library: reading trail + new on arXiv (cached; refreshed in the background, never blocks the brief)
+        import atelier_arxiv_new
+        import atelier_reader
+
+        if conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'reading_trail'").fetchone():
+            extra.append(atelier_reader.brief_line(conn))
+        if conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'arxiv_new'").fetchone():
+            extra.append(atelier_arxiv_new.brief_line(conn))
+        if today is None:
+            atelier_arxiv_new.maybe_refresh_async(conn)
+    except Exception:
+        pass
+    extra = [e[0].upper() + e[1:] + "." for e in extra if e]
+    return " ".join([base] + extra if base else extra)
+
+
+def _study_brief(conn: sqlite3.Connection, today: dt.date | None = None) -> str:
     try:
         s = stats(conn, today=today)
     except sqlite3.Error:
@@ -742,7 +803,16 @@ def api_get(conn: sqlite3.Connection, path: str, qs: dict[str, list[str]]) -> tu
         q = get_quiz(conn, qid) if qid else None
         return (q, 200) if q else ({"error": "no open quiz"}, 404)
     if path == "/api/study/due":
-        return {"cards": cards_due(conn, limit=_int(q1("limit", "20"), 20)), "due": due_count(conn)}, 200
+        cs = cards_due(conn, limit=_int(q1("limit", "20"), 20), course=q1("course"))
+        try:
+            import atelier_fsrs
+
+            d0 = _today()
+            for c in cs:
+                c["preview"] = atelier_fsrs.card_preview(conn, c, d0)
+        except Exception:
+            pass
+        return {"cards": cs, "due": due_count(conn)}, 200
     if path == "/api/study/scopes":
         rows = conn.execute("SELECT p.id, p.title, p.domain, p.resource_type, COUNT(c.id) n FROM papers p JOIN paper_chunks c ON c.paper_id = p.id "
                             "GROUP BY p.id ORDER BY p.domain, p.title").fetchall()
@@ -754,7 +824,7 @@ def api_post(conn: sqlite3.Connection, path: str, body: dict[str, Any]) -> tuple
     try:
         if path == "/api/study/quiz":
             q = generate_quiz(conn, paper_id=_int(body.get("paper_id")), topic=str(body.get("topic") or ""),
-                              domain=str(body.get("domain") or ""), n=_int(body.get("n"), 4))
+                              domain=str(body.get("domain") or ""), n=_int(body.get("n"), 4), course=str(body.get("course") or ""))
             db.set_meta(conn, "study.pending_quiz", str(q["quiz_id"]))
             conn.commit()
             return q, 200
@@ -763,7 +833,7 @@ def api_post(conn: sqlite3.Connection, path: str, body: dict[str, Any]) -> tuple
             sync_daily_note(conn)
             return out, 200
         if path == "/api/study/review":
-            out = review(conn, _int(body.get("card_id")), _int(body.get("grade"), 4))
+            out = review(conn, _int(body.get("card_id")), _int(body.get("grade"), 4), rating=_int(body.get("rating")) or None)
             if out["quests_completed"] or due_count(conn) == 0:
                 sync_daily_note(conn)
             return out, 200
@@ -797,9 +867,10 @@ if _tool:
     @_tool("start_quiz", "Start a NOVA study quiz from the user's library (multiple choice + short answer, each citing its page). "
            "Give a paper_id, or a topic to search, or a domain. Opens the Study view so the user can answer.",
            {"paper_id": _ti("Paper or textbook id"), "topic": _ts("Topic to quiz on, e.g. 'tokamak confinement'"),
-            "domain": _ts("Library domain, e.g. 'Plasma Physics'"), "n": _ti("Number of questions (default 4)")})
-    def t_start_quiz(conn, paper_id: int = 0, topic: str = "", domain: str = "", n: int = 4) -> dict:
-        q = generate_quiz(conn, paper_id=paper_id, topic=topic, domain=domain, n=n)
+            "domain": _ts("Library domain, e.g. 'Plasma Physics'"), "n": _ti("Number of questions (default 4)"),
+            "course": _ts("Course shelf, e.g. 'Calc III', 'Orgo' (quiz only that course's works)")})
+    def t_start_quiz(conn, paper_id: int = 0, topic: str = "", domain: str = "", n: int = 4, course: str = "") -> dict:
+        q = generate_quiz(conn, paper_id=paper_id, topic=topic, domain=domain, n=n, course=course)
         db.set_meta(conn, "study.pending_quiz", str(q["quiz_id"]))
         conn.commit()
         lines = [f"{x['i'] + 1}. {x['question']}" for x in q["questions"]]
@@ -822,3 +893,11 @@ if _tool:
         return {"result": {k: s[k] for k in ("level", "title", "xp", "next_level_xp", "streak", "best_streak", "due", "cards", "today")}
                 | {"quests": [f"{'✓' if q['done'] else '○'} {q['text']} ({q['progress']}/{q['target']})" for q in s["quests"]]},
                 "summary": f"level {s['level']} · {s['due']} due"}
+
+    # --- r2-library: pinned answers, course shelves, decks, explain-back, math, sessions, trail, arXiv ---
+    try:
+        import atelier_lib2
+
+        atelier_lib2.register(_tool, _ti, _ts)
+    except Exception:
+        pass

@@ -85,9 +85,9 @@ class TestCards(Base):
         cid = st.add_card(self.conn, "Q?", "A", today=D0)
         self.assertEqual(st.due_count(self.conn, today=D0), 1)
         r = st.review(self.conn, cid, 4, today=D0)
-        self.assertEqual(r["due"], "2026-12-16")
+        self.assertEqual(r["due"], "2026-12-18")  # FSRS: new card rated Good -> 3 days
         self.assertEqual(st.due_count(self.conn, today=D0), 0)
-        self.assertEqual(st.due_count(self.conn, today=D0 + dt.timedelta(days=1)), 1)
+        self.assertEqual(st.due_count(self.conn, today=D0 + dt.timedelta(days=3)), 1)
         s = st.stats(self.conn, today=D0)
         self.assertGreaterEqual(s["xp"], st.XP_REVIEW[4])
         self.assertEqual(s["streak"], 1)

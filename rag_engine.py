@@ -499,6 +499,7 @@ def rerank(conn: sqlite3.Connection | None, q: str, items: list[dict[str, Any]],
         return items
     for it, s in zip(items, sc):
         it["score"] = round(float(s), 4)
+        it["rerank_score"] = it["score"]  # r2-library: honest relevance reads this
     return sorted(items, key=lambda it: it["score"], reverse=True)
 
 
@@ -569,6 +570,15 @@ def _chunk_text(text: str, chunk_size: int = 900, overlap: int = 160) -> list[st
     return chunks
 
 
+def _junk_page(text: str) -> bool:  # r2-library
+    try:
+        import atelier_honest
+
+        return bool(atelier_honest.junk_reason(text))
+    except Exception:
+        return False
+
+
 def index_paper(conn: sqlite3.Connection, paper_id: int) -> int:
     """Extract PDF pages and store embedded chunks for a paper."""
     paper = db.get_paper(conn, paper_id)
@@ -596,6 +606,8 @@ def index_paper(conn: sqlite3.Connection, paper_id: int) -> int:
         except Exception:
             page_text = ""
         for chunk in _chunk_text(page_text):
+            if _junk_page(chunk):  # r2-library: skip contents / references / front matter
+                continue
             vec = embed_text(chunk)
             conn.execute(
                 "INSERT INTO paper_chunks (paper_id, page_number, chunk_index, text, vec) VALUES (?, ?, ?, ?, ?)",
@@ -754,6 +766,14 @@ def _results(conn, q: str, fused: dict[int, float], sim: dict[int, float], top_k
     ]
     if rr:
         results = rerank(conn, q, results)
+    # --- r2-library: honest relevance (0-1) + match_pct on every hit ---
+    try:
+        import atelier_honest
+
+        atelier_honest.annotate(results[:top_k], q)
+    except Exception:
+        pass
+    # --- end r2-library ---
     return results[:top_k]
 
 
