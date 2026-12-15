@@ -24,6 +24,7 @@ _REG: dict[str, dict[str, Any]] = {}
 CONFIRMED = {"open_external", "ingest_arxiv"}
 _HANDLERS: dict[str, Callable[[sqlite3.Connection, dict[str, Any]], dict[str, Any]]] = {}
 PLUGINS = ("atelier_pc", "atelier_screen", "atelier_hub", "atelier_semantic", "atelier_backup", "atelier_memory", "atelier_connectors", "atelier_study")
+PLUGINS = PLUGINS + ("atelier_web", "atelier_agent")  # r2-agent: web lookup tool; agent loop's "run a tool set to Ask" handler
 
 
 def confirm_handler(action: str) -> Callable:

@@ -43,6 +43,9 @@ a = Analysis(
         "atelier_wake",
         "atelier_extract",
         "atelier_scheduler",
+        # r2-agent
+        "atelier_agent", "atelier_agent_api", "atelier_agent_guard", "atelier_query", "atelier_toolpick",
+        "atelier_trust", "atelier_wakebrain", "atelier_web",
         "psutil",
         "faster_whisper",
         "ctranslate2",

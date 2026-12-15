@@ -974,30 +974,11 @@ def _agent_ok() -> bool:
 
 
 def _agent(conn: sqlite3.Connection, msgs: list[dict[str, Any]]) -> Iterator[tuple[str, Any]]:
-    specs = tools.specs()
-    for step in range(MAX_STEPS + 1):
-        if step == MAX_STEPS:
-            msgs.append({"role": "user", "content": "(Answer now from the tool results above; do not call more tools.)"})
-        calls: list[dict[str, Any]] = []
-        buf: list[str] = []
-        for kind, val in brain.stream_agent(msgs, specs):
-            if kind == "token":
-                buf.append(val)
-                yield ("token", val)
-            elif kind == "calls":
-                calls = val
-        if not calls or step == MAX_STEPS:
-            return
-        if "".join(buf).strip():
-            yield ("token", "\n\n")
-        msgs.append({"role": "assistant", "content": "".join(buf), "tool_calls": calls[:6]})
-        for c in calls[:6]:
-            ev = {"name": c["name"], "args": c["args"]}
-            yield ("tool", {**ev, "status": "start"})
-            r = tools.run(conn, c["name"], c["args"])
-            yield ("tool", {**ev, "status": "done", "ok": r["ok"], "summary": r["summary"]})
-            yield ("acts", {**r, "name": c["name"]})
-            msgs.append({"role": "tool", "tool_call_id": c["id"], "name": c["name"], "content": r["result"]})
+    # --- r2-agent: the agent loop lives in atelier_agent (plan, stop, trust, lean tools, clean + honest replies) ---
+    import atelier_agent
+
+    yield from atelier_agent.run(conn, msgs)
+    # --- end r2-agent ---
 
 
 def _chat(conn: sqlite3.Connection, text: str, prior: list[dict[str, Any]]) -> Iterator[tuple[str, Any]]:
@@ -1166,6 +1147,8 @@ def stream_turn(conn: sqlite3.Connection, session_id: int | None, message: str) 
             mode = val
         elif kind == "hush":
             yield ("hush", {})
+        elif kind in ("plan", "step", "approval", "job"):  # r2-agent: task progress events for the UI
+            yield (kind, val)
     if tev:
         yield ("meta", {"session_id": sid, "skill": "agent", "retrieval_query": "", "paper_sources": papers[:8], "vault_sources": notes[:6],
                         "tool_events": tev, "pending_actions": pend, "ui_actions": ui})
