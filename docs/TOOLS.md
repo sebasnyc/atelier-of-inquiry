@@ -13,6 +13,7 @@ capabilities, or detected from the first 400 "does not support tools" error), `_
 | search_library | query, k?, domain? | hybrid search over PDF passages |
 | read_chunk | chunk_id \| paper_id (+page) | full passage / page / abstract |
 | open_paper | paper_id, page? | ui_action `open_paper` |
+| citations_for | paper (id or title), limit? | read-only "cites" / "cited by" lists from the `citations` table (`scripts/fetch_citations.py`) |
 | search_notes | query | vault + daily + margin notes |
 | remember / recall | fact, category? / query | `jarvis_memory` |
 | add_reminder | text, when?, repeat? | scheduled reminder (fires on time) |
