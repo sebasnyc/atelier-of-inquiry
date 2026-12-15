@@ -43,6 +43,8 @@ a = Analysis(
         "atelier_wake",
         "atelier_extract",
         "atelier_scheduler",
+        # r2-desk
+        "atelier_desk", "atelier_uia", "atelier_clipboard", "atelier_focus", "atelier_push", "atelier_mcpc", "atelier_deskqt",
         "psutil",
         "faster_whisper",
         "ctranslate2",

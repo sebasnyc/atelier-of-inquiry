@@ -27,3 +27,11 @@ site/search/
 
 # local secrets (FISH_API_KEY etc.)
 .env
+
+# Desk tools (r2-desk): clipboard history, focus ledger, push topic, MCP servers (local only)
+desk_settings.json
+.desk_secrets.json
+desk_local.sqlite
+desk_local.sqlite-wal
+desk_local.sqlite-shm
+mcp_servers.json

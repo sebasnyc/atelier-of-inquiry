@@ -29,7 +29,7 @@ except ImportError:
 FREE = ("media_control", "set_volume", "volume_step", "list_windows", "focus_window", "get_clipboard", "active_app",
         "system_info", "end_focus_mode")
 CONFIRM = ("open_app", "open_url", "open_path", "set_clipboard", "close_window", "lock_screen", "focus_mode")
-NEVER = ("run shell commands, scripts or command lines", "type keystrokes or text into other apps",
+NEVER = ("run shell commands, scripts or command lines", "type keystrokes into other apps (type_into fills one field, with the user's OK)",
          "delete, move or overwrite files", "kill or terminate processes")
 POLICY = {"free": FREE, "confirm": CONFIRM, "never": NEVER}
 ACT = {n: "pc_" + n for n in CONFIRM}
@@ -933,8 +933,23 @@ class _Win:
         r = mi.rcMonitor
         return r.left, r.top, r.right, r.bottom
 
+    def monitors(self) -> list[tuple[int, int, int, int]]:
+        """Every monitor's rect, primary first (r2-desk: 'the other monitor')."""
+        c, w = self.c, self.w
+        out: list[tuple[int, int, int, int]] = []
+        CB = c.WINFUNCTYPE(w.BOOL, w.HMONITOR, w.HDC, c.POINTER(w.RECT), w.LPARAM)
+
+        def cb(_m, _d, r, _l):
+            out.append((r.contents.left, r.contents.top, r.contents.right, r.contents.bottom))
+            return True
+
+        self.u.EnumDisplayMonitors.restype, self.u.EnumDisplayMonitors.argtypes = w.BOOL, (w.HDC, c.c_void_p, CB, w.LPARAM)
+        self.u.EnumDisplayMonitors(None, None, CB(cb), 0)
+        out.sort(key=lambda r: (r[0] != 0 or r[1] != 0, r[0], r[1]))
+        return out
+
     # screen grab: physical pixels via per-thread DPI awareness, downscaled in GDI (HALFTONE), BGRA top-down
-    def capture(self, region: str, max_side: int) -> tuple[int, int, bytes]:
+    def capture(self, region: str, max_side: int, rect: tuple[int, int, int, int] | None = None) -> tuple[int, int, bytes]:
         c, w, u = self.c, self.w, self.u
         f = getattr(u, "SetThreadDpiAwarenessContext", None)
         if f is not None:
@@ -942,7 +957,7 @@ class _Win:
         old = f(c.c_void_p(-4)) if f is not None else None
         try:
             h = self.foreground()
-            l, t, r, b = self.rect(h) if region == "active" and h else self.monitor(h)
+            l, t, r, b = rect if rect else self.rect(h) if region == "active" and h else self.monitor(h)
             return self.grab(l, t, r, b, max_side)
         finally:
             if f is not None and old:

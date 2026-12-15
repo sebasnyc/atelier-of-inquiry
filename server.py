@@ -62,6 +62,13 @@ def start_companion_services() -> None:
     except Exception as exc:
         print(f"[server] scheduler tables: {exc}")
     atelier_scheduler.start()
+    # --- r2-desk: phone push listens to reminders/timers/brief (sends nothing unless configured) ---
+    try:
+        import atelier_push
+        atelier_push.attach()
+    except Exception as exc:
+        print(f"[server] push: {exc}")
+    # --- end r2-desk ---
 
 
 def _timer_op(body: dict[str, Any]) -> tuple[dict[str, Any], int]:
@@ -332,6 +339,19 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         qs = urllib.parse.parse_qs(parsed.query)
+
+        # --- r2-desk: palette page and the local-only desk API ---
+        if path == "/palette.html":
+            self._send_file(STATIC_DIR / path.lstrip("/"), "text/html; charset=utf-8")
+            return
+        if path.startswith("/api/desk/"):
+            if not self._local():
+                return
+            import atelier_desk
+            res, code = atelier_desk.api_get(path, qs)
+            self._send_json(res, status=code)
+            return
+        # --- end r2-desk ---
 
         if path == "/" or path == "/index.html":
             self._send_file(STATIC_DIR / "index.html", "text/html; charset=utf-8")
@@ -838,6 +858,16 @@ class PaperDBHandler(BaseHTTPRequestHandler):
 
         if self._memory_api("POST", body if isinstance(body, dict) else {}):
             return
+
+        # --- r2-desk: local-only desk API ---
+        if self.path.startswith("/api/desk/"):
+            if not self._local():
+                return
+            import atelier_desk
+            res, code = atelier_desk.api_post(self.path.split("?", 1)[0], body if isinstance(body, dict) else {})
+            self._send_json(res, status=code)
+            return
+        # --- end r2-desk ---
 
         if self.path == "/api/fish/agent/session":
             status, d = atelier_voice.fish_agent_session()
