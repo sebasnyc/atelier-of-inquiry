@@ -15,10 +15,94 @@ import urllib.request
 import webbrowser
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 
 ROOT_DIR = Path(__file__).resolve().parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
+
+
+# --- r2-health: a failed start is never silent, even when an import below breaks ---
+_R2 = {"in_main": False}
+
+
+def _r2_crash(exc: BaseException, where: str) -> None:
+    """Write a scrubbed crash report, count the failed start, and tell the user where the report is."""
+    path = None
+    try:
+        import atelier_doctor
+
+        path = atelier_doctor.write_crash(exc, where)
+    except Exception:
+        try:
+            import traceback
+
+            d = ROOT_DIR / "logs"
+            d.mkdir(parents=True, exist_ok=True)
+            path = d / f"crash-{time.strftime('%Y%m%d-%H%M%S')}.txt"
+            path.write_text("".join(traceback.format_exception(type(exc), exc, exc.__traceback__)), encoding="utf-8")
+        except Exception:
+            path = None
+    extra, tell = "", None
+    try:
+        import atelier_safestart
+
+        st = atelier_safestart.failed(where)
+        tell = atelier_safestart.tell_native
+        if st.get("offer_rollback"):
+            extra = "\n\n" + st["message"] + " Start Atelier again and it will offer to roll back."
+    except Exception:
+        pass
+    msg = f"Atelier couldn't start ({type(exc).__name__}: {str(exc)[:200]})."
+    try:
+        import atelier_secrets
+
+        msg = atelier_secrets.scrub(msg)
+    except Exception:
+        pass
+    msg += f"\n\nA crash report was saved to:\n{path}" if path else ""
+    msg += "\n\nOpen Doctor (Settings → Health) and press Copy for Claude to get help." + extra
+    if tell:
+        tell("Atelier", msg)
+    else:
+        print(msg, file=sys.stderr)
+
+
+def _r2_hook(t, v, tb) -> None:  # type: ignore[no-untyped-def]
+    if issubclass(t, KeyboardInterrupt):
+        sys.__excepthook__(t, v, tb)
+        return
+    if not _R2["in_main"]:
+        _r2_crash(v, "import")
+    else:
+        try:
+            import atelier_doctor
+
+            atelier_doctor.log_error("unhandled: " + repr(v))
+        except Exception:
+            pass
+    sys.__excepthook__(t, v, tb)
+
+
+sys.excepthook = _r2_hook
+
+
+def _r2_safe_start(args: Any) -> None:
+    """Count this start; after two failed starts of a new version, offer to go back to the last one that worked."""
+    try:
+        import atelier_safestart as ss
+    except Exception:
+        return
+    st = ss.begin()
+    if st.get("offer_rollback") and ss.ask_rollback_native(st):
+        res = ss.rollback()
+        ss.tell_native("Atelier", res.get("message", ""))
+        if res.get("ok"):
+            subprocess.Popen([sys.executable, *sys.argv], cwd=str(ROOT_DIR))
+            raise SystemExit(0)
+    if ss.updates_on_hold():
+        args.no_auto_update = True
+# --- end r2-health ---
 
 import atelier_brain  # noqa: E402
 import atelier_scheduler  # noqa: E402
@@ -1005,6 +1089,7 @@ def _load_dotenv() -> None:
 
 
 def main() -> None:
+    _R2["in_main"] = True  # r2-health
     _load_dotenv()
     parser = argparse.ArgumentParser(description="Launch A.T.E.L.I.E.R. Desktop Companion & Research Library.")
     parser.add_argument("--host", default="127.0.0.1")
@@ -1039,6 +1124,7 @@ def main() -> None:
     # If a desktop companion is already running, focus it immediately and exit
     if _notify_running_instance(args.hash):
         return
+    _r2_safe_start(args)  # r2-health
 
     db.init_db()
     with db.get_connection() as conn:
@@ -1094,4 +1180,19 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    # --- r2-health: crash log on any startup exception ---
+    try:
+        main()
+    except (SystemExit, KeyboardInterrupt):
+        raise
+    except BaseException as _exc:
+        _r2_crash(_exc, "startup")
+        raise SystemExit(1)
+    else:
+        try:
+            import atelier_safestart
+
+            atelier_safestart.clean_exit()
+        except Exception:
+            pass
+    # --- end r2-health ---

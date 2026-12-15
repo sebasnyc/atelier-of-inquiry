@@ -23,6 +23,7 @@ import queue
 import atelier_brain
 import atelier_companion
 import atelier_hearing  # r2-voice
+import atelier_health_api  # r2-health
 import atelier_hub
 import atelier_memory
 import atelier_presence  # r2-presence
@@ -70,6 +71,7 @@ def start_companion_services() -> None:
         atelier_wakebrain.ensure_brain_async()
     except Exception as exc:
         print(f"[server] wake brain: {exc}")
+    atelier_health_api.install()  # r2-health: scrubber, local-only guard, error log, upkeep thread
 
 
 def _timer_op(body: dict[str, Any]) -> tuple[dict[str, Any], int]:
@@ -367,6 +369,19 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         self._send_json(res[1], status=res[0])
         return True
     # --- end r2-voice ---
+    # --- r2-health: Doctor, privacy, setup, About me, report card ---
+    def _health_api(self, method: str, body: Any = None) -> bool:
+        parsed = urllib.parse.urlparse(self.path)
+        if not atelier_health_api.handles(parsed.path):
+            return False
+        local = atelier_hub.is_loopback(self.client_address[0])
+        res = atelier_health_api.api(method, parsed.path, urllib.parse.parse_qs(parsed.query), body or {},
+                                     port=self.server.server_address[1], local=local)
+        if res is None:
+            return False
+        self._send_json(res[1], status=res[0])
+        return True
+    # --- end r2-health ---
 
     def do_GET(self) -> None:
         if not self._guard():
@@ -374,6 +389,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         if self._memory_api("GET"):
             return
         if self._agent_api("GET"):  # r2-agent
+            return
+        if self._health_api("GET"):  # r2-health
             return
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
@@ -665,6 +682,15 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json(updater.get_app_version())
             return
 
+        if path == "/atelier_setup.js":  # r2-health
+            self._send_file(STATIC_DIR / "atelier_setup.js", "application/javascript; charset=utf-8")
+            return
+
+        if path == "/api/update/settings":  # r2-health: GET returned 404 before
+            if self._local():
+                self._send_json({"ok": True, "auto_update": atelier_hub.load()["auto_update"]})
+            return
+
         if path == "/api/update/status":
             self._send_json(atelier_hub.status(refresh=qs.get("refresh", [""])[0] in ("1", "true")))
             return
@@ -940,6 +966,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                 return
         # --- end r2-cmds ---
         if self._voice_api("POST", body):  # r2-voice
+            return
+        if self._health_api("POST", body if isinstance(body, dict) else {}):  # r2-health
             return
 
         if self.path == "/api/fish/agent/session":

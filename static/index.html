@@ -3406,6 +3406,14 @@
               <div id="atelierHearingPanel"></div>
               <p class="set-hint">Late night lowers chimes and her voice and always shows captions. Hold-to-talk: hold the orb hotkey from any app and let go to send. The hearing log keeps the last 20 things she transcribed on this PC only.</p>
             </div>
+            <!-- r2-health: health, privacy and you (logic in /atelier_setup.js) -->
+            <div class="set-sec" id="r2HealthSec">
+              <h4>Health &amp; you</h4>
+              <div class="set-row"><span>Health</span><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn" data-r2-open="doctor">Doctor</button><button type="button" class="btn" data-r2-open="models">Models</button><button type="button" class="btn" data-r2-open="report">Report card</button></div></div>
+              <div class="set-row"><span>You</span><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn" data-r2-open="me">About me</button><button type="button" class="btn" data-r2-open="privacy">Privacy</button><button type="button" class="btn" data-r2-open="setup">Run setup again</button></div></div>
+              <p class="set-hint">Doctor checks brain, voice, ears, mic, GPU and ports, and copies a redacted summary for Claude. Privacy lists everything that leaves this PC and has a local-only switch.</p>
+            </div>
+            <!-- end r2-health -->
 
             <div class="set-sec">
               <details class="set-adv">
@@ -9396,6 +9404,7 @@
   <script src="/atelier_voicefx.js"></script>
   <script src="/atelier_speech.js"></script>
   <script src="/atelier_hearing.js"></script>
+  <script src="/atelier_setup.js"></script><!-- r2-health -->
   <script>
     /* ============================================================
        A.T.E.L.I.E.R. COMPANION — orb, voice loop, rooms, settings

@@ -6,6 +6,7 @@ import argparse
 import importlib.util
 import io
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -33,13 +34,74 @@ def _find_git() -> str | None:
     return None
 
 
+# pip name -> import name where they differ (everything else: lower-case, "-" -> "_")
+IMPORT_NAMES = {
+    "pyside6": "PySide6",
+    "faster-whisper": "faster_whisper",
+    "sentence-transformers": "sentence_transformers",
+    "sqlite-vec": "sqlite_vec",
+    "marker-pdf": "marker",
+    "winrt-windows.media.ocr": "winrt.windows.media.ocr",
+    "winrt-windows.graphics.imaging": "winrt.windows.graphics.imaging",
+    "winrt-windows.storage.streams": "winrt.windows.storage.streams",
+}
+
+
+def _marker_ok(marker: str) -> bool:
+    """Tiny evaluator for the markers we use (sys_platform / os_name ==/!= 'x', joined by 'and')."""
+    for part in (marker or "").split(" and "):
+        m = re.fullmatch(r"\s*(sys_platform|os_name)\s*(==|!=)\s*[\"']([^\"']+)[\"']\s*", part)
+        if not m:
+            continue
+        have = sys.platform if m.group(1) == "sys_platform" else os.name
+        if (have == m.group(3)) != (m.group(2) == "=="):
+            return False
+    return True
+
+
+def requirements(path: Path | None = None) -> list[tuple[str, str, str]]:
+    """[(pip spec, pip name, import name)] for every active line of requirements.txt."""
+    p = path or Path(__file__).resolve().parent / "requirements.txt"
+    out: list[tuple[str, str, str]] = []
+    try:
+        lines = p.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return [("numpy", "numpy", "numpy"), ("pypdf", "pypdf", "pypdf")]
+    for raw in lines:
+        line = raw.split("#", 1)[0].strip()
+        if not line or line.startswith("-"):
+            continue
+        spec, _, marker = line.partition(";")
+        if marker and not _marker_ok(marker):
+            continue
+        spec = spec.strip()
+        m = re.match(r"[A-Za-z0-9][A-Za-z0-9._-]*", spec)
+        if not m:
+            continue
+        name = m.group(0)
+        mod = IMPORT_NAMES.get(name.lower(), name.lower().replace("-", "_"))
+        out.append((spec, name, mod))
+    return out
+
+
+def _importable(mod: str) -> bool:
+    try:
+        return importlib.util.find_spec(mod) is not None
+    except (ImportError, ValueError):
+        return False
+
+
+def missing_packages(path: Path | None = None) -> list[tuple[str, str, str]]:
+    return [r for r in requirements(path) if not _importable(r[2])]
+
+
 def _ensure_python_deps() -> None:
-    missing = [pkg for pkg in ("numpy", "pypdf") if importlib.util.find_spec(pkg) is None]
+    missing = missing_packages()
     if not missing:
         return
-    print(f"[installer] Installing Python dependencies: {', '.join(missing)}")
+    print(f"[installer] Installing Python dependencies: {', '.join(r[1] for r in missing)}")
     subprocess.run(
-        [sys.executable, "-m", "pip", "install", "--quiet", *missing],
+        [sys.executable, "-m", "pip", "install", "--quiet", *[r[0] for r in missing]],
         check=True,
     )
 

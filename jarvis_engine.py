@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import sqlite3
 import subprocess
@@ -119,6 +120,13 @@ def index_markdown_content(
     existing = conn.execute(
         "SELECT id, sha256 FROM vault_docs WHERE source_path = ?", (source_path,)
     ).fetchone()
+    # --- r2-health: a note is keyed by its vault-relative path, so a moved install or a differently spelled
+    # absolute path re-uses the same doc instead of adding a duplicate ---
+    if not existing and rel_path and not source_path.startswith("upload://"):
+        existing = _vault_doc_by_rel(conn, folder_label, rel_path, source_path)
+        if existing:
+            conn.execute("UPDATE vault_docs SET source_path = ? WHERE id = ?", (source_path, existing["id"]))
+    # --- end r2-health ---
     if existing and existing["sha256"] == digest:
         return {"doc_id": existing["id"], "status": "unchanged", "chunks": 0}
 
@@ -161,6 +169,59 @@ def index_markdown_content(
     conn.commit()
     rag_engine._auto_embed(conn, "vault", doc_id)
     return {"doc_id": doc_id, "status": "indexed", "chunks": chunk_idx}
+
+
+# --- r2-health: vault docs keyed by vault-relative path (dedupe + migration) ---
+def _vault_rel_key(rel_path: str) -> str:
+    return (rel_path or "").replace("\\", "/").lstrip("/").lower()
+
+
+def _same_file(a: str, b: str) -> bool:
+    try:
+        return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
+    except (OSError, ValueError):
+        return False
+
+
+def _vault_doc_by_rel(conn: sqlite3.Connection, folder_label: str, rel_path: str, source_path: str) -> sqlite3.Row | None:
+    """An existing doc with the same vault label + relative path whose old absolute path is gone or is this same file."""
+    key = _vault_rel_key(rel_path)
+    for r in conn.execute(
+        "SELECT id, sha256, source_path FROM vault_docs WHERE folder_label = ? AND lower(replace(rel_path, '\\', '/')) = ? ORDER BY id",
+        (folder_label, key),
+    ).fetchall():
+        old = r["source_path"] or ""
+        if old.startswith("upload://"):
+            continue
+        if not Path(old).is_file() or _same_file(old, source_path):
+            return r
+    return None
+
+
+def dedupe_vault_docs(conn: sqlite3.Connection) -> dict[str, int]:
+    """One doc per (vault label, relative path): keep the one whose file exists (newest first), drop the rest."""
+    rows = conn.execute(
+        "SELECT id, source_path, rel_path, folder_label, updated_at FROM vault_docs WHERE source_path NOT LIKE 'upload://%'"
+    ).fetchall()
+    groups: dict[tuple[str, str], list[sqlite3.Row]] = {}
+    for r in rows:
+        if r["rel_path"]:
+            groups.setdefault((r["folder_label"], _vault_rel_key(r["rel_path"])), []).append(r)
+    removed = 0
+    for docs in groups.values():
+        if len(docs) < 2:
+            continue
+        docs.sort(key=lambda r: (Path(r["source_path"] or "").is_file(), r["updated_at"] or "", r["id"]), reverse=True)
+        keep = docs[0]
+        for d in docs[1:]:
+            if Path(d["source_path"] or "").is_file() and not _same_file(d["source_path"], keep["source_path"]):
+                continue  # two real files that happen to share a label and path: not duplicates
+            conn.execute("DELETE FROM vault_docs WHERE id = ?", (d["id"],))
+            removed += 1
+    if removed:
+        conn.commit()
+    return {"groups": len(groups), "removed": removed}
+# --- end r2-health ---
 
 
 def index_vault_folder(
@@ -842,6 +903,10 @@ def ensure_default_vault(conn: sqlite3.Connection) -> dict[str, Any]:
             "- Paired hybrid sparse-dense retrieval with [[Paper #1]] (RAG) and [[Paper #16]] (Self-RAG).\n",
             encoding="utf-8",
         )
+    try:
+        dedupe_vault_docs(conn)  # r2-health: one-time-cheap migration of duplicates keyed by old absolute paths
+    except sqlite3.Error:
+        pass
     return index_vault_folder(conn, VAULT_DIR, folder_label="vault")
 
 
