@@ -371,6 +371,8 @@
       S.handsFree = !!s.hands_free; S.wake = s.wake_word || "atelier"; S.ears = s.ears_provider || "builtin"; S.voice = s.voice_provider || "system";
       S.muted = s.speak_replies === false;
       setMicMode(s.mic_mode === "push" ? "push" : "toggle");
+      applySpeaker();
+      if (S.mic && S.mic.want !== (s.mic_device || "")) reopenMic();
     } catch {}
     try {
       const a = await (await fetch("/api/companion/ambient")).json();
@@ -599,11 +601,66 @@
     el.classList.add("out"); setTimeout(() => { el.remove(); relayout(); }, 500);
   }
 
+  /* ---------- audio devices (settings mic_device / speaker_device hold a label; "" = system default) ---------- */
+  const DEV = {
+    unlocked: false,
+    async list(kind) {
+      const md = navigator.mediaDevices; if (!md || !md.enumerateDevices) return [];
+      const raw = async () => (await md.enumerateDevices()).filter(d => d.kind === kind);
+      let ds = await raw();
+      if (ds.some(d => !d.label) && !DEV.unlocked && md.getUserMedia) {
+        DEV.unlocked = true;
+        try { const s = await md.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop()); ds = await raw(); } catch {}
+      }
+      return ds.filter(d => d.deviceId && d.deviceId !== "default" && d.deviceId !== "communications");
+    },
+    async find(kind, want) {
+      if (!want) return "";
+      const ds = await DEV.list(kind).catch(() => []);
+      const d = ds.find(x => x.label === want) || ds.find(x => x.deviceId === want);
+      return d ? d.deviceId : "";
+    },
+    async getMic(want) {
+      const base = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+      const id = await DEV.find("audioinput", want);
+      if (id) { try { return await navigator.mediaDevices.getUserMedia({ audio: { ...base, deviceId: { exact: id } } }); } catch {} }
+      return navigator.mediaDevices.getUserMedia({ audio: base });
+    },
+  };
+  function applySpeaker(force) {
+    S.sinkP = (S.sinkP || Promise.resolve()).then(() => routeSpeaker(force)).catch(() => { S.sinkWant = null; })
+      .then(() => { if (S.sinkEl && S.sinkEl.paused) S.sinkEl.play().catch(() => {}); });
+    return S.sinkP;
+  }
+  async function routeSpeaker(force) {
+    const ac = S.ac; if (!ac) return;
+    const want = (S.settings && S.settings.speaker_device) || "";
+    if (!force && S.sinkWant === want) return;
+    S.sinkWant = want;
+    const id = await DEV.find("audiooutput", want);
+    if (typeof ac.setSinkId === "function") { if ((ac.sinkId || "") !== id) await ac.setSinkId(id); return; }
+    if (!window.HTMLMediaElement || !("setSinkId" in HTMLMediaElement.prototype)) return;
+    if (!S.sinkEl) {
+      if (!id) return;
+      const dest = ac.createMediaStreamDestination();
+      S.sinkEl = new Audio(); S.sinkEl.srcObject = dest.stream;
+      S.bus.disconnect(); S.bus.connect(dest);
+    }
+    await S.sinkEl.setSinkId(id);
+  }
+  function reopenMic() {
+    if (!S.mic || S.capture) return;
+    releaseMic();
+    if (S.handsFree || S.live) ensureMic().catch(e => toast("Microphone unavailable: " + (e.message || e.name)));
+  }
+
   /* ---------- audio out ---------- */
   function ensureAudio() {
     if (!S.ac) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-      S.ac = new AC(); S.out = S.ac.createAnalyser(); S.out.fftSize = 512; S.out.smoothingTimeConstant = 0.6; S.out.connect(S.ac.destination);
+      S.ac = new AC(); S.bus = S.ac.createGain(); S.bus.connect(S.ac.destination);
+      S.out = S.ac.createAnalyser(); S.out.fftSize = 512; S.out.smoothingTimeConstant = 0.6; S.out.connect(S.bus);
+      applySpeaker();
     }
     if (S.ac.state === "suspended") S.ac.resume().catch(() => {});
     return S.ac;
@@ -616,7 +673,7 @@
       const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.value = f;
       const st = t0 + i * 0.11;
       g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(0.12, st + 0.015); g.gain.exponentialRampToValueAtTime(0.0008, st + 0.55);
-      o.connect(g); g.connect(ac.destination); o.start(st); o.stop(st + 0.6);
+      o.connect(g); g.connect(S.bus || ac.destination); o.start(st); o.stop(st + 0.6);
     });
   }
   function stopSpeaking() {
@@ -649,6 +706,7 @@
     if (r.status !== 200) return null;
     try {
       const buf = await ac.decodeAudioData(await r.arrayBuffer());
+      await applySpeaker();
       return await new Promise(res => {
         const src = ac.createBufferSource(); src.buffer = buf; src.connect(S.out);
         const fin = ok => { if (S.playing && S.playing.src === src) S.playing = null; res(ok); };
@@ -677,13 +735,14 @@
     if (S.mic) return S.mic;
     const ac = ensureAudio(); if (!ac) throw new Error("Web Audio unavailable");
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("microphone API unavailable");
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    const want = (S.settings && S.settings.mic_device) || "";
+    const stream = await DEV.getMic(want);
     const src = ac.createMediaStreamSource(stream);
     const an = ac.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0.55;
     const proc = ac.createScriptProcessor(2048, 1, 1); const mute = ac.createGain(); mute.gain.value = 0;
     src.connect(an); src.connect(proc); proc.connect(mute); mute.connect(ac.destination);
     proc.onaudioprocess = e => onFrame(e.inputBuffer.getChannelData(0), ac.sampleRate);
-    S.mic = { stream, src, an, proc, mute }; return S.mic;
+    S.mic = { stream, src, an, proc, mute, want }; return S.mic;
   }
   function releaseMic() {
     const m = S.mic; if (!m) return; S.mic = null;
@@ -1359,6 +1418,10 @@
     setInterval(loadSettings, 60000);
     setInterval(() => { if (TM.server && !EV.live) timersSync(); }, 30000);
     window.addEventListener("focus", () => { loadSettings(); if (TM.server) timersSync(); });
+    if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener("devicechange", () => {
+      applySpeaker(true);
+      if (S.mic && (S.mic.want || S.mic.stream.getAudioTracks().every(t => t.readyState === "ended"))) reopenMic();
+    });
   }
   setInterval(() => { tickTimers(); maybeSleep(); }, 1000);
   relayout();

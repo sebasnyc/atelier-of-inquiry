@@ -320,6 +320,12 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
     def _loopback(url: QUrl) -> bool:
         return url.scheme() in ("http", "https") and (url.host() or "").lower().strip("[]") in ("127.0.0.1", "localhost", "::1")
 
+    own_port = QUrl(base_url).port()
+
+    def _own(url: QUrl) -> bool:
+        # mic access (which also unlocks device labels and setSinkId speaker choice) only for the app's own server
+        return _loopback(url) and url.port() == own_port
+
     class _AtelierPage(QWebEnginePage):
         def __init__(self, *a) -> None:
             super().__init__(*a)
@@ -329,11 +335,11 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
                 self.featurePermissionRequested.connect(self._on_feature)
 
         def _on_permission(self, perm) -> None:
-            ok = perm.permissionType() == QWebEnginePermission.PermissionType.MediaAudioCapture and _loopback(perm.origin())
+            ok = perm.permissionType() == QWebEnginePermission.PermissionType.MediaAudioCapture and _own(perm.origin())
             perm.grant() if ok else perm.deny()
 
         def _on_feature(self, origin: QUrl, feature) -> None:
-            ok = feature == QWebEnginePage.Feature.MediaAudioCapture and _loopback(origin)
+            ok = feature == QWebEnginePage.Feature.MediaAudioCapture and _own(origin)
             pol = QWebEnginePage.PermissionPolicy
             self.setFeaturePermission(origin, feature, pol.PermissionGrantedByUser if ok else pol.PermissionDeniedByUser)
 

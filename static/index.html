@@ -3251,6 +3251,16 @@
             </div>
 
             <div class="set-sec">
+              <h4>Audio devices <span><button type="button" class="btn" id="atelierDevRefresh">Refresh</button></span></h4>
+              <div class="set-row"><span>Microphone</span><select data-k="mic_device" id="atelierMicDevice"><option value="">System default</option></select></div>
+              <div class="set-row"><span></span><div style="display:flex;gap:8px;align-items:center;"><button type="button" class="btn" id="atelierMicTest">Test mic</button><span style="flex:1;height:6px;border:1px solid var(--rule);border-radius:3px;overflow:hidden;"><i id="atelierMicMeter" style="display:block;height:100%;width:0;background:var(--sage);transition:width 80ms linear;"></i></span></div></div>
+              <div class="set-row"><span>Speaker</span><select data-k="speaker_device" id="atelierSpeakerDevice"><option value="">System default</option></select></div>
+              <div class="set-row"><span></span><div><button type="button" class="btn" id="atelierSpeakerTest">Test speaker</button></div></div>
+              <p class="set-hint" id="atelierDevHint">Used by the studio and the floating orb. The Browser voice and Browser speech ears can't be routed — they always use the Windows default devices.</p>
+              <div class="set-test" id="atelierDevOut"></div>
+            </div>
+
+            <div class="set-sec">
               <h4>Presence</h4>
               <div class="set-row"><span>Speak replies</span><label class="atelier-toggle"><input type="checkbox" data-k="speak_replies" /><span>read answers aloud</span></label></div>
               <div class="set-row"><span>Replies</span><div class="seg">
@@ -9186,14 +9196,65 @@
         box.hidden = false;
       }
 
+      /* ---------- audio devices (settings mic_device / speaker_device hold a label; "" = system default) ---------- */
+      const DEV = {
+        unlocked: false,
+        async list(kind) {
+          const md = navigator.mediaDevices; if (!md || !md.enumerateDevices) return [];
+          const raw = async () => (await md.enumerateDevices()).filter(d => d.kind === kind);
+          let ds = await raw();
+          if (ds.some(d => !d.label) && !DEV.unlocked && md.getUserMedia) {
+            DEV.unlocked = true;
+            try { const s = await md.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop()); ds = await raw(); } catch {}
+          }
+          return ds.filter(d => d.deviceId && d.deviceId !== "default" && d.deviceId !== "communications");
+        },
+        async find(kind, want) {
+          if (!want) return "";
+          const ds = await DEV.list(kind).catch(() => []);
+          const d = ds.find(x => x.label === want) || ds.find(x => x.deviceId === want);
+          return d ? d.deviceId : "";
+        },
+        canSink: () => !!((window.AudioContext && "setSinkId" in AudioContext.prototype) || (window.HTMLMediaElement && "setSinkId" in HTMLMediaElement.prototype)),
+        async getMic(want) {
+          const base = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+          const id = await DEV.find("audioinput", want);
+          if (id) { try { return await navigator.mediaDevices.getUserMedia({ audio: { ...base, deviceId: { exact: id } } }); } catch {} }
+          return navigator.mediaDevices.getUserMedia({ audio: base });
+        },
+      };
+      function applySpeaker(force) {
+        S.sinkP = (S.sinkP || Promise.resolve()).then(() => routeSpeaker(force)).catch(() => { S.sinkWant = null; })
+          .then(() => { if (S.sinkEl && S.sinkEl.paused) S.sinkEl.play().catch(() => {}); });
+        return S.sinkP;
+      }
+      async function routeSpeaker(force) {
+        const ac = S.ac; if (!ac) return;
+        const want = (S.settings && S.settings.speaker_device) || "";
+        if (!force && S.sinkWant === want) return;
+        S.sinkWant = want;
+        const id = await DEV.find("audiooutput", want);
+        if (typeof ac.setSinkId === "function") { if ((ac.sinkId || "") !== id) await ac.setSinkId(id); return; }
+        if (!window.HTMLMediaElement || !("setSinkId" in HTMLMediaElement.prototype)) return;
+        if (!S.sinkEl) {
+          if (!id) return;
+          const dest = ac.createMediaStreamDestination();
+          S.sinkEl = new Audio(); S.sinkEl.srcObject = dest.stream;
+          S.bus.disconnect(); S.bus.connect(dest);
+        }
+        await S.sinkEl.setSinkId(id);
+      }
+
       /* ---------- audio context & output ---------- */
       function ensureAudio() {
         if (!S.ac) {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return null;
           S.ac = new AC();
+          S.bus = S.ac.createGain(); S.bus.connect(S.ac.destination);
           S.out = S.ac.createAnalyser(); S.out.fftSize = 512; S.out.smoothingTimeConstant = 0.6;
-          S.out.connect(S.ac.destination);
+          S.out.connect(S.bus);
+          applySpeaker();
         }
         if (S.ac.state === "suspended") S.ac.resume().catch(() => {});
         return S.ac;
@@ -9207,7 +9268,7 @@
           o.type = "sine"; o.frequency.value = f;
           const st = t0 + i * 0.11;
           g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(0.12, st + 0.015); g.gain.exponentialRampToValueAtTime(0.0008, st + 0.55);
-          o.connect(g); g.connect(ac.destination); o.start(st); o.stop(st + 0.6);
+          o.connect(g); g.connect(S.bus || ac.destination); o.start(st); o.stop(st + 0.6);
         });
       }
       function stopSpeaking() {
@@ -9247,6 +9308,7 @@
         if (r.status !== 200) return null;
         try {
           const buf = await ac.decodeAudioData(await r.arrayBuffer());
+          await applySpeaker();
           return await new Promise(res => {
             const src = ac.createBufferSource(); src.buffer = buf; src.connect(S.out);
             const fin = ok => { if (S.playing && S.playing.src === src) S.playing = null; res(ok); };
@@ -9282,15 +9344,21 @@
         if (S.mic) return S.mic;
         const ac = ensureAudio(); if (!ac) throw new Error("Web Audio unavailable");
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("microphone API unavailable");
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        const want = (S.settings && S.settings.mic_device) || "";
+        const stream = await DEV.getMic(want);
         const src = ac.createMediaStreamSource(stream);
         const an = ac.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0.55;
         const proc = ac.createScriptProcessor(2048, 1, 1);
         const mute = ac.createGain(); mute.gain.value = 0;
         src.connect(an); src.connect(proc); proc.connect(mute); mute.connect(ac.destination);
         proc.onaudioprocess = e => onFrame(e.inputBuffer.getChannelData(0), ac.sampleRate);
-        S.mic = { stream, src, an, proc, mute };
+        S.mic = { stream, src, an, proc, mute, want };
         return S.mic;
+      }
+      function reopenMic() {
+        if (!S.mic || S.capture) return;
+        releaseMic();
+        if (S.handsFree) ensureMic().catch(e => toast("Microphone unavailable: " + (e.message || e.name)));
       }
       function releaseMic() {
         const m = S.mic; if (!m) return;
@@ -9644,6 +9712,8 @@
         if (st.ears_provider) S.ears = st.ears_provider;
         if (st.voice_provider) S.voice = st.voice_provider;
         if (st.site_url) S.siteUrl = st.site_url;
+        if (typeof st.speaker_device === "string") applySpeaker();
+        if (typeof st.mic_device === "string" && S.mic && S.mic.want !== st.mic_device) reopenMic();
         if (fromServer) {
           if (typeof st.speak_replies === "boolean") setSpeak(st.speak_replies, false);
           if (typeof st.hands_free === "boolean" && st.hands_free !== S.handsFree) setHandsFree(st.hands_free, false);
@@ -9742,10 +9812,70 @@
         const val = k => { const r = f.querySelector(`[data-k="${k}"]:checked`) || f.querySelector(`select[data-k="${k}"]`); return r ? r.value : ""; };
         f.querySelectorAll(".set-sub[data-when]").forEach(el => { const [k, v] = el.dataset.when.split("="); el.classList.toggle("on", val(k) === v); });
       }
+      const DEV_HINT = "Used by the studio and the floating orb. The Browser voice and Browser speech ears can't be routed — they always use the Windows default devices.";
+      function devOptions(sel, word, ds, keep) {
+        if (!sel) return;
+        const cur = keep == null ? sel.value : keep;
+        let seen = !cur;
+        const opts = [`<option value="">System default</option>`].concat(ds.map((d, i) => {
+          const v = d.label || d.deviceId; if (v === cur) seen = true;
+          return `<option value="${esc(v)}">${esc(d.label || `${word} ${i + 1}`)}</option>`;
+        }));
+        if (!seen) opts.push(`<option value="${esc(cur)}">${esc(cur)} (not connected)</option>`);
+        sel.innerHTML = opts.join(""); sel.value = cur;
+      }
+      async function refreshDevices() {
+        const ms = $("atelierMicDevice"), ss = $("atelierSpeakerDevice"); if (!ms || !ss) return;
+        S.devIn = await DEV.list("audioinput").catch(() => []);
+        S.devOut = await DEV.list("audiooutput").catch(() => []);
+        devOptions(ms, "Microphone", S.devIn); devOptions(ss, "Speaker", S.devOut);
+        const sink = DEV.canSink();
+        ss.disabled = !sink; $("atelierSpeakerTest").disabled = !sink;
+        $("atelierDevHint").textContent = DEV_HINT + (sink ? "" : " Speaker choice isn't supported in this web view, so replies play on the Windows default output.");
+      }
+      function devNote(msg, bad) { const o = $("atelierDevOut"); if (o) { o.textContent = msg; o.className = "set-test" + (bad ? " bad" : msg.startsWith("✓") ? " ok" : ""); } }
+      async function testSpeaker() {
+        const want = $("atelierSpeakerDevice").value;
+        const n = Math.round(TARGET_SR * 0.6), pcm = new Int16Array(n);
+        for (let i = 0; i < n; i++) { const t = i / TARGET_SR; pcm[i] = Math.sin(2 * Math.PI * 880 * t) * Math.min(1, t * 50, (0.6 - t) * 12) * 0.25 * 0x7fff; }
+        const url = URL.createObjectURL(wav([pcm], n)), a = new Audio(url);
+        a.onended = () => URL.revokeObjectURL(url);
+        try {
+          if (want) {
+            const id = await DEV.find("audiooutput", want);
+            if (!id) throw new Error("that speaker isn't connected");
+            if (typeof a.setSinkId !== "function") throw new Error("speaker choice isn't supported here");
+            await a.setSinkId(id);
+          }
+          await a.play(); devNote("✓ test tone on " + (want || "the system default"));
+        } catch (e) { URL.revokeObjectURL(url); devNote("✗ " + (e.message || e.name), true); }
+      }
+      async function testMic() {
+        if (S.micTest) { S.micTest = false; return; }
+        const ac = ensureAudio(), bar = $("atelierMicMeter"); if (!ac || !bar) return;
+        let stream;
+        try { stream = await DEV.getMic($("atelierMicDevice").value); } catch (e) { devNote("✗ microphone: " + (e.message || e.name), true); return; }
+        const src = ac.createMediaStreamSource(stream), an = ac.createAnalyser(); an.fftSize = 1024; src.connect(an);
+        const buf = new Float32Array(an.fftSize), end = performance.now() + 5000; let peak = 0;
+        S.micTest = true; devNote("speak now — " + ((stream.getAudioTracks()[0] || {}).label || "microphone"));
+        const tick = () => {
+          an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+          const lv = Math.min(1, Math.sqrt(s / buf.length) * 8); peak = Math.max(peak, lv);
+          bar.style.width = Math.round(lv * 100) + "%";
+          if (S.micTest && performance.now() < end) { requestAnimationFrame(tick); return; }
+          S.micTest = false; bar.style.width = "0";
+          try { src.disconnect(); } catch {}
+          stream.getTracks().forEach(t => t.stop());
+          devNote(peak > 0.08 ? "✓ heard you" : "✗ barely any sound — check the microphone", peak <= 0.08);
+        };
+        tick();
+      }
       function fillForm(st) {
         const f = form(); if (!f) return;
         const vs = $("atelierSystemVoices");
         if (vs && Array.isArray(st.system_voices)) vs.innerHTML = `<option value="">Auto (prefers en-GB)</option>` + st.system_voices.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+        if ("mic_device" in st) devOptions($("atelierMicDevice"), "Microphone", S.devIn || [], st.mic_device || "");
+        if ("speaker_device" in st) devOptions($("atelierSpeakerDevice"), "Speaker", S.devOut || [], st.speaker_device || "");
         f.querySelectorAll("[data-k]").forEach(el => {
           const k = el.dataset.k; if (!(k in st)) return;
           if (el.type === "radio") el.checked = String(st[k]) === el.value;
@@ -9765,6 +9895,7 @@
           } else if (!has && fg) { fg.remove(); el.style.width = ""; }
         });
         syncSubs();
+        refreshDevices();
       }
       function collect() {
         const f = form(), patch = {};
@@ -10045,6 +10176,14 @@
         $("atelierSettingsSave").addEventListener("click", saveForm);
         form().addEventListener("change", syncSubs);
         form().querySelectorAll("[data-test]").forEach(b => b.addEventListener("click", () => runTest(b.dataset.test)));
+        $("atelierDevRefresh").addEventListener("click", () => { DEV.unlocked = false; refreshDevices(); });
+        $("atelierMicTest").addEventListener("click", testMic);
+        $("atelierSpeakerTest").addEventListener("click", testSpeaker);
+        if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener("devicechange", () => {
+          applySpeaker(true);
+          if (S.mic && (S.mic.want || S.mic.stream.getAudioTracks().every(t => t.readyState === "ended"))) reopenMic();
+          if ($("atelierSettingsBackdrop")?.classList.contains("open")) refreshDevices();
+        });
         $("atelierCardClose").addEventListener("click", () => { $("atelierCard").hidden = true; });
         $("atelierCardBody").addEventListener("click", e => { const c = e.target.closest(".cite"); if (c && typeof openReader === "function") openReader(Number(c.dataset.paper), c.dataset.page ? Number(c.dataset.page) : null, "text"); });
         $("atelierTimers").addEventListener("click", e => { const chip = e.target.closest(".timer-chip"); if (e.target.tagName === "BUTTON" && chip) cancelTimer(chip.dataset.id); });

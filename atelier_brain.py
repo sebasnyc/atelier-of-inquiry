@@ -59,6 +59,8 @@ DEFAULTS: dict[str, Any] = {
     "hands_free": False,
     "reply_mode": "both",
     "mic_mode": "toggle",
+    "mic_device": "",
+    "speaker_device": "",
     "wake_word": "atelier",
     "city": "New York",
     "units": "F",
