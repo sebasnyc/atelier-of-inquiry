@@ -769,6 +769,14 @@ class Scheduler:
             conn.commit()
             if not self._wrapped(conn):
                 publish("bubble", "Evening. Shall I close out the day? Say “wrap up” and I'll file it in today's note.", speak=True, kind="wrap_nudge")
+        if "memory" not in self.busy:
+            try:
+                import atelier_memory
+
+                if atelier_memory.should_run():
+                    self._bg("memory", atelier_memory.quiet_job)
+            except ImportError:
+                pass
 
     def _wrapped(self, conn: sqlite3.Connection) -> bool:
         try:
