@@ -295,7 +295,7 @@
   let toastT = 0;
   const micErr = e => {
     const n = (e && e.name) || "";
-    if (/NotAllowed|Security|Permission/.test(n)) return "Microphone access is blocked — allow it in Windows privacy settings.";
+    if (/NotAllowed|Security|Permission/.test(n)) return "Microphone access is blocked. Turn on Windows Settings → Privacy & security → Microphone → Let desktop apps access your microphone.";
     if (/NotFound|Overconstrained/.test(n)) return "No microphone found — plug one in or pick one in Settings → Audio devices.";
     if (/NotReadable|Abort/.test(n)) return "The microphone is busy in another app.";
     return "Microphone unavailable" + (e && e.message ? ": " + e.message : ".");
@@ -851,10 +851,14 @@
     } catch (e) { err = e.message; }
     S.transcribing = false;
     if (!text) {
-      if (cap.fromVad && !S.win) { setMode("rest"); return; }
+      if (cap.fromVad && !S.win) {
+        if (err && err !== S.lastEarsErr) { S.lastEarsErr = err; toast(S.earsReady === false ? "I hear you, but speech-to-text isn't working. Pick an option in Settings → Ears." : "I hear you, but couldn't transcribe (" + clip(err, 80) + ")."); }
+        setMode("rest"); return;
+      }
       if (err) toast(S.earsReady === false ? "I couldn't transcribe that — pick a working option in Settings → Ears." : "I couldn't transcribe that (" + clip(err, 80) + ").");
       setMode(S.win ? "listening" : "rest"); return;
     }
+    S.lastEarsErr = "";
     handleUtterance(text, cap);
   }
   function browserRecognize(live) {

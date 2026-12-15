@@ -440,7 +440,7 @@ def fish_diagnose() -> str:
 
 def _fish_tts(text: str, s: dict[str, Any], model: str | None = None) -> tuple[bytes, str] | None:
     key = brain.get_secret("fish_api_key")
-    model = model or s.get("fish_model") or "s2.1-pro-free"
+    model = model or s.get("fish_model") or "s2-pro"
     voice = s.get("fish_voice") or ""
     FISH_LAST_ERROR["text"], FISH_LAST_ERROR["status"] = "", 0
     if not key:

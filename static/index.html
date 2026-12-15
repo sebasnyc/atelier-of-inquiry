@@ -3324,7 +3324,6 @@
                 <div class="set-row"><span>Pace</span><input type="range" min="-5" max="5" step="1" data-k="voice_rate" /></div>
               </div>
               <div class="set-sub" data-when="voice_provider=fish">
-                <div class="set-row"><span>Model</span><select data-k="fish_model"><option value="s2.1-pro-free">s2.1-pro-free (free)</option><option value="s3-pro-free">s3-pro-free (free)</option><option value="s2.1-pro">s2.1-pro (paid)</option><option value="s2-pro">s2-pro (paid)</option><option value="s3-pro">s3-pro (paid)</option></select></div>
                 <div class="set-row"><span>Voice ID</span><input type="text" data-k="fish_voice" placeholder="reference id (optional)" /></div>
                 <div class="set-row"><span>API key</span><input type="password" data-secret="fish_api_key" autocomplete="off" /></div>
               </div>
@@ -3379,7 +3378,7 @@
 
             <div class="set-sec">
               <details class="set-adv">
-                <summary><h4>Advanced <span>hotkeys · check-ins · website</span></h4></summary>
+                <summary><h4>Advanced <span>hotkeys · check-ins · voice model · website</span></h4></summary>
                 <div class="set-adv-body">
                   <div class="set-row"><span>Orb hotkey</span><input type="text" data-k="hotkey" placeholder="Win+Alt+A" /></div>
                   <div class="set-row"><span>Screen hotkey</span><input type="text" data-k="screen_hotkey" placeholder="Win+Alt+S" /></div>
@@ -3387,6 +3386,7 @@
                   <div class="set-row"><span>Evening wrap-up</span><div style="display:flex;gap:8px;align-items:center;"><label class="atelier-toggle"><input type="checkbox" data-k="evening_nudge" /><span>nudge at</span></label><input type="text" data-k="wrap_time" placeholder="21:30" style="width:72px;" aria-label="Evening wrap-up time" /></div></div>
                   <div class="set-row"><span>arXiv watch</span><div style="display:flex;gap:8px;align-items:center;"><label class="atelier-toggle"><input type="checkbox" data-k="arxiv_watch" /><span>check daily at</span></label><input type="text" data-k="arxiv_time" placeholder="06:00" style="width:72px;" aria-label="arXiv watch time" /></div></div>
                   <div class="set-row"><span>Notifications</span><label class="atelier-toggle"><input type="checkbox" data-k="toasts" /><span>Windows toasts while the orb is hidden</span></label></div>
+                  <div class="set-row"><span>Fish Audio model</span><select data-k="fish_model"><option value="s2.1-pro-free">s2.1-pro-free (free)</option><option value="s3-pro-free">s3-pro-free (free)</option><option value="s2.1-pro">s2.1-pro (paid)</option><option value="s2-pro">s2-pro (paid)</option><option value="s3-pro">s3-pro (paid)</option></select></div>
                   <div class="set-row"><span>Website</span><input type="url" data-k="site_url" placeholder="https://sebasnyc.github.io/atelier-of-inquiry/" /></div>
                   <p class="set-hint">Times are 24-hour. Hotkey changes take effect the next time Atelier starts.</p>
                 </div>
@@ -9663,6 +9663,13 @@
       }
 
       /* ---------- microphone, VAD & WAV ---------- */
+      const atelierMicErr = e => {
+        const n = (e && e.name) || "";
+        if (/NotAllowed|Security|Permission/.test(n)) return "Microphone access is blocked. Turn on Windows Settings → Privacy & security → Microphone → Let desktop apps access your microphone.";
+        if (/NotFound|Overconstrained/.test(n)) return "No microphone found. Plug one in or pick one in Settings → Audio devices.";
+        if (/NotReadable|Abort/.test(n)) return "The microphone is busy in another app.";
+        return "Microphone unavailable" + (e && e.message ? ": " + e.message : ".");
+      };
       async function ensureMic() {
         if (S.mic) return S.mic;
         const ac = ensureAudio(); if (!ac) throw new Error("Web Audio unavailable");
@@ -9681,7 +9688,7 @@
       function reopenMic() {
         if (!S.mic || S.capture) return;
         releaseMic();
-        if (S.handsFree) ensureMic().catch(e => toast("Microphone unavailable: " + (e.message || e.name)));
+        if (S.handsFree) ensureMic().catch(e => toast(atelierMicErr(e)));
       }
       function releaseMic() {
         const m = S.mic; if (!m) return;
@@ -9749,7 +9756,7 @@
         if (S.ears === "off") { toast("Ears are off — choose a transcription option in Settings."); return; }
         if (S.ears === "browser") { browserRecognize(); return; }
         if (S.mode === "speaking") stopSpeaking();
-        try { await ensureMic(); } catch (e) { toast("Microphone unavailable: " + (e.message || e.name)); setMode("rest"); return; }
+        try { await ensureMic(); } catch (e) { toast(atelierMicErr(e)); setMode("rest"); return; }
         const pre = opts.fromVad ? S.preroll.slice() : [];
         S.capture = { ...opts, chunks: pre, len: pre.reduce((a, c) => a + c.length, 0), voiced: opts.fromVad ? 120 : 0, quiet: 0 };
         if (!opts.fromVad) chime("wake");
@@ -9785,11 +9792,15 @@
         } catch (e) { err = e.message; }
         S.transcribing = false;
         if (!text) {
-          if (cap.fromVad && !S.win) { setMode("rest"); return; }
+          if (cap.fromVad && !S.win) {
+            if (err && err !== S.lastEarsErr) { S.lastEarsErr = err; toast("I hear you, but couldn't transcribe: " + err); }
+            setMode("rest"); return;
+          }
           if (err) { toast("Ears: " + err + (S.earsReady === false ? " — choose Groq or a local server in Settings → Ears." : "")); aiLine("I couldn't hear that — my ears need setting up (Settings → Ears)."); }
           setMode(S.win ? "listening" : "rest");
           return;
         }
+        S.lastEarsErr = "";
         handleUtterance(text, cap);
       }
       function browserRecognize() {
@@ -10129,7 +10140,7 @@
         const cb = $("atelierHandsFree");
         if (on && (S.ears === "browser" || S.ears === "off")) { toast("Hands-free needs Whisper or a transcription provider (Settings → Ears)."); on = false; }
         if (on) {
-          try { await ensureMic(); } catch (e) { toast("Microphone unavailable: " + (e.message || e.name)); on = false; }
+          try { await ensureMic(); } catch (e) { toast(atelierMicErr(e)); on = false; }
           if (on && S.ac && S.ac.state === "suspended") {
             setMode("rest", "click anywhere to wake the microphone");
             const wake = () => { S.ac.resume().then(() => setMode(S.mode)); document.removeEventListener("pointerdown", wake, true); document.removeEventListener("keydown", wake, true); };

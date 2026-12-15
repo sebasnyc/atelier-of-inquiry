@@ -44,6 +44,8 @@ a = Analysis(
         "atelier_extract",
         "atelier_scheduler",
         "psutil",
+        "faster_whisper",
+        "ctranslate2",
         "keyring",
         "keyring.backends",
         "keyring.backends.Windows",

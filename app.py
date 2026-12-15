@@ -306,6 +306,10 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
     web_profile.setPersistentStoragePath(str(profile_path))
     web_profile.setCachePath(str(profile_path / "cache"))
     web_profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.DiskHttpCache)
+    try:  # Qt 6.8+ remembers past mic decisions on disk; always ask our handler so a stale "no" can't stick
+        web_profile.setPersistentPermissionsPolicy(QWebEngineProfile.PersistentPermissionsPolicy.AskEveryTime)
+    except AttributeError:
+        pass
     try:
         from PySide6.QtWebEngineCore import QWebEngineSettings
         web_profile.settings().setAttribute(QWebEngineSettings.WebAttribute.PlaybackRequiresUserGesture, False)

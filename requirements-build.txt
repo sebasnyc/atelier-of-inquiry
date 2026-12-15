@@ -1,3 +1,4 @@
 -r requirements.txt
 pyinstaller>=6.10.0
 pillow>=10.0.0
+faster-whisper>=1.0.0  # built-in speech-to-text, so the mic works offline out of the box

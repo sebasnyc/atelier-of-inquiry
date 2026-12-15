@@ -57,7 +57,7 @@ DEFAULTS: dict[str, Any] = {
     "voice_provider": "system",
     "system_voice": "",
     "voice_rate": 0,
-    "fish_model": "s2.1-pro-free",
+    "fish_model": "s2-pro",
     "fish_voice": "",
     "speak_replies": True,
     "hands_free": False,
