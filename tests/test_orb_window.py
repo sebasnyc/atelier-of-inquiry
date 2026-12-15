@@ -1,6 +1,10 @@
+import tempfile
 import unittest
+from pathlib import Path
 
 import app
+import atelier_brain
+import server
 
 
 class OrbWindowTest(unittest.TestCase):
@@ -23,6 +27,43 @@ class OrbWindowTest(unittest.TestCase):
         got = app.mask_rects([[-10, 600, 100, 200], ["x", 1, 2, 3], [10, 10, 0, 5], [370, 0, 50, 50]], 380, 680)
         self.assertEqual(got, [(0, 600, 90, 80), (370, 0, 10, 50)])
         self.assertEqual(app.mask_rects("nope", 380, 680), [])
+
+    def test_desktop_window_move_hook(self):
+        moved = []
+        old = server.DESKTOP_HOOKS.get("move")
+        server.DESKTOP_HOOKS["move"] = lambda x, y: moved.append((x, y))
+        try:
+            self.assertEqual(server._desktop_window({"action": "move", "x": 140.4, "y": 512.8}), {"ok": True})
+            self.assertEqual(moved, [(140, 513)])
+            bad = server._desktop_window({"action": "move", "x": 140})
+            self.assertFalse(bad["ok"])
+        finally:
+            if old is None:
+                server.DESKTOP_HOOKS.pop("move", None)
+            else:
+                server.DESKTOP_HOOKS["move"] = old
+
+    def test_companion_avatar_settings_and_persona(self):
+        old_path = atelier_brain.SETTINGS_PATH
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                atelier_brain.SETTINGS_PATH = Path(tmp) / "companion_settings.json"
+                st = atelier_brain.save_settings({"companion_avatar": "orb", "companion_roam": False})
+                self.assertEqual(st["companion_avatar"], "orb")
+                self.assertIs(st["companion_roam"], False)
+                st2 = atelier_brain.save_settings({"companion_avatar": "girl", "companion_roam": True})
+                self.assertEqual(st2["companion_avatar"], "girl")
+                self.assertIs(st2["companion_roam"], True)
+                with self.assertRaises(ValueError):
+                    atelier_brain.save_settings({"companion_avatar": "invalid"})
+        finally:
+            atelier_brain.SETTINGS_PATH = old_path
+
+        prompt = atelier_brain.persona_prompt({})
+        self.assertIn("Better counsel first", prompt)
+        self.assertIn("not subservient", prompt)
+        self.assertTrue((Path(server.STATIC_DIR) / "atelier_girl.js").is_file())
+        self.assertTrue((Path(server.STATIC_DIR) / "art" / "atelier_girl.png").is_file())
 
 
 if __name__ == "__main__":

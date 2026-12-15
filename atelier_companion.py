@@ -359,7 +359,10 @@ def _persona(conn: sqlite3.Connection, agent_on: bool = False, query: str = "") 
     try:
         return brain.persona_prompt(ctx)
     except Exception:
-        return "You are Atelier (one word), the resident intelligence of the Atelier of Inquiry. Be calm, precise and brief."
+        return (
+            "You are Atelier (one word), the resident keeper of the Atelier of Inquiry. "
+            "Have dry wit, playful poise, and independent judgment — never grovel, and suggest a better path whenever you spot one."
+        )
 
 
 # -------------------------- individual skills ------------------------------
@@ -408,15 +411,15 @@ def sk_help(conn, text, low, m):
 
 def sk_wake(conn, text, low, m):
     n = _name()
-    return Out("wake", f"Yes{', ' + n if n else ''}?")
+    return Out("wake", f"I'm here{', ' + n if n else ''}. What are we pulling apart?")
 
 
 def sk_sleep(conn, text, low, m):
-    return Out("sleep", "Resting. Say my name when you need me.", ui_actions=[{"type": "sleep"}])
+    return Out("sleep", "Stepping back into the margins. Call my name when you want another pair of eyes.", ui_actions=[{"type": "sleep"}])
 
 
 def sk_mute(conn, text, low, m):
-    return Out("mute", "I'll keep to text for now.", ui_actions=[{"type": "mute"}])
+    return Out("mute", "Muted. I'll pass notes quietly in text.", ui_actions=[{"type": "mute"}])
 
 
 def sk_unmute(conn, text, low, m):

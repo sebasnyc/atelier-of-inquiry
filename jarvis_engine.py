@@ -674,9 +674,8 @@ def execute_confirmed_action(conn: sqlite3.Connection, action: str, params: dict
 def _offline_answer(message: str, query: str, paper_hits: list[dict[str, Any]], vault_hits: list[dict[str, Any]], lib_n: int, why: str) -> str:
     if _SMALLTALK_RE.match(message):
         return (
-            "Hey. My language model isn't running right now, so I can only search, not chat. "
-            f"Ask me about something in your {lib_n}-item library or your notes and I'll pull the most relevant passages, "
-            "or say \"remember …\" / \"remind me to …\".\n\n" + why
+            "I'm half offline — the language model isn't running right now, so I can hunt passages cleanly, not improvise small talk. "
+            f"Throw a topic from your {lib_n}-item archive or your notes at me, or switch a brain on in Settings when you want a real sparring partner.\n\n" + why
         )
     if not paper_hits and not vault_hits:
         return f"I couldn't find anything in your library or notes that matches \"{query or message}\".\n\n" + why
