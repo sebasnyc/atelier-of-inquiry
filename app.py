@@ -906,6 +906,15 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
         except Exception as exc:
             print(f"[app] quick tools: {exc}")
     # --- end r2-presence ---
+    # --- r2-desk: command palette (Ctrl+Space), text actions (Win+Alt+T), clipboard history, focus ledger ---
+    desk_tools: dict = {}
+    try:
+        import atelier_deskqt
+        desk_tools = atelier_deskqt.install(qapp, base_url, bridge, GlobalHotkey,
+                                            lambda parent: _AtelierPage(web_profile, parent), _bring_hwnd_front)
+    except Exception as exc:
+        print(f"[app] desk tools: {exc}")
+    # --- end r2-desk ---
 
     def route(h: str) -> None:
         h = (h or "").strip()
@@ -1024,6 +1033,7 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
         tray.activated.connect(_activated)
         tray.show()
         taken = [s for s, ok in ((hk_spec, hotkey_ok), (shk_spec, screen_hotkey_ok)) if not ok]
+        taken += desk_tools.get("taken", [])  # r2-desk
         if os.name == "nt" and taken:
             keys = " and ".join(taken)
             QTimer.singleShot(4000, lambda: tray.showMessage(

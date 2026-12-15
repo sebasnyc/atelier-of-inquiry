@@ -72,6 +72,13 @@ def start_companion_services() -> None:
     except Exception as exc:
         print(f"[server] wake brain: {exc}")
     atelier_health_api.install()  # r2-health: scrubber, local-only guard, error log, upkeep thread
+    # --- r2-desk: phone push listens to reminders/timers/brief (sends nothing unless configured) ---
+    try:
+        import atelier_push
+        atelier_push.attach()
+    except Exception as exc:
+        print(f"[server] push: {exc}")
+    # --- end r2-desk ---
 
 
 def _timer_op(body: dict[str, Any]) -> tuple[dict[str, Any], int]:
@@ -412,6 +419,19 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                 self._send_json(res[0], status=res[1])
                 return
         # --- end r2-cmds ---
+
+        # --- r2-desk: palette page and the local-only desk API ---
+        if path == "/palette.html":
+            self._send_file(STATIC_DIR / path.lstrip("/"), "text/html; charset=utf-8")
+            return
+        if path.startswith("/api/desk/"):
+            if not self._local():
+                return
+            import atelier_desk
+            res, code = atelier_desk.api_get(path, qs)
+            self._send_json(res, status=code)
+            return
+        # --- end r2-desk ---
 
         if path == "/" or path == "/index.html":
             self._send_file(STATIC_DIR / "index.html", "text/html; charset=utf-8")
@@ -997,6 +1017,16 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             return
         if self._health_api("POST", body if isinstance(body, dict) else {}):  # r2-health
             return
+
+        # --- r2-desk: local-only desk API ---
+        if self.path.startswith("/api/desk/"):
+            if not self._local():
+                return
+            import atelier_desk
+            res, code = atelier_desk.api_post(self.path.split("?", 1)[0], body if isinstance(body, dict) else {})
+            self._send_json(res, status=code)
+            return
+        # --- end r2-desk ---
 
         if self.path == "/api/fish/agent/session":
             status, d = atelier_voice.fish_agent_session()

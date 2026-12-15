@@ -46,6 +46,8 @@ a = Analysis(
         # r2-agent
         "atelier_agent", "atelier_agent_api", "atelier_agent_guard", "atelier_query", "atelier_toolpick",
         "atelier_trust", "atelier_wakebrain", "atelier_web",
+        # r2-desk
+        "atelier_desk", "atelier_uia", "atelier_clipboard", "atelier_focus", "atelier_push", "atelier_mcpc", "atelier_deskqt",
         "psutil",
         "faster_whisper",
         "ctranslate2",

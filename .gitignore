@@ -38,3 +38,10 @@ versions/
 privacy.json
 setup_state.json
 safe_start.json
+# Desk tools (r2-desk): clipboard history, focus ledger, push topic, MCP servers (local only)
+desk_settings.json
+.desk_secrets.json
+desk_local.sqlite
+desk_local.sqlite-wal
+desk_local.sqlite-shm
+mcp_servers.json
