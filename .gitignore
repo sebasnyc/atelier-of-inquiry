@@ -12,3 +12,5 @@ Thumbs.db
 companion_settings.json
 .companion_secrets.json
 WebProfile/
+papers_db.sqlite-wal
+papers_db.sqlite-shm

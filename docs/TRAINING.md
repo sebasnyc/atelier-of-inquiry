@@ -1,0 +1,118 @@
+# Training local models on the Atelier library
+
+Atelier can turn its own database into training data and fine-tune two local models:
+
+1. **Embedder** (the search model). Learns your library's vocabulary so the right passages come back. Biggest win, cheapest to train.
+2. **Chat LLM** (small QLoRA fine-tune). Learns Atelier's habits: answer only from retrieved passages, cite `(Title, p. N)`, and say "not in the passages" instead of guessing.
+
+## Why RAG first
+
+RAG (what Atelier already does) is how facts get in: it reads the actual passages at question time, stays current when you add papers, and can cite pages. Fine-tuning does **not** reliably teach facts. It teaches style, format and what good retrieval looks like. So: keep RAG, fine-tune the embedder to retrieve better, and optionally fine-tune the LLM to use retrieval better.
+
+## The three commands
+
+```
+python scripts/export_training.py --mode embed-pairs   # then --mode sft
+python training/finetune_embedder.py
+python training/finetune_llm.py
+```
+
+Or all at once on Windows: `powershell -ExecutionPolicy Bypass -File training\run_all.ps1 -Limit 2000`
+
+Check what your machine can do first: `python training/hw.py` (both fine-tune scripts also take `--check`).
+
+## Windows PowerShell quick start
+
+```powershell
+cd $HOME\atelier-of-inquiry
+py -3.12 -m venv .venv-train
+.\.venv-train\Scripts\Activate.ps1
+# NVIDIA GPU: CUDA build of torch (pick the index matching your driver at pytorch.org)
+pip install torch --index-url https://download.pytorch.org/whl/cu124
+# no NVIDIA GPU: pip install torch
+pip install -r training\requirements-train.txt
+python training\hw.py
+
+ollama pull qwen2.5:7b                      # writes the questions/answers
+python scripts\export_training.py --mode embed-pairs --limit 2000
+python scripts\export_training.py --mode sft --limit 2000
+python training\finetune_embedder.py         # prints the ATELIER_EMBED_PATH line to paste
+python training\finetune_llm.py              # prints the `ollama create atelier-tuned -f Modelfile` line
+```
+
+Optional, NVIDIA only: install [Unsloth](https://docs.unsloth.ai) for ~2x speed, less VRAM and one-step GGUF export. WSL2 is the smoothest route on Windows; native Windows needs its listed prerequisites. Without Unsloth, `finetune_llm.py` falls back to transformers + peft + trl.
+
+## Step 1: export (`scripts/export_training.py`)
+
+Reads `papers_db.sqlite`, cleans pypdf junk (spaced letters, ligatures, hyphen breaks), drops tiny, reference-list and metadata-only chunks, dedupes, caps chunks per paper, then asks a local LLM to write questions/answers.
+
+| flag | meaning |
+|---|---|
+| `--mode embed-pairs` | `{"query","positive","paper_id","chunk_id","title","license"}` |
+| `--mode sft` | `{"messages":[system,user,assistant],"meta":{...}}`: user = question + 3 retrieved passages, assistant = cited answer. ~12% are "the passages don't answer this" examples (`--neg-frac`) |
+| `--licenses permissive\|personal` | see Licensing |
+| `--limit N`, `--domains Plasma`, `--per-paper 40` | scope |
+| `--include-vault` | add your vault notes (private) |
+| `--include-chats` | sft: add past Jarvis exchanges that look good (private) |
+| `--cite-style title\|id` | `(Title, p. N)` or Atelier's in-app `[Paper #ID, p. N]` |
+| `--model`, `--llm-url`, `--api-key` | Ollama by default; any OpenAI-compatible server via a `/v1` URL or a key (env `ATELIER_TRAIN_LLM_MODEL/URL/KEY`) |
+| `--fresh` | start over (otherwise it resumes and skips finished chunks) |
+
+Output goes to `training/data/` (gitignored): `*.train.jsonl`, `*.eval.jsonl` (~5% held out by chunk) and `*.manifest.json` (filter used, papers kept/excluded per license and why, chunks skipped, record counts per license).
+
+## Step 2: embedder (`training/finetune_embedder.py`)
+
+MultipleNegativesRankingLoss on the pairs. `--base nomic` (default, `nomic-ai/nomic-embed-text-v1.5`), `gemma` (`google/embeddinggemma-300m`, gated: accept its licence on Hugging Face and `huggingface-cli login`), `bge-small`, `minilm`, or any model path. Prints recall@10 / MRR@10 on held-out queries before and after; if "after" isn't better, keep the base model. Saves to `training/out/embedder-<base>-<date>/` and prints:
+
+```powershell
+$env:ATELIER_EMBED_PATH = "...\training\out\embedder-nomic-..."; $env:ATELIER_EMBED_PREFIX = "nomic"
+```
+
+Use `setx` (also printed) to make it permanent, then re-embed the library once: `python scripts/embed_library.py --path <that folder> --save`. Small GPU? `--cached` gives big-batch quality at low VRAM.
+
+## Step 3: chat LLM (`training/finetune_llm.py`)
+
+4-bit QLoRA. `--base qwen3-4b` (default), `llama3.2-3b`, `llama3.2-1b`, `qwen2.5-1.5b`, `qwen2.5-7b`, `llama3.1-8b`, or any HF id (`--family chatml|llama3 --params 4`). Llama models are gated on Hugging Face (accept the licence, log in). It refuses when the model won't fit (`--force` to try anyway), then writes `lora/`, a `q4_k_m` GGUF, a `Modelfile` with the right chat template, stop tokens and Atelier's system prompt, and prints:
+
+```
+cd training\out\llm-...
+ollama create atelier-tuned -f Modelfile
+```
+
+Then set Atelier's local model to `atelier-tuned`. If GGUF export fails (Unsloth needs to build llama.cpp, which needs CMake and C++ build tools on Windows) it saves `merged/` instead: Ollama can import Llama-family safetensors directly (`ollama create ... --quantize q4_K_M`); for Qwen pass `--llama-cpp <llama.cpp folder>` to convert.
+
+## Hardware tiers
+
+| VRAM (NVIDIA) | Embedder | LLM QLoRA |
+|---|---|---|
+| none / AMD / CPU | yes, slow | no: use Colab (free T4) |
+| under 4 GB | yes | no: use Colab |
+| 4-6 GB | yes | 1-1.5B, 3B is tight; or Colab |
+| 6-8 GB | yes | up to 4B (8 GB: up to 8B, tight) |
+| 12-16 GB | yes | up to 14B |
+| 24 GB+ | yes | up to ~32B |
+
+These assume Unsloth; plain transformers needs about 1.6x the VRAM. `hw.py` prints the real limit for your card.
+
+## Time (estimates, they vary a lot)
+
+- Export: about 2-6 s per chunk with `qwen2.5:7b` on a mid GPU, so 2,000 chunks takes 1-3 h. CPU-only Ollama is much slower; use `--limit` or a 3B writer model. It resumes, so stop and continue any time.
+- Embedder: 5-20 min per 10k pairs on a GPU, 1-4 h on CPU.
+- LLM: 3k examples x 2 epochs on a 4B model, about 30-90 min on an 8 GB RTX card; 1-2 h on a Colab T4.
+
+## Raspberry Pi 5 (16 GB)
+
+Can: run the tuned GGUF with Ollama (1-4B at Q4 is realistic, a few tokens/s), run the fine-tuned embedder on CPU for search, run Atelier against them. Copy the GGUF + Modelfile over and `ollama create` there.
+Can't: train. No CUDA, and CPU training is far too slow. Train on the PC or Colab, deploy to the Pi.
+
+## Licensing (read this)
+
+Not legal advice, just the rules these scripts enforce and why.
+
+- **Default `--licenses permissive`**: only CC0, public domain, CC-BY, CC-BY-SA (and MIT/Apache/BSD, if any text carries them). CC-BY needs attribution (the manifest lists what was used); CC-BY-SA may require sharing derived datasets under the same licence.
+- **arXiv default licence** (`arXiv-nonexclusive`) grants rights to arXiv only, not to you. Fine to read and to train on for yourself; **never publish weights or datasets trained on it.**
+- **OpenStax** books are CC-BY, but OpenStax's current terms say they may not be used to train LLMs. They are **always excluded**, in every mode (matched by title, venue, URL or a `no-ai-training` mark).
+- **NC** (non-commercial): personal use only, never sell or ship. **ND** (no derivatives): generated Q&A is arguably a derivative, so personal use only.
+- **unknown**: treat as all rights reserved, so personal use only.
+- **`--licenses personal`** includes everything except no-AI-training/OpenStax and prints a warning: the data and any model trained on it are **for private use only**. Same for `--include-vault` / `--include-chats` (your private notes). The manifest records `private_only`, and the fine-tune outputs carry it forward in `atelier_embed.json` / `atelier_llm.json`.
+- Base model licences apply too (Llama community licence, Gemma terms, Qwen Apache-2.0).

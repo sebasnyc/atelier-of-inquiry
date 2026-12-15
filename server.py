@@ -18,8 +18,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+import queue
+
 import atelier_brain
 import atelier_companion
+import atelier_scheduler
+import atelier_tools
 import atelier_voice
 import db
 import jarvis_engine
@@ -34,6 +38,74 @@ LOOPBACK = {"127.0.0.1", "localhost", "::1", "[::1]"}
 EXTRA_HOSTS = {h.strip().lower() for h in os.environ.get("ATELIER_ALLOW_HOSTS", "").split(",") if h.strip()}
 DESKTOP_HOOKS: dict[str, Any] = {}
 DESKTOP_ACTIONS = ("size", "drag_zone", "open", "hide", "focus")
+
+
+_SERVICES_STARTED = False
+_SERVICES_LOCK = threading.Lock()
+
+
+def start_companion_services() -> None:
+    """Idempotent: create companion tables and start the reminder/timer/brief/arXiv scheduler."""
+    global _SERVICES_STARTED
+    with _SERVICES_LOCK:
+        if _SERVICES_STARTED:
+            return
+        _SERVICES_STARTED = True
+    try:
+        with db.get_connection() as conn:
+            atelier_scheduler.ensure(conn)
+    except Exception as exc:
+        print(f"[server] scheduler tables: {exc}")
+    atelier_scheduler.start()
+
+
+def _timer_op(body: dict[str, Any]) -> tuple[dict[str, Any], int]:
+    op = str(body.get("op") or ("create" if body.get("seconds") or body.get("duration") else "list")).lower()
+    with db.get_connection() as conn:
+        if op == "create":
+            secs = body.get("seconds")
+            try:
+                secs = int(float(secs)) if secs is not None else atelier_scheduler.parse_duration(str(body.get("duration") or ""))
+            except (TypeError, ValueError):
+                secs = 0
+            if secs <= 0:
+                return {"ok": False, "error": "seconds (or duration like '10 minutes') required"}, 400
+            t = atelier_scheduler.add_timer(conn, secs, str(body.get("label") or "timer")[:60])
+            return {"ok": True, "timer": t, "timers": atelier_scheduler.list_timers(conn)}, 201
+        if op == "cancel":
+            tid = body.get("id")
+            n = atelier_scheduler.cancel_timer(conn, int(tid) if str(tid or "").isdigit() else None)
+            return {"ok": True, "cancelled": n, "timers": atelier_scheduler.list_timers(conn)}, 200
+        if op == "list":
+            return {"ok": True, "timers": atelier_scheduler.list_timers(conn)}, 200
+    return {"ok": False, "error": "op must be create, list or cancel"}, 400
+
+
+def _rag_ask(body: dict[str, Any]) -> dict[str, Any]:
+    question = (body.get("question") or "").strip()
+    top_k = max(1, min(int(body.get("top_k", 6) or 6), 20))
+    domain = body.get("domain", "") or ""
+    with db.get_connection() as conn:
+        sources = rag_engine.hybrid_search(conn, question, top_k=top_k, domain=domain)
+        if sources:
+            try:
+                st = atelier_brain.brain_status()
+            except Exception:
+                st = {"online": False}
+            if st.get("online"):
+                ctx = "\n\n".join(f"[Paper #{s['paper_id']} | {s['title']} | p. {s['page_number']}]\n{s['text']}" for s in sources)
+                try:
+                    ans = atelier_brain.complete([
+                        {"role": "system", "content": "You are a precise scientific research assistant. Answer using ONLY the retrieved passages. "
+                                                      "Cite inline as [Paper #ID, p. N]. If the passages don't answer it, say so."},
+                        {"role": "user", "content": f"Question: {question}\n\nRetrieved passages:\n{ctx}\n\nAnswer:"},
+                    ], max_tokens=700)
+                    if ans:
+                        return {"question": question, "mode": "brain", "model": st.get("label"), "answer": ans, "sources": sources}
+                except Exception:
+                    pass
+        return rag_engine.ask_library(conn, question, top_k=top_k, domain=domain,
+                                      ollama_model=body.get("ollama_model", "llama3.2"), ollama_url=body.get("ollama_url", "http://127.0.0.1:11434"))
 
 
 def _hostname(value: str) -> str:
@@ -393,6 +465,27 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json(updater.get_app_version())
             return
 
+        if path == "/api/companion/events":
+            self._sse_events(qs)
+            return
+
+        if path == "/api/companion/schedule":
+            start_companion_services()
+            with db.get_connection() as conn:
+                self._send_json(atelier_scheduler.snapshot(conn))
+            return
+
+        if path == "/api/companion/timers":
+            res, code = _timer_op({"op": "list"})
+            self._send_json(res, status=code)
+            return
+
+        if path == "/api/companion/arxiv":
+            with db.get_connection() as conn:
+                self._send_json({"watches": atelier_scheduler.watches(conn), "new": atelier_scheduler.hits(conn, "new", 50),
+                                 "recent": atelier_scheduler.hits(conn, "", 50), "last_run": db.get_meta(conn, "companion.arxiv_date")})
+            return
+
         if path == "/api/companion/ambient":
             self._send_json(atelier_companion.ambient())
             return
@@ -474,6 +567,44 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             return
 
         self.send_error(HTTPStatus.NOT_FOUND, "Endpoint not found")
+
+    def _sse_events(self, qs: dict[str, list[str]]) -> None:
+        start_companion_services()
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Accel-Buffering", "no")
+        self.send_header("Connection", "close")
+        self.close_connection = True
+        self.end_headers()
+        hub = atelier_scheduler.hub
+        q = hub.subscribe()
+
+        def emit(name: str, data: dict[str, Any]) -> None:
+            self.wfile.write(f"event: {name}\ndata: {atelier_scheduler.dumps(data)}\n\n".encode("utf-8"))
+            self.wfile.flush()
+
+        try:
+            self.wfile.write(b"retry: 3000\n\n")
+            emit("ping", {"ts": time.time(), "clients": hub.clients()})
+            try:
+                since = float(qs.get("since", ["0"])[0] or 0)
+            except ValueError:
+                since = 0.0
+            if since > 0:
+                for ev in hub.since(since):
+                    emit("companion", ev)
+            while True:
+                try:
+                    ev = q.get(timeout=15)
+                except queue.Empty:
+                    emit("ping", {"ts": time.time(), "clients": hub.clients()})
+                    continue
+                emit("companion", ev)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError, ValueError):
+            pass
+        finally:
+            hub.unsubscribe(q)
 
     def do_PATCH(self) -> None:
         if not self._guard():
@@ -698,12 +829,57 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json({"indexed_files": indexed, "new_chunks": total_chunks})
             return
 
+        if self.path == "/api/companion/timers":
+            res, code = _timer_op(body if isinstance(body, dict) else {})
+            self._send_json(res, status=code)
+            return
+
+        if self.path == "/api/companion/reminders":
+            start_companion_services()
+            with db.get_connection() as conn:
+                r = atelier_tools.run(conn, "add_reminder", body if isinstance(body, dict) else {})
+            self._send_json({"ok": r["ok"], "summary": r["summary"], "result": r["result"]}, status=201 if r["ok"] else 400)
+            return
+
+        if self.path == "/api/companion/wake":
+            atelier_scheduler.wake()
+            self._send_json({"ok": True})
+            return
+
+        if self.path == "/api/companion/brief":
+            start_companion_services()
+            try:
+                ev = atelier_scheduler.brief(push=bool(body.get("push", True)) if isinstance(body, dict) else True)
+                self._send_json({"ok": True, "event": ev})
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)[:200]}, status=500)
+            return
+
+        if self.path == "/api/companion/arxiv":
+            op = str(body.get("op") or "") if isinstance(body, dict) else ""
+            with db.get_connection() as conn:
+                if op == "add" and str(body.get("query") or "").strip():
+                    self._send_json({"ok": True, "watch": atelier_scheduler.add_watch(conn, str(body["query"]))}, status=201)
+                elif op == "remove" and str(body.get("id") or "").isdigit():
+                    self._send_json({"ok": atelier_scheduler.remove_watch(conn, int(body["id"]))})
+                elif op == "seen":
+                    ids = body.get("ids") if isinstance(body.get("ids"), list) else None
+                    self._send_json({"ok": True, "marked": atelier_scheduler.mark_hits(conn, ids, "seen")})
+                elif op == "run":
+                    self._send_json({"ok": True, **atelier_scheduler.run_watches(conn)})
+                else:
+                    self._send_json({"ok": False, "error": "op must be add, remove, seen or run"}, status=400)
+            return
+
         if self.path == "/api/jarvis/confirm-action":
             action = (body.get("action") or "").strip()
             params = body.get("params") or {}
             try:
                 with db.get_connection() as conn:
-                    result = jarvis_engine.execute_confirmed_action(conn, action, params)
+                    if action in atelier_tools.CONFIRMED:
+                        result = atelier_tools.execute_confirmed(conn, action, params)
+                    else:
+                        result = jarvis_engine.execute_confirmed_action(conn, action, params)
                 self._send_json({"ok": True, "action": action, "result": result})
             except Exception as exc:
                 self._send_json({"ok": False, "error": str(exc)}, status=400)
@@ -787,20 +963,10 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             return
 
         if self.path == "/api/rag/ask":
-            question = (body.get("question") or "").strip()
-            if not question:
+            if not (body.get("question") or "").strip():
                 self._send_json({"error": "question is required"}, status=400)
                 return
-            with db.get_connection() as conn:
-                ans = rag_engine.ask_library(
-                    conn,
-                    question,
-                    top_k=int(body.get("top_k", 6)),
-                    domain=body.get("domain", ""),
-                    ollama_model=body.get("ollama_model", "llama3.2"),
-                    ollama_url=body.get("ollama_url", "http://127.0.0.1:11434"),
-                )
-            self._send_json(ans)
+            self._send_json(_rag_ask(body))
             return
 
         if self.path == "/api/rag/index":
@@ -860,8 +1026,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                     "authors": authors,
                     "published_date": published,
                     "primary_category": primary_cat,
-                    "domain": body.get("domain") or "RAG",
-                    "subtopic": body.get("subtopic") or "",
+                    "domain": body.get("domain") or atelier_scheduler.infer_domain(primary_cat, title, summary)[0],
+                    "subtopic": body.get("subtopic") or ("" if body.get("domain") else atelier_scheduler.infer_domain(primary_cat, title, summary)[1]),
                     "abstract": summary,
                     "key_takeaway": summary[:230].rstrip() + ("..." if len(summary) > 230 else ""),
                     "abs_url": f"https://arxiv.org/abs/{arxiv_id}",
@@ -984,6 +1150,7 @@ def main() -> None:
     with db.get_connection() as conn:
         jarvis_engine.ensure_default_vault(conn)
     start_background_sync()
+    start_companion_services()
     server = ThreadingHTTPServer((args.host, args.port), PaperDBHandler)
     print(f"Serving Local AI & RAG Paper Database at http://{args.host}:{args.port}")
     try:

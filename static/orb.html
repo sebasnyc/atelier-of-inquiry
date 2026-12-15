@@ -8,9 +8,10 @@
   :root {
     --violet: #b08ae6; --violet-light: #d8c3f7; --violet-dim: #7b62a6;
     --ink: #e4ddf2; --ink-soft: #c5badc; --ink-dim: #a89cc4;
-    --paper: rgba(17, 13, 26, 0.94); --paper-lift: rgba(27, 21, 40, 0.96);
-    --rule: rgba(176, 138, 230, 0.22); --rule-strong: rgba(176, 138, 230, 0.42);
-    --sage: #8bc9b0; --rose: #d98ba2;
+    --paper: rgba(17, 13, 26, 0.86); --paper-2: rgba(27, 21, 40, 0.78); --paper-lift: rgba(27, 21, 40, 0.96); --menu: #120e1b;
+    --rule: rgba(176, 138, 230, 0.22); --rule-strong: rgba(176, 138, 230, 0.42); --sheen: rgba(255, 255, 255, 0.07);
+    --sage: #8bc9b0; --rose: #d98ba2; --amber: #f0b45c; --data: #7fe6ff; --on-accent: #140f1f;
+    --shadow: 0 10px 28px rgba(4, 2, 10, 0.42);
     --serif: "Instrument Serif", "Cormorant Garamond", "Noto Serif JP", Georgia, "Times New Roman", serif;
     --body: "Lora", "Cormorant Garamond", Georgia, serif;
     --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -18,9 +19,18 @@
   body.ivory {
     --violet: #6d4aa3; --violet-light: #4b2d7d; --violet-dim: #7f60ad;
     --ink: #241d17; --ink-soft: #4e4236; --ink-dim: #635548;
-    --paper: rgba(252, 249, 242, 0.96); --paper-lift: rgba(243, 236, 221, 0.98);
-    --rule: rgba(109, 74, 163, 0.22); --rule-strong: rgba(109, 74, 163, 0.42);
-    --sage: #256f58; --rose: #9b3d5c;
+    --paper: rgba(252, 249, 242, 0.9); --paper-2: rgba(243, 236, 221, 0.86); --paper-lift: rgba(243, 236, 221, 0.98); --menu: #fcf9f2;
+    --rule: rgba(109, 74, 163, 0.22); --rule-strong: rgba(109, 74, 163, 0.42); --sheen: rgba(255, 255, 255, 0.6);
+    --sage: #256f58; --rose: #9b3d5c; --amber: #a8650a; --data: #00768f; --on-accent: #fcf9f2;
+    --shadow: 0 8px 22px rgba(46, 34, 18, 0.16);
+  }
+  body.solarcore {
+    --violet: #5fdcff; --violet-light: #c6f5ff; --violet-dim: #2f8fae;
+    --ink: #e2f3f8; --ink-soft: #b4d3dd; --ink-dim: #7fa3b0;
+    --paper: rgba(5, 14, 20, 0.84); --paper-2: rgba(9, 24, 33, 0.76); --paper-lift: rgba(10, 26, 36, 0.96); --menu: #06121a;
+    --rule: rgba(95, 220, 255, 0.2); --rule-strong: rgba(95, 220, 255, 0.4); --sheen: rgba(200, 245, 255, 0.08);
+    --sage: #ffb347; --rose: #ff8a6b; --amber: #ffb347; --data: #78ecff; --on-accent: #03121a;
+    --shadow: 0 10px 28px rgba(0, 6, 12, 0.5), 0 0 0 1px rgba(95, 220, 255, 0.04);
   }
   html, body { margin: 0; height: 100%; background: transparent !important; overflow: hidden; }
   body { font-family: var(--body); color: var(--ink); user-select: none; -webkit-font-smoothing: antialiased; }
@@ -28,79 +38,96 @@
     position: fixed; left: 0; right: 0; bottom: 0;
     display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 10px 10px;
   }
+  .glass {
+    background: linear-gradient(160deg, var(--paper-2), var(--paper) 55%);
+    border: 1px solid var(--rule-strong); box-shadow: inset 0 1px 0 var(--sheen), var(--shadow);
+    backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+  }
   /* bubbles */
   #bubbles {
-    width: 100%; max-width: 352px; display: flex; flex-direction: column; justify-content: flex-end; gap: 7px;
-    overflow-y: auto; scrollbar-width: none; max-height: calc(100vh - 300px); padding-top: 14px;
+    width: 100%; max-width: 352px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px;
+    overflow-y: auto; scrollbar-width: none; max-height: calc(100vh - 320px); padding-top: 14px;
     -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px); mask-image: linear-gradient(to bottom, transparent 0, #000 22px);
   }
   #bubbles::-webkit-scrollbar { display: none; }
   #bubbles:empty { display: none; }
   .b {
-    position: relative; max-width: 88%; padding: 9px 12px 10px; border-radius: 14px;
-    font-size: 14px; line-height: 1.45; user-select: text; box-shadow: 0 10px 28px rgba(4, 2, 10, 0.42);
-    transition: opacity .6s ease, transform .6s ease; animation: rise .28s ease-out;
-    backdrop-filter: blur(6px);
+    position: relative; max-width: 88%; padding: 7px 11px 8px; border-radius: 13px;
+    font-size: 13.5px; line-height: 1.42; user-select: text;
+    transition: opacity .6s ease, transform .6s ease; animation: rise .28s cubic-bezier(.2,.8,.2,1);
   }
-  body.ivory .b { box-shadow: 0 8px 22px rgba(46, 34, 18, 0.16); }
-  @keyframes rise { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
   .b.fading { opacity: 0; transform: translateY(-6px); }
   .b.you {
-    align-self: flex-end; background: var(--violet); color: #140f1f; border-bottom-right-radius: 4px;
-    font-family: var(--body); font-style: italic;
+    align-self: flex-end; background: linear-gradient(160deg, var(--violet-light), var(--violet) 70%); color: var(--on-accent);
+    border-bottom-right-radius: 4px; font-style: italic; box-shadow: var(--shadow);
   }
-  body.ivory .b.you { color: #fcf9f2; }
-  .b.ai {
-    align-self: flex-start; background: var(--paper); border: 1px solid var(--rule-strong); border-bottom-left-radius: 4px;
-  }
+  .b.ai { align-self: flex-start; border-bottom-left-radius: 4px; }
   .b.ai::after {
-    content: ""; position: absolute; left: 14px; bottom: -7px; width: 12px; height: 12px;
+    content: ""; position: absolute; left: 14px; bottom: -6px; width: 10px; height: 10px;
     background: var(--paper); border-right: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule-strong);
     transform: rotate(45deg); border-bottom-right-radius: 3px;
   }
   .b.ai.stack::after { display: none; }
-  .who { font-family: var(--mono); font-size: 9.5px; letter-spacing: .16em; color: var(--violet); margin-bottom: 3px; display: flex; justify-content: space-between; gap: 8px; }
+  .b.alert { border-color: var(--amber); box-shadow: inset 0 1px 0 var(--sheen), 0 0 0 1px rgba(240, 180, 92, .18), var(--shadow); }
+  .b.alert .who { color: var(--amber); }
+  .who { font-family: var(--mono); font-size: 9px; letter-spacing: .16em; color: var(--violet); margin-bottom: 2px; display: flex; justify-content: space-between; gap: 8px; }
   .who button { all: unset; cursor: pointer; color: var(--ink-dim); font-size: 10px; letter-spacing: .06em; }
-  .who button:hover { color: var(--violet-light); }
-  .b p { margin: 0 0 6px; } .b p:last-child { margin-bottom: 0; }
-  .b ul, .b ol { margin: 4px 0 6px; padding-left: 18px; } .b li { margin: 2px 0; }
-  .b h3 { font-family: var(--serif); font-weight: 400; font-size: 17px; margin: 4px 0; color: var(--violet-light); }
-  .b code { font-family: var(--mono); font-size: 12px; background: rgba(176, 138, 230, .12); padding: 0 4px; border-radius: 3px; }
-  .b hr { border: 0; border-top: 1px dashed var(--rule-strong); margin: 8px 0; }
+  .who button:hover, .who button:focus-visible { color: var(--violet-light); }
+  .b p { margin: 0 0 5px; } .b p:last-child { margin-bottom: 0; }
+  .b ul, .b ol { margin: 3px 0 5px; padding-left: 18px; } .b li { margin: 2px 0; }
+  .b h3 { font-family: var(--serif); font-weight: 400; font-size: 16.5px; margin: 3px 0; color: var(--violet-light); }
+  .b code { font-family: var(--mono); font-size: 11.5px; background: var(--rule); padding: 0 4px; border-radius: 3px; }
+  .b hr { border: 0; border-top: 1px dashed var(--rule-strong); margin: 7px 0; }
   .b a { color: var(--violet-light); }
+  .b.streaming .body > :last-child::after {
+    content: ""; display: inline-block; width: 6px; height: 1em; margin-left: 2px; vertical-align: -2px;
+    background: var(--violet); border-radius: 1px; animation: caret 1s steps(2) infinite;
+  }
+  .b.streaming .body > .typing::after { display: none; }
+  @keyframes caret { 50% { opacity: 0; } }
   .cite {
-    display: inline-block; font-family: var(--mono); font-size: 10.5px; padding: 0 6px; margin: 0 1px; border-radius: 999px;
+    display: inline-block; font-family: var(--mono); font-size: 10px; padding: 0 6px; margin: 0 1px; border-radius: 999px;
     border: 1px solid var(--rule-strong); color: var(--sage); cursor: pointer; white-space: nowrap; vertical-align: 1px;
   }
   .cite:hover { border-color: var(--sage); }
   .typing span { display: inline-block; width: 5px; height: 5px; margin-right: 3px; border-radius: 50%; background: var(--violet); animation: dot 1.1s infinite ease-in-out; }
   .typing span:nth-child(2) { animation-delay: .15s; } .typing span:nth-child(3) { animation-delay: .3s; }
   @keyframes dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
-  .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
   .acts .lbl { width: 100%; font-family: var(--mono); font-size: 11px; color: var(--ink-soft); }
   .btn {
     font-family: var(--mono); font-size: 11px; letter-spacing: .04em; color: var(--ink); background: var(--paper-lift);
     border: 1px solid var(--rule-strong); border-radius: 999px; padding: 4px 11px; cursor: pointer;
   }
-  .btn:hover { border-color: var(--violet); color: var(--violet-light); }
-  .btn.pri { background: var(--violet); color: #140f1f; border-color: var(--violet); }
-  body.ivory .btn.pri { color: #fcf9f2; }
+  .btn:hover, .btn:focus-visible { border-color: var(--violet); color: var(--violet-light); outline: none; }
+  .btn.pri { background: var(--violet); color: var(--on-accent); border-color: var(--violet); }
+  /* tool chips */
+  #chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; max-width: 352px; }
+  #chips:empty { display: none; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; max-width: 330px; padding: 3px 10px 3px 8px; border-radius: 999px;
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: .03em; color: var(--ink); white-space: nowrap; overflow: hidden;
+    border-color: var(--rule-strong); animation: rise .22s ease-out; transition: opacity .5s, transform .5s;
+  }
+  .chip i { flex: none; width: 9px; height: 9px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--data); border-right-color: transparent; animation: spin .8s linear infinite; }
+  .chip.done i, .chip.err i { animation: none; border: 0; width: auto; height: auto; font-style: normal; color: var(--data); }
+  .chip.done i::before { content: "✓"; }
+  .chip.err i { color: var(--rose); }
+  .chip.err i::before { content: "✗"; }
+  .chip span { overflow: hidden; text-overflow: ellipsis; }
+  .chip.out { opacity: 0; transform: translateY(-4px); }
+  @keyframes spin { to { transform: rotate(360deg); } }
   /* caption (voice-only replies) */
   #caption {
-    max-width: 330px; text-align: center; font-family: var(--serif); font-style: italic; font-size: 15.5px; line-height: 1.35;
-    color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 16px; padding: 7px 14px 8px;
-    box-shadow: 0 10px 26px rgba(4, 2, 10, .38); backdrop-filter: blur(6px);
+    max-width: 330px; text-align: center; font-family: var(--serif); font-style: italic; font-size: 15px; line-height: 1.35;
+    color: var(--ink); border-radius: 16px; padding: 6px 14px 7px;
     opacity: 0; transition: opacity .5s; pointer-events: none; display: none;
   }
-  body.ivory #caption { box-shadow: 0 8px 20px rgba(46, 34, 18, .14); }
   #caption.on { opacity: 1; pointer-events: auto; display: block; }
   #caption .more { font-family: var(--mono); font-style: normal; font-size: 10.5px; color: var(--violet-light); cursor: pointer; margin-left: 6px; }
   /* input */
-  #inputBar {
-    width: 100%; max-width: 352px; display: none; gap: 6px; align-items: center;
-    background: var(--paper); border: 1px solid var(--rule-strong); border-radius: 999px; padding: 4px 4px 4px 14px;
-    box-shadow: 0 10px 26px rgba(4, 2, 10, .4);
-  }
+  #inputBar { width: 100%; max-width: 352px; display: none; gap: 6px; align-items: center; border-radius: 999px; padding: 4px 4px 4px 14px; }
   #inputBar.on { display: flex; animation: rise .2s ease-out; }
   #inputBar input {
     flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--ink);
@@ -109,99 +136,123 @@
   #inputBar input::placeholder { color: var(--ink-dim); font-style: italic; }
   /* stage */
   #stage { position: relative; width: 250px; height: 250px; flex: none; }
-  #orb { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+  #orb { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; border-radius: 50%; outline: none; }
+  #orb:focus-visible { box-shadow: 0 0 0 1px var(--rule-strong) inset; }
+  #ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  #ring circle { fill: none; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+  #ring .track { stroke: var(--rule); stroke-width: 1; }
+  #ring .arc { stroke: var(--amber); stroke-width: 2; filter: drop-shadow(0 0 3px rgba(240, 180, 92, .55)); }
+  #ring .arc.hot { animation: blink .8s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: .35; } }
   #word {
     position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); pointer-events: none; white-space: nowrap;
     font-family: var(--serif); font-style: italic; font-size: 14px; color: var(--violet-light);
-    background: var(--paper); border: 1px solid var(--rule); border-radius: 999px; padding: 0 10px 1px; transition: opacity .6s;
+    border-radius: 999px; padding: 0 10px 1px; transition: opacity .6s, color .4s, border-color .4s;
   }
-  #word.rest { opacity: 0; }
-  #stage:hover #word.rest { opacity: .75; }
+  #word.rest, #word.sleep { opacity: 0; }
+  #stage:hover #word.rest, #stage:hover #word.sleep { opacity: .75; }
+  #word.alert { color: var(--amber); border-color: var(--amber); }
+  #word.tool { color: var(--data); }
+  #status {
+    position: absolute; top: 2px; left: 0; display: flex; align-items: center; gap: 5px; max-width: 150px;
+    font-family: var(--mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-dim);
+    opacity: .5; transition: opacity .3s; pointer-events: none; white-space: nowrap;
+  }
+  #stage:hover #status { opacity: 1; }
+  #status .dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-dim); }
+  #status .dot.ok { background: var(--sage); box-shadow: 0 0 6px var(--sage); }
+  body.solarcore #status .dot.ok { background: var(--data); box-shadow: 0 0 6px var(--data); }
+  #status .dot.off { background: var(--rose); }
+  #status span { overflow: hidden; text-overflow: ellipsis; }
   #mark {
-    position: absolute; top: 8px; left: 8px; font-family: var(--serif); font-size: 13px; line-height: 1.05; color: var(--violet);
+    position: absolute; top: 28px; left: 4px; font-family: var(--serif); font-size: 13px; line-height: 1.05; color: var(--violet);
     opacity: 0; writing-mode: vertical-rl; pointer-events: none; transition: opacity .4s;
   }
   #stage:hover #mark { opacity: .35; }
-  #timers { position: absolute; top: 4px; right: 0; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+  #timers { position: absolute; top: 2px; right: 0; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
   .tchip {
-    font-family: var(--mono); font-size: 10.5px; color: var(--ink); background: var(--paper); border: 1px solid var(--rule-strong);
-    border-radius: 999px; padding: 2px 8px; display: flex; gap: 6px; align-items: center;
+    font-family: var(--mono); font-size: 10.5px; color: var(--ink); border-radius: 999px; padding: 2px 8px;
+    display: flex; gap: 6px; align-items: center; border-color: var(--amber);
   }
-  .tchip b { font-weight: 500; color: var(--violet-light); }
+  .tchip b { font-weight: 500; color: var(--amber); font-variant-numeric: tabular-nums; }
   .tchip button { all: unset; cursor: pointer; color: var(--ink-dim); }
+  .tchip button:hover, .tchip button:focus-visible { color: var(--rose); }
   /* controls */
   #controls { display: flex; gap: 6px; align-items: center; position: relative; }
   .pill {
     font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
-    color: var(--ink); background: var(--paper); border: 1px solid var(--rule-strong); border-radius: 999px;
-    padding: 6px 13px; cursor: pointer; transition: border-color .15s, background .15s, color .15s;
-    box-shadow: 0 6px 16px rgba(4, 2, 10, .35);
+    color: var(--ink); border-radius: 999px; padding: 6px 13px; cursor: pointer; transition: border-color .15s, background .15s, color .15s;
   }
-  body.ivory .pill { box-shadow: 0 5px 12px rgba(46, 34, 18, .12); }
-  .pill:hover { border-color: var(--violet); color: var(--violet-light); }
-  .pill.on, .pill.rec { background: var(--violet); color: #140f1f; border-color: var(--violet); }
-  body.ivory .pill.on, body.ivory .pill.rec { color: #fcf9f2; }
+  .pill:hover, .pill:focus-visible { border-color: var(--violet); color: var(--violet-light); outline: none; }
+  .pill.on, .pill.rec { background: var(--violet); color: var(--on-accent); border-color: var(--violet); }
   .pill.rec { animation: pulse 1.2s infinite; }
-  @keyframes pulse { 50% { box-shadow: 0 0 0 5px rgba(176, 138, 230, .18); } }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 5px var(--rule); } }
   .pill.dot { padding: 6px 10px; letter-spacing: 0; }
   #menu {
-    position: absolute; bottom: calc(100% + 8px); right: -6px; min-width: 214px; display: none; z-index: 5;
-    background: #120e1b; border: 1px solid var(--rule-strong); border-radius: 12px; padding: 6px;
-    box-shadow: 0 14px 34px rgba(4, 2, 10, .5);
+    position: absolute; bottom: calc(100% + 8px); right: -6px; min-width: 220px; display: none; z-index: 5;
+    background: var(--menu); border: 1px solid var(--rule-strong); border-radius: 12px; padding: 6px; box-shadow: var(--shadow);
   }
-  body.ivory #menu { background: #fcf9f2; }
   #menu.on { display: block; animation: rise .18s ease-out; }
   #menu button {
     all: unset; box-sizing: border-box; display: flex; justify-content: space-between; gap: 10px; width: 100%;
-    padding: 6px 9px; border-radius: 7px; font-family: var(--body); font-size: 13.5px; color: var(--ink); cursor: pointer;
+    padding: 5px 9px; border-radius: 7px; font-family: var(--body); font-size: 13.5px; color: var(--ink); cursor: pointer;
   }
-  #menu button:hover { background: rgba(176, 138, 230, .14); color: var(--violet-light); }
+  #menu button:hover, #menu button:focus-visible { background: var(--rule); color: var(--violet-light); }
   #menu button small { font-family: var(--mono); font-size: 10.5px; color: var(--ink-dim); }
   #menu hr { border: 0; border-top: 1px solid var(--rule); margin: 4px 6px; }
   #menu .hd { font-family: var(--mono); font-size: 9.5px; letter-spacing: .16em; color: var(--violet); padding: 6px 9px 2px; }
   #toast {
     position: fixed; top: 8px; left: 50%; transform: translateX(-50%); max-width: 330px; text-align: center;
-    font-family: var(--mono); font-size: 11px; color: var(--ink); background: var(--paper); border: 1px solid var(--rose);
+    font-family: var(--mono); font-size: 11px; color: var(--ink); border-color: var(--rose);
     border-radius: 10px; padding: 6px 10px; opacity: 0; transition: opacity .3s; pointer-events: none;
   }
   #toast.on { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    .b, .chip, #menu.on, #inputBar.on, .pill.rec, #ring .arc.hot, .chip i, .typing span, .b.streaming .body > :last-child::after { animation: none !important; }
+  }
 </style>
 </head>
 <body>
-<div id="toast" role="status"></div>
+<div id="toast" class="glass" role="status"></div>
 <div id="col">
-  <div id="bubbles" aria-live="polite"></div>
-  <div id="caption"></div>
-  <div id="inputBar">
+  <div id="bubbles" aria-live="polite" aria-label="Conversation"></div>
+  <div id="caption" class="glass" aria-live="polite"></div>
+  <div id="inputBar" class="glass">
     <input id="q" type="text" placeholder="Ask A.T.E.L.I.E.R.…" autocomplete="off" aria-label="Message A.T.E.L.I.E.R." />
     <button class="btn pri" id="sendBtn" type="button">Send</button>
   </div>
+  <div id="chips" aria-live="polite" aria-label="Tools in use"></div>
   <div id="stage">
-    <canvas id="orb" aria-label="A.T.E.L.I.E.R. — click to talk, drag to move"></canvas>
+    <canvas id="orb" role="button" tabindex="0" aria-label="A.T.E.L.I.E.R. orb — click or Enter to talk, hold Space for push-to-talk, right-click for the menu, drag to move"></canvas>
+    <svg id="ring" viewBox="0 0 250 250" aria-hidden="true"></svg>
+    <div id="status"><i class="dot" id="statusDot"></i><span id="statusTxt">connecting…</span></div>
     <div id="mark" aria-hidden="true">洄游</div>
-    <div id="timers"></div>
-    <div id="word" class="rest">at rest</div>
+    <div id="timers" aria-label="Active timers"></div>
+    <div id="word" class="rest glass" aria-live="polite">at rest</div>
   </div>
   <div id="controls">
-    <button class="pill" id="typeBtn" type="button" title="Type a message (/)">Type</button>
-    <button class="pill" id="micBtn" type="button" title="Hold to talk — or hold Space">Hold mic</button>
-    <button class="pill dot" id="moreBtn" type="button" title="More" aria-haspopup="true">⋯</button>
-    <div id="menu" role="menu">
+    <button class="pill glass" id="typeBtn" type="button" title="Type a message (/ or T)">Type</button>
+    <button class="pill glass" id="micBtn" type="button" title="Hold to talk — or hold Space">Hold mic</button>
+    <button class="pill glass dot" id="moreBtn" type="button" title="More (or right-click the orb)" aria-label="More" aria-haspopup="menu" aria-expanded="false">⋯</button>
+    <div id="menu" role="menu" aria-label="A.T.E.L.I.E.R. menu">
       <div class="hd">THE ATELIER</div>
-      <button data-open="#archive">Library <small>archive</small></button>
-      <button data-open="#graph">Concept map <small>graph</small></button>
-      <button data-open="#notes">Notes <small>database</small></button>
-      <button data-open="#daily">Today <small>daily note</small></button>
-      <button data-open="#room/website">Website <small>in-app</small></button>
+      <button role="menuitem" data-open="#archive">Library <small>archive</small></button>
+      <button role="menuitem" data-open="#graph">Concept map <small>graph</small></button>
+      <button role="menuitem" data-open="#notes">Notes <small>database</small></button>
+      <button role="menuitem" data-open="#daily">Today <small>daily note</small></button>
+      <button role="menuitem" data-open="#room/website">Website <small>in-app</small></button>
       <hr />
       <div class="hd">COMPANION</div>
-      <button id="mReply">Replies <small id="mReplyV">both</small></button>
-      <button id="mHands">Hands-free <small id="mHandsV">off</small></button>
-      <button id="mHistory">History <small id="mHistoryV">hidden</small></button>
-      <button id="mNew">New conversation <small>clear</small></button>
-      <button data-open="#companion/settings">Settings <small>brain · ears · voice</small></button>
+      <button role="menuitem" id="mReply">Replies <small id="mReplyV">both</small></button>
+      <button role="menuitem" id="mVoice">Voice <small id="mVoiceV">on · M</small></button>
+      <button role="menuitem" id="mHands">Hands-free <small id="mHandsV">off</small></button>
+      <button role="menuitem" id="mTheme">Theme <small id="mThemeV">deep plum</small></button>
+      <button role="menuitem" id="mHistory">History <small id="mHistoryV">hidden</small></button>
+      <button role="menuitem" id="mNew">New conversation <small>clear</small></button>
+      <button role="menuitem" id="mSleep">Sleep <small>Z · any key wakes</small></button>
+      <button role="menuitem" data-open="#companion/settings">Settings <small>brain · ears · voice</small></button>
       <hr />
-      <button id="mHide">Hide orb <small>tray brings it back</small></button>
+      <button role="menuitem" id="mHide">Hide orb <small>tray brings it back</small></button>
     </div>
   </div>
 </div>
@@ -215,24 +266,49 @@
     settings: {}, replyMode: "both", muted: false, handsFree: false, wake: "atelier", ears: "builtin", earsReady: true, voice: "system",
     ac: null, mic: null, out: null, capture: null, preroll: [], prerollLen: 0,
     vad: { floor: 0.006, hot: 0 }, transcribing: false, win: null, winUntil: 0, winTimer: 0,
-    playing: null, synthPulse: 0, timers: [], busy: false, sid: null, history: [], showHistory: false,
+    playing: null, synthPulse: 0, busy: false, sid: null, history: [], showHistory: false,
     desktop: null, lastSize: "", lastZone: "", pendingWake: false, typing: false,
+    toolAt: -1e9, toolAmp: 0, alertUntil: 0, alert: 0, lastActive: performance.now(), hover: false, pushQ: [], turnTools: 0,
   };
-  const TARGET_SR = 16000;
+  let ctx = null, cw = 0, ch = 0, dpr = 1, raf = 0, lastFrame = 0, idleT = 0;
+  const TARGET_SR = 16000, SLEEP_MS = 8 * 60 * 1000, JSON_H = { "Content-Type": "application/json" };
+  const qs = new URLSearchParams(location.search);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ls = { get(k, d) { try { const v = localStorage.getItem("atelier." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
                set(k, v) { try { localStorage.setItem("atelier." + k, JSON.stringify(v)); } catch {} } };
   try { S.sid = Number(sessionStorage.getItem("atelier.orb.sid")) || null; } catch {}
-  if (ls.get("theme", "dark") === "ivory") document.body.classList.add("ivory");
   const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clip = (s, n) => (s = String(s ?? ""), s.length > n ? s.slice(0, n - 1) + "…" : s);
   let toastT = 0;
-  function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 4200); relayout(); }
+  function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => { t.classList.remove("on"); relayout(); }, 4200); relayout(); }
+
+  /* ---------- themes (shared key atelier.theme with the main app: "dark" | "ivory" | "solarcore") ---------- */
+  const THEMES = ["plum", "ivory", "solarcore"], THEME_NAMES = { plum: "deep plum", ivory: "daylight ivory", solarcore: "solarcore" };
+  function normTheme(v) {
+    v = String(v || "").toLowerCase();
+    if (/solar|sun|cyan|amber|core|reactor/.test(v)) return "solarcore";
+    if (/ivory|light|day|cream/.test(v)) return "ivory";
+    if (/dark|plum|night|violet|purple/.test(v)) return "plum";
+    return null;
+  }
+  S.theme = normTheme(ls.get("theme", "dark")) || "plum";
+  function applyTheme(name, persist) {
+    if (name === "next" || name === "toggle") name = THEMES[(THEMES.indexOf(S.theme) + 1) % THEMES.length];
+    name = normTheme(name) || "plum"; S.theme = name;
+    document.body.classList.toggle("ivory", name === "ivory");
+    document.body.classList.toggle("solarcore", name === "solarcore");
+    if (persist) ls.set("theme", name === "plum" ? "dark" : name);
+    const v = $("mThemeV"); if (v) v.textContent = THEME_NAMES[name];
+    loop();
+  }
+  window.addEventListener("storage", e => { if (e.key === "atelier.theme") applyTheme(ls.get("theme", "dark"), false); });
+  applyTheme(qs.get("theme") || S.theme, false);
 
   /* ---------- window ops ---------- */
   async function winOp(body) {
     if (S.desktop === false && body.action !== "open") return { ok: false };
     try {
-      const r = await fetch("/api/desktop/window", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const r = await fetch("/api/desktop/window", { method: "POST", headers: JSON_H, body: JSON.stringify(body) });
       const d = r.ok ? await r.json().catch(() => ({})) : {};
       if (S.desktop === null) S.desktop = !!d.ok;
       return d;
@@ -247,7 +323,7 @@
   function sendLayout() {
     const col = $("col");
     const expanded = $("bubbles").childElementCount || $("inputBar").classList.contains("on") || $("menu").classList.contains("on")
-      || $("caption").classList.contains("on") || $("toast").classList.contains("on") || S.timers.length;
+      || $("caption").classList.contains("on") || $("toast").classList.contains("on") || TM.list.length || $("chips").childElementCount;
     let w = 270, h = 340;
     if (expanded) {
       w = 380;
@@ -268,22 +344,28 @@
   new ResizeObserver(relayout).observe($("col"));
   window.addEventListener("resize", () => { S.lastZone = ""; relayout(); });
 
-  /* ---------- settings ---------- */
+  /* ---------- settings & status line ---------- */
   async function loadSettings() {
     try {
-      const r = await fetch("/api/companion/settings"); if (!r.ok) return;
+      const r = await fetch("/api/companion/settings"); if (!r.ok) throw 0;
       const s = await r.json(); S.settings = s;
       S.replyMode = ["both", "voice", "bubbles"].includes(s.reply_mode) ? s.reply_mode : ls.get("reply_mode", "both");
       S.handsFree = !!s.hands_free; S.wake = s.wake_word || "atelier"; S.ears = s.ears_provider || "builtin"; S.voice = s.voice_provider || "system";
       S.muted = s.speak_replies === false;
     } catch {}
-    try { const a = await (await fetch("/api/companion/ambient")).json(); S.earsReady = a.voice ? a.voice.ears_ready !== false : true; } catch {}
+    try {
+      const a = await (await fetch("/api/companion/ambient")).json();
+      S.earsReady = a.voice ? a.voice.ears_ready !== false : true;
+      const b = a.brain || {}, rem = ((a.agenda || {}).reminders || []).length;
+      status(b.label || b.provider || "brain", b.online === true ? "ok" : b.online === false ? "off" : "", (b.detail || "") + (rem ? ` · ${rem} reminder${rem > 1 ? "s" : ""}` : ""));
+    } catch { status("offline", "off", "The studio server isn't answering."); }
     syncMenu();
     if (S.handsFree) ensureMic().catch(() => {});
   }
+  function status(txt, cls, title) { $("statusTxt").textContent = clip(txt, 26); $("statusDot").className = "dot " + (cls || ""); $("status").title = title || txt; }
   async function saveSetting(patch) {
     try {
-      const r = await fetch("/api/companion/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
+      const r = await fetch("/api/companion/settings", { method: "POST", headers: JSON_H, body: JSON.stringify(patch) });
       if (r.ok) { const s = await r.json(); S.settings = s; return s; }
     } catch {}
     return null;
@@ -292,17 +374,42 @@
     $("mReplyV").textContent = { both: "voice + bubbles", voice: "voice only", bubbles: "bubbles only" }[S.replyMode];
     $("mHandsV").textContent = S.handsFree ? `on · “${S.wake}”` : "off";
     $("mHistoryV").textContent = S.showHistory ? "shown" : "hidden";
+    $("mVoiceV").textContent = (S.muted ? "muted" : "on") + " · M";
+    $("mThemeV").textContent = THEME_NAMES[S.theme];
   }
   const speakOn = () => S.replyMode !== "bubbles" && !S.muted && S.voice !== "off";
   const bubblesOn = () => S.replyMode !== "voice";
+  function setMuted(m) { S.muted = !!m; if (S.muted) stopSpeaking(); syncMenu(); saveSetting({ speak_replies: !S.muted }); }
 
-  /* ---------- state ---------- */
-  const WORDS = { rest: "at rest", listening: "listening", thinking: "thinking", speaking: "speaking" };
+  /* ---------- state machine ----------
+     base modes: rest · listening · thinking · speaking · sleep
+     overlays:   tool (cyan data ring, ~1.6 s, re-triggerable) · alert (amber pulse, held until alertUntil) */
+  const WORDS = { rest: "at rest", listening: "listening", thinking: "thinking", speaking: "speaking", sleep: "asleep", tool: "working", alert: "reminder" };
+  const MODES = ["rest", "listening", "thinking", "speaking", "sleep"];
+  function touch() { S.lastActive = performance.now(); }
   function setMode(m) {
+    if (m === "tool") { pulseTool(); return; }
+    if (m === "alert") { raiseAlert(8000); return; }
+    if (!MODES.includes(m)) return;
+    if (m !== "sleep") touch();
     S.mode = m;
-    const w = $("word"); w.textContent = S.transcribing ? "transcribing" : WORDS[m]; w.className = m;
+    paintWord();
     const mb = $("micBtn"); mb.classList.toggle("rec", !!S.capture); mb.textContent = S.capture ? "Listening" : m === "speaking" ? "Stop" : "Hold mic";
+    if (m === "rest" || m === "sleep") drainPush();
     loop();
+  }
+  function paintWord() {
+    const w = $("word"), now = performance.now(), m = S.forced ? S.forced.mode : S.mode;
+    const k = S.alertUntil > now ? "alert" : now - S.toolAt < 1600 && m === "thinking" ? "tool" : m;
+    w.textContent = S.transcribing ? "transcribing" : WORDS[k]; w.className = "glass " + k;
+  }
+  function pulseTool(amp = 1) { S.toolAt = performance.now(); S.toolAmp = amp; touch(); paintWord(); loop(); }
+  function raiseAlert(ms) { S.alertUntil = Math.max(S.alertUntil, performance.now() + ms); touch(); if (S.mode === "sleep") setMode("rest"); paintWord(); loop(); }
+  function clearAlert() { S.alertUntil = 0; paintWord(); }
+  function wake() { touch(); if (S.mode === "sleep" && !S.forced) setMode("rest"); }
+  function maybeSleep() {
+    if (S.forced || S.mode !== "rest" || S.capture || S.busy || S.playing || TM.list.length || S.alertUntil > performance.now()) return;
+    if (performance.now() - S.lastActive > SLEEP_MS) setMode("sleep");
   }
 
   /* ---------- markdown ---------- */
@@ -310,8 +417,8 @@
     let h = esc(src);
     h = h.replace(/`([^`]+)`/g, "<code>$1</code>");
     h = h.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
-    h = h.replace(/\[Paper #(\d+)(?:,\s*p\.\s*(\d+))?\]/g, (m, id, pg) => `<span class="cite" data-paper="${id}" data-page="${pg || ""}" title="Open in the library">#${id}${pg ? " · p." + pg : ""}</span>`);
-    h = h.replace(/\[Vault:\s*([^\]]+)\]/g, (m, p) => `<span class="cite" data-note="${esc(p)}" title="Open note">${esc(p.split("/").pop())}</span>`);
+    h = h.replace(/\[Paper #(\d+)(?:,\s*p\.\s*(\d+))?\]/g, (m, id, pg) => `<span class="cite" role="link" tabindex="0" data-paper="${id}" data-page="${pg || ""}" title="Open in the library">#${id}${pg ? " · p." + pg : ""}</span>`);
+    h = h.replace(/\[Vault:\s*([^\]]+)\]/g, (m, p) => `<span class="cite" role="link" tabindex="0" data-note="${esc(p)}" title="Open note">${esc(p.split("/").pop())}</span>`);
     h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
     return h;
   }
@@ -338,13 +445,16 @@
     return s;
   }
   const firstSentences = (t, n = 2) => { const s = speechText(t); return ((s.match(/[^.!?]+[.!?]+/g) || [s]).slice(0, n).join(" ")).trim(); };
+  const TYPING = '<span class="typing" aria-label="thinking"><span></span><span></span><span></span></span>';
 
   /* ---------- bubbles ---------- */
   S.fadeMs = 14000;
   function bubble(kind, html, opts = {}) {
     const el = document.createElement("div");
-    el.className = "b " + kind;
-    el.innerHTML = kind === "ai" ? `<div class="who"><span>A.T.E.L.I.E.R.</span><span><button class="pin" title="Keep this">pin</button> <button class="x" title="Dismiss">×</button></span></div><div class="body">${html}</div>` : `<div class="body">${html}</div>`;
+    el.className = "b " + kind + (kind === "ai" ? " glass" : "") + (opts.alert ? " alert" : "");
+    el.innerHTML = kind === "ai"
+      ? `<div class="who"><span>A.T.E.L.I.E.R.${opts.label ? " · " + esc(opts.label) : ""}</span><span><button class="pin" title="Keep this" aria-label="Pin message">pin</button> <button class="x" title="Dismiss" aria-label="Dismiss message">×</button></span></div><div class="body">${html}</div>`
+      : `<div class="body">${html}</div>`;
     const bx = $("bubbles");
     const prev = bx.lastElementChild; if (prev && prev.classList.contains("ai")) prev.classList.add("stack");
     bx.appendChild(el);
@@ -364,19 +474,33 @@
       setTimeout(() => { if (el.classList.contains("fading")) { el.remove(); relayout(); } }, 650);
     }, S.fadeMs);
   }
-  function finishBubble(el) { if (!el) return; el._done = true; armFade(el); }
+  function finishBubble(el) { if (!el) return; el.classList.remove("streaming"); el._done = true; armFade(el); }
+  // reveal markdown progressively (~1.2 s max) for pushed messages; instant under reduced motion
+  function typeInto(el, text, done) {
+    const body = el.querySelector(".body"), n = text.length;
+    if (calm() || n < 4) { body.innerHTML = md(text); done && done(); return; }
+    el.classList.add("streaming");
+    const step = Math.max(2, Math.ceil(n / 45)); let i = 0;
+    const iv = setInterval(() => {
+      i = Math.min(n, i + step); body.innerHTML = md(text.slice(0, i));
+      $("bubbles").scrollTop = $("bubbles").scrollHeight;
+      if (i >= n) { clearInterval(iv); el.classList.remove("streaming"); relayout(); done && done(); }
+    }, 26);
+  }
   $("bubbles").addEventListener("click", e => {
     const c = e.target.closest(".cite");
     if (c && c.dataset.paper) { openMain(`#paper/${c.dataset.paper}${c.dataset.page ? "/" + c.dataset.page : ""}`); return; }
     if (c && c.dataset.note) { openMain("#notes"); return; }
     const b = e.target.closest(".b"); if (!b) return;
+    if (b.classList.contains("alert")) clearAlert();
     if (e.target.closest(".x")) { b.remove(); relayout(); return; }
     if (e.target.closest(".pin")) { b._pinned = !b._pinned; e.target.textContent = b._pinned ? "pinned" : "pin"; if (!b._pinned) armFade(b); }
   });
+  $("bubbles").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("cite")) e.target.click(); });
   let capT = 0;
   function caption(text, card) {
     const c = $("caption");
-    c.innerHTML = esc(text) + (card ? ` <span class="more" title="Show the detail">details ›</span>` : "");
+    c.innerHTML = esc(text) + (card ? ` <span class="more" role="button" tabindex="0" title="Show the detail">details ›</span>` : "");
     c.classList.add("on"); c._card = card || null;
     clearTimeout(capT);
     if (S.mode !== "speaking") capT = setTimeout(() => { c.classList.remove("on"); relayout(); }, 9000);
@@ -390,7 +514,56 @@
   });
   function renderHistory() {
     const bx = $("bubbles"); bx.innerHTML = "";
-    for (const h of S.history.slice(-20)) bubble(h.kind, h.kind === "ai" ? md(h.text) : esc(h.text), { done: true });
+    for (const h of S.history.slice(-20)) bubble(h.kind, h.kind === "ai" ? md(h.text) : esc(h.text), { done: true, label: h.label });
+  }
+
+  /* ---------- tool chips (SSE `tool` events) ---------- */
+  const TOOL_WORDS = {
+    search_library: "searching library", library_search: "searching library", hybrid_search: "searching library", search: "searching",
+    search_papers: "searching papers", search_vault: "searching notes", search_notes: "searching notes", search_margin_notes: "searching margins",
+    web_search: "searching the web", fetch_url: "reading page", set_timer: "set timer", timer: "set timer", cancel_timer: "cancelling timer",
+    add_reminder: "adding reminder", list_reminders: "checking reminders", complete_reminder: "closing reminder", save_memory: "remembering",
+    recall: "recalling", recall_memory: "recalling", weather: "checking weather", get_weather: "checking weather", open_room: "opening",
+    open_paper: "opening paper", write_plan: "writing plan", write_wrap_up: "writing wrap-up", add_arxiv: "fetching arXiv", arxiv: "fetching arXiv",
+    system_status: "checking systems", status: "checking systems", calc: "calculating", calculator: "calculating", briefing: "preparing brief",
+    daily_note: "writing daily note", arxiv_watch: "arXiv watch", read_note: "reading note", write_note: "writing note", train: "training", dataset: "building dataset",
+  };
+  const fmtClock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+  function toolLabel(name, args) {
+    const n = String(name || "tool"), a = args && typeof args === "object" ? args : {};
+    let w = TOOL_WORDS[n] || n.replace(/[_-]+/g, " ");
+    const secs = Number(a.seconds || a.duration || 0);
+    const q = a.query || a.q || a.label || a.text || a.room || a.city || a.title || a.path || a.paper_id;
+    if (/timer/.test(n) && secs) w += " " + fmtClock(secs);
+    else if (q != null && q !== "") w += ` · “${clip(q, 30)}”`;
+    return w;
+  }
+  const CHIPS = new Map();
+  function chip(d) {
+    if (!d) return;
+    const name = d.name || d.tool, st = d.status || "done", key = String(d.id || name + JSON.stringify(d.args || {}));
+    let el = CHIPS.get(key);
+    if (!el) {
+      if (st !== "start" && st !== "done" && st !== "error" && st !== "ok") return;
+      el = document.createElement("span"); el.className = "chip glass"; el.innerHTML = "<i></i><span></span>";
+      el._label = toolLabel(name, d.args); CHIPS.set(key, el); $("chips").appendChild(el);
+      while ($("chips").childElementCount > 4) { const f = $("chips").firstElementChild; for (const [k, v] of CHIPS) if (v === f) CHIPS.delete(k); f.remove(); }
+    }
+    clearTimeout(el._t);
+    const txt = el.querySelector("span");
+    if (st === "start") { el.className = "chip glass"; txt.textContent = el._label + "…"; pulseTool(1); el._t = setTimeout(() => dropChip(key), 30000); }
+    else {
+      const bad = st === "error" || st === "failed" || d.ok === false;
+      el.className = "chip glass " + (bad ? "err" : "done");
+      txt.textContent = d.summary ? `${el._label} — ${clip(d.summary, 60)}` : el._label;
+      pulseTool(bad ? 0.4 : 0.7);
+      el._t = setTimeout(() => dropChip(key), 4500);
+    }
+    el.title = txt.textContent; relayout();
+  }
+  function dropChip(key) {
+    const el = CHIPS.get(key); if (!el) return; CHIPS.delete(key);
+    el.classList.add("out"); setTimeout(() => { el.remove(); relayout(); }, 500);
   }
 
   /* ---------- audio out ---------- */
@@ -404,7 +577,7 @@
   }
   function chime(kind = "wake") {
     const ac = ensureAudio(); if (!ac) return;
-    const notes = kind === "timer" ? [659.3, 987.8, 659.3, 987.8] : kind === "off" ? [880, 587.3] : [659.3, 987.8];
+    const notes = kind === "timer" ? [659.3, 987.8, 659.3, 987.8] : kind === "alert" ? [783.99, 1046.5, 1318.5] : kind === "off" ? [880, 587.3] : [659.3, 987.8];
     const t0 = ac.currentTime + 0.02;
     notes.forEach((f, i) => {
       const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.value = f;
@@ -439,7 +612,7 @@
   }
   async function serverSpeak(text) {
     const ac = ensureAudio(); if (!ac) return null;
-    let r; try { r = await fetch("/api/companion/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) }); } catch { return null; }
+    let r; try { r = await fetch("/api/companion/tts", { method: "POST", headers: JSON_H, body: JSON.stringify({ text }) }); } catch { return null; }
     if (r.status !== 200) return null;
     try {
       const buf = await ac.decodeAudioData(await r.arrayBuffer());
@@ -556,7 +729,7 @@
     let text = "", err = "";
     try {
       const audio_base64 = await dataUrl(wav(cap.chunks, cap.len));
-      const r = await fetch("/api/jarvis/transcribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ audio_base64, suffix: ".wav", mime: "audio/wav" }) });
+      const r = await fetch("/api/jarvis/transcribe", { method: "POST", headers: JSON_H, body: JSON.stringify({ audio_base64, suffix: ".wav", mime: "audio/wav" }) });
       const d = r.ok ? await r.json() : { error: `HTTP ${r.status}` };
       text = (d.text || "").trim(); err = d.error || "";
     } catch (e) { err = e.message; }
@@ -601,7 +774,8 @@
     if (cap && (cap.ptt || cap.auto)) { const w = matchWake(text); send(w.hit && w.rest ? w.rest : text, true); return; }
     if (inWin) { S.win = null; const w = matchWake(text); send(w.hit && w.rest ? w.rest : text, true); return; }
     const w = matchWake(text);
-    if (!w.hit) { setMode("rest"); return; }
+    if (!w.hit) { setMode(S.mode === "sleep" ? "sleep" : "rest"); return; }
+    wake();
     if (w.rest.split(/\s+/).filter(Boolean).length >= 2) { send(w.rest, true); return; }
     chime("wake"); replyYes();
   }
@@ -617,7 +791,7 @@
     text = String(text || "").trim();
     if (!text) { setMode("rest"); return; }
     if (S.busy) return;
-    S.busy = true; stopSpeaking();
+    S.busy = true; stopSpeaking(); wake(); S.turnTools = 0;
     S.history.push({ kind: "you", text });
     if (bubblesOn()) bubble("you", esc(text), { done: true });
     else caption((spoken ? "“" : "") + text + (spoken ? "”" : ""));
@@ -627,12 +801,13 @@
       paintT = 0;
       if (!bubblesOn()) { const t = speechText(full); if (t) caption(t.length > 140 ? "…" + t.slice(-140) : t); return; }
       if (!ai) ai = bubble("ai", "");
-      ai.querySelector(".body").innerHTML = md(full.replace(/\n\s*-{3,}\s*\n[\s\S]*$/, "")) || '<span class="typing"><span></span><span></span><span></span></span>';
+      ai.classList.add("streaming");
+      ai.querySelector(".body").innerHTML = md(full.replace(/\n\s*-{3,}\s*\n[\s\S]*$/, "")) || TYPING;
       $("bubbles").scrollTop = $("bubbles").scrollHeight; relayout();
     };
-    if (bubblesOn()) { ai = bubble("ai", '<span class="typing"><span></span><span></span><span></span></span>'); }
+    if (bubblesOn()) ai = bubble("ai", TYPING);
     try {
-      const r = await fetch("/api/jarvis/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: text, session_id: S.sid }) });
+      const r = await fetch("/api/jarvis/chat", { method: "POST", headers: JSON_H, body: JSON.stringify({ message: text, session_id: S.sid }) });
       if (!r.ok || !r.body) throw new Error("HTTP " + r.status);
       const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "";
       for (;;) {
@@ -650,6 +825,8 @@
             if (p.session_id) { S.sid = p.session_id; try { sessionStorage.setItem("atelier.orb.sid", String(p.session_id)); } catch {} }
             S.pendingWake = p.skill === "wake";
             applyUi(p.ui_actions || []);
+          } else if (ev === "tool") {
+            S.turnTools++; chip(p);
           } else if (ev === "token") {
             full += p.delta || "";
             S.synthPulse = Math.min(1, S.synthPulse + 0.25);
@@ -666,6 +843,7 @@
     }
     clearTimeout(paintT);
     S.busy = false;
+    if (meta && !S.turnTools) for (const te of meta.tool_events || []) chip({ name: te.tool || te.name, status: te.status === "error" ? "error" : "done", summary: te.summary, args: te.args });
     if (S.pendingWake) { S.pendingWake = false; if (ai) ai.remove(); relayout(); chime("wake"); replyYes(); return; }
     const reply = (done && done.reply) || full || "";
     const card = done && done.card ? (typeof done.card === "string" ? done.card : done.card.body_md || "") : null;
@@ -692,7 +870,7 @@
       ok.onclick = async () => {
         ok.disabled = no.disabled = true; ok.textContent = "Running…";
         try {
-          const r = await fetch("/api/jarvis/confirm-action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: pa.action, params: pa.params }) });
+          const r = await fetch("/api/jarvis/confirm-action", { method: "POST", headers: JSON_H, body: JSON.stringify({ action: pa.action, params: pa.params }) });
           const d = await r.json();
           row.innerHTML = `<span class="lbl">${d.ok ? "✓ Done — " : "✗ "}${esc(d.ok ? pa.label : d.error || "failed")}</span>`;
         } catch (e) { row.innerHTML = `<span class="lbl">✗ ${esc(e.message)}</span>`; }
@@ -705,7 +883,7 @@
     el._pinned = true; relayout();
   }
 
-  /* ---------- ui actions & timers ---------- */
+  /* ---------- ui actions ---------- */
   const ROOM = { archive: "library", papers: "library", library: "library", graph: "graph", concept: "graph", map: "graph", notes: "notes", vault: "notes", daily: "daily", today: "daily", website: "website", site: "website" };
   function applyUi(list) {
     for (const ua of list || []) {
@@ -714,42 +892,176 @@
         case "open_room": openMain("#room/" + (ROOM[ua.room] || ua.room || "library")); break;
         case "close_room": break;
         case "open_paper": openMain(`#paper/${ua.paper_id}${ua.page ? "/" + ua.page : ""}`); break;
-        case "timer": addTimer(Number(ua.seconds) || 60, ua.label || "timer"); break;
-        case "cancel_timer": S.timers.forEach(t => clearInterval(t.iv)); S.timers = []; renderTimers(); break;
-        case "set_theme": document.body.classList.toggle("ivory", ua.value === "ivory"); ls.set("theme", ua.value === "ivory" ? "ivory" : "dark"); break;
-        case "sleep": S.win = null; if (S.capture) cancelCapture(); chime("off"); break;
-        case "mute": S.muted = true; stopSpeaking(); break;
-        case "unmute": S.muted = false; break;
+        case "timer": createTimer(Number(ua.seconds) || 60, ua.label || "timer", ua); break;
+        case "cancel_timer": TM.list.filter(t => !ua.label || t.label === ua.label || t.id === String(ua.id)).forEach(t => cancelTimer(t.id)); break;
+        case "set_theme": applyTheme(ua.value, true); break;
+        case "sleep": S.win = null; if (S.capture) cancelCapture(); chime("off"); setTimeout(() => setMode("sleep"), 1200); break;
+        case "mute": S.muted = true; stopSpeaking(); syncMenu(); break;
+        case "unmute": S.muted = false; syncMenu(); break;
         case "refresh_ambient": loadSettings(); break;
+        case "state": setMode(ua.value || ua.state); break;
       }
     }
   }
-  function addTimer(secs, label) {
-    const t = { id: Date.now() + Math.random(), end: Date.now() + secs * 1000, label };
-    t.iv = setInterval(() => {
-      if (Date.now() >= t.end) {
-        clearInterval(t.iv); S.timers = S.timers.filter(x => x !== t); renderTimers(); chime("timer");
-        const m = `Your ${t.label} timer is up.`;
-        if (bubblesOn()) bubble("ai", `<p>${esc(m)}</p>`, { done: true }); else caption(m);
-        if (speakOn()) say(m).then(() => setMode("rest"));
-      } else renderTimers();
-    }, 1000);
-    S.timers.push(t); renderTimers();
+
+  /* ---------- timers: server (/api/companion/timers) when available, client fallback ---------- */
+  const TM = { server: null, list: [], fired: new Set() };
+  const toMs = v => typeof v === "number" ? (v < 1e12 ? v * 1000 : v) : (Date.parse(v) || 0);
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  async function timersSync() {
+    try {
+      const r = await fetch("/api/companion/timers");
+      if (!r.ok) { if (TM.server === null || r.status === 404) TM.server = false; return; }
+      const d = await r.json(), arr = Array.isArray(d) ? d : (d && d.timers) || [];
+      TM.server = true;
+      const old = new Map(TM.list.map(t => [t.id, t]));
+      const srv = arr.map(x => {
+        const id = String(x.id), end = toMs(x.due_ts), o = old.get(id);
+        return { id, label: x.label || x.text || "timer", end, start: o ? o.start : toMs(x.created_ts) || Math.min(Date.now(), end), src: "server" };
+      }).filter(t => t.end && !TM.fired.has(t.id));
+      TM.list = TM.list.filter(t => t.src === "local").concat(srv); renderTimers();
+    } catch { if (TM.server === null) TM.server = false; }
+  }
+  async function createTimer(secs, label, ua = {}) {
+    touch();
+    if (ua.server || (ua.id != null && TM.server)) { await timersSync(); if (TM.server) return; } // the skill already made it server-side
+    if (TM.server) {
+      const due = Date.now() + secs * 1000;
+      await pause(400); await timersSync();
+      if (TM.list.some(t => t.src === "server" && Math.abs(t.end - due) < 5000)) return;
+      try {
+        const r = await fetch("/api/companion/timers", { method: "POST", headers: JSON_H, body: JSON.stringify({ seconds: secs, label }) });
+        if (r.ok) { await timersSync(); return; }
+      } catch {}
+    }
+    const now = Date.now();
+    TM.list.push({ id: "l" + now.toString(36) + Math.random().toString(36).slice(2, 6), label, start: now, end: now + secs * 1000, src: "local" });
+    renderTimers();
+  }
+  function cancelTimer(id) {
+    const t = TM.list.find(x => x.id === id);
+    TM.list = TM.list.filter(x => x.id !== id); renderTimers();
+    if (t && t.src === "server") fetch("/api/companion/timers", { method: "POST", headers: JSON_H, body: JSON.stringify({ id: /^\d+$/.test(id) ? Number(id) : id, op: "cancel", action: "cancel" }) }).catch(() => {});
+  }
+  function fireTimer(t, text, speak = true) {
+    if (TM.fired.has(t.id)) return;
+    TM.fired.add(t.id); TM.list = TM.list.filter(x => x.id !== t.id); renderTimers();
+    chime("timer"); raiseAlert(7000);
+    deliver({ text: text || `Your ${String(t.label || "timer").replace(/\s*timer$/i, "")} timer is up.`, speak, label: "TIMER", alert: true });
+  }
+  // type "timer": {timer_id|id, label, text, speak, due_ts?, status?} — no due_ts / a done-ish status means it fired
+  function onTimerEvent(d) {
+    const id = String(d.timer_id ?? d.id ?? ""), st = String(d.status || "").toLowerCase(), t = TM.list.find(x => x.id === id);
+    if (/cancel/.test(st)) { TM.list = TM.list.filter(x => x.id !== id); renderTimers(); }
+    else if (d.due_ts && !/done|fire|complete|expire|up/.test(st)) upsertTimer({ id, text: d.label || d.text, due_ts: d.due_ts, created_ts: d.created_ts });
+    else fireTimer(t || { id, label: d.label || "timer" }, d.text, d.speak !== false);
+    if (TM.server) setTimeout(timersSync, 300);
+  }
+  function upsertTimer(x) {
+    if (!x || x.id == null || !x.due_ts) return;
+    const id = String(x.id), end = toMs(x.due_ts), t = TM.list.find(y => y.id === id);
+    if (TM.fired.has(id)) return;
+    if (t) t.end = end; else TM.list.push({ id, label: x.label || x.text || "timer", start: toMs(x.created_ts) || Date.now(), end, src: "server" });
+    renderTimers();
+  }
+  function tickTimers() {
+    if (!TM.list.length) return;
+    const now = Date.now();
+    for (const t of TM.list.slice()) {
+      // server timers complete via push events; fire locally only if the stream is down or the event is late
+      if (t.end <= now && (t.src === "local" || !EV.live || now - t.end > 4000)) fireTimer(t);
+    }
+    renderTimers();
   }
   function renderTimers() {
-    const fmt = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
-    $("timers").innerHTML = S.timers.map(t => `<div class="tchip" data-id="${t.id}">${esc(t.label)} <b>${fmt((t.end - Date.now()) / 1000)}</b><button title="Cancel">×</button></div>`).join("");
+    const now = Date.now(), list = TM.list.slice().sort((a, b) => a.end - b.end);
+    $("timers").innerHTML = list.map(t => `<div class="tchip glass" data-id="${esc(t.id)}" aria-label="${esc(t.label)} timer, ${fmtClock((t.end - now) / 1000)} left">${esc(clip(t.label, 16))} <b>${fmtClock((t.end - now) / 1000)}</b><button type="button" title="Cancel" aria-label="Cancel ${esc(t.label)} timer">×</button></div>`).join("");
+    $("ring").innerHTML = list.slice(0, 3).map((t, i) => {
+      const r = 117 + i * 5.5, C = 2 * Math.PI * r, f = Math.max(0, Math.min(1, (t.end - now) / Math.max(1000, t.end - t.start)));
+      return `<circle class="track" cx="125" cy="125" r="${r}"></circle><circle class="arc${t.end - now < 10000 ? " hot" : ""}" cx="125" cy="125" r="${r}" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - f)).toFixed(1)}" transform="rotate(-90 125 125)"></circle>`;
+    }).join("");
     relayout();
   }
   $("timers").addEventListener("click", e => {
     const c = e.target.closest(".tchip"); if (!c || e.target.tagName !== "BUTTON") return;
-    S.timers = S.timers.filter(t => { if (String(t.id) === c.dataset.id) { clearInterval(t.iv); return false; } return true; }); renderTimers();
+    cancelTimer(c.dataset.id);
   });
 
+  /* ---------- push events (GET /api/companion/events, `event: companion`) ---------- */
+  const EV = { es: null, tries: 0, live: false, seen: new Set(), order: [], ts: 0 };
+  const bc = window.BroadcastChannel ? new BroadcastChannel("atelier-companion") : null;
+  if (bc) setInterval(() => bc.postMessage({ orb: Date.now() }), 2000);
+  async function eventsGone() {
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 4000);
+    try { const r = await fetch("/api/companion/events", { signal: ac.signal, headers: { Accept: "text/event-stream" } }); ac.abort(); return [404, 405, 501].includes(r.status); }
+    catch { return false; } finally { clearTimeout(tm); }
+  }
+  function connectEvents() {
+    if (!window.EventSource || EV.es) return;
+    let es; try { es = new EventSource("/api/companion/events" + (EV.ts ? "?since=" + EV.ts : "")); } catch { return; }
+    EV.es = es;
+    es.onopen = () => { EV.tries = 0; EV.live = true; if (TM.server) timersSync(); };
+    es.addEventListener("companion", e => { let d; try { d = JSON.parse(e.data); } catch { return; } onPush(d); });
+    es.onerror = () => {
+      EV.live = false; es.close(); EV.es = null;
+      eventsGone().then(gone => {
+        if (gone) { setTimeout(connectEvents, 10 * 60 * 1000); return; } // older server: stay silent, look again later
+        setTimeout(connectEvents, Math.min(60000, 1000 * 2 ** EV.tries++) * (0.8 + Math.random() * 0.4));
+      });
+    };
+  }
+  function seen(d) {
+    if (d.id == null) return false;
+    const k = d.type + ":" + d.id + ":" + (d.status || d.state || "");
+    if (EV.seen.has(k)) return true;
+    EV.seen.add(k); EV.order.push(k); if (EV.order.length > 300) EV.seen.delete(EV.order.shift());
+    return false;
+  }
+  function onPush(d) {
+    if (!d || !d.type || seen(d)) return;
+    if (d.ts > EV.ts) EV.ts = d.ts;
+    if (d.ts && Date.now() / 1000 - d.ts > 900 && d.type !== "timer") d = { ...d, speak: false }; // stale replay: show, don't speak
+    switch (d.type) {
+      case "say": wake(); deliver({ text: d.text, speak: d.speak }); break;
+      case "brief": wake(); deliver({ text: d.text + (d.card ? "\n\n---\n" + (typeof d.card === "string" ? d.card : d.card.body_md || "") : ""), speak: d.speak, label: "BRIEF" }); break;
+      case "bubble": wake(); deliver({ text: d.text, speak: false }); break;
+      case "reminder": wake(); chime("alert"); raiseAlert(9000); deliver({ text: d.text, speak: d.speak, label: "REMINDER", alert: true }); break;
+      case "timer": wake(); onTimerEvent(d); break;
+      case "state": {
+        const m = String(d.state || d.text || "").toLowerCase();
+        if (m === "awake" || m === "wake") { wake(); break; }
+        if (m === "timer_set") { upsertTimer(d.timer); break; }
+        if (m === "timer_cancel") { TM.list = TM.list.filter(x => d.timer_id != null ? x.id !== String(d.timer_id) : x.src !== "server"); renderTimers(); break; }
+        if (m === "arxiv") { if (d.new) chip({ name: "arxiv_watch", status: "done", summary: `${d.new} new` }); break; }
+        setMode(m);
+        // a pushed transient state never strands the orb: fall back to rest if nothing else takes over
+        if (["listening", "thinking", "speaking"].includes(m)) { clearTimeout(S.stateT); S.stateT = setTimeout(() => { if (S.mode === m && !S.busy && !S.capture && !S.playing && !S.transcribing) setMode("rest"); }, 15000); }
+        break;
+      }
+    }
+  }
+  // show now; speak when the stage is free (never over the user or another reply)
+  function deliver(m) {
+    const text = String(m.text || "").trim(); if (!text) return;
+    S.history.push({ kind: "ai", text, label: m.label });
+    if (bubblesOn()) { const el = bubble("ai", "", { label: m.label, alert: m.alert }); typeInto(el, text, () => finishBubble(el)); }
+    else caption(speechText(text));
+    if (m.speak && speakOn()) { S.pushQ.push({ text, alert: m.alert }); drainPush(); }
+  }
+  async function drainPush() {
+    if (S.draining || !S.pushQ.length || S.busy || S.capture || S.transcribing || S.playing || !["rest", "sleep"].includes(S.mode)) return;
+    S.draining = true;
+    while (S.pushQ.length && !S.busy && !S.capture) {
+      const it = S.pushQ.shift();
+      await say(it.text);
+      if (it.alert) S.alertUntil = Math.max(S.alertUntil, performance.now() + 2500);
+    }
+    S.draining = false;
+    if (S.mode === "speaking") afterReply();
+  }
+
   /* ---------- ferrofluid orb ---------- */
-  const cv = $("orb"); let ctx = null, cw = 0, ch = 0, dpr = 1, raf = 0;
-  const drops = Array.from({ length: 12 }, (_, i) => ({ a: (i / 12) * Math.PI * 2 + i * 0.37, d: 1.3 + ((i * 37) % 9) / 12, s: 0.06 + ((i * 13) % 7) / 60, r: 1.2 + ((i * 7) % 5) * 0.45, ph: i * 1.31 }));
-  const SPK = Array.from({ length: 30 }, (_, i) => 0.55 + 0.45 * Math.abs(Math.sin(i * 2.399 + 0.7) * Math.cos(i * 1.13)));
+  const cv = $("orb");
   const fbuf = new Uint8Array(512), tbuf = new Uint8Array(1024);
   function size() {
     const r = cv.getBoundingClientRect(); if (!r.width) return false;
@@ -774,111 +1086,89 @@
     let target = 0.05 + Math.sin(t * 1.3) * 0.015, src = null;
     if (S.forced) { target = S.forced.energy; for (let i = 0; i < 48; i++) S.bands[i] = target * (0.45 + 0.55 * Math.abs(Math.sin(t * 2.1 + i * 1.7) * Math.cos(t * 1.3 + i * 0.6))); }
     else if (m === "speaking" && S.playing && S.playing.src) { target = Math.min(1, 0.18 + bands(S.out, 1.7) * 1.6); src = S.out; }
-    else if (m === "speaking") { S.synthPulse *= 0.9; target = 0.3 + S.synthPulse * 0.45; for (let i = 0; i < 48; i++) S.bands[i] = target * (0.35 + 0.65 * Math.abs(Math.sin(t * 9 + i * 2.3) * Math.sin(t * 5.3 + i))); }
-    else if ((m === "listening" || (S.handsFree && m === "rest")) && S.mic) {
+    else if (m === "speaking") {
+      // speechSynthesis gives no audio tap: syllable-rate envelope + word-boundary kicks
+      S.synthPulse *= 0.9;
+      const syl = Math.abs(Math.sin(t * 13.7)) * (0.55 + 0.45 * Math.abs(Math.sin(t * 3.1 + 1)));
+      target = 0.24 + syl * 0.32 + S.synthPulse * 0.4;
+      for (let i = 0; i < 48; i++) S.bands[i] = target * (0.35 + 0.65 * Math.abs(Math.sin(t * 9 + i * 2.3) * Math.sin(t * 5.3 + i)));
+    }
+    else if ((m === "listening" || (S.handsFree && (m === "rest" || m === "sleep"))) && S.mic) {
       const avg = bands(S.mic.an, m === "listening" ? 2.6 : 1.4);
-      target = m === "listening" ? Math.min(1, 0.14 + avg * 2.2 + S.level * 6) : 0.05 + Math.min(0.25, avg * 1.2); src = S.mic.an;
+      target = m === "listening" ? Math.min(1, 0.14 + avg * 2.2 + S.level * 6) : 0.05 + Math.min(0.25, avg * 1.2); src = m === "listening" ? S.mic.an : null;
     } else if (m === "thinking") { S.synthPulse *= 0.94; target = 0.2 + Math.sin(t * 3) * 0.06 + S.synthPulse * 0.12; for (let i = 0; i < 48; i++) S.bands[i] = 0.25 + 0.25 * Math.sin(t * 2.4 + i * 0.9); }
+    else if (m === "sleep") { target = 0.02; for (let i = 0; i < 48; i++) S.bands[i] = 0.1; }
     else for (let i = 0; i < 48; i++) S.bands[i] = 0.3 + 0.3 * Math.sin(t * 0.9 + i * 1.9);
     S.energy += (target - S.energy) * (target > S.energy ? 0.22 : 0.08);
     for (let i = 0; i < 48; i++) S.smooth[i] += (S.bands[i] - S.smooth[i]) * 0.3;
     return src;
   }
+  function fx() {
+    const now = performance.now();
+    const tool = Math.max(0, 1 - (now - S.toolAt) / 1600) * S.toolAmp;
+    S.alert += ((S.alertUntil > now ? 1 : 0) - S.alert) * 0.08;
+    return { tool, alert: S.alert < 0.005 ? 0 : S.alert };
+  }
+  // frame budget: 60 fps when active, 30 at rest / reduced motion, 12 asleep; nothing while hidden
+  function frameGap() {
+    const m = S.forced ? S.forced.mode : S.mode, now = performance.now();
+    if (m === "sleep") return 1000 / 12;
+    const busy = m !== "rest" || S.hover || now - S.toolAt < 1700 || S.alert > 0.01 || S.alertUntil > now;
+    return calm() ? 1000 / 30 : busy ? 0 : 1000 / 30;
+  }
   function draw(now) {
     raf = 0;
-    if (document.hidden) { setTimeout(loop, 700); return; }
+    if (document.hidden) return;
+    const gap = frameGap();
+    if (gap && now - lastFrame < gap - 2) { clearTimeout(idleT); idleT = setTimeout(loop, gap - (now - lastFrame)); return; }
+    lastFrame = now;
     if (!ctx || !cw) size(); if (!ctx) return loop();
     const t = now * 0.001 * (calm() ? 0.35 : 1), mode = S.forced ? S.forced.mode : S.mode, src = audio(t);
-    const iv = document.body.classList.contains("ivory");
+    if (performance.now() - S.toolAt > 1600 && $("word").classList.contains("tool")) paintWord();
+    if (S.alertUntil && S.alertUntil < performance.now() && $("word").classList.contains("alert")) { S.alertUntil = 0; paintWord(); }
+    ctx.clearRect(0, 0, cw, ch);
     if (window.AtelierOrb) {
       let td = null; if (src) { src.getByteTimeDomainData(tbuf); td = tbuf; }
-      ctx.clearRect(0, 0, cw, ch);
-      AtelierOrb.render(ctx, cw, ch, t, { mode, energy: S.energy, bands: S.smooth, td, ivory: iv, dpr, cy: 0.5, scale: 0.39 });
-      return loop();
-    }
-    const RIM = iv ? "109,74,163" : "176,138,230", LIT = iv ? "75,45,125" : "226,212,248";
-    const W = cw, H = ch, cx = W / 2, cy = H * 0.46, R = Math.min(W, H) * 0.235, E = S.energy;
-    ctx.clearRect(0, 0, W, H);
-    const gr = Math.min(cy, W / 2, H - cy) - 1;
-    const g0 = ctx.createRadialGradient(cx, cy, R * 0.7, cx, cy, gr);
-    g0.addColorStop(0, `rgba(${RIM},${0.2 + E * 0.22})`); g0.addColorStop(0.55, `rgba(${RIM},${0.06 + E * 0.08})`); g0.addColorStop(1, `rgba(${RIM},0)`);
-    ctx.fillStyle = g0; ctx.beginPath(); ctx.arc(cx, cy, gr, 0, Math.PI * 2); ctx.fill();
-    const spin = mode === "thinking" ? 0.32 : 0.06;
-    ctx.save(); ctx.lineWidth = 1;
-    [[1.72, 0.56, 0, [9, 3]], [1.38, 0.42, 1.1, [5, 3]]].forEach(([rx, ry, off, dash], k) => {
-      ctx.setLineDash(dash); ctx.strokeStyle = `rgba(${RIM},${(mode === "thinking" ? 0.4 : 0.26) - k * 0.05})`;
-      ctx.beginPath(); ctx.ellipse(cx, cy, R * rx, R * ry, -0.32 + Math.sin(t * spin + off) * 0.18 + (mode === "thinking" ? t * 0.12 * (k % 2 ? -1 : 1) : 0), 0, Math.PI * 2); ctx.stroke();
-    });
-    ctx.setLineDash([]);
-    const ba = t * (mode === "thinking" ? 1.4 : 0.35), brot = -0.32 + Math.sin(t * spin) * 0.18 + (mode === "thinking" ? t * 0.12 : 0);
-    const bx = Math.cos(ba) * R * 1.72, by = Math.sin(ba) * R * 0.56;
-    ctx.fillStyle = `rgba(${LIT},0.85)`; ctx.beginPath(); ctx.arc(cx + bx * Math.cos(brot) - by * Math.sin(brot), cy + bx * Math.sin(brot) + by * Math.cos(brot), 2.3, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-    for (const d of drops) {
-      const pull = mode === "thinking" ? 0.8 : 1, a = d.a + t * d.s * (mode === "thinking" ? 5 : 1);
-      const dist = R * (d.d * pull + Math.sin(t * 0.7 + d.ph) * 0.06), x = cx + Math.cos(a) * dist, y = cy + Math.sin(a) * dist * 0.62;
-      ctx.fillStyle = iv ? "rgba(22,15,32,0.82)" : "rgba(4,3,8,0.95)"; ctx.beginPath(); ctx.arc(x, y, d.r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = `rgba(${LIT},0.5)`; ctx.beginPath(); ctx.arc(x - d.r * 0.3, y - d.r * 0.35, d.r * 0.35, 0, Math.PI * 2); ctx.fill();
-    }
-    const N = 30, M = 360, pts = [], tips = [], rest = mode === "rest" && !S.forced, crown = t * 0.045;
-    for (let i = 0; i < M; i++) {
-      const th = (i / M) * Math.PI * 2;
-      let r = R * (1 + 0.026 * Math.sin(3 * th + t * 0.6) + 0.018 * Math.sin(5 * th - t * 0.85) + 0.012 * Math.sin(t * 1.3));
-      const ph = ((th + crown) / (Math.PI * 2)) * N, k = Math.round(ph), fr = Math.abs(ph - k), idx = ((k % N) + N) % N, v = SPK[idx];
-      const amp = R * (rest ? 0.02 + E * 0.2 : 0.015 + E * 0.78) * v * (0.25 + 0.75 * S.smooth[(idx * 3) % 48]);
-      r += amp * Math.pow(Math.max(0, 1 - fr * (2.3 + (1 - v) * 0.9)), 2.6);
-      pts.push([cx + Math.cos(th) * r, cy + Math.sin(th) * r * 0.97]);
-      if (fr < 0.5 / (M / N) && amp > R * 0.09) tips.push([th, r, amp]);
-    }
-    const path = new Path2D(); pts.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y))); path.closePath();
-    const body = ctx.createRadialGradient(cx - R * 0.32, cy - R * 0.38, R * 0.05, cx, cy, R * 1.6);
-    if (iv) { body.addColorStop(0, "#3a2d52"); body.addColorStop(0.4, "#17111f"); body.addColorStop(1, "#050308"); }
-    else { body.addColorStop(0, "#2b2140"); body.addColorStop(0.38, "#0b0813"); body.addColorStop(1, "#010103"); }
-    ctx.save(); ctx.shadowColor = `rgba(${RIM},${0.45 + E * 0.25})`; ctx.shadowBlur = 14 + E * 10; ctx.fillStyle = body; ctx.fill(path); ctx.restore();
-    ctx.save(); ctx.clip(path);
-    const hl = ctx.createRadialGradient(cx - R * 0.38, cy - R * 0.46, 0, cx - R * 0.38, cy - R * 0.46, R * 0.62);
-    hl.addColorStop(0, `rgba(${LIT},${iv ? 0.32 : 0.26})`); hl.addColorStop(1, `rgba(${LIT},0)`);
-    ctx.fillStyle = hl; ctx.fillRect(cx - R * 3, cy - R * 3, R * 6, R * 6);
-    ctx.strokeStyle = `rgba(${LIT},0.55)`; ctx.lineWidth = 1.6; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.arc(cx - R * 0.08, cy - R * 0.06, R * 0.72, Math.PI * 1.05, Math.PI * 1.42); ctx.stroke();
-    ctx.strokeStyle = `rgba(${RIM},${0.22 + E * 0.2})`; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(cx, cy + R * 0.04, R * 0.92, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
-    ctx.lineWidth = 1;
-    for (const [th, r, amp] of tips) {
-      const lit = 0.5 + 0.5 * Math.cos(th - Math.PI * 1.25); if (lit < 0.25) continue;
-      const b = r - amp * 0.92;
-      ctx.strokeStyle = `rgba(${LIT},${0.18 + lit * 0.45})`; ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(th - 0.022) * b, cy + Math.sin(th - 0.022) * b * 0.97);
-      ctx.lineTo(cx + Math.cos(th - 0.004) * (r - 1.5), cy + Math.sin(th - 0.004) * (r - 1.5) * 0.97); ctx.stroke();
-    }
-    ctx.restore();
-    ctx.strokeStyle = `rgba(${RIM},${0.24 + E * 0.2})`; ctx.lineWidth = 0.9; ctx.stroke(path);
-    if (src || mode !== "rest") {
-      const wy = Math.min(H - 30, cy + R * 1.42), ww = R * 1.05; let td = null;
-      if (src) { src.getByteTimeDomainData(tbuf); td = tbuf; }
-      ctx.beginPath();
-      for (let i = 0; i <= 56; i++) {
-        const u = i / 56, x = cx - ww + u * ww * 2, env = Math.sin(u * Math.PI);
-        let dy = Math.sin(u * 9 + t * 1.6) * 1.0 + Math.sin(u * 23 - t * 2.1) * 0.5;
-        if (td) dy += ((td[Math.floor(u * (src.fftSize - 1))] - 128) / 128) * 22 * Math.min(1, 0.4 + E); else dy += Math.sin(u * 31 + t * 7) * E * 7;
-        i ? ctx.lineTo(x, wy + dy * env) : ctx.moveTo(x, wy + dy * env);
-      }
-      ctx.strokeStyle = `rgba(${RIM},${0.35 + E * 0.45})`; ctx.lineWidth = 1.1; ctx.stroke();
+      AtelierOrb.render(ctx, cw, ch, t, { mode, energy: S.energy, bands: S.smooth, td, theme: S.theme, ivory: S.theme === "ivory", dpr, cy: 0.5, scale: 0.39, fx: fx() });
     }
     loop();
   }
-  function loop() { if (!raf) raf = requestAnimationFrame(draw); }
+  function loop() { if (!raf && !document.hidden) raf = requestAnimationFrame(draw); }
   window.addEventListener("resize", () => { ctx = null; });
-  document.addEventListener("visibilitychange", loop);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { lastFrame = 0; loop(); } });
+  $("stage").addEventListener("pointerenter", () => { S.hover = true; wake(); loop(); });
+  $("stage").addEventListener("pointerleave", () => { S.hover = false; });
+
+  /* ---------- demo / test hooks: ?demo=rest|listening|thinking|speaking|tool|alert|sleep|hud [&theme=solarcore] ---------- */
+  let demoIv = 0;
+  function demo(state, energy) {
+    clearInterval(demoIv); S.alertUntil = 0; S.toolAt = -1e9;
+    if (!state) { S.forced = null; paintWord(); loop(); return; }
+    const base = { tool: "thinking", alert: "rest", hud: "thinking" }[state] || state;
+    S.forced = { mode: base, energy: energy ?? ({ rest: 0.08, sleep: 0.02, thinking: 0.3 }[base] ?? 0.65) };
+    if (state === "tool" || state === "hud") { pulseTool(); demoIv = setInterval(() => pulseTool(), 1500); }
+    if (state === "alert") S.alertUntil = Infinity;
+    if (state === "hud") {
+      bubble("you", esc("How hot is the core of a tokamak?"), {});
+      const el = bubble("ai", "", {}); el.classList.add("streaming");
+      el.querySelector(".body").innerHTML = md("Around **150 million kelvin** — ten times the Sun's core [Paper #42, p. 7]");
+      chip({ id: "d1", name: "search_library", args: { query: "tokamak core temperature" }, status: "start" });
+      chip({ id: "d2", name: "set_timer", args: { seconds: 600, label: "tea" }, status: "done" });
+      const n = Date.now(); TM.list.push({ id: "demo", label: "tea", start: n - 240000, end: n + 360000, src: "local" }); renderTimers();
+      status("OLLAMA · qwen2.5:7b", "ok", "demo");
+    }
+    paintWord(); loop();
+  }
+  window.__orbDemo = demo;
   window.__ATELIER_ORB__ = {
-    state(mode, energy = 0.6) { S.forced = mode ? { mode, energy } : null; const w = $("word"); w.textContent = WORDS[mode] || WORDS[S.mode]; w.className = mode || S.mode; loop(); },
-    send: t => send(t), ui: applyUi, S,
+    state(mode, energy = 0.6) { demo(mode, energy); },
+    send: t => send(t), ui: applyUi, push: onPush, tool: chip, setMode, S, TM, EV,
   };
 
   /* ---------- controls ---------- */
   function openInput(on) {
     S.typing = on; $("inputBar").classList.toggle("on", on); $("typeBtn").classList.toggle("on", on);
-    if (on) { winOp({ action: "focus" }); setTimeout(() => $("q").focus(), 30); }
+    if (on) { wake(); winOp({ action: "focus" }); setTimeout(() => $("q").focus(), 30); }
     else { $("q").blur(); document.querySelectorAll("#bubbles .b").forEach(b => b._done && armFade(b)); }
     relayout();
   }
@@ -890,47 +1180,69 @@
     else if (e.key === "Escape") { e.preventDefault(); openInput(false); }
   });
   const mic = $("micBtn");
-  const micDown = e => { e.preventDefault(); ensureAudio(); if (S.mode === "speaking") { stopSpeaking(); afterReply(); return; } startCapture({ ptt: true }); };
+  const micDown = e => { e.preventDefault(); ensureAudio(); wake(); if (S.mode === "speaking") { stopSpeaking(); afterReply(); return; } startCapture({ ptt: true }); };
   const micUp = () => { if (S.capture && S.capture.ptt) finishCapture(); };
   mic.addEventListener("pointerdown", micDown);
   mic.addEventListener("pointerup", micUp);
   mic.addEventListener("pointerleave", micUp);
-  cv.addEventListener("click", () => {
-    ensureAudio();
+  function toggleTalk() {
+    ensureAudio(); wake(); clearAlert();
     if (S.capture) { if (S.capture.browser) S.capture.browser.stop(); else finishCapture(); return; }
     if (S.mode === "speaking") { stopSpeaking(); afterReply(); return; }
     startCapture({ ptt: false, auto: true });
+  }
+  cv.addEventListener("click", toggleTalk);
+  cv.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); toggleTalk(); } });
+  const el = e => (e.target instanceof Element ? e.target : document.body);
+  document.addEventListener("contextmenu", e => {
+    if (el(e).closest("input")) return;
+    e.preventDefault(); toggleMenu(true);
   });
   const typingIn = e => ["INPUT", "TEXTAREA", "SELECT"].includes((e.target && e.target.tagName) || "");
   document.addEventListener("keydown", e => {
+    wake();
     if (e.key === "Escape") {
       if ($("menu").classList.contains("on")) { toggleMenu(false); return; }
-      if (S.mode === "speaking") { stopSpeaking(); setMode("rest"); return; }
+      if (S.alertUntil > performance.now()) clearAlert();
+      if (S.mode === "speaking") { S.pushQ = []; stopSpeaking(); setMode("rest"); return; }
       if (S.capture) { if (S.capture.browser) S.capture.browser.abort(); cancelCapture(); return; }
       if (S.win) { S.win = null; setMode("rest"); return; }
       if (S.typing) openInput(false);
       return;
     }
-    if (typingIn(e)) return;
+    if (typingIn(e) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === "Space" && !e.repeat) { e.preventDefault(); micDown(e); }
-    else if (e.key === "/" || (e.key === "t" && !e.ctrlKey && !e.metaKey)) { e.preventDefault(); openInput(true); }
+    else if (e.key === "/" || e.key === "t") { e.preventDefault(); openInput(true); }
+    else if (e.key === "m") setMuted(!S.muted);
+    else if (e.key === "z") { S.pushQ = []; setMode("sleep"); }
   });
   document.addEventListener("keyup", e => { if (e.code === "Space" && !typingIn(e)) { e.preventDefault(); micUp(); } });
   window.addEventListener("blur", () => { if (S.capture && S.capture.ptt) finishCapture(); });
 
-  function toggleMenu(on) { $("menu").classList.toggle("on", on); $("moreBtn").classList.toggle("on", on); relayout(); }
+  function toggleMenu(on) {
+    $("menu").classList.toggle("on", on); $("moreBtn").classList.toggle("on", on); $("moreBtn").setAttribute("aria-expanded", String(on));
+    if (on) { wake(); setTimeout(() => { const f = $("menu").querySelector("button"); f && f.focus({ preventScroll: true }); }, 20); }
+    relayout();
+  }
   $("moreBtn").onclick = e => { e.stopPropagation(); toggleMenu(!$("menu").classList.contains("on")); };
-  document.addEventListener("click", e => { if (!e.target.closest("#menu") && !e.target.closest("#moreBtn")) toggleMenu(false); });
+  document.addEventListener("click", e => { if (!el(e).closest("#menu") && !el(e).closest("#moreBtn")) toggleMenu(false); });
+  $("menu").addEventListener("keydown", e => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    const items = [...$("menu").querySelectorAll("button")], i = items.indexOf(document.activeElement);
+    items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
+  });
   $("menu").addEventListener("click", async e => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.open) { toggleMenu(false); openMain(b.dataset.open); return; }
     if (b.id === "mReply") {
       const next = { both: "voice", voice: "bubbles", bubbles: "both" }[S.replyMode];
       S.replyMode = next; ls.set("reply_mode", next); syncMenu();
-      const s = await saveSetting({ reply_mode: next });
-      if (s && s.reply_mode && s.reply_mode !== next) S.replyMode = next;
+      await saveSetting({ reply_mode: next });
       if (next === "bubbles") stopSpeaking();
-    } else if (b.id === "mHands") {
+    } else if (b.id === "mVoice") setMuted(!S.muted);
+    else if (b.id === "mTheme") applyTheme("next", true);
+    else if (b.id === "mHands") {
       S.handsFree = !S.handsFree; syncMenu(); saveSetting({ hands_free: S.handsFree });
       if (S.handsFree) ensureMic().then(() => chime("wake")).catch(err => { S.handsFree = false; syncMenu(); toast("Microphone unavailable: " + (err.message || err.name)); });
       else { if (!S.capture) releaseMic(); chime("off"); }
@@ -940,14 +1252,23 @@
     } else if (b.id === "mNew") {
       S.sid = null; S.history = []; try { sessionStorage.removeItem("atelier.orb.sid"); } catch {}
       $("bubbles").innerHTML = ""; toggleMenu(false); caption("Fresh page."); relayout();
-    } else if (b.id === "mHide") { toggleMenu(false); const d = await winOp({ action: "hide" }); if (!d.ok) toast("Hide works in the desktop app."); }
+    } else if (b.id === "mSleep") { toggleMenu(false); S.pushQ = []; setMode("sleep"); }
+    else if (b.id === "mHide") { toggleMenu(false); const d = await winOp({ action: "hide" }); if (!d.ok) toast("Hide works in the desktop app."); }
   });
 
   /* ---------- boot ---------- */
   setMode("rest");
-  loadSettings();
-  setInterval(loadSettings, 60000);
-  window.addEventListener("focus", loadSettings);
+  syncMenu();
+  if (qs.get("demo")) demo(qs.get("demo"));
+  else {
+    loadSettings();
+    timersSync();
+    connectEvents();
+    setInterval(loadSettings, 60000);
+    setInterval(() => { if (TM.server && !EV.live) timersSync(); }, 30000);
+    window.addEventListener("focus", () => { loadSettings(); if (TM.server) timersSync(); });
+  }
+  setInterval(() => { tickTimers(); maybeSleep(); }, 1000);
   relayout();
   loop();
 })();

@@ -14,7 +14,6 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Iterator
 
-import numpy as np
 
 import db
 import rag_engine
@@ -39,8 +38,18 @@ def check_ollama(base_url: str = "http://127.0.0.1:11434") -> dict[str, Any]:
         return {"online": False, "models": []}
 
 
+def _brain() -> dict[str, Any]:
+    try:
+        import atelier_brain
+
+        return atelier_brain.brain_status()
+    except Exception as e:
+        return {"provider": "unknown", "model": "", "label": "UNKNOWN", "online": False, "detail": str(e)}
+
+
 def get_jarvis_status(conn: sqlite3.Connection, ollama_url: str = "http://127.0.0.1:11434") -> dict[str, Any]:
     ollama = check_ollama(ollama_url)
+    brain = _brain()
     whisper_installed = importlib.util.find_spec("faster_whisper") is not None
     vault_docs = conn.execute("SELECT COUNT(*) FROM vault_docs").fetchone()[0]
     vault_chunks = conn.execute("SELECT COUNT(*) FROM vault_chunks").fetchone()[0]
@@ -51,9 +60,19 @@ def get_jarvis_status(conn: sqlite3.Connection, ollama_url: str = "http://127.0.
     active_reminders = conn.execute(
         "SELECT COUNT(*) FROM jarvis_memory WHERE status = 'active' AND category = 'reminder'"
     ).fetchone()[0]
+    try:
+        emb = rag_engine.semantic_status(conn)
+    except Exception:
+        emb = {"backend": "hash", "online": False}
     return {
         "ollama_online": ollama["online"],
         "ollama_models": ollama["models"],
+        "brain_online": bool(brain.get("online")),
+        "brain_provider": brain.get("provider", ""),
+        "brain_model": brain.get("model", ""),
+        "brain_label": brain.get("label", ""),
+        "brain_detail": brain.get("detail", ""),
+        "embeddings": emb,
         "whisper_installed": whisper_installed,
         "vault_docs": vault_docs,
         "vault_chunks": vault_chunks,
@@ -140,6 +159,7 @@ def index_markdown_content(
         chunk_idx = 1
 
     conn.commit()
+    rag_engine._auto_embed(conn, "vault", doc_id)
     return {"doc_id": doc_id, "status": "indexed", "chunks": chunk_idx}
 
 
@@ -294,84 +314,75 @@ def delete_vault_doc(conn: sqlite3.Connection, doc_id: int) -> bool:
     return cur.rowcount > 0
 
 
-def hybrid_search_vault(conn: sqlite3.Connection, query: str, top_k: int = 5) -> list[dict[str, Any]]:
+def hybrid_search_vault(conn: sqlite3.Connection, query: str, top_k: int = 5, mode: str = "auto") -> list[dict[str, Any]]:
     q = query.strip()
     if not q:
         return []
-    rows = conn.execute(
-        """
-        SELECT c.id, c.doc_id, c.heading, c.text, c.vec, d.title, d.rel_path, d.folder_label
-        FROM vault_chunks c
-        JOIN vault_docs d ON d.id = c.doc_id
-        """
-    ).fetchall()
-    if not rows:
-        return []
-
-    q_vec = rag_engine.embed_text(q)
-    mat = np.vstack([np.frombuffer(r["vec"], dtype=np.float32) for r in rows])
-    sims = mat @ q_vec
-    vec_order = np.argsort(-sims)
-    vec_rank: dict[int, int] = {}
-    row_by_id: dict[int, sqlite3.Row] = {}
-    sim_by_id: dict[int, float] = {}
-    for rank_i, idx in enumerate(vec_order[: max(top_k * 4, 30)], start=1):
-        r = rows[int(idx)]
-        cid = r["id"]
-        vec_rank[cid] = rank_i
-        row_by_id[cid] = r
-        sim_by_id[cid] = float(sims[int(idx)])
-
-    tokens = re.findall(r"[A-Za-z0-9_.-]+", q)
-    fts_rank: dict[int, int] = {}
-    if tokens:
-        fts_expr = " OR ".join(f'"{t}"*' for t in tokens[:8])
+    pool = max(top_k * 4, 30)
+    used, sem, hsh = rag_engine.vector_ranks(conn, "vault", q, pool, None, mode)
+    fts_ids: list[int] = []
+    expr = rag_engine.fts_expr(q)
+    if expr:
         try:
-            fts_rows = conn.execute(
-                """
-                SELECT c.id, c.doc_id, c.heading, c.text, c.vec, d.title, d.rel_path, d.folder_label
-                FROM vault_chunks_fts f
-                JOIN vault_chunks c ON c.id = f.rowid
-                JOIN vault_docs d ON d.id = c.doc_id
-                WHERE vault_chunks_fts MATCH ?
-                ORDER BY bm25(vault_chunks_fts)
-                LIMIT ?
-                """,
-                (fts_expr, top_k * 4),
-            ).fetchall()
-            for r_idx, r in enumerate(fts_rows, start=1):
-                cid = r["id"]
-                fts_rank[cid] = r_idx
-                row_by_id[cid] = r
-                if cid not in sim_by_id:
-                    sim_by_id[cid] = float(np.frombuffer(r["vec"], dtype=np.float32) @ q_vec)
+            fts_ids = [
+                r[0]
+                for r in conn.execute(
+                    "SELECT rowid FROM vault_chunks_fts WHERE vault_chunks_fts MATCH ? ORDER BY bm25(vault_chunks_fts) LIMIT ?",
+                    (expr, pool),
+                ).fetchall()
+            ]
         except sqlite3.OperationalError:
             pass
-
-    scored: list[tuple[float, int]] = []
-    for cid in row_by_id:
-        sc = 0.0
-        if cid in vec_rank:
-            sc += 1.0 / (40.0 + vec_rank[cid])
-        if cid in fts_rank:
-            sc += 1.35 / (40.0 + fts_rank[cid])
-        sc += max(0.0, sim_by_id.get(cid, 0.0)) * 0.02
-        scored.append((sc, cid))
-    scored.sort(key=lambda x: x[0], reverse=True)
-
-    return [
+    if used == "semantic":
+        sim = dict(sem)
+        lists = [(1.0, [c for c, _ in sem]), (1.0, fts_ids)]
+        if hsh:
+            lists.append((0.5, [c for c, _ in hsh]))
+    else:
+        sim = dict(hsh)
+        lists = [(1.0, [c for c, _ in hsh]), (1.35, fts_ids)]
+    fused = rag_engine.fuse(*lists, k=40.0)
+    if not fused:
+        return []
+    missing = [c for c in fused if c not in sim]
+    if missing:
+        emb = rag_engine.get_embedder(conn) if used == "semantic" else None
+        qv = rag_engine._qvec(emb, q) if emb else rag_engine.embed_text(q)
+        if qv is not None:
+            sim.update(rag_engine.sims_for(conn, "vault", emb.name if emb else "", qv, missing))
+    for c in fused:
+        fused[c] += max(0.0, sim.get(c, 0.0)) * 0.02
+    rr = bool(rag_engine.embed_config(conn)["rerank"])
+    order = sorted(fused, key=fused.get, reverse=True)[: max(top_k * 3, 15) if rr else top_k]
+    ph = ",".join("?" * len(order))
+    rows = {
+        r["id"]: r
+        for r in conn.execute(
+            f"""
+            SELECT c.id, c.doc_id, c.heading, c.text, d.title, d.rel_path, d.folder_label
+            FROM vault_chunks c JOIN vault_docs d ON d.id = c.doc_id
+            WHERE c.id IN ({ph})
+            """,
+            order,
+        ).fetchall()
+    }
+    out = [
         {
             "chunk_id": cid,
-            "doc_id": row_by_id[cid]["doc_id"],
-            "title": row_by_id[cid]["title"],
-            "rel_path": row_by_id[cid]["rel_path"],
-            "folder_label": row_by_id[cid]["folder_label"],
-            "heading": row_by_id[cid]["heading"],
-            "score": round(sc, 4),
-            "text": row_by_id[cid]["text"],
+            "doc_id": r["doc_id"],
+            "title": r["title"],
+            "rel_path": r["rel_path"],
+            "folder_label": r["folder_label"],
+            "heading": r["heading"],
+            "score": round(fused[cid], 4),
+            "text": r["text"],
         }
-        for sc, cid in scored[:top_k]
+        for cid in order
+        if (r := rows.get(cid)) is not None
     ]
+    if rr:
+        out = rag_engine.rerank(conn, q, out)
+    return out[:top_k]
 
 
 # ---------------------------------------------------------------------------

@@ -20,6 +20,8 @@ ROOT_DIR = Path(__file__).resolve().parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+import atelier_brain  # noqa: E402
+import atelier_scheduler  # noqa: E402
 import db  # noqa: E402
 import jarvis_engine  # noqa: E402
 import server  # noqa: E402
@@ -150,9 +152,11 @@ def _set_dark_titlebar(hwnd: int) -> None:
     if os.name != "nt" or not hwnd:
         return
     try:
+        from ctypes import wintypes
+
         val = ctypes.c_int(1)
         ctypes.windll.dwmapi.DwmSetWindowAttribute(
-            ctypes.wintypes.HWND(hwnd), 20, ctypes.byref(val), ctypes.sizeof(val)
+            wintypes.HWND(hwnd), 20, ctypes.byref(val), ctypes.sizeof(val)
         )
     except Exception:
         pass
@@ -168,6 +172,79 @@ def _bring_hwnd_front(hwnd: int) -> None:
         user32.SetForegroundWindow(hwnd)
     except Exception:
         pass
+
+
+_MODS = {"alt": 0x1, "ctrl": 0x2, "control": 0x2, "shift": 0x4, "win": 0x8}
+
+
+def parse_hotkey(spec: str) -> tuple[int, int] | None:
+    """'Win+Alt+A' -> (modifiers | MOD_NOREPEAT, virtual key)."""
+    parts = [p.strip().lower() for p in (spec or "").split("+") if p.strip()]
+    if len(parts) < 2:
+        return None
+    mods = 0
+    for p in parts[:-1]:
+        if p not in _MODS:
+            return None
+        mods |= _MODS[p]
+    k = parts[-1]
+    if len(k) == 1 and k.isalnum():
+        vk = ord(k.upper())
+    elif k == "space":
+        vk = 0x20
+    elif k.startswith("f") and k[1:].isdigit() and 1 <= int(k[1:]) <= 12:
+        vk = 0x6F + int(k[1:])
+    else:
+        return None
+    return mods | 0x4000, vk
+
+
+class GlobalHotkey:
+    """RegisterHotKey on a private message-loop thread; no-op off Windows."""
+
+    def __init__(self, spec: str, callback) -> None:
+        self.spec, self.cb = spec, callback
+        self.tid = 0
+        self.ok: bool | None = None
+        self._ready = threading.Event()
+        self.thread: threading.Thread | None = None
+
+    def start(self) -> bool:
+        hk = parse_hotkey(self.spec)
+        if os.name != "nt" or hk is None:
+            self.ok = False
+            return False
+        self.thread = threading.Thread(target=self._run, args=hk, daemon=True, name="atelier-hotkey")
+        self.thread.start()
+        self._ready.wait(2.0)
+        return bool(self.ok)
+
+    def _run(self, mods: int, vk: int) -> None:
+        from ctypes import wintypes
+
+        user32, k32 = ctypes.windll.user32, ctypes.windll.kernel32
+        self.tid = k32.GetCurrentThreadId()
+        self.ok = bool(user32.RegisterHotKey(None, 1, mods, vk))
+        self._ready.set()
+        if not self.ok:
+            return
+        msg = wintypes.MSG()
+        try:
+            while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+                if msg.message == 0x0312:
+                    try:
+                        self.cb()
+                    except Exception:
+                        pass
+        finally:
+            user32.UnregisterHotKey(None, 1)
+
+    def stop(self) -> None:
+        if os.name == "nt" and self.tid:
+            try:
+                ctypes.windll.user32.PostThreadMessageW(self.tid, 0x0012, 0, 0)
+            except Exception:
+                pass
 
 
 ORB_SIZE = (270, 340)
@@ -499,6 +576,23 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
     qapp.screenRemoved.connect(lambda *_: QTimer.singleShot(0, orb.clamp))
     qapp.aboutToQuit.connect(server.DESKTOP_HOOKS.clear)
 
+    def _hotkey_fire() -> None:
+        listening = orb.isVisible()
+        if not listening:
+            show_orb()
+        orb.focus_input()
+        orb.view.page().runJavaScript(
+            "window.dispatchEvent(new CustomEvent('atelier:hotkey', {detail: {action: %s}}));" % json.dumps("toggle" if listening else "listen"))
+        atelier_scheduler.publish("state", "", state="hotkey", action="toggle" if listening else "listen")
+
+    try:
+        hk_spec = str(atelier_brain.load_settings().get("hotkey") or "Win+Alt+A")
+    except Exception:
+        hk_spec = "Win+Alt+A"
+    hotkey = GlobalHotkey(hk_spec, lambda: bridge.call.emit(_hotkey_fire))
+    hotkey_ok = hotkey.start()
+    qapp.aboutToQuit.connect(hotkey.stop)
+
     def route(h: str) -> None:
         h = (h or "").strip()
         if h in ORB_HASHES:
@@ -615,6 +709,30 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
 
         tray.activated.connect(_activated)
         tray.show()
+        if os.name == "nt" and not hotkey_ok:
+            QTimer.singleShot(4000, lambda: tray.showMessage("A.T.E.L.I.E.R.", f"Couldn't register the hotkey {hk_spec} — another app may own it. Change it in settings.", app_icon, 4000))
+
+    def _on_push(ev: dict) -> None:
+        kind = ev.get("type")
+        if kind not in ("reminder", "timer", "brief"):
+            return
+        try:
+            on = bool(atelier_brain.load_settings().get("toasts", True))
+        except Exception:
+            on = True
+
+        def show() -> None:
+            if kind in ("reminder", "timer") and not orb.isVisible():
+                show_orb()
+            if on and tray is not None and tray.isVisible():
+                title = {"reminder": "Reminder", "timer": "Timer", "brief": "Morning brief"}[kind]
+                txt = str(ev.get("text") or "")
+                tray.showMessage(f"A.T.E.L.I.E.R. — {title}", txt[:240] + ("…" if len(txt) > 240 else ""), app_icon, 8000)
+
+        bridge.call.emit(show)
+
+    atelier_scheduler.hub.listen(_on_push)
+    qapp.aboutToQuit.connect(lambda: atelier_scheduler.hub.unlisten(_on_push))
 
     # Background startup sync so UI window opens instantaneously
     if not no_auto_update:
@@ -704,6 +822,8 @@ def main() -> None:
             httpd = ThreadingHTTPServer((args.host, listen_port), server.PaperDBHandler)
             threading.Thread(target=httpd.serve_forever, daemon=True).start()
 
+    if httpd is not None:
+        server.start_companion_services()
     base_url = f"http://{args.host}:{listen_port}"
     try:
         rc = _launch_native_qt_app(

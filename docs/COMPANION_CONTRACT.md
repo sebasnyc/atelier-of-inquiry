@@ -141,3 +141,22 @@ and the PySide6 ≥6.8 `permissionRequested` API when present; deny everything e
 `requirements.txt` runtime deps (numpy, pypdf, PySide6, psutil, keyring; faster-whisper optional line). Build reqs + spec hiddenimports
 (`atelier_brain`, `atelier_voice`, `atelier_companion`, psutil, keyring backends), CI installs psutil/keyring. README section: Companion setup
 (brain/ears/voice options, Ollama quick start, OpenRouter free key, Groq/Fish keys, hands-free privacy note). `.gitignore` settings/secrets owned by B.
+
+## v4 — main window companion (static/index.html, `#companion` / `#jarvis`)
+- Theme: `window.applyAtelierTheme(name|"next", persist=true)` cycles Deep Plum → Daylight Ivory → Solarcore (`body.solarcore-theme`:
+  cyan/amber variables, hue-shifted art). Same `localStorage["atelier.theme"]` key as the orb, restored on load, synced by `storage`
+  event; `set_theme` ui_action and the command palette use it.
+- Orb: passes `theme` and `fx {tool, alert}` to `AtelierOrb.render`; states rest/listening/thinking/speaking/sleep + tool/alert
+  overlays as in ORB_CONTRACT v4 (auto-sleep after 10 min idle; hover/key wakes). Frame budget 60 fps active, 30 fps idle or calm
+  motion, 12 fps asleep; paused when the view or document is hidden.
+- Chat SSE `event: tool` → `.tool-chip` row in the reply meta (spinner/✓/✗ + summary) and `ATELIER.onTool()` (pulse + hint);
+  `ATELIER.toolLabel(name, args)` gives the human label.
+- Timers and push events: same client rules as the orb (server timers with `op:"cancel"`, client fallback; EventSource with
+  `?since=`, dedupe, backoff, silent on 404). While the floating orb is alive (BroadcastChannel heartbeat < 5 s old) the main
+  window shows push text but leaves chimes and speech to the orb.
+
+## v4 — expected server events (implemented by the Python side)
+`GET /api/companion/events` (SSE, `retry`, `event: ping`, `event: companion`, `?since=<ts>`): data
+`{type: say|bubble|reminder|timer|brief|state, id, text, speak, ts, …}`; timer adds `timer_id, label, seconds`; brief adds `card`;
+state adds `state` (`timer_set{timer}`, `timer_cancel{timer_id}`, `arxiv{new}`, `awake`, or an orb mode).
+`GET/POST /api/companion/timers` (list; create `{seconds,label}`; cancel `{id, op:"cancel"}`).

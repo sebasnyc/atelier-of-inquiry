@@ -1,0 +1,5 @@
+# Optional upgrades. The app runs without them.
+sqlite-vec>=0.1.6          # fast vector search inside papers_db.sqlite
+sentence-transformers>=3.0 # local fine-tuned embedder (ATELIER_EMBED_PATH) and reranker
+sympy>=1.12                # symbolic math + units in the calc tool
+faster-whisper>=1.0.0      # built-in speech-to-text

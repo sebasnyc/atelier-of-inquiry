@@ -59,6 +59,15 @@ DEFAULTS: dict[str, Any] = {
     "city": "New York",
     "units": "F",
     "site_url": SITE_URL,
+    "agent_tools": True,
+    "morning_brief": True,
+    "brief_time": "07:30",
+    "evening_nudge": True,
+    "wrap_time": "21:30",
+    "arxiv_watch": True,
+    "arxiv_time": "06:00",
+    "hotkey": "Win+Alt+A",
+    "toasts": True,
 }
 
 _ENUMS = {
@@ -69,7 +78,8 @@ _ENUMS = {
     "units": ("F", "C"),
     "reply_mode": ("both", "voice", "bubbles"),
 }
-_BOOLS = ("openrouter_free_only", "speak_replies", "hands_free")
+_BOOLS = ("openrouter_free_only", "speak_replies", "hands_free", "agent_tools", "morning_brief", "evening_nudge", "arxiv_watch", "toasts")
+_HOTKEY_RE = re.compile(r"(?:(?:win|ctrl|alt|shift)\+){1,4}(?:[a-z0-9]|f(?:[1-9]|1[0-2])|space)", re.I)
 _PREFERRED = ("llama3.1", "llama3.2", "qwen2.5", "qwen3", "gemma3", "gemma2", "mistral", "phi4", "phi3")
 _LOCK = threading.Lock()
 _STATUS_CACHE: dict[str, Any] = {"at": 0.0, "key": None, "val": None}
@@ -277,6 +287,13 @@ def save_settings(patch: dict[str, Any]) -> dict[str, Any]:
         if not re.fullmatch(r"[A-Za-z][A-Za-z '\-]{1,30}", cur["wake_word"] or ""):
             raise ValueError("The wake word must be 2–31 letters.")
         cur["wake_word"] = cur["wake_word"].lower()
+        for k in ("brief_time", "wrap_time", "arxiv_time"):
+            m = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", cur[k] or "")
+            if not m:
+                raise ValueError(f"{k} must be a 24-hour time like 07:30.")
+            cur[k] = f"{int(m.group(1)):02d}:{m.group(2)}"
+        if not _HOTKEY_RE.fullmatch(cur["hotkey"] or ""):
+            raise ValueError("The hotkey must look like Win+Alt+A or Ctrl+Shift+Space.")
         site = urlsplit(cur["site_url"])
         if site.scheme not in ("http", "https") or not site.hostname:
             raise ValueError("The website URL must be http(s).")
@@ -285,6 +302,16 @@ def save_settings(patch: dict[str, Any]) -> dict[str, Any]:
         _write_json(SETTINGS_PATH, {k: cur[k] for k in DEFAULTS})
         _STATUS_CACHE["at"] = 0.0
     return load_settings()
+
+
+_TOOLS_LINE = (
+    "- You can act through your tools: search and read the library and notes, remember and recall, set real reminders "
+    "(they fire on time, even repeating ones) and timers, write to today's note, plan the day, open rooms and papers, "
+    "check weather and system status, do exact maths and plasma formulas with calc, and watch arXiv.\n"
+    "- Never do arithmetic or unit conversions in your head when calc can do it. Search before claiming the library lacks something.\n"
+    "- Say an action happened only when a tool result confirms it. Some actions (ingesting papers, rebuilding the site, opening "
+    "things on the PC) are staged for the user's confirmation: say they're staged, never done.\n"
+)
 
 
 # ---------------------------------------------------------------------------
@@ -322,14 +349,16 @@ def persona_prompt(ctx: dict[str, Any]) -> str:
         "- The Atelier database (library, notes, daily notes, margin notes, memory) is your memory. Cite [Paper #ID, p. N] or "
         "[Vault: path] only for passages you were actually given and used; never invent a citation, title, page or quote.\n"
         "- If something isn't in the database, say so plainly and answer from general knowledge if you can, marked as such.\n"
-        "- Never claim to have opened, saved, sent or changed anything; the app performs actions separately and tells you when it has.\n\n"
+        + (_TOOLS_LINE if ctx.get("tools") else "- Never claim to have opened, saved, sent or changed anything; the app performs actions separately and tells you when it has.\n")
+        + "\n"
         f"Now: {now:%A, %B %d, %Y, %I:%M %p}." + (f" {amb}" if amb else "") + "\n"
         f"Library: {lib.get('papers', '?')} works, {lib.get('chunks', '?')} indexed passages.\n"
         f"Remembered:\n{mem}\n"
         f"Open reminders:\n{rem}\n"
         f"Today's plan:\n{today}\n"
-        "Things you can do on request: search the library and notes, remember facts, set and clear reminders, run timers, "
-        "give a briefing, plan the day, write an end-of-day wrap-up into today's note, and open the library, concept map, notes or website."
+        + ("Use your tools whenever they help; you don't need to announce them." if ctx.get("tools") else
+           "Things you can do on request: search the library and notes, remember facts, set and clear reminders, run timers, "
+           "give a briefing, plan the day, write an end-of-day wrap-up into today's note, and open the library, concept map, notes or website.")
     )
 
 
@@ -521,3 +550,279 @@ def stream_chat(messages: list[dict], *, temperature: float = 0.4, max_tokens: i
 
 def complete(messages: list[dict], *, max_tokens: int = 400) -> str:
     return "".join(stream_chat(messages, max_tokens=max_tokens)).strip()
+
+
+# ---------------------------------------------------------------------------
+# Tool calling (agent rounds)
+# ---------------------------------------------------------------------------
+class ToolsUnsupported(BrainUnavailable):
+    pass
+
+
+_NO_TOOLS: set[str] = set()
+_CAPS: dict[str, list[str] | None] = {}
+_TOOL_ERR = re.compile(r"(does not support tools|tool use|tool_use|tools? (?:is|are) not supported|function.?call|tool.?call|support.{0,20}tools|unknown (?:field|parameter).{0,20}tools?)", re.I)
+
+
+def _ckey(c: dict[str, Any]) -> str:
+    return f"{c['kind']}|{c['base']}|{c['model']}"
+
+
+def _ollama_caps(c: dict[str, Any]) -> list[str] | None:
+    k = _ckey(c)
+    if k not in _CAPS:
+        body = json.dumps({"model": c["model"]}).encode("utf-8")
+        req = urllib.request.Request(_root(c["base"]) + "/api/show", data=body, headers={"Content-Type": "application/json"}, method="POST")
+        try:
+            with opener(True).open(req, timeout=3) as r:
+                caps = json.loads(r.read().decode("utf-8")).get("capabilities")
+            _CAPS[k] = [str(x) for x in caps] if isinstance(caps, list) else None
+        except Exception:
+            _CAPS[k] = None
+    return _CAPS[k]
+
+
+def tools_supported() -> bool:
+    s = _raw_settings()
+    if not s.get("agent_tools", True):
+        return False
+    try:
+        c = _resolve(s)
+    except (BrainUnavailable, ValueError):
+        return False
+    if _ckey(c) in _NO_TOOLS:
+        return False
+    if c["kind"] == "ollama":
+        caps = _ollama_caps(c)
+        if caps is not None and "tools" not in caps:
+            _NO_TOOLS.add(_ckey(c))
+            return False
+    return True
+
+
+def _args(v: Any) -> dict[str, Any]:
+    if isinstance(v, dict):
+        return v
+    if isinstance(v, str) and v.strip():
+        try:
+            d = json.loads(v)
+            return d if isinstance(d, dict) else {"value": d}
+        except ValueError:
+            return {"_raw": v[:500]}
+    return {}
+
+
+def _call_id() -> str:
+    return "call_" + os.urandom(6).hex()
+
+
+def _text_calls(text: str, names: set[str]) -> list[dict[str, Any]]:
+    """Some local models emit tool calls as JSON text (optionally inside <tool_call> tags)."""
+    t = re.sub(r"</?tool_call>|```(?:json)?", "", text or "").strip()
+    blobs: list[Any] = []
+    try:
+        blobs = [json.loads(t)]
+    except ValueError:
+        for ln in t.splitlines():
+            ln = ln.strip()
+            if ln.startswith("{"):
+                try:
+                    blobs.append(json.loads(ln))
+                except ValueError:
+                    return []
+    if len(blobs) == 1 and isinstance(blobs[0], list):
+        blobs = blobs[0]
+    out = []
+    for b in blobs:
+        if not isinstance(b, dict):
+            return []
+        fn = b.get("function") if isinstance(b.get("function"), dict) else b
+        name = fn.get("name")
+        if name not in names:
+            return []
+        out.append({"id": _call_id(), "name": name, "args": _args(fn.get("arguments", fn.get("parameters", {})))})
+    return out
+
+
+def _wire_ollama(msgs: list[dict]) -> list[dict]:
+    out = []
+    for m in msgs:
+        r = m.get("role")
+        if r == "assistant" and m.get("tool_calls"):
+            out.append({"role": "assistant", "content": m.get("content") or "",
+                        "tool_calls": [{"function": {"name": c["name"], "arguments": c["args"]}} for c in m["tool_calls"]]})
+        elif r == "tool":
+            out.append({"role": "tool", "content": str(m.get("content") or ""), "tool_name": m.get("name", "")})
+        elif r in ("system", "user", "assistant"):
+            out.append({"role": r, "content": str(m.get("content") or "")})
+    return out
+
+
+def _wire_openai(msgs: list[dict]) -> list[dict]:
+    out = []
+    for m in msgs:
+        r = m.get("role")
+        if r == "assistant" and m.get("tool_calls"):
+            out.append({"role": "assistant", "content": m.get("content") or None,
+                        "tool_calls": [{"id": c["id"], "type": "function", "function": {"name": c["name"], "arguments": json.dumps(c["args"])}}
+                                       for c in m["tool_calls"]]})
+        elif r == "tool":
+            out.append({"role": "tool", "tool_call_id": m.get("tool_call_id", ""), "content": str(m.get("content") or "")})
+        elif r in ("system", "user", "assistant"):
+            out.append({"role": r, "content": str(m.get("content") or "")})
+    return out
+
+
+class _Gate:
+    """Streams prose immediately but holds output that looks like a JSON/XML tool call."""
+
+    def __init__(self) -> None:
+        self.buf = ""
+        self.mode = ""
+
+    def feed(self, d: str) -> str:
+        if self.mode == "pass":
+            return d
+        self.buf += d
+        s = self.buf.lstrip()
+        if not s:
+            return ""
+        if self.mode == "hold":
+            return ""
+        if s[0] == "{" or s.startswith(("[{", "<tool", "[TOOL", "```json", "```\n{")):
+            self.mode = "hold"
+            return ""
+        if s[0] in "[<`" and len(s) < 8 and any(p.startswith(s) for p in ("[{", "<tool", "[TOOL", "```json", "```\n{")):
+            return ""
+        self.mode = "pass"
+        out, self.buf = self.buf, ""
+        return out
+
+    def held(self) -> str:
+        return self.buf if self.mode != "pass" else ""
+
+
+def _tools_error(c: dict[str, Any], code: int, detail: str) -> BrainUnavailable:
+    if code in (400, 404, 422, 501) and _TOOL_ERR.search(detail or ""):
+        _NO_TOOLS.add(_ckey(c))
+        return ToolsUnsupported(f"{c['label']} can't call tools: {detail[:160]}")
+    return BrainUnavailable(f"{c['label']} error {code}: {detail[:200]}")
+
+
+def _agent_ollama(c, msgs, tools, temperature, max_tokens) -> Iterator[tuple[str, Any]]:
+    payload: dict[str, Any] = {"model": c["model"], "messages": _wire_ollama(msgs), "stream": True, "keep_alive": "30m",
+                               "options": {"temperature": temperature, "num_ctx": 8192, "num_predict": max_tokens}}
+    if tools:
+        payload["tools"] = tools
+    req = urllib.request.Request(_root(c["base"]) + "/api/chat", data=json.dumps(payload).encode("utf-8"),
+                                 headers={"Content-Type": "application/json"}, method="POST")
+    gate, calls = _Gate(), []
+    try:
+        with opener(True).open(req, timeout=180) as r:
+            for raw in r:
+                line = raw.decode("utf-8", "ignore").strip()
+                if not line:
+                    continue
+                obj = json.loads(line)
+                if obj.get("error"):
+                    err = str(obj["error"])
+                    raise _tools_error(c, 400, err) if _TOOL_ERR.search(err) else BrainUnavailable(err)
+                msg = obj.get("message") or {}
+                for tc in msg.get("tool_calls") or []:
+                    fn = tc.get("function") or {}
+                    if fn.get("name"):
+                        calls.append({"id": tc.get("id") or _call_id(), "name": fn["name"], "args": _args(fn.get("arguments"))})
+                out = gate.feed(msg.get("content") or "")
+                if out:
+                    yield ("token", out)
+                if obj.get("done"):
+                    break
+    except urllib.error.HTTPError as e:
+        raise _tools_error(c, e.code, _http_error_detail(e)) from e
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
+        raise BrainUnavailable(f"Couldn't reach Ollama ({e}).") from e
+    yield from _finish(gate, calls, tools)
+
+
+def _agent_openai(c, msgs, tools, temperature, max_tokens) -> Iterator[tuple[str, Any]]:
+    payload: dict[str, Any] = {"model": c["model"], "messages": _wire_openai(msgs), "stream": True, "temperature": temperature, "max_tokens": max_tokens}
+    if tools:
+        payload["tools"] = tools
+        payload["tool_choice"] = "auto"
+    headers = {"Content-Type": "application/json", "Accept": "text/event-stream"}
+    if c["key"]:
+        headers["Authorization"] = f"Bearer {c['key']}"
+    if c.get("openrouter"):
+        headers["HTTP-Referer"] = SITE_URL
+        headers["X-Title"] = "ATELIER"
+        if c.get("free_only"):
+            payload["provider"] = {"max_price": {"prompt": 0, "completion": 0, "request": 0}}
+    req = urllib.request.Request(c["base"].rstrip("/") + "/chat/completions", data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
+    gate, parts = _Gate(), {}
+    try:
+        with opener(c["local"]).open(req, timeout=180 if c["local"] else 60) as r:
+            for raw in r:
+                line = raw.decode("utf-8", "ignore").strip()
+                if not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if data == "[DONE]":
+                    break
+                try:
+                    obj = json.loads(data)
+                except ValueError:
+                    continue
+                if obj.get("error"):
+                    err = obj["error"]
+                    detail = str(err.get("message") if isinstance(err, dict) else err)
+                    raise _tools_error(c, int(err.get("code") or 400) if isinstance(err, dict) and str(err.get("code", "")).isdigit() else 400, detail)
+                for ch in obj.get("choices") or []:
+                    delta = ch.get("delta") or ch.get("message") or {}
+                    for tc in delta.get("tool_calls") or []:
+                        p = parts.setdefault(tc.get("index", len(parts)), {"id": "", "name": "", "args": ""})
+                        p["id"] = tc.get("id") or p["id"]
+                        fn = tc.get("function") or {}
+                        p["name"] = fn.get("name") or p["name"]
+                        a = fn.get("arguments")
+                        p["args"] += json.dumps(a) if isinstance(a, dict) else (a or "")
+                    out = gate.feed(delta.get("content") or "")
+                    if out:
+                        yield ("token", out)
+    except urllib.error.HTTPError as e:
+        raise _tools_error(c, e.code, _http_error_detail(e)) from e
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        raise BrainUnavailable(f"Couldn't reach {c['label']} ({e}).") from e
+    calls = [{"id": p["id"] or _call_id(), "name": p["name"], "args": _args(p["args"])} for _i, p in sorted(parts.items()) if p["name"]]
+    yield from _finish(gate, calls, tools)
+
+
+def _finish(gate: _Gate, calls: list[dict], tools: list[dict] | None) -> Iterator[tuple[str, Any]]:
+    held = gate.held()
+    if not calls and held and tools:
+        calls = _text_calls(held, {t["function"]["name"] for t in tools})
+        if calls:
+            held = ""
+    if held:
+        yield ("token", held)
+    if calls:
+        yield ("calls", calls)
+
+
+def stream_agent(messages: list[dict], tools: list[dict] | None, *, temperature: float = 0.3, max_tokens: int = 900) -> Iterator[tuple[str, Any]]:
+    """Yield ("token", str) for prose and finally ("calls", [{id,name,args}]) if the model wants tools.
+    Messages may contain assistant {tool_calls:[{id,name,args}]} and {role:"tool", tool_call_id, name, content}."""
+    try:
+        c = _resolve(_raw_settings())
+    except ValueError as e:
+        raise BrainUnavailable(str(e)) from e
+    if tools and _ckey(c) in _NO_TOOLS:
+        raise ToolsUnsupported(f"{c['label']} can't call tools.")
+    fn = _agent_ollama if c["kind"] == "ollama" else _agent_openai
+    yield from fn(c, messages, tools, temperature, max_tokens)
+
+
+def brain_label() -> str:
+    try:
+        return brain_status().get("label") or ""
+    except Exception:
+        return ""

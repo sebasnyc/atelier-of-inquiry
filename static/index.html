@@ -80,6 +80,43 @@
     body.ivory-theme .reader-stage { background: #ede6d6; }
     body.ivory-theme .reader-notes-pane { background: #f7f2e7; }
     body.ivory-theme .text-reader-page { background: #fffdf8; color: #251f19; }
+    /* Solarcore — cyan = light/data, amber = sun/power */
+    body.solarcore-theme {
+      --ground: #04090d;
+      --surface: rgba(6, 15, 21, 0.96);
+      --surface-solid: #07121a;
+      --surface-lift: #0c1d27;
+      --bg-panel: #07121a;
+      --bg-elev: #0c1d27;
+      --violet: #5fdcff;
+      --violet-light: #c6f5ff;
+      --violet-dim: #2f8fae;
+      --ink: #e2f3f8;
+      --ink-soft: #b4d3dd;
+      --ink-dim: #7fa3b0;
+      --rule: rgba(95, 220, 255, 0.15);
+      --rule-strong: rgba(95, 220, 255, 0.32);
+      --hairline-top: rgba(200, 245, 255, 0.05);
+      --sage: #ffb347;
+      --rose: #ff8a6b;
+      --amber: #ffb347;
+    }
+    body.solarcore-theme #oilCanvas { filter: hue-rotate(-82deg) saturate(1.15); }
+    body.solarcore-theme .sky-vignette {
+      background: radial-gradient(ellipse 75% 70% at 50% 45%, rgba(4, 9, 13, 0.25) 0%, rgba(2, 6, 9, 0.88) 100%);
+    }
+    body.solarcore-theme .sky-woodcut-backdrop,
+    body.solarcore-theme .poster-sakura-art,
+    body.solarcore-theme .specimen-art { filter: hue-rotate(-82deg) saturate(1.1); }
+    body.solarcore-theme ::-webkit-scrollbar-thumb { background: rgba(95, 220, 255, 0.26); background-clip: content-box; }
+    body.solarcore-theme ::selection { background: rgba(255, 179, 71, 0.32); }
+    body.solarcore-theme .btn-primary { color: #03121a; }
+    body.solarcore-theme .atelier-stage {
+      background:
+        radial-gradient(ellipse 30% 30% at 50% 52%, rgba(255, 166, 60, 0.12) 0%, transparent 70%),
+        radial-gradient(ellipse 62% 58% at 50% 50%, rgba(95, 220, 255, 0.12) 0%, rgba(95, 220, 255, 0.03) 48%, transparent 72%),
+        linear-gradient(180deg, rgba(4, 10, 14, 0.2), rgba(2, 6, 9, 0.9));
+    }
 
     * {
       box-sizing: border-box;
@@ -934,6 +971,28 @@
       background: rgba(176, 138, 230, 0.08);
     }
     .timer-chip button { border: none; background: none; color: var(--ink-dim); cursor: pointer; padding: 0 0 0 2px; font-size: 12px; }
+    .timer-chip { border-color: var(--amber, #f0b45c); color: var(--ink); background: rgba(240, 180, 92, 0.08); font-variant-numeric: tabular-nums; }
+    .timer-chip b { color: var(--amber, #f0b45c); font-weight: 500; }
+    .timer-chip.hot { animation: timerHot 0.8s ease-in-out infinite; }
+    @keyframes timerHot { 50% { opacity: 0.45; } }
+    .state-word.sleep { color: var(--ink-dim); }
+    .state-word.tool { color: #7fe6ff; }
+    .state-word.alert { color: var(--amber, #f0b45c); }
+    body.ivory-theme .state-word.tool { color: #00768f; }
+    .tool-chip {
+      display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 2px 9px 2px 7px; border-radius: 999px;
+      border: 1px solid rgba(127, 230, 255, 0.4); background: rgba(127, 230, 255, 0.06);
+      font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.03em; color: var(--ink-soft);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    body.ivory-theme .tool-chip { border-color: rgba(0, 118, 143, 0.4); background: rgba(0, 118, 143, 0.06); }
+    .tool-chip i { flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #7fe6ff; border-right-color: transparent; animation: toolSpin 0.8s linear infinite; }
+    .tool-chip.done i, .tool-chip.err i { animation: none; border: 0; width: auto; height: auto; font-style: normal; color: #7fe6ff; }
+    .tool-chip.done i::before { content: "✓"; }
+    .tool-chip.err i { color: var(--rose); }
+    .tool-chip.err i::before { content: "✗"; }
+    @keyframes toolSpin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .tool-chip i, .timer-chip.hot { animation: none; } }
     .atelier-card {
       border: 1px solid var(--rule-strong);
       border-left: 2px solid var(--violet);
@@ -2648,7 +2707,7 @@
       <div class="nav-actions">
         <a class="text-btn" href="https://github.com/sebasnyc/atelier-of-inquiry/releases/latest" target="_blank" rel="noopener noreferrer" title="Download ATELIER-Setup.exe Windows Desktop Companion Installer">Install App ↗</a>
         <a class="text-btn" href="https://github.com/sebasnyc/atelier-of-inquiry" target="_blank" rel="noopener noreferrer" title="Source code &amp; Windows Desktop Companion on GitHub">GitHub ↗</a>
-        <button type="button" class="text-btn" id="ivoryThemeBtn" title="Switch between Deep Plum &amp; Daylight Ivory">Daylight Ivory</button>
+        <button type="button" class="text-btn" id="ivoryThemeBtn" title="Cycle Deep Plum · Daylight Ivory · Solarcore">Daylight Ivory</button>
         <button type="button" class="text-btn" id="calmToggleBtn" title="Dim background motion for long reading">Calm Sky</button>
       </div>
     </nav>
@@ -5476,15 +5535,24 @@
       }
     });
 
-    document.getElementById("ivoryThemeBtn").addEventListener("click", (e) => {
-      const isIvory = document.body.classList.toggle("ivory-theme");
-      e.currentTarget.classList.toggle("active", isIvory);
-      e.currentTarget.textContent = isIvory ? "Deep Plum" : "Daylight Ivory";
-      state.nightPdf = !isIvory;
-      if (graphInitialized && document.getElementById("graphView").style.display !== "none") {
-        initConceptGraph(true);
-      }
-    });
+    // themes: dark (Deep Plum) → ivory (Daylight Ivory) → solarcore; persisted in localStorage "atelier.theme" (shared with the orb window)
+    const THEME_SEQ = ["dark", "ivory", "solarcore"], THEME_LABEL = { dark: "Deep Plum", ivory: "Daylight Ivory", solarcore: "Solarcore" };
+    const normTheme = v => { v = String(v || "").toLowerCase(); return /solar|sun|cyan|amber|core|reactor/.test(v) ? "solarcore" : /ivory|light|day|cream/.test(v) ? "ivory" : /dark|plum|night|violet|purple/.test(v) ? "dark" : null; };
+    window.applyAtelierTheme = function (name, persist = true) {
+      const cur = document.body.classList.contains("solarcore-theme") ? "solarcore" : document.body.classList.contains("ivory-theme") ? "ivory" : "dark";
+      name = name === "next" || name === "toggle" ? THEME_SEQ[(THEME_SEQ.indexOf(cur) + 1) % 3] : normTheme(name) || "dark";
+      document.body.classList.toggle("ivory-theme", name === "ivory");
+      document.body.classList.toggle("solarcore-theme", name === "solarcore");
+      const btn = document.getElementById("ivoryThemeBtn"), next = THEME_SEQ[(THEME_SEQ.indexOf(name) + 1) % 3];
+      if (btn) { btn.textContent = THEME_LABEL[next]; btn.classList.toggle("active", name !== "dark"); btn.title = `Theme: ${THEME_LABEL[name]} — switch to ${THEME_LABEL[next]}`; }
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", name === "ivory" ? "#f5f0e4" : name === "solarcore" ? "#04090d" : "#0a0810");
+      state.nightPdf = name !== "ivory";
+      if (persist) { try { localStorage.setItem("atelier.theme", JSON.stringify(name)); } catch {} }
+      try { if (name !== cur && graphInitialized && document.getElementById("graphView").style.display !== "none") initConceptGraph(true); } catch {}
+      return name;
+    };
+    document.getElementById("ivoryThemeBtn").addEventListener("click", () => window.applyAtelierTheme("next"));
+    window.addEventListener("storage", e => { if (e.key === "atelier.theme" && e.newValue) { try { window.applyAtelierTheme(JSON.parse(e.newValue), false); } catch {} } });
     const backBtn = document.getElementById("backToTopBtn");
     window.addEventListener("scroll", () => {
       backBtn.classList.toggle("visible", window.scrollY > 420);
@@ -8213,7 +8281,7 @@
       ["Archive: Open Research Library", () => switchSection("archive"), false],
       ["Graph: Open Knowledge Constellation", () => switchSection("graph"), false],
       ["Portfolio: Open Full Broadsheet", () => switchSection("portfolio"), false],
-      ["Theme: Toggle Daylight Ivory / Deep Plum", () => document.getElementById("ivoryThemeBtn")?.click(), false],
+      ["Theme: Cycle Deep Plum / Daylight Ivory / Solarcore", () => document.getElementById("ivoryThemeBtn")?.click(), false],
       ["View: Toggle Calm Sky Background", () => document.getElementById("calmToggleBtn")?.click(), false],
     ];
     window.openCommandPalette = function() {
@@ -8596,8 +8664,8 @@
             jarvisState.sessionId = payload.session_id;
             window.ATELIER?.onMeta(payload);
             window.ATELIER?.applyUiActions(payload.ui_actions || []);
-            const badges = [];
-            for (const te of payload.tool_events || []) {
+            const badges = [], toolRow = metaEl.querySelector(".jarvis-tool-row");
+            for (const te of toolRow ? [] : payload.tool_events || []) {
               badges.push(`<span class="tag-btn">Tool: ${escapeHtml(te.tool)} (${escapeHtml(te.summary)})</span>`);
             }
             for (const vs of (payload.vault_sources || []).slice(0, 3)) {
@@ -8620,6 +8688,19 @@
               `;
             }
             metaEl.innerHTML = html;
+            if (toolRow) metaEl.prepend(toolRow);
+          } else if (evName === "tool") {
+            window.ATELIER?.onTool(payload);
+            let row = metaEl.querySelector(".jarvis-tool-row");
+            if (!row) { row = document.createElement("div"); row.className = "jarvis-meta-row jarvis-tool-row"; metaEl.prepend(row); }
+            const key = String(payload.id || (payload.name || "") + JSON.stringify(payload.args || {}));
+            let chip = [...row.children].find(c => c.dataset.key === key);
+            if (!chip) { chip = document.createElement("span"); chip.dataset.key = key; chip.innerHTML = "<i></i><span></span>"; row.appendChild(chip); }
+            const lbl = window.ATELIER?.toolLabel ? window.ATELIER.toolLabel(payload.name, payload.args) : String(payload.name || "tool");
+            const bad = payload.status === "error" || payload.ok === false, start = payload.status === "start";
+            chip.className = "tool-chip" + (start ? "" : bad ? " err" : " done");
+            chip.lastChild.textContent = start ? lbl + "…" : payload.summary ? `${lbl} — ${payload.summary}` : lbl;
+            chip.title = chip.lastChild.textContent;
           } else if (evName === "token") {
             fullText += payload.delta || "";
             bodyEl.textContent = fullText;
@@ -8940,6 +9021,7 @@
        ============================================================ */
     (function () {
       if (window.self !== window.top) document.body.classList.add("embedded-room");
+      try { const th = JSON.parse(localStorage.getItem("atelier.theme") || "null"); if (th && window.applyAtelierTheme) window.applyAtelierTheme(th, false); } catch {}
       const $ = id => document.getElementById(id);
       const A = {};
       const S = {
@@ -8951,7 +9033,10 @@
         vad: { floor: 0.006, hot: 0, quiet: 0, inSpeech: false }, transcribing: false,
         win: null, winUntil: 0, playing: null, synthPulse: 0,
         timers: [], rooms: {}, room: null, pttKey: false, rafOn: false, lastAmbient: 0,
+        toolAt: -1e9, toolAmp: 0, toolHint: "", alertUntil: 0, alert: 0, lastActive: performance.now(), lastFrame: 0,
+        timersServer: null, fired: new Set(), orbBeat: 0, ev: { es: null, tries: 0, live: false, seen: new Set(), order: [], ts: 0 },
       };
+      const SLEEP_MS = 10 * 60 * 1000, JSON_H = { "Content-Type": "application/json" };
       const TARGET_SR = 16000;
       const calm = () => document.body.classList.contains("calm-motion") || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
       const visible = () => { const v = $("jarvisView"); return v && v.style.display !== "none"; };
@@ -8966,14 +9051,20 @@
         listening: () => S.capture && S.capture.ptt ? "release Space to send" : S.win === "followup" ? "anything else?" : "go on — I'm listening",
         thinking: () => S.transcribing ? "transcribing…" : "consulting the stacks…",
         speaking: () => "Esc to interrupt",
+        sleep: () => "asleep — click, a key or my name wakes me",
+        tool: () => S.toolHint || "working…",
+        alert: () => S.alertText || "reminder",
       };
-      const WORDS = { rest: "at rest", listening: "listening", thinking: "thinking", speaking: "speaking" };
+      const WORDS = { rest: "at rest", listening: "listening", thinking: "thinking", speaking: "speaking", sleep: "asleep", tool: "working", alert: "reminder" };
       function cap(w) { return (w || "").replace(/^\w/, c => c.toUpperCase()); }
+      /* state machine — base: rest · listening · thinking · speaking · sleep; overlays: tool (cyan pulse) · alert (amber, held) */
       function setMode(m, hint) {
-        S.mode = m;
-        const w = $("atelierStateWord"), h = $("atelierStateHint");
-        if (w) { w.textContent = WORDS[m] || m; w.className = "state-word " + m; }
-        if (h) h.textContent = hint || (HINTS[m] ? HINTS[m]() : "");
+        if (m === "tool") { pulseTool(); return; }
+        if (m === "alert") { raiseAlert(8000); return; }
+        if (!WORDS[m]) return;
+        if (m !== "sleep") S.lastActive = performance.now();
+        S.mode = m; S.hintOverride = hint || "";
+        paintWord();
         const mb = $("jarvisMicBtn");
         if (mb) {
           const rec = !!S.capture;
@@ -8981,7 +9072,45 @@
           mb.textContent = rec ? "Send" : m === "speaking" ? "Stop" : "Speak";
         }
         wakeLoop();
+        if (m === "rest" || m === "sleep") drainPush();
       }
+      function paintWord() {
+        const w = $("atelierStateWord"), h = $("atelierStateHint"), now = performance.now(), m = S.forced ? S.forced.mode : S.mode;
+        const k = S.alertUntil > now ? "alert" : now - S.toolAt < 1600 && m === "thinking" ? "tool" : m;
+        if (w) { w.textContent = WORDS[k] || k; w.className = "state-word " + k; }
+        if (h) h.textContent = (k === m && S.hintOverride) || (HINTS[k] ? HINTS[k]() : "");
+      }
+      function pulseTool(amp = 1) { S.toolAt = performance.now(); S.toolAmp = amp; S.lastActive = S.toolAt; paintWord(); wakeLoop(); }
+      function raiseAlert(ms, text) { S.alertUntil = Math.max(S.alertUntil, performance.now() + ms); if (text) S.alertText = text; if (S.mode === "sleep") setMode("rest"); paintWord(); wakeLoop(); }
+      function clearAlert() { S.alertUntil = 0; paintWord(); }
+      function wakeUp() { S.lastActive = performance.now(); if (S.mode === "sleep" && !S.forced) setMode("rest"); }
+      function maybeSleep() {
+        if (S.forced || S.mode !== "rest" || S.capture || S.playing || S.timers.length || S.alertUntil > performance.now()) return;
+        if (performance.now() - S.lastActive > SLEEP_MS) setMode("sleep");
+      }
+      const TOOL_WORDS = {
+        search_library: "searching library", library_search: "searching library", hybrid_search: "searching library", search: "searching",
+        search_papers: "searching papers", search_vault: "searching notes", search_notes: "searching notes", web_search: "searching the web",
+        fetch_url: "reading page", set_timer: "set timer", timer: "set timer", cancel_timer: "cancelling timer", add_reminder: "adding reminder",
+        list_reminders: "checking reminders", complete_reminder: "closing reminder", save_memory: "remembering", recall: "recalling",
+        weather: "checking weather", get_weather: "checking weather", open_room: "opening", open_paper: "opening paper", write_plan: "writing plan",
+        write_wrap_up: "writing wrap-up", add_arxiv: "fetching arXiv", system_status: "checking systems", calc: "calculating", briefing: "preparing brief",
+      };
+      function toolLabel(name, args) {
+        const n = String(name || "tool"), a = args && typeof args === "object" ? args : {};
+        let w = TOOL_WORDS[n] || n.replace(/[_-]+/g, " ");
+        const secs = Number(a.seconds || a.duration || 0), q = a.query || a.q || a.label || a.text || a.room || a.city || a.title || a.path || a.paper_id;
+        if (/timer/.test(n) && secs) w += " " + fmt(secs);
+        else if (q != null && q !== "") { const qs = String(q); w += ` · “${qs.length > 30 ? qs.slice(0, 29) + "…" : qs}”`; }
+        return w;
+      }
+      A.toolLabel = toolLabel;
+      A.onTool = function (p) {
+        if (!p) return;
+        const lbl = toolLabel(p.name, p.args), bad = p.status === "error" || p.ok === false;
+        S.toolHint = p.status === "start" ? lbl + "…" : p.summary ? `${lbl} — ${p.summary}` : lbl + (bad ? " ✗" : " ✓");
+        pulseTool(p.status === "start" ? 1 : bad ? 0.4 : 0.7);
+      };
       function youLine(t) { const el = $("atelierYouLine"); if (el) el.textContent = t || "—"; }
       function aiLine(t) { const el = $("atelierAiLine"); if (el) el.textContent = t || ""; }
 
@@ -9130,6 +9259,7 @@
       };
       function afterReply() {
         if (S.mode === "speaking") setMode("rest");
+        if (S.sleepAfter) { S.sleepAfter = false; S.win = null; setMode("sleep"); return; }
         if (S.handsFree && S.mic) openWindow("followup", 6000);
         else if (S.mode !== "listening") setMode("rest");
       }
@@ -9331,14 +9461,16 @@
           if (!ua || !ua.type) continue;
           switch (ua.type) {
             case "set_theme": {
-              const iv = ua.value === "ivory"; document.body.classList.toggle("ivory-theme", iv);
-              if (typeof state !== "undefined") state.nightPdf = !iv; break;
+              if (window.applyAtelierTheme) window.applyAtelierTheme(ua.value);
+              else document.body.classList.toggle("ivory-theme", ua.value === "ivory");
+              break;
             }
             case "open_paper": if (ua.paper_id && typeof openReader === "function") openReader(Number(ua.paper_id), ua.page ? Number(ua.page) : null, "text"); break;
             case "open_room": openRoom(ROOM_ALIASES[String(ua.room || "library").toLowerCase()] || "library", ua.url); break;
             case "close_room": closeRooms(); break;
-            case "timer": addTimer(Number(ua.seconds) || 60, ua.label || "timer"); break;
-            case "cancel_timer": S.timers = ua.label ? S.timers.filter(t => t.label !== ua.label) : []; renderTimers(); break;
+            case "timer": addTimer(Number(ua.seconds) || 60, ua.label || "timer", ua); break;
+            case "cancel_timer": S.timers.filter(t => !ua.label || t.label === ua.label).forEach(t => cancelTimer(t.id)); break;
+            case "state": setMode(ua.value || ua.state); break;
             case "sleep": S.win = null; clearTimeout(S.winTimer); if (S.capture) cancelCapture(); S.sleepAfter = true; break;
             case "mute": setSpeak(false, true); break;
             case "unmute": setSpeak(true, true); break;
@@ -9349,25 +9481,109 @@
 
       /* ---------- timers ---------- */
       function fmt(s) { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 60), r = s % 60; return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:${String(r).padStart(2, "0")}` : `${m}:${String(r).padStart(2, "0")}`; }
-      function addTimer(seconds, label) {
-        const t = { id: Math.random().toString(36).slice(2), label, end: Date.now() + seconds * 1000 };
-        S.timers.push(t); renderTimers();
+      // server timers (/api/companion/timers) when the backend has them; client timers otherwise
+      const toMs = v => typeof v === "number" ? (v < 1e12 ? v * 1000 : v) : (Date.parse(v) || 0);
+      async function timersSync() {
+        try {
+          const r = await fetch("/api/companion/timers");
+          if (!r.ok) { if (S.timersServer === null || r.status === 404) S.timersServer = false; return; }
+          const d = await r.json(), arr = Array.isArray(d) ? d : (d && d.timers) || [];
+          S.timersServer = true;
+          const srv = arr.map(x => ({ id: String(x.id), label: x.label || x.text || "timer", end: toMs(x.due_ts), src: "server" })).filter(t => t.end && !S.fired.has(t.id));
+          S.timers = S.timers.filter(t => t.src !== "server").concat(srv); renderTimers();
+        } catch { if (S.timersServer === null) S.timersServer = false; }
+      }
+      async function addTimer(seconds, label, ua = {}) {
+        if (ua.server || (ua.id != null && S.timersServer)) { await timersSync(); if (S.timersServer) return; }
+        if (S.timersServer) {
+          try { const r = await fetch("/api/companion/timers", { method: "POST", headers: JSON_H, body: JSON.stringify({ seconds, label }) }); if (r.ok) { await timersSync(); return; } } catch {}
+        }
+        S.timers.push({ id: "l" + Math.random().toString(36).slice(2), label, end: Date.now() + seconds * 1000, src: "local" }); renderTimers();
+      }
+      function cancelTimer(id) {
+        const t = S.timers.find(x => x.id === id);
+        S.timers = S.timers.filter(x => x.id !== id); renderTimers();
+        if (t && t.src === "server") fetch("/api/companion/timers", { method: "POST", headers: JSON_H, body: JSON.stringify({ id: /^\d+$/.test(id) ? Number(id) : id, op: "cancel", action: "cancel" }) }).catch(() => {});
       }
       function renderTimers() {
         const box = $("atelierTimers"); if (!box) return;
-        box.innerHTML = S.timers.map(t => `<span class="timer-chip" data-id="${t.id}">${esc(t.label)} · <b>${fmt((t.end - Date.now()) / 1000)}</b><button type="button" aria-label="Cancel timer">×</button></span>`).join("");
+        const now = Date.now();
+        box.innerHTML = S.timers.slice().sort((a, b) => a.end - b.end).map(t => `<span class="timer-chip${t.end - now < 10000 ? " hot" : ""}" data-id="${esc(t.id)}">${esc(t.label)} · <b>${fmt((t.end - now) / 1000)}</b><button type="button" aria-label="Cancel ${esc(t.label)} timer">×</button></span>`).join("");
+      }
+      function fireTimer(t, text, speak = true) {
+        if (S.fired.has(t.id)) return;
+        S.fired.add(t.id); S.timers = S.timers.filter(x => x.id !== t.id); renderTimers();
+        const line = text || `The ${String(t.label || "timer").replace(/\s*timer$/i, "")} timer has run its course.`;
+        raiseAlert(7000, "timer done");
+        aiLine(line); toast(`⏱ ${t.label || "timer"} — done`);
+        if (orbAlive()) return; // the floating orb chimes and speaks
+        chime("timer");
+        if (speak && S.speak) { S.pushQ.push(line); setTimeout(drainPush, 700); }
       }
       function tickTimers() {
         if (!S.timers.length) return;
         const now = Date.now();
-        for (const t of S.timers.filter(x => x.end <= now)) {
-          S.timers = S.timers.filter(x => x !== t);
-          chime("timer");
-          const line = `The ${t.label.replace(/\s*timer$/i, "")} timer has run its course.`;
-          aiLine(line); toast(`⏱ ${t.label} — done`);
-          if (S.speak) setTimeout(() => say(line).then(() => { if (S.mode === "speaking") setMode("rest"); }), 700);
-        }
+        for (const t of S.timers.slice()) if (t.end <= now && (t.src !== "server" || !S.ev.live || now - t.end > 4000)) fireTimer(t);
         renderTimers();
+      }
+
+      /* ---------- push events (GET /api/companion/events) ---------- */
+      S.pushQ = [];
+      const bc = window.BroadcastChannel ? new BroadcastChannel("atelier-companion") : null;
+      if (bc) bc.onmessage = e => { if (e.data && e.data.orb) S.orbBeat = Date.now(); };
+      const orbAlive = () => Date.now() - S.orbBeat < 5000;
+      async function eventsGone() {
+        const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 4000);
+        try { const r = await fetch("/api/companion/events", { signal: ac.signal, headers: { Accept: "text/event-stream" } }); ac.abort(); return [404, 405, 501].includes(r.status); }
+        catch { return false; } finally { clearTimeout(tm); }
+      }
+      function connectEvents() {
+        const E = S.ev;
+        if (!window.EventSource || E.es) return;
+        let es; try { es = new EventSource("/api/companion/events" + (E.ts ? "?since=" + E.ts : "")); } catch { return; }
+        E.es = es;
+        es.onopen = () => { E.tries = 0; E.live = true; };
+        es.addEventListener("companion", e => { let d; try { d = JSON.parse(e.data); } catch { return; } onPush(d); });
+        es.onerror = () => {
+          E.live = false; es.close(); E.es = null;
+          eventsGone().then(gone => setTimeout(connectEvents, gone ? 10 * 60 * 1000 : Math.min(60000, 1000 * 2 ** E.tries++) * (0.8 + Math.random() * 0.4)));
+        };
+      }
+      function onPush(d) {
+        const E = S.ev;
+        if (!d || !d.type) return;
+        if (d.id != null) { const k = d.type + ":" + d.id; if (E.seen.has(k)) return; E.seen.add(k); E.order.push(k); if (E.order.length > 300) E.seen.delete(E.order.shift()); }
+        if (d.ts > E.ts) E.ts = d.ts;
+        const fresh = !d.ts || Date.now() / 1000 - d.ts < 900;
+        const tell = (text, speak) => { if (!text) return; wakeUp(); aiLine(speechText(text)); if (speak && fresh && S.speak && S.voice !== "off" && !orbAlive()) { S.pushQ.push(text); drainPush(); } };
+        switch (d.type) {
+          case "say": case "brief": case "bubble": tell(d.text, d.type !== "bubble" && d.speak); if (d.type === "brief" && d.card) showCard(d.card); break;
+          case "reminder": raiseAlert(9000, "reminder"); if (!orbAlive()) chime("timer"); toast("⏰ " + String(d.text || "Reminder").slice(0, 80)); tell(d.text, d.speak); loadAmbient(); break;
+          case "timer": {
+            const id = String(d.timer_id ?? d.id ?? ""), t = S.timers.find(x => x.id === id);
+            if (/cancel/.test(String(d.status || ""))) { S.timers = S.timers.filter(x => x.id !== id); renderTimers(); }
+            else if (d.due_ts && !/done|fire|complete|expire|up/.test(String(d.status || ""))) timersSync();
+            else fireTimer(t || { id, label: d.label || "timer" }, d.text, d.speak !== false && fresh);
+            break;
+          }
+          case "state": {
+            const m = String(d.state || d.text || "").toLowerCase();
+            if (m === "timer_set" || m === "timer_cancel") { timersSync(); break; }
+            if (m === "awake" || m === "wake") { wakeUp(); break; }
+            if (WORDS[m] && visible()) {
+              setMode(m);
+              if (["listening", "thinking", "speaking"].includes(m)) { clearTimeout(S.stateT); S.stateT = setTimeout(() => { if (S.mode === m && !S.capture && !S.playing && !S.transcribing) setMode("rest"); }, 15000); }
+            }
+            break;
+          }
+        }
+      }
+      async function drainPush() {
+        if (S.draining || !S.pushQ.length || S.capture || S.transcribing || S.playing || !["rest", "sleep"].includes(S.mode)) return;
+        S.draining = true;
+        while (S.pushQ.length && !S.capture) await say(S.pushQ.shift());
+        S.draining = false;
+        if (S.mode === "speaking") afterReply();
       }
 
       /* ---------- rooms (in-app browser) ---------- */
@@ -9468,11 +9684,11 @@
       }
       A.onLegacyStatus = function (st) {
         if (S.ambientOk || !st) return;
-        $("mBrain").textContent = st.ollama_online ? "OLLAMA" : "OFFLINE"; dot("mBrainDot", !!st.ollama_online);
+        const bOn = st.brain_online ?? st.ollama_online; $("mBrain").textContent = bOn ? (st.brain_provider || "OLLAMA").toUpperCase() : "OFFLINE"; dot("mBrainDot", !!bOn);
         $("mEars").textContent = st.whisper_installed ? "WHISPER" : "—"; dot("mEarsDot", !!st.whisper_installed);
         $("mVoice").textContent = "BROWSER"; dot("mVoiceDot", !!window.speechSynthesis);
         const sys = $("jarvisSysMetrics");
-        if (sys) sys.innerHTML = `Brain <b>${st.ollama_online ? "Ollama online" : "offline — extractive answers"}</b><br/>Database <b>${(st.paper_chunks || 0).toLocaleString()}</b> passages · <b>${st.vault_docs || 0}</b> notes · <b>${st.active_reminders || 0}</b> reminders`;
+        if (sys) sys.innerHTML = `Brain <b>${bOn ? (st.brain_label || "Ollama online") : "offline — extractive answers"}</b><br/>Database <b>${(st.paper_chunks || 0).toLocaleString()}</b> passages · <b>${st.vault_docs || 0}</b> notes · <b>${st.active_reminders || 0}</b> reminders`;
       };
 
       /* ---------- toggles ---------- */
@@ -9646,20 +9862,33 @@
         for (let i = 0; i < 48; i++) S.smooth[i] += (S.bands[i] - S.smooth[i]) * 0.3;
         return src;
       }
+      const themeName = () => document.body.classList.contains("solarcore-theme") ? "solarcore" : document.body.classList.contains("ivory-theme") ? "ivory" : "plum";
+      function frameGap(mode) {
+        if (mode === "sleep") return 1000 / 12;
+        if (calm()) return 1000 / 30;
+        const busy = mode !== "rest" || S.alertUntil > performance.now() || performance.now() - S.toolAt < 2500 || (S.handsFree && S.mic);
+        return busy ? 0 : 1000 / 30;
+      }
       function draw(now) {
         S.rafOn = false;
         if (!visible() || document.hidden) { setTimeout(wakeLoop, 600); return; }
+        const mode0 = S.forced ? S.forced.mode : S.mode, gap = frameGap(mode0);
+        if (gap && now - S.lastFrame < gap - 2) { S.rafOn = true; setTimeout(() => requestAnimationFrame(draw), Math.max(4, gap - (now - S.lastFrame) - 2)); return; }
+        S.lastFrame = now;
         if (!ctx || !cw) sizeCanvas();
         if (!ctx) { requestLoop(); return; }
         const speed = calm() ? 0.35 : 1;
         const t = now * 0.001 * speed;
-        const mode = S.forced ? S.forced.mode : S.mode;
+        const mode = mode0;
         const src = computeAudio(t);
         const iv = document.body.classList.contains("ivory-theme");
         if (window.AtelierOrb) {
           let td = null; if (src) { src.getByteTimeDomainData(tbuf); td = tbuf; }
+          const pn = performance.now(), tk = Math.max(0, 1 - (pn - S.toolAt) / 1400) * S.toolAmp;
+          S.alert += ((S.alertUntil > pn ? 1 : 0) - S.alert) * 0.08;
+          if (S.alertUntil && S.alertUntil <= pn && S.alert < 0.02) { S.alertUntil = 0; paintWord(); }
           ctx.clearRect(0, 0, cw, ch);
-          AtelierOrb.render(ctx, cw, ch, t, { mode, energy: S.energy, bands: S.smooth, td, ivory: iv, dpr, cy: 0.52, scale: 0.3 });
+          AtelierOrb.render(ctx, cw, ch, t, { mode: mode === "sleep" || WORDS[mode] ? mode : "rest", energy: S.forced ? S.forced.energy : S.energy, bands: S.smooth, td, ivory: iv, theme: themeName(), fx: { tool: tk, alert: S.alert }, dpr, cy: 0.52, scale: 0.3 });
           requestLoop(); return;
         }
         const RIM = iv ? "109,74,163" : "176,138,230", LIT = iv ? "75,45,125" : "226,212,248";
@@ -9764,11 +9993,14 @@
       function requestLoop() { if (!S.rafOn) { S.rafOn = true; requestAnimationFrame(draw); } }
       function wakeLoop() { if (S.inited) requestLoop(); }
       window.__ATELIER_DEBUG_STATE__ = function (mode, energy = 0.6) {
+        if (mode === "tool") { S.forced = { mode: "thinking", energy }; S.toolAmp = 1; S.toolAt = performance.now() + 1e7; paintWord(); requestLoop(); return; }
+        if (mode === "alert") { S.forced = null; raiseAlert(1e7, "reminder"); return; }
+        S.toolAt = -1e9; S.alertUntil = 0;
         S.forced = mode ? { mode, energy } : null;
-        if (mode) { const w = $("atelierStateWord"); if (w) { w.textContent = WORDS[mode] || mode; w.className = "state-word " + mode; } $("atelierStateHint").textContent = HINTS[mode] ? HINTS[mode]() : ""; }
-        else setMode(S.mode);
+        if (mode) paintWord(); else setMode(S.mode);
         requestLoop();
       };
+      A.setMode = setMode; A.pulseTool = pulseTool; A.raiseAlert = raiseAlert; A.push = onPush;
 
       /* ---------- wiring ---------- */
       A.init = function () {
@@ -9802,13 +10034,16 @@
         form().querySelectorAll("[data-test]").forEach(b => b.addEventListener("click", () => runTest(b.dataset.test)));
         $("atelierCardClose").addEventListener("click", () => { $("atelierCard").hidden = true; });
         $("atelierCardBody").addEventListener("click", e => { const c = e.target.closest(".cite"); if (c && typeof openReader === "function") openReader(Number(c.dataset.paper), c.dataset.page ? Number(c.dataset.page) : null, "text"); });
-        $("atelierTimers").addEventListener("click", e => { const chip = e.target.closest(".timer-chip"); if (e.target.tagName === "BUTTON" && chip) { S.timers = S.timers.filter(t => t.id !== chip.dataset.id); renderTimers(); } });
+        $("atelierTimers").addEventListener("click", e => { const chip = e.target.closest(".timer-chip"); if (e.target.tagName === "BUTTON" && chip) cancelTimer(chip.dataset.id); });
 
         const typing = e => { const tg = (e.target && e.target.tagName) || ""; return ["INPUT", "TEXTAREA", "SELECT"].includes(tg) || (e.target && e.target.isContentEditable); };
         const overlays = () => $("atelierRooms")?.classList.contains("open") || $("atelierSettingsBackdrop")?.classList.contains("open") || document.querySelector(".reader-backdrop.open");
         document.addEventListener("keydown", e => {
           if (!visible()) return;
+          wakeUp();
           if (e.key === "Escape") {
+            if (S.alertUntil > performance.now()) { clearAlert(); e.stopImmediatePropagation(); return; }
+            if (S.pushQ.length) S.pushQ.length = 0;
             if ($("atelierSettingsBackdrop")?.classList.contains("open")) { closeSettings(); e.stopImmediatePropagation(); return; }
             if ($("atelierRooms")?.classList.contains("open") && !document.querySelector(".reader-backdrop.open")) { closeRooms(); e.stopImmediatePropagation(); return; }
             if (S.mode === "speaking") { stopSpeaking(); setMode("rest"); e.stopImmediatePropagation(); return; }
@@ -9831,6 +10066,10 @@
         loadAmbient();
         setInterval(() => { if (!document.hidden && Date.now() - S.lastAmbient > 14000) loadAmbient(); }, 5000);
         document.addEventListener("visibilitychange", () => { if (!document.hidden) { wakeLoop(); if (Date.now() - S.lastAmbient > 8000) loadAmbient(); } });
+        $("atelierStage")?.addEventListener("pointerenter", wakeUp);
+        setInterval(() => { maybeSleep(); if (S.alertUntil || S.toolAt > 0) paintWord(); }, 1500);
+        timersSync().then(() => { if (S.timersServer) setInterval(() => { if (!document.hidden && !S.ev.live) timersSync(); }, 30000); });
+        connectEvents();
         setMode("rest");
         requestLoop();
       };
