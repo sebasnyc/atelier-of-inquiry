@@ -1,5 +1,7 @@
 /* A.T.E.L.I.E.R. ferrofluid — raymarched liquid metal for the orb.
-   AtelierFerro.create() -> { ok, canvas, render(pw, ph, t, p), droplets(t, p) } */
+   AtelierFerro.create() -> { ok, canvas, render(pw, ph, t, p), droplets(t, p), clock }
+   p adds (all optional): pal {rim, sky, hor, strip, strip2, kick, core} rgb 0..~3, swirl 0..1 (toroidal plasma flow),
+   heat 0..1 (amber core glow), dim 0..1 (sleep). Motion runs on an internal clock so mode changes never jump. */
 (function () {
   const NS = 96, NB = 7, ND = 14, TAU = Math.PI * 2;
 
@@ -12,7 +14,8 @@ uniform vec2 uRes;
 uniform vec2 uC;
 uniform float uRs;
 uniform mat3 uM;
-uniform float uT, uE, uIv, uR0, uHmax, uW, uCull;
+uniform float uT, uE, uIv, uR0, uHmax, uW, uCull, uCoreE, uDim;
+uniform vec3 uRimC, uSky, uHor, uStripC, uStrip2C, uKickC, uCoreC;
 uniform vec4 uSpk[NS];
 uniform vec4 uBlob[NB];
 uniform vec4 uDrop[ND];
@@ -97,8 +100,8 @@ vec3 env(vec3 r) {
     c = mix(vec3(0.42, 0.38, 0.4), vec3(0.98, 0.95, 0.9), up);
     c *= mix(0.6, 1.0, smoothstep(-0.3, 0.5, r.z));
   } else {
-    c = mix(vec3(0.02, 0.018, 0.028), vec3(0.15, 0.13, 0.19), up);
-    c += vec3(0.2, 0.17, 0.26) * pow(max(0.0, 1.0 - abs(r.y - 0.05) * 1.6), 5.0);
+    c = mix(vec3(0.02, 0.018, 0.028), uSky, up);
+    c += uHor * pow(max(0.0, 1.0 - abs(r.y - 0.05) * 1.6), 5.0);
   }
   vec2 q = r.xy / (0.55 + abs(r.z));
   float fz = smoothstep(-0.35, 0.1, r.z);
@@ -109,12 +112,12 @@ vec3 env(vec3 r) {
   float top = smoothstep(0.05, 0.0, abs(r.y - 0.82));
   float kick = box(q, vec2(0.0, -0.66), vec2(0.5, 0.07), 0.1) * fz;
   float cam = box(q, vec2(0.05, 0.12), vec2(0.5, 0.3), 0.25) * smoothstep(0.2, 0.8, r.z);
-  c += cam * (uIv > 0.5 ? vec3(0.35, 0.33, 0.32) : vec3(0.15, 0.13, 0.2));
+  c += cam * (uIv > 0.5 ? vec3(0.35, 0.33, 0.32) : uSky * 1.1);
   vec3 kc = uIv > 0.5 ? vec3(1.5, 1.45, 1.4) : vec3(2.9, 2.85, 3.1);
   c += key * kc + fill * kc * 0.45;
-  c += strip * vec3(1.25, 1.18, 1.5) + strip2 * vec3(0.85, 0.75, 1.2);
+  c += strip * uStripC + strip2 * uStrip2C;
   c += top * vec3(1.2, 1.15, 1.3) * 0.85;
-  c += kick * (uIv > 0.5 ? vec3(0.95, 0.65, 0.75) : vec3(0.9, 0.48, 0.72)) * 0.7;
+  c += kick * uKickC * 0.7;
   return c;
 }
 
@@ -150,10 +153,13 @@ void main() {
   float lift = uIv > 0.5 ? 0.1 : 0.26;
   vec3 col = env(rf) * mix(lift, 1.0, fr) * mix(0.45, 1.0, ao);
   float rim = pow(1.0 - ndv, 3.0);
-  col += (uIv > 0.5 ? vec3(0.16, 0.1, 0.26) : vec3(0.34, 0.22, 0.62)) * rim * (0.45 + uE * 0.6) * ao;
+  col += uRimC * rim * (0.45 + uE * 0.6) * ao;
+  float cr = length(p);
+  col += uCoreC * uCoreE * (1.0 - smoothstep(0.2, 0.6, cr)) * (1.0 - 0.65 * ao) * (0.55 + 0.45 * rim);
   float spec = pow(max(dot(rf, normalize(vec3(-0.45, 0.55, 0.7))), 0.0), 220.0);
   col += vec3(1.0, 0.97, 1.05) * spec * 1.6;
   if (!hit) col *= 0.55;
+  col *= 1.0 - 0.55 * uDim;
   col = 1.0 - exp(-col * 1.35);
   col = pow(col, vec3(0.92));
   gl_FragColor = vec4(col * a, a);
@@ -189,25 +195,45 @@ void main() {
   function norm(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
   function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
 
-  function blobPos(b, t, speed) {
-    const th = b.ph + t * b.w * speed * b.dir, rr = b.r0 + b.amp * Math.sin(t * b.wr * speed + b.ph * 2);
-    const v = cross(b.ax, b.u), c = Math.cos(th), s = Math.sin(th);
-    return [(b.u[0] * c + v[0] * s) * rr, (b.u[1] * c + v[1] * s) * rr, (b.u[2] * c + v[2] * s) * rr];
+  // c = integrated clock (time × smoothed speed), so a mode change only bends the motion
+  function blobPos(b, c) {
+    const th = b.ph + c * b.w * b.dir, rr = b.r0 + b.amp * Math.sin(c * b.wr + b.ph * 2);
+    const v = cross(b.ax, b.u), co = Math.cos(th), s = Math.sin(th);
+    return [(b.u[0] * co + v[0] * s) * rr, (b.u[1] * co + v[1] * s) * rr, (b.u[2] * co + v[2] * s) * rr];
   }
-  function dropPos(d, t, speed, lean) {
-    const th = d.th + t * d.sp * speed, v = cross(d.ax, d.u), c = Math.cos(th), s = Math.sin(th), rr = 1.0 + lean;
-    return [(d.u[0] * c + v[0] * s) * rr, (d.u[1] * c + v[1] * s) * rr, (d.u[2] * c + v[2] * s) * rr];
+  // tokamak-ish flow: blobs ride a torus around the core with a helical (q≈2.5) poloidal winding
+  function torusPos(i, c) {
+    const ph = i * TAU / NB + c * 0.55, th = ph * 2.5 + c * 1.9 + i * 0.7, rr = 0.6 + 0.13 * Math.cos(th);
+    return [rr * Math.cos(ph), 0.13 * Math.sin(th), rr * Math.sin(ph)];
   }
-  const speedOf = m => (m === "thinking" ? 2.6 : m === "speaking" ? 1.3 : m === "listening" ? 1.1 : 1);
+  function dropPos(d, c, lean) {
+    const th = d.th + c * d.sp, v = cross(d.ax, d.u), co = Math.cos(th), s = Math.sin(th), rr = 1.0 + lean;
+    return [(d.u[0] * co + v[0] * s) * rr, (d.u[1] * co + v[1] * s) * rr, (d.u[2] * co + v[2] * s) * rr];
+  }
+  const speedOf = m => (m === "thinking" ? 2.6 : m === "speaking" ? 1.3 : m === "listening" ? 1.1 : m === "sleep" ? 0.3 : 1);
+  const PAL = {
+    dark: { rim: [0.34, 0.22, 0.62], sky: [0.15, 0.13, 0.19], hor: [0.2, 0.17, 0.26], strip: [1.25, 1.18, 1.5], strip2: [0.85, 0.75, 1.2], kick: [0.9, 0.48, 0.72], core: [0.5, 0.28, 0.9], coreE: 0.12 },
+    ivory: { rim: [0.16, 0.1, 0.26], sky: [0.15, 0.13, 0.19], hor: [0.2, 0.17, 0.26], strip: [1.25, 1.18, 1.5], strip2: [0.85, 0.75, 1.2], kick: [0.95, 0.65, 0.75], core: [0.5, 0.25, 0.7], coreE: 0 },
+  };
+  const AMBER = [1.5, 0.78, 0.16], AMBER_RIM = [0.78, 0.44, 0.1];
+  const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 
   function create() {
     const out = document.createElement("canvas"), ox = out.getContext("2d");
     const glc = document.createElement("canvas");
-    const F = { ok: false, canvas: out, render: (pw, ph) => { size(pw, ph); ox.clearRect(0, 0, out.width, out.height); return out; }, droplets };
+    let clk = 0, spS = 1, swS = 0, dmS = 0, last = null;
+    const F = { ok: false, canvas: out, render: (pw, ph) => { size(pw, ph); ox.clearRect(0, 0, out.width, out.height); return out; }, droplets, clock: () => clk };
     function size(pw, ph) { if (out.width !== pw || out.height !== ph) { out.width = pw; out.height = ph; } }
+    function tick(t, p) {
+      const dt = last == null ? 0 : Math.max(0, Math.min(0.1, t - last)); last = t;
+      const mode = (p && p.mode) || "rest", k = Math.min(1, dt * 2.5);
+      spS += (speedOf(mode) - spS) * k; clk += dt * spS;
+      swS += ((p && p.swirl != null ? p.swirl : mode === "thinking" ? 1 : 0) - swS) * k;
+      dmS += ((p && p.dim != null ? p.dim : mode === "sleep" ? 1 : 0) - dmS) * k;
+    }
     function droplets(t, p) {
-      const sp = speedOf(p && p.mode), lean = p && (p.mode === "listening" || p.mode === "speaking") ? (p.energy || 0) * 0.035 : 0;
-      return drops.map(d => { const q = dropPos(d, t, sp, lean); return { x: q[0], y: q[1], z: q[2], r: d.sz }; });
+      const lean = p && (p.mode === "listening" || p.mode === "speaking") ? (p.energy || 0) * 0.035 : 0;
+      return drops.map(d => { const q = dropPos(d, clk, lean); return { x: q[0], y: q[1], z: q[2], r: d.sz }; });
     }
     let gl = null;
     const opts = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, powerPreference: "high-performance" };
@@ -222,43 +248,49 @@ void main() {
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr, "aP"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    const U = {}; ["uRes", "uC", "uRs", "uM", "uT", "uE", "uIv", "uR0", "uHmax", "uW", "uCull", "uSpk", "uBlob", "uDrop", "uDh", "uTgt"].forEach(k => U[k] = gl.getUniformLocation(pr, k));
+    const U = {}; ["uRes", "uC", "uRs", "uM", "uT", "uE", "uIv", "uR0", "uHmax", "uW", "uCull", "uSpk", "uBlob", "uDrop", "uDh", "uTgt", "uCoreE", "uDim", "uRimC", "uSky", "uHor", "uStripC", "uStrip2C", "uKickC", "uCoreC"].forEach(k => U[k] = gl.getUniformLocation(pr, k));
     const aS = new Float32Array(NS * 4), aB = new Float32Array(NB * 4), aD = new Float32Array(ND * 4), aH = new Float32Array(ND), aT = new Float32Array(ND * 4);
-    let q = 0.85, avg = 0, lost = false;
-    glc.addEventListener("webglcontextlost", e => { e.preventDefault(); lost = true; F.ok = false; });
+    let q = 0.85, avg = 0, lost = false, slow = 0, fast = 0;
+    glc.addEventListener("webglcontextlost", e => { e.preventDefault(); lost = true; F.ok = false; F.lost = true; });
 
     F.ok = true;
     F.render = function (pw, ph, t, p) {
       size(pw, ph); ox.clearRect(0, 0, pw, ph);
+      tick(t, p);
       if (lost) return out;
       const t0 = performance.now();
       const E = Math.max(0, Math.min(1, p.energy || 0)), mode = p.mode || "rest", B = p.bands || [];
-      const active = mode === "listening" || mode === "speaking", sp = speedOf(mode);
+      const active = mode === "listening" || mode === "speaking", c = clk;
       const qmax = Math.max(0.4, Math.min(1, p.quality == null ? 1 : p.quality));
       q = Math.min(q, qmax);
-      const half = p.Rs * 1.26, S = Math.max(16, Math.min(1400, Math.ceil(half * 2 * q)));
+      // render size snaps to 32 px steps so small quality moves never reallocate the GL buffer
+      const half = p.Rs * 1.26, S = Math.max(32, Math.min(1408, Math.ceil(half * 2 * q / 32) * 32));
       if (glc.width !== S || glc.height !== S) { glc.width = S; glc.height = S; }
       gl.viewport(0, 0, S, S);
       const R0 = 0.34, hmax = R0 * 0.85;
-      const n = Math.max(30, Math.min(NS, Math.round(R0 * p.Rs * q * 0.9 / 2) * 2));
+      // spike count follows the orb's size only — tying it to adaptive quality re-laid every spike on one slow frame (the click "glitch")
+      const n = Math.max(30, Math.min(NS, Math.round(R0 * p.Rs * 0.9 / 2) * 2));
       layout(n);
       const sw = 0.25 * Math.sqrt(NS / n);
       for (let i = 0; i < NS; i++) {
         const s = spk[i], band = B[s.b] || 0;
-        const tgt = mode === "rest"
-          ? R0 * (0.17 + 0.07 * Math.sin(t * 0.9 + s.ph)) * s.v
+        const tgt = mode === "sleep" ? R0 * (0.06 + 0.03 * Math.sin(t * 0.5 + s.ph)) * s.v
+          : mode === "rest" ? R0 * (0.17 + 0.07 * Math.sin(t * 0.9 + s.ph)) * s.v
           : mode === "thinking" ? R0 * (0.2 + 0.12 * Math.sin(t * 2.2 + s.ph * 3) + E * 0.2) * s.v
           : R0 * (0.16 + E * 0.5 + band * 0.28) * s.v;
         s.h += (Math.min(hmax, tgt) - s.h) * (tgt > s.h ? 0.35 : 0.12);
         aS.set([s.d[0], s.d[1], s.d[2], s.h], i * 4);
       }
-      blobs.forEach((b, i) => { const c = blobPos(b, t, sp); aB.set([c[0], c[1], c[2], b.sz * (1 + (mode === "thinking" ? 0.25 : 0) + 0.12 * Math.sin(t * 1.7 + b.ph))], i * 4); });
+      blobs.forEach((b, i) => {
+        const o = blobPos(b, c), q = swS > 0.01 ? mix3(o, torusPos(i, c), swS * swS * (3 - 2 * swS)) : o;
+        aB.set([q[0], q[1], q[2], b.sz * (1 + swS * 0.25 + 0.12 * Math.sin(t * 1.7 + b.ph))], i * 4);
+      });
       const lean = active ? E * 0.035 : 0;
       drops.forEach((d, i) => {
-        const c = dropPos(d, t, sp, lean);
-        aD.set([c[0], c[1], c[2], d.sz * (1 + 0.1 * Math.sin(t * 1.3 + d.ph))], i * 4);
+        const q = dropPos(d, c, lean);
+        aD.set([q[0], q[1], q[2], d.sz * (1 + 0.1 * Math.sin(t * 1.3 + d.ph))], i * 4);
         const band = B[(i * 7) % 48] || 0;
-        const tgt = d.sz * (active ? 0.35 + E * 1.6 + band * 1.4 : mode === "thinking" ? 0.6 : 0.22 + 0.12 * Math.sin(t + d.ph));
+        const tgt = d.sz * (active ? 0.35 + E * 1.6 + band * 1.4 : mode === "thinking" ? 0.6 : mode === "sleep" ? 0.08 : 0.22 + 0.12 * Math.sin(t + d.ph));
         d.h += (tgt - d.h) * 0.25; aH[i] = d.h;
       });
       const thr = active ? 0.007 + 0.013 * Math.min(1, E) : 0;
@@ -276,15 +308,21 @@ void main() {
       gl.uniformMatrix3fv(U.uM, false, new Float32Array(M));
       gl.uniform1f(U.uT, t); gl.uniform1f(U.uE, E); gl.uniform1f(U.uIv, p.ivory ? 1 : 0);
       gl.uniform1f(U.uR0, R0); gl.uniform1f(U.uHmax, hmax);
+      const base = p.pal || (p.ivory ? PAL.ivory : PAL.dark), H = Math.max(0, Math.min(1, p.heat || 0));
+      gl.uniform3fv(U.uRimC, mix3(base.rim, AMBER_RIM, H * 0.7)); gl.uniform3fv(U.uSky, base.sky); gl.uniform3fv(U.uHor, base.hor);
+      gl.uniform3fv(U.uStripC, base.strip); gl.uniform3fv(U.uStrip2C, base.strip2); gl.uniform3fv(U.uKickC, mix3(base.kick, AMBER, H * 0.5));
+      gl.uniform3fv(U.uCoreC, mix3(base.core, AMBER, H)); gl.uniform1f(U.uCoreE, (base.coreE || 0) * (1 - dmS * 0.6) + H * 1.3 + (base.coreE ? E * 0.25 : 0)); gl.uniform1f(U.uDim, dmS);
       gl.uniform1f(U.uW, sw); gl.uniform1f(U.uCull, 1 - sw * sw / 2); gl.uniform4fv(U.uSpk, aS); gl.uniform4fv(U.uBlob, aB); gl.uniform4fv(U.uDrop, aD); gl.uniform1fv(U.uDh, aH); gl.uniform4fv(U.uTgt, aT);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       ox.imageSmoothingEnabled = true; ox.imageSmoothingQuality = "high";
       ox.drawImage(glc, p.cx - half, p.cy - half, half * 2, half * 2);
       const dt = performance.now() - t0;
-      avg = avg ? avg * 0.9 + dt * 0.1 : dt;
-      if (avg > 22 && q > 0.5) { q = Math.max(0.5, q - 0.08); avg = 16; }
-      else if (avg < 9 && q < qmax) q = Math.min(qmax, q + 0.04);
+      // only sustained slowness lowers quality; a one-off hitch (click, focus, window move) changes nothing
+      avg = avg ? avg * 0.9 + Math.min(dt, 60) * 0.1 : dt;
+      slow = avg > 22 ? slow + 1 : 0; fast = avg < 9 ? fast + 1 : 0;
+      if (slow > 45 && q > 0.5) { q = Math.max(0.5, q - 0.08); avg = 16; slow = 0; }
+      else if (fast > 90 && q < qmax) { q = Math.min(qmax, q + 0.04); fast = 0; }
       if (p.fixed) q = qmax;
       F.quality = q; F.ms = avg;
       return out;

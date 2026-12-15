@@ -1,7 +1,8 @@
 # A.T.E.L.I.E.R. Companion — Build Contract
 
 Upgrade the existing ferrofluid-orb companion (`#companion` HUD + `#jarvis`/`#atelier` console in `static/index.html`)
-into a JARVIS-grade voice companion named **A.T.E.L.I.E.R.** (spoken "Atelier"). Its memory is the Atelier database
+into a voice companion named **A.T.E.L.I.E.R.** (spoken and written in replies as "Atelier"; inspired by JARVIS-style
+assistants, but its own character that never calls itself JARVIS). Its memory is the Atelier database
 (`papers_db.sqlite`: library, notes vault, daily notes, margin notes, `jarvis_memory`). Brain / ears / voice choices
 mirror Project Seneca (`/home/claude/sebasnyc/project-seneca-prototype/desktop/seneca_desktop/tutor_core.py`,
 `voice_core.py`, `voice_window.py`, `fish_audio.py`).
@@ -19,7 +20,7 @@ Style: lean, minimal comments, short names, stdlib + numpy (+ optional psutil, k
 ## Persona (owned by A, `persona_prompt`)
 A.T.E.L.I.E.R. is the resident intelligence of the Atelier of Inquiry — a night studio of violet ink, wisteria, Van Gogh
 swirls and koi turning upstream (洄游, "the return"), watched over by Athena's owl. Keeper, archivist and chief of staff:
-JARVIS-level competence and anticipation, the temperament of a well-read artisan. Calm, precise, warm, dry understated wit;
+sharp competence and quiet anticipation, the temperament of a well-read artisan. Calm, precise, warm, dry understated wit;
 literate but never purple (at most one image per reply). Addresses the user by name sparingly (never "sir" unless they
 set honorific). Spoken-first: 1–3 sentences; for long answers a short spoken summary, a line `---`, then markdown detail.
 Connects questions to the library/notes and cites `[Paper #ID, p. N]` / `[Vault: path]` only when used; never invents
@@ -141,3 +142,22 @@ and the PySide6 ≥6.8 `permissionRequested` API when present; deny everything e
 `requirements.txt` runtime deps (numpy, pypdf, PySide6, psutil, keyring; faster-whisper optional line). Build reqs + spec hiddenimports
 (`atelier_brain`, `atelier_voice`, `atelier_companion`, psutil, keyring backends), CI installs psutil/keyring. README section: Companion setup
 (brain/ears/voice options, Ollama quick start, OpenRouter free key, Groq/Fish keys, hands-free privacy note). `.gitignore` settings/secrets owned by B.
+
+## v4 — main window companion (static/index.html, `#companion` / `#jarvis`)
+- Theme: `window.applyAtelierTheme(name|"next", persist=true)` cycles Deep Plum → Daylight Ivory → Solarcore (`body.solarcore-theme`:
+  cyan/amber variables, hue-shifted art). Same `localStorage["atelier.theme"]` key as the orb, restored on load, synced by `storage`
+  event; `set_theme` ui_action and the command palette use it.
+- Orb: passes `theme` and `fx {tool, alert}` to `AtelierOrb.render`; states rest/listening/thinking/speaking/sleep + tool/alert
+  overlays as in ORB_CONTRACT v4 (auto-sleep after 10 min idle; hover/key wakes). Frame budget 60 fps active, 30 fps idle or calm
+  motion, 12 fps asleep; paused when the view or document is hidden.
+- Chat SSE `event: tool` → `.tool-chip` row in the reply meta (spinner/✓/✗ + summary) and `ATELIER.onTool()` (pulse + hint);
+  `ATELIER.toolLabel(name, args)` gives the human label.
+- Timers and push events: same client rules as the orb (server timers with `op:"cancel"`, client fallback; EventSource with
+  `?since=`, dedupe, backoff, silent on 404). While the floating orb is alive (BroadcastChannel heartbeat < 5 s old) the main
+  window shows push text but leaves chimes and speech to the orb.
+
+## v4 — expected server events (implemented by the Python side)
+`GET /api/companion/events` (SSE, `retry`, `event: ping`, `event: companion`, `?since=<ts>`): data
+`{type: say|bubble|reminder|timer|brief|state, id, text, speak, ts, …}`; timer adds `timer_id, label, seconds`; brief adds `card`;
+state adds `state` (`timer_set{timer}`, `timer_cancel{timer_id}`, `arxiv{new}`, `awake`, or an orb mode).
+`GET/POST /api/companion/timers` (list; create `{seconds,label}`; cancel `{id, op:"cancel"}`).

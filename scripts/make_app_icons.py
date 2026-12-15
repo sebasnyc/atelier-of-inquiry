@@ -1,4 +1,4 @@
-"""Generate high-DPI Atelier of Inquiry / J.A.R.V.I.S. desktop & PWA icons."""
+"""Generate high-DPI Atelier of Inquiry desktop & PWA icons."""
 
 from __future__ import annotations
 

@@ -46,3 +46,22 @@ In `atelier_orb.js`: create the ferro instance lazily once; per frame draw 2D ba
 ferrofluid fallback (current core + 2D shell droplets). Load `atelier_ferro.js` from `static/orb.html` and from the
 index.html dynamic loader, and add the `/atelier_ferro.js` route in `server.py`.
 Perf target: ≥ 50 fps for a 250×250 CSS canvas at dpr 2 on an integrated GPU (quality auto-drops if frame time > 22 ms).
+
+## v4 additions (all optional, backward compatible)
+`p` gains:
+- `pal {rim, sky, hor, strip, strip2, kick, core: [r,g,b] linear 0..~1.5, coreE: emissive core strength}` — environment/rim/core colours.
+  Omitted → built-in plum (`dark`) or `ivory` palette identical to v3. `atelier_orb.js` passes the solarcore palette (cyan studio,
+  amber kick light + glowing core).
+- `mode` adds `sleep` (slow clock 0.3×, spikes and droplets settle flat).
+- `swirl 0..1` — inner blobs migrate onto a tokamak torus (helical q≈2.5) circulating around the core (used for thinking).
+- `heat 0..1` — rim, kick and core shift toward amber and the core glows (used for alert).
+- `dim 0..1` — overall darkening (used for sleep).
+All motion runs on an integrated clock (`F.clock`, Σ dt × smoothed speed) and speed/swirl/dim are smoothed per frame (dt clamped to
+0.1 s), so mode changes never jump. `create()` returns `{ok, canvas, render, droplets, clock}`.
+
+## v4 — orb (atelier_orb.js)
+`AtelierOrb.render(ctx, W, H, t, s)` where `s` adds `theme: "plum"|"ivory"|"solarcore"` (else `ivory` bool) and
+`fx: {tool 0..1, alert 0..1}`. Layers: solarcore sun glow → back shell → back half of thinking plasma torus (84 particles × 3
+trail) → ferro → front plasma → front shell → listening band ring (r = 1.13 Rs) → tool data ring (ring + 3 arcs + 36 ticks,
+cyan) → alert amber halo + two expanding shock rings. Mode weights `{think, listen, speak, sleep}` smoothed per call.
+`AtelierOrb.themes` lists theme names. 2D fallback maps sleep → rest.

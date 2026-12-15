@@ -1,0 +1,11 @@
+# Install PyTorch first (CUDA build for NVIDIA): see docs/TRAINING.md step 0
+# embedder fine-tune
+sentence-transformers>=3.0
+datasets>=2.19
+accelerate>=0.30
+einops
+# LLM fine-tune (fallback path; Unsloth is installed separately, see docs)
+transformers>=4.51
+peft>=0.11
+trl>=0.12
+bitsandbytes>=0.43; platform_system != "Darwin"

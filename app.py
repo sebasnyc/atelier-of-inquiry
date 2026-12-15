@@ -20,6 +20,8 @@ ROOT_DIR = Path(__file__).resolve().parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+import atelier_brain  # noqa: E402
+import atelier_scheduler  # noqa: E402
 import db  # noqa: E402
 import jarvis_engine  # noqa: E402
 import server  # noqa: E402
@@ -150,9 +152,11 @@ def _set_dark_titlebar(hwnd: int) -> None:
     if os.name != "nt" or not hwnd:
         return
     try:
+        from ctypes import wintypes
+
         val = ctypes.c_int(1)
         ctypes.windll.dwmapi.DwmSetWindowAttribute(
-            ctypes.wintypes.HWND(hwnd), 20, ctypes.byref(val), ctypes.sizeof(val)
+            wintypes.HWND(hwnd), 20, ctypes.byref(val), ctypes.sizeof(val)
         )
     except Exception:
         pass
@@ -168,6 +172,79 @@ def _bring_hwnd_front(hwnd: int) -> None:
         user32.SetForegroundWindow(hwnd)
     except Exception:
         pass
+
+
+_MODS = {"alt": 0x1, "ctrl": 0x2, "control": 0x2, "shift": 0x4, "win": 0x8}
+
+
+def parse_hotkey(spec: str) -> tuple[int, int] | None:
+    """'Win+Alt+A' -> (modifiers | MOD_NOREPEAT, virtual key)."""
+    parts = [p.strip().lower() for p in (spec or "").split("+") if p.strip()]
+    if len(parts) < 2:
+        return None
+    mods = 0
+    for p in parts[:-1]:
+        if p not in _MODS:
+            return None
+        mods |= _MODS[p]
+    k = parts[-1]
+    if len(k) == 1 and k.isalnum():
+        vk = ord(k.upper())
+    elif k == "space":
+        vk = 0x20
+    elif k.startswith("f") and k[1:].isdigit() and 1 <= int(k[1:]) <= 12:
+        vk = 0x6F + int(k[1:])
+    else:
+        return None
+    return mods | 0x4000, vk
+
+
+class GlobalHotkey:
+    """RegisterHotKey on a private message-loop thread; no-op off Windows."""
+
+    def __init__(self, spec: str, callback) -> None:
+        self.spec, self.cb = spec, callback
+        self.tid = 0
+        self.ok: bool | None = None
+        self._ready = threading.Event()
+        self.thread: threading.Thread | None = None
+
+    def start(self) -> bool:
+        hk = parse_hotkey(self.spec)
+        if os.name != "nt" or hk is None:
+            self.ok = False
+            return False
+        self.thread = threading.Thread(target=self._run, args=hk, daemon=True, name="atelier-hotkey")
+        self.thread.start()
+        self._ready.wait(2.0)
+        return bool(self.ok)
+
+    def _run(self, mods: int, vk: int) -> None:
+        from ctypes import wintypes
+
+        user32, k32 = ctypes.windll.user32, ctypes.windll.kernel32
+        self.tid = k32.GetCurrentThreadId()
+        self.ok = bool(user32.RegisterHotKey(None, 1, mods, vk))
+        self._ready.set()
+        if not self.ok:
+            return
+        msg = wintypes.MSG()
+        try:
+            while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+                if msg.message == 0x0312:
+                    try:
+                        self.cb()
+                    except Exception:
+                        pass
+        finally:
+            user32.UnregisterHotKey(None, 1)
+
+    def stop(self) -> None:
+        if os.name == "nt" and self.tid:
+            try:
+                ctypes.windll.user32.PostThreadMessageW(self.tid, 0x0012, 0, 0)
+            except Exception:
+                pass
 
 
 ORB_SIZE = (270, 340)
@@ -243,6 +320,12 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
     def _loopback(url: QUrl) -> bool:
         return url.scheme() in ("http", "https") and (url.host() or "").lower().strip("[]") in ("127.0.0.1", "localhost", "::1")
 
+    own_port = QUrl(base_url).port()
+
+    def _own(url: QUrl) -> bool:
+        # mic access (which also unlocks device labels and setSinkId speaker choice) only for the app's own server
+        return _loopback(url) and url.port() == own_port
+
     class _AtelierPage(QWebEnginePage):
         def __init__(self, *a) -> None:
             super().__init__(*a)
@@ -252,11 +335,11 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
                 self.featurePermissionRequested.connect(self._on_feature)
 
         def _on_permission(self, perm) -> None:
-            ok = perm.permissionType() == QWebEnginePermission.PermissionType.MediaAudioCapture and _loopback(perm.origin())
+            ok = perm.permissionType() == QWebEnginePermission.PermissionType.MediaAudioCapture and _own(perm.origin())
             perm.grant() if ok else perm.deny()
 
         def _on_feature(self, origin: QUrl, feature) -> None:
-            ok = feature == QWebEnginePage.Feature.MediaAudioCapture and _loopback(origin)
+            ok = feature == QWebEnginePage.Feature.MediaAudioCapture and _own(origin)
             pol = QWebEnginePage.PermissionPolicy
             self.setFeaturePermission(origin, feature, pol.PermissionGrantedByUser if ok else pol.PermissionDeniedByUser)
 
@@ -370,6 +453,8 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
                 self.setWindowIcon(app_icon)
             self.zone: tuple[int, int, int, int] | None = None
             self._press: QPoint | None = None
+            self._held = None  # (widget, press event) held back until we know a drag-zone press is a click
+            self._replaying = False
             self._filtered: set[int] = set()
             self._store = QSettings("AtelierOfInquiry", "ATELIER")
             lay = QVBoxLayout(self)
@@ -381,7 +466,11 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
             self.view.page().setBackgroundColor(QColor(0, 0, 0, 0))
             self.view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             self.view.customContextMenuRequested.connect(lambda p: orb_menu.popup(self.view.mapToGlobal(p)))
-            self.view.loadFinished.connect(lambda _ok: self._hook_input())
+            self.view.loadFinished.connect(lambda _ok: (self._hook_input(), self._unzoom()))
+            # the orb never zooms: Ctrl+wheel / pinch are eaten in eventFilter, and any zoom that slips through snaps back
+            zsig = getattr(self.view.page(), "zoomFactorChanged", None)
+            if zsig is not None:
+                zsig.connect(lambda *_: QTimer.singleShot(0, self._unzoom))
             lay.addWidget(self.view)
             self._save_timer = QTimer(self, singleShot=True, interval=400)
             self._save_timer.timeout.connect(self._save_pos)
@@ -412,10 +501,17 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
 
         def set_size(self, w: int, h: int) -> None:
             g = self.geometry()
-            self.setGeometry(*anchored_rect((g.x(), g.y(), g.width(), g.height()), w, h, _work(g.center())))
+            r = anchored_rect((g.x(), g.y(), g.width(), g.height()), w, h, _work(g.center()))
+            if r != (g.x(), g.y(), g.width(), g.height()):
+                self.setGeometry(*r)
 
         def set_zone(self, x: int, y: int, w: int, h: int) -> None:
             self.zone = (x, y, w, h)
+            self._unzoom()
+
+        def _unzoom(self) -> None:
+            if abs(self.view.zoomFactor() - 1.0) > 1e-3:
+                self.view.setZoomFactor(1.0)
 
         def focus_input(self) -> None:
             self.show()
@@ -430,19 +526,53 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
                     self._filtered.add(id(w))
                     w.installEventFilter(self)
 
+        def _replay(self, obj, ev) -> None:
+            self._replaying = True
+            try:
+                QApplication.sendEvent(obj, ev)
+            finally:
+                self._replaying = False
+
         def eventFilter(self, obj, ev) -> bool:
+            if self._replaying:
+                return False
             t = ev.type()
-            if t == QEvent.Type.MouseButtonPress and ev.button() == Qt.MouseButton.LeftButton:
+            E = QEvent.Type
+            if t == E.Wheel and ev.modifiers() & Qt.KeyboardModifier.ControlModifier:
+                return True  # Ctrl+wheel / touchpad pinch → no zoom
+            if t == E.NativeGesture and ev.gestureType() in (Qt.NativeGestureType.ZoomNativeGesture, Qt.NativeGestureType.SmartZoomNativeGesture):
+                return True
+            left = Qt.MouseButton.LeftButton
+            if t in (E.MouseButtonPress, E.MouseButtonDblClick) and ev.button() == left:
                 p = ev.position()
-                self._press = ev.globalPosition().toPoint() if in_zone(p.x(), p.y(), self.zone) else None
-            elif t == QEvent.Type.MouseMove and self._press is not None and ev.buttons() & Qt.MouseButton.LeftButton:
-                if (ev.globalPosition().toPoint() - self._press).manhattanLength() > 5:
-                    self._press = None
-                    h = self.windowHandle()
-                    if h is not None and h.startSystemMove():
-                        return True
-            elif t == QEvent.Type.MouseButtonRelease:
-                self._press = None
+                if in_zone(p.x(), p.y(), self.zone):
+                    # Hold the press back: a drag then never reaches the page as a press without a release (stuck
+                    # pointer state, a stray click → mic toggle after the move). A plain click is replayed on release.
+                    from PySide6.QtGui import QMouseEvent
+                    held = QMouseEvent(t, ev.position(), ev.scenePosition(), ev.globalPosition(), ev.button(), ev.buttons(), ev.modifiers())
+                    held.setTimestamp(ev.timestamp())
+                    self._press, self._held = ev.globalPosition().toPoint(), (obj, held)
+                    return True
+                self._press = self._held = None
+            elif t == E.MouseMove and self._press is not None:
+                if ev.buttons() & left:
+                    if (ev.globalPosition().toPoint() - self._press).manhattanLength() > 5:
+                        self._press = self._held = None
+                        h = self.windowHandle()
+                        if h is not None:
+                            h.startSystemMove()
+                    return True
+                self._press = self._held = None  # button went up somewhere we didn't see
+            elif t == E.MouseButtonRelease and ev.button() == left:
+                held, self._held = self._held, None
+                pressed, self._press = self._press, None
+                if pressed is not None and held is not None:
+                    from PySide6.QtGui import QMouseEvent
+                    rel = QMouseEvent(t, ev.position(), ev.scenePosition(), ev.globalPosition(), ev.button(), ev.buttons(), ev.modifiers())
+                    rel.setTimestamp(ev.timestamp())
+                    self._replay(held[0], held[1])
+                    self._replay(obj, rel)
+                    return True
             return False
 
         def toggle(self) -> None:
@@ -498,6 +628,41 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
     qapp.screenAdded.connect(lambda *_: QTimer.singleShot(0, orb.clamp))
     qapp.screenRemoved.connect(lambda *_: QTimer.singleShot(0, orb.clamp))
     qapp.aboutToQuit.connect(server.DESKTOP_HOOKS.clear)
+
+    def _hotkey_fire() -> None:
+        listening = orb.isVisible()
+        if not listening:
+            show_orb()
+        orb.focus_input()
+        orb.view.page().runJavaScript(
+            "window.dispatchEvent(new CustomEvent('atelier:hotkey', {detail: {action: %s}}));" % json.dumps("toggle" if listening else "listen"))
+        atelier_scheduler.publish("state", "", state="hotkey", action="toggle" if listening else "listen")
+
+    try:
+        hk_spec = str(atelier_brain.load_settings().get("hotkey") or "Win+Alt+A")
+    except Exception:
+        hk_spec = "Win+Alt+A"
+    hotkey = GlobalHotkey(hk_spec, lambda: bridge.call.emit(_hotkey_fire))
+    hotkey_ok = hotkey.start()
+    qapp.aboutToQuit.connect(hotkey.stop)
+
+    def _screen_fire() -> None:
+        # Grab the foreground window first, before the orb appears over it.
+        try:
+            import atelier_screen
+            atelier_screen.hotkey_screen_question()
+        except Exception as exc:
+            print(f"[app] screen hotkey: {exc}")
+        show_orb()
+
+    try:
+        import atelier_screen
+        shk_spec = atelier_screen.hotkey_spec()
+    except Exception:
+        shk_spec = "Win+Alt+S"
+    screen_hotkey = GlobalHotkey(shk_spec, lambda: bridge.call.emit(_screen_fire))
+    screen_hotkey_ok = screen_hotkey.start()
+    qapp.aboutToQuit.connect(screen_hotkey.stop)
 
     def route(h: str) -> None:
         h = (h or "").strip()
@@ -615,6 +780,32 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
 
         tray.activated.connect(_activated)
         tray.show()
+        if os.name == "nt" and not hotkey_ok:
+            QTimer.singleShot(4000, lambda: tray.showMessage("A.T.E.L.I.E.R.", f"Couldn't register the hotkey {hk_spec} — another app may own it. Change it in settings.", app_icon, 4000))
+        if os.name == "nt" and not screen_hotkey_ok:
+            QTimer.singleShot(9000, lambda: tray.showMessage("A.T.E.L.I.E.R.", f"Couldn't register the screen hotkey {shk_spec} — another app may own it. Change it in settings.", app_icon, 4000))
+
+    def _on_push(ev: dict) -> None:
+        kind = ev.get("type")
+        if kind not in ("reminder", "timer", "brief"):
+            return
+        try:
+            on = bool(atelier_brain.load_settings().get("toasts", True))
+        except Exception:
+            on = True
+
+        def show() -> None:
+            if kind in ("reminder", "timer") and not orb.isVisible():
+                show_orb()
+            if on and tray is not None and tray.isVisible():
+                title = {"reminder": "Reminder", "timer": "Timer", "brief": "Morning brief"}[kind]
+                txt = str(ev.get("text") or "")
+                tray.showMessage(f"A.T.E.L.I.E.R. — {title}", txt[:240] + ("…" if len(txt) > 240 else ""), app_icon, 8000)
+
+        bridge.call.emit(show)
+
+    atelier_scheduler.hub.listen(_on_push)
+    qapp.aboutToQuit.connect(lambda: atelier_scheduler.hub.unlisten(_on_push))
 
     # Background startup sync so UI window opens instantaneously
     if not no_auto_update:
@@ -704,6 +895,9 @@ def main() -> None:
             httpd = ThreadingHTTPServer((args.host, listen_port), server.PaperDBHandler)
             threading.Thread(target=httpd.serve_forever, daemon=True).start()
 
+    if httpd is not None:
+        server.start_companion_services()
+        server.attach_hub(httpd)
     base_url = f"http://{args.host}:{listen_port}"
     try:
         rc = _launch_native_qt_app(

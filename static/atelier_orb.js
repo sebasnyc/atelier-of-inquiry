@@ -1,5 +1,6 @@
-/* A.T.E.L.I.E.R. orb v3 — living ferrofluid inside a quiet circuit shell.
-   AtelierOrb.render(ctx, W, H, t, { mode, energy, bands[48], td, ivory, dpr, cy, scale }) */
+/* A.T.E.L.I.E.R. orb v4 — living ferrofluid inside a quiet circuit shell.
+   AtelierOrb.render(ctx, W, H, t, { mode, energy, bands[48], td, theme, ivory, dpr, cy, scale, fx: { tool, alert } })
+   mode rest|listening|thinking|speaking|sleep · theme plum|ivory|solarcore · fx 0..1 overlays (cyan data ring / amber alert) */
 (function () {
   const TAU = Math.PI * 2;
   function rng(seed) {
@@ -89,7 +90,7 @@
     return [v[0] * c + x[0] * s + a[0] * d * (1 - c), v[1] * c + x[1] * s + a[1] * d * (1 - c), v[2] * c + x[2] * s + a[2] * d * (1 - c)];
   }
 
-  let cB = null, cF = null, xB, xF, ferro = null, fq = 0.75;
+  let cB = null, cF = null, xB, xF, ferro = null, fq = 0.75, fSlow = 0, fFast = 0, fAvg = 0, revives = 0;
   function layers(w, h) {
     if (!cB) { cB = document.createElement("canvas"); cF = document.createElement("canvas"); xB = cB.getContext("2d"); xF = cF.getContext("2d"); }
     if (cB.width !== w || cB.height !== h) { cB.width = cF.width = w; cB.height = cF.height = h; }
@@ -97,6 +98,8 @@
   }
   function getFerro() {
     if (ferro === null && window.AtelierFerro) { try { ferro = window.AtelierFerro.create(); } catch { ferro = { ok: false }; } }
+    // a lost GL context (GPU reset, window move/resize on some drivers) comes back instead of leaving the flat fallback for good
+    if (ferro && ferro.lost && !ferro.reviving && revives < 4) { const dead = ferro; dead.reviving = true; revives++; setTimeout(() => { if (ferro === dead) ferro = null; }, 1200); }
     return ferro && ferro.ok ? ferro : null;
   }
 
@@ -115,20 +118,48 @@
     });
   }
 
+  const THEMES = {
+    plum: {
+      C: { front: "226,214,246", back: "150,120,200", lit: "232,224,250", hot: "250,246,255", rose: "232,150,190", halo: "130,96,200", rim: "176,138,230", pl: "214,176,255", pl2: "255,170,214", data: "110,232,255", amber: "255,176,64" },
+      F: null,
+    },
+    ivory: {
+      C: { front: "70,44,118", back: "120,96,160", lit: "60,36,104", hot: "40,20,78", rose: "155,61,92", halo: "176,138,230", rim: "109,74,163", pl: "109,74,163", pl2: "155,61,92", data: "0,118,146", amber: "176,96,0" },
+      F: null, light: true,
+    },
+    solarcore: {
+      C: { front: "150,236,255", back: "56,140,180", lit: "220,250,255", hot: "240,253,255", rose: "255,188,86", halo: "30,160,215", rim: "90,220,255", pl: "120,232,255", pl2: "255,184,80", data: "120,236,255", amber: "255,170,52", sun: "255,166,60" },
+      F: { rim: [0.12, 0.5, 0.62], sky: [0.07, 0.12, 0.16], hor: [0.08, 0.2, 0.26], strip: [0.6, 1.3, 1.55], strip2: [0.45, 0.95, 1.2], kick: [1.2, 0.62, 0.14], core: [1.45, 0.72, 0.14], coreE: 0.75 },
+    },
+  };
+  const themeOf = s => THEMES[s.theme] ? s.theme : s.ivory ? "ivory" : "plum";
+  // smoothed state weights + integrated clocks: modes blend, nothing snaps
+  const MX = { think: 0, listen: 0, speak: 0, sleep: 0 }, CL = { o: 0, s: 1.3, a: 0.6, b: 0, sp: 0, p: 0 };
+  let lastT = null;
+  const PL = Array.from({ length: 84 }, (_, k) => ({ k, o: (k * 0.618) % 1, sz: 0.7 + ((k * 37) % 10) / 14 }));
+
   function render(ctx, W, H, t, s) {
-    const dpr = s.dpr || 1, iv = !!s.ivory, E = Math.max(0, Math.min(1, s.energy || 0)), mode = s.mode || "rest", B = s.bands || [];
+    const dpr = s.dpr || 1, th = themeOf(s), T = THEMES[th], iv = !!T.light, E = Math.max(0, Math.min(1, s.energy || 0)), mode = s.mode || "rest", B = s.bands || [];
+    const fx = s.fx || {}, fTool = Math.max(0, Math.min(1, fx.tool || 0)), fAlert = Math.max(0, Math.min(1, fx.alert || 0));
     const pw = Math.max(1, Math.round(W * dpr)), ph = Math.max(1, Math.round(H * dpr));
     layers(pw, ph);
+    const dt = lastT == null ? 0.016 : Math.max(0, Math.min(0.1, t - lastT)); lastT = t;
+    const k = Math.min(1, dt * 3);
+    MX.think += ((mode === "thinking" ? 1 : 0) - MX.think) * k;
+    MX.listen += ((mode === "listening" ? 1 : 0) - MX.listen) * k;
+    MX.speak += ((mode === "speaking" ? 1 : 0) - MX.speak) * k;
+    MX.sleep += ((mode === "sleep" ? 1 : 0) - MX.sleep) * Math.min(1, dt * 1.4);
+    const awake = 1 - 0.75 * MX.sleep, act = Math.min(1, MX.listen + MX.speak);
+    CL.o += dt * (0.09 + 0.27 * MX.think) * awake; CL.s += dt * (0.06 + 0.2 * MX.think) * awake;
+    CL.a += dt * (0.04 + 0.16 * MX.think) * awake; CL.b += dt * (0.12 + 0.38 * MX.think) * awake;
+    CL.sp += dt * 0.4 * MX.think; CL.p += dt * (0.7 + 0.9 * MX.think + E * 0.6);
     const cx = pw / 2, cy = ph * (s.cy || 0.5), Rs = Math.min(pw, ph) * (s.scale || 0.38);
-    const think = mode === "thinking", active = mode === "listening" || mode === "speaking";
-    const C = iv
-      ? { front: "70,44,118", back: "120,96,160", lit: "60,36,104", hot: "40,20,78", rose: "155,61,92", halo: "176,138,230", rim: "109,74,163" }
-      : { front: "226,214,246", back: "150,120,200", lit: "232,224,250", hot: "250,246,255", rose: "232,150,190", halo: "130,96,200", rim: "176,138,230" };
-    const flare = active ? 0.02 + E * 0.07 : think ? 0.02 : 0.008;
-    const Mo = mat(t * (think ? 0.36 : 0.09), 0.36 + Math.sin(t * 0.13) * 0.05, -0.12);
-    const Ms = mat(-t * (think ? 0.26 : 0.06) + 1.3, 0.3, 0.05);
-    const Ma = mat(-t * (think ? 0.2 : 0.04) + 0.6, 0.42, -0.2);
-    const Mb = mat(t * (think ? 0.5 : 0.12), 0.54, -0.34);
+    const C = T.C;
+    const flare = 0.008 + 0.012 * MX.think + act * (0.012 + E * 0.07);
+    const Mo = mat(CL.o, 0.36 + Math.sin(t * 0.13) * 0.05, -0.12);
+    const Ms = mat(-CL.s, 0.3, 0.05);
+    const Ma = mat(-CL.a, 0.42, -0.2);
+    const Mb = mat(CL.b, 0.54, -0.34);
     const P = (M, x, y, z, k) => [cx + (M[0] * x + M[1] * y + M[2] * z) * k * Rs, cy - (M[3] * x + M[4] * y + M[5] * z) * k * Rs, (M[6] * x + M[7] * y + M[8] * z) * k];
 
     function strokeSet(set, front, M, flareAmp, mul, width, padR) {
@@ -151,46 +182,44 @@
       if (padR) { xF.fillStyle = `rgba(${C.front},${0.6 * mul})`; xF.fill(pads); }
     }
 
-    const glow = iv ? 1 : 0.62 + E * 0.33;
+    const glow = (iv ? 1 : 0.62 + E * 0.33) * (1 - 0.6 * MX.sleep);
     for (const x of [xB, xF]) { x.globalCompositeOperation = iv ? "source-over" : "lighter"; x.lineCap = "round"; x.lineJoin = "round"; }
     strokeSet(G.shell, 0.15, Ms, flare * 0.5, glow * 0.6, 0.5, 0);
     strokeSet(G.arcs, 0.15, Ma, flare * 0.3, glow * 0.5, 0.55, 0);
     strokeSet(G.outer, 0.15, Mo, flare, glow, 0.65, 0.75 * dpr);
     strokeSet(G.crust, 0.15, Mo, flare * 1.4, glow * 0.8, 0.55, 0.6 * dpr);
-    strokeSet(G.band, 0.0, Mb, flare * 0.3, glow * 0.45, 0.5, 0);
+    strokeSet(G.band, 0.0, Mb, flare * 0.3, glow * (0.45 + 0.4 * fTool), 0.5, 0);
 
-    const pv = think ? 1.1 : active ? 0.6 : 0.18;
+    const pv = (0.18 + 0.92 * MX.think + 0.42 * act + 1.4 * fTool) * awake;
     for (const pk of G.packets) {
-      pk.u = (pk.u + pk.v * pv * 0.016) % 1;
+      pk.u = (pk.u + pk.v * pv * dt) % 1;
       const tr = G.outer[pk.tr % G.outer.length], n = tr.p.length / 3, f = pk.u * (n - 1), i = Math.floor(f), j = Math.min(n - 1, i + 1), w = f - i;
       const r = P(Mo, tr.p[i * 3] * (1 - w) + tr.p[j * 3] * w, tr.p[i * 3 + 1] * (1 - w) + tr.p[j * 3 + 1] * w, tr.p[i * 3 + 2] * (1 - w) + tr.p[j * 3 + 2] * w, 1 + flare * (B[tr.b[i]] || 0));
       const L = r[2] > 0.15 ? xF : xB;
-      L.fillStyle = `rgba(${pk.rose ? C.rose : C.hot},${r[2] > 0.15 ? 0.9 : 0.3})`;
+      L.fillStyle = `rgba(${fTool > 0.05 && !pk.rose ? C.data : pk.rose ? C.rose : C.hot},${(r[2] > 0.15 ? 0.9 : 0.3) * awake})`;
       L.beginPath(); L.arc(r[0], r[1], 0.95 * dpr, 0, TAU); L.fill();
     }
     for (const d of G.dust) {
       const r = P(Mo, d.p[0], d.p[1], d.p[2], 1), tw = 0.5 + 0.5 * Math.sin(t * d.s * 2 + d.ph), L = r[2] > 0 ? xF : xB;
-      L.fillStyle = `rgba(${C.front},${(r[2] > 0 ? 0.4 : 0.15) * tw})`; L.fillRect(r[0], r[1], dpr, dpr);
+      L.fillStyle = `rgba(${C.front},${(r[2] > 0 ? 0.4 : 0.15) * tw * awake})`; L.fillRect(r[0], r[1], dpr, dpr);
     }
-    const sa = -1.02 + Math.sin(t * 0.21) * 0.16 + (think ? t * 0.4 : 0), sl = Rs * 1.15, ca = Math.cos(sa), sn = Math.sin(sa);
+    const sa = -1.02 + Math.sin(t * 0.21) * 0.16 + CL.sp, sl = Rs * 1.15, ca = Math.cos(sa), sn = Math.sin(sa);
     for (let k = -1; k <= 1; k++) {
-      const off = k * 0.9 * dpr, g = xF.createLinearGradient(cx - ca * sl, cy - sn * sl, cx + ca * sl, cy + sn * sl), a = (0.22 - Math.abs(k) * 0.08) * (0.6 + E * 0.6);
+      const off = k * 0.9 * dpr, g = xF.createLinearGradient(cx - ca * sl, cy - sn * sl, cx + ca * sl, cy + sn * sl), a = (0.22 - Math.abs(k) * 0.08) * (0.6 + E * 0.6) * awake;
       g.addColorStop(0, `rgba(${C.front},0)`); g.addColorStop(0.4, `rgba(${C.hot},${a})`); g.addColorStop(0.6, `rgba(${C.front},${a * 0.7})`); g.addColorStop(1, `rgba(${C.front},0)`);
       xF.strokeStyle = g; xF.lineWidth = 0.6 * dpr;
       xF.beginPath(); xF.moveTo(cx - ca * sl - sn * off, cy - sn * sl + ca * off); xF.lineTo(cx + ca * sl - sn * off, cy + sn * sl + ca * off); xF.stroke();
     }
 
     const F = getFerro(), Rc = Rs * 0.37;
-    const p3 = { cx, cy, Rs, rot: Mo, mode, energy: E, bands: B, ivory: iv, quality: window.__ORB_HQ__ ? 1 : fq, fixed: !!window.__ORB_HQ__ };
-    const drops = F && F.droplets ? F.droplets(t, p3) : dropPositions(t, E, B, mode);
-    // droplet pads on the shell (faint circuit halos under each droplet)
+    const p3 = { cx, cy, Rs, rot: Mo, mode, energy: E, bands: B, ivory: iv, pal: T.F, swirl: MX.think, dim: MX.sleep, heat: fAlert, quality: window.__ORB_HQ__ ? 1 : fq, fixed: !!window.__ORB_HQ__ };
+    const drops = F && F.droplets ? F.droplets(t, p3) : dropPositions(t, E, B, mode === "sleep" ? "rest" : mode);
     for (const d of drops) {
       const r = P(Mo, d.x, d.y, d.z, 1); if (r[2] < 0) continue;
       const pr = (d.r || 0.05) * Rs * 2.4, pg = xF.createRadialGradient(r[0], r[1], 0, r[0], r[1], pr);
-      pg.addColorStop(0, `rgba(${C.front},${(iv ? 0.16 : 0.15) + E * 0.12})`); pg.addColorStop(1, `rgba(${C.front},0)`);
+      pg.addColorStop(0, `rgba(${C.front},${((iv ? 0.16 : 0.15) + E * 0.12) * awake})`); pg.addColorStop(1, `rgba(${C.front},0)`);
       xF.fillStyle = pg; xF.beginPath(); xF.arc(r[0], r[1], pr, 0, TAU); xF.fill();
     }
-    // dim front traces where they cross the liquid core
     xF.globalCompositeOperation = "destination-out";
     const cut = xF.createRadialGradient(cx, cy, 0, cx, cy, Rc * 1.25);
     cut.addColorStop(0, "rgba(0,0,0,0.85)"); cut.addColorStop(0.75, "rgba(0,0,0,0.6)"); cut.addColorStop(1, "rgba(0,0,0,0)");
@@ -198,30 +227,77 @@
 
     // composite
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const halo = ctx.createRadialGradient(cx, cy, Rs * 0.25, cx, cy, Rs * 1.22);
-    halo.addColorStop(0, `rgba(${C.halo},${(iv ? 0.12 : 0.12) + E * 0.12})`); halo.addColorStop(0.6, `rgba(${C.halo},${0.035 + E * 0.05})`); halo.addColorStop(1, `rgba(${C.halo},0)`);
-    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, Rs * 1.22, 0, TAU); ctx.fill();
     const add = !iv;
+    const pulse = 0.6 + 0.4 * Math.sin(t * 5.2);
+    const halo = ctx.createRadialGradient(cx, cy, Rs * 0.25, cx, cy, Rs * 1.22), hA = (0.12 + E * 0.12) * (1 - 0.65 * MX.sleep);
+    halo.addColorStop(0, `rgba(${C.halo},${hA})`); halo.addColorStop(0.6, `rgba(${C.halo},${(0.035 + E * 0.05) * (1 - 0.65 * MX.sleep)})`); halo.addColorStop(1, `rgba(${C.halo},0)`);
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, Rs * 1.22, 0, TAU); ctx.fill();
+    if (C.sun) { // solarcore: a small sun burning behind the liquid
+      const sg = ctx.createRadialGradient(cx, cy, 0, cx, cy, Rs * 0.62);
+      sg.addColorStop(0, `rgba(${C.sun},${(0.34 + E * 0.2) * awake})`); sg.addColorStop(0.55, `rgba(${C.sun},${0.1 * awake})`); sg.addColorStop(1, `rgba(${C.sun},0)`);
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(cx, cy, Rs * 0.62, 0, TAU); ctx.fill(); ctx.restore();
+    }
+    if (fAlert > 0.01) {
+      const ag = ctx.createRadialGradient(cx, cy, Rs * 0.3, cx, cy, Rs * 1.3);
+      ag.addColorStop(0, `rgba(${C.amber},${0.26 * fAlert * pulse})`); ag.addColorStop(1, `rgba(${C.amber},0)`);
+      ctx.save(); if (add) ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(cx, cy, Rs * 1.3, 0, TAU); ctx.fill(); ctx.restore();
+    }
     const lay = (c, blur, a) => { ctx.save(); if (add) ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = a; if (blur) ctx.filter = `blur(${blur}px)`; ctx.drawImage(c, 0, 0); ctx.restore(); };
     if (add) lay(cB, 3 * dpr, 0.6);
     lay(cB, 0, 1);
+    if (MX.think > 0.02) plasma(ctx, t, -1);
 
     if (F) {
       const t0 = performance.now();
       let img = null;
       try { img = F.render(pw, ph, t, p3); } catch { img = null; }
-      const dt = performance.now() - t0;
-      if (dt > 22) fq = Math.max(0.5, fq - 0.05); else if (dt < 9) fq = Math.min(1, fq + 0.02);
+      const dt2 = performance.now() - t0;
+      fAvg = fAvg ? fAvg * 0.9 + Math.min(dt2, 60) * 0.1 : dt2;
+      fSlow = fAvg > 22 ? fSlow + 1 : 0; fFast = fAvg < 9 ? fFast + 1 : 0;
+      if (fSlow > 45) { fq = Math.max(0.5, fq - 0.05); fSlow = 0; fAvg = 16; } else if (fFast > 90) { fq = Math.min(1, fq + 0.02); fFast = 0; }
       if (img) ctx.drawImage(img, 0, 0, pw, ph);
     } else {
-      fallbackLiquid(ctx, t, { cx, cy, Rs, Rc, E, B, mode, iv, C, dpr, P, Mo, drops, front: false });
+      fallbackLiquid(ctx, t, { cx, cy, Rs, Rc, E, B, mode: mode === "sleep" ? "rest" : mode, iv, C, dpr, P, Mo, drops, front: false });
     }
 
     if (add) lay(cF, 2.5 * dpr, 0.7);
     lay(cF, 0, 1);
-    if (!F) fallbackLiquid(ctx, t, { cx, cy, Rs, Rc, E, B, mode, iv, C, dpr, P, Mo, drops, front: true });
+    if (!F) fallbackLiquid(ctx, t, { cx, cy, Rs, Rc, E, B, mode: mode === "sleep" ? "rest" : mode, iv, C, dpr, P, Mo, drops, front: true });
+    if (MX.think > 0.02) plasma(ctx, t, 1);
 
-    if (s.td || active) {
+    if (add) ctx.globalCompositeOperation = "lighter";
+    // listening: a live ring of mic bands just outside the shell
+    if (MX.listen > 0.02) {
+      ctx.beginPath();
+      for (let i = 0; i <= 96; i++) {
+        const a = (i / 96) * TAU - Math.PI / 2, v = B[i % 48] || 0, r = Rs * (1.13 + v * 0.1 * (0.4 + E));
+        i ? ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) : ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      }
+      ctx.closePath(); ctx.strokeStyle = `rgba(${C.rim},${(0.18 + E * 0.4) * MX.listen})`; ctx.lineWidth = 1.1 * dpr; ctx.stroke();
+    }
+    // tool use: a cyan data ring that blooms outward and fades
+    if (fTool > 0.01) {
+      const r = Rs * (1.08 + 0.26 * (1 - fTool)), rot = t * 1.3;
+      ctx.strokeStyle = `rgba(${C.data},${0.55 * fTool})`; ctx.lineWidth = 1.2 * dpr;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke();
+      ctx.lineWidth = 2.4 * dpr; ctx.strokeStyle = `rgba(${C.data},${0.8 * fTool})`;
+      for (let i = 0; i < 3; i++) { const a0 = rot + i * TAU / 3; ctx.beginPath(); ctx.arc(cx, cy, r + 4 * dpr, a0, a0 + 0.55); ctx.stroke(); }
+      ctx.lineWidth = 1 * dpr; ctx.strokeStyle = `rgba(${C.data},${0.5 * fTool})`;
+      ctx.beginPath();
+      for (let i = 0; i < 36; i++) { const a = -rot * 0.6 + i * TAU / 36, l = i % 3 ? 3 : 6; ctx.moveTo(cx + Math.cos(a) * (r - l * dpr), cy + Math.sin(a) * (r - l * dpr)); ctx.lineTo(cx + Math.cos(a) * (r - 1 * dpr), cy + Math.sin(a) * (r - 1 * dpr)); }
+      ctx.stroke();
+    }
+    // alert: amber shock rings
+    if (fAlert > 0.01) {
+      for (let j = 0; j < 2; j++) {
+        const ph2 = (t * 0.8 + j * 0.5) % 1;
+        ctx.strokeStyle = `rgba(${C.amber},${0.7 * fAlert * (1 - ph2)})`; ctx.lineWidth = (1.6 - ph2) * dpr;
+        ctx.beginPath(); ctx.arc(cx, cy, Rs * (1.02 + 0.3 * ph2), 0, TAU); ctx.stroke();
+      }
+    }
+    ctx.globalCompositeOperation = "source-over";
+
+    if (s.td || act > 0.05) {
       const wy = Math.min(ph - 6 * dpr, cy + Rs * 1.16), ww = Rs * 0.75;
       ctx.beginPath();
       for (let i = 0; i <= 64; i++) {
@@ -230,9 +306,32 @@
         if (s.td) dy += ((s.td[Math.floor(u * (s.td.length - 1))] - 128) / 128) * 16 * Math.min(1, 0.4 + E); else dy += Math.sin(u * 31 + t * 7) * E * 6;
         i ? ctx.lineTo(x, wy + dy * env * dpr) : ctx.moveTo(x, wy + dy * env * dpr);
       }
-      ctx.strokeStyle = `rgba(${C.front},${0.3 + E * 0.45})`; ctx.lineWidth = dpr; ctx.stroke();
+      ctx.strokeStyle = `rgba(${MX.speak > 0.5 && C.sun ? C.sun : C.front},${(0.3 + E * 0.45) * Math.max(act, s.td ? 1 : 0)})`; ctx.lineWidth = dpr; ctx.stroke();
     }
     ctx.restore();
+
+    // thinking: particles stream around a torus (helical field lines, q≈2.5) — back half before the liquid, front half after
+    function plasma(c, t, side) {
+      const a0 = MX.think, R0 = 0.62, r0 = 0.15, lit = add ? "lighter" : "source-over";
+      c.save(); c.globalCompositeOperation = lit;
+      if (side < 0) {
+        c.strokeStyle = `rgba(${C.pl},${0.12 * a0})`; c.lineWidth = 0.8 * dpr; c.setLineDash([3 * dpr, 4 * dpr]);
+        c.beginPath();
+        for (let i = 0; i <= 64; i++) { const q = (i / 64) * TAU, r = P(Mo, R0 * Math.cos(q), 0, R0 * Math.sin(q), 1); i ? c.lineTo(r[0], r[1]) : c.moveTo(r[0], r[1]); }
+        c.stroke(); c.setLineDash([]);
+      }
+      for (const p of PL) {
+        for (let tr = 0; tr < 3; tr++) {
+          const q = (p.o + CL.p * 0.16 - tr * 0.012) * TAU, w = q * 2.5 + CL.p * 0.9 + p.k * 0.21, rr = R0 + r0 * Math.cos(w);
+          const r = P(Mo, rr * Math.cos(q), r0 * Math.sin(w), rr * Math.sin(q), 1);
+          if ((r[2] >= 0 ? 1 : -1) !== side) continue;
+          const hotP = p.k % 7 === 0, al = a0 * (side > 0 ? 0.85 : 0.35) * (1 - tr * 0.32);
+          c.fillStyle = `rgba(${hotP ? C.pl2 : C.pl},${al})`;
+          c.beginPath(); c.arc(r[0], r[1], p.sz * dpr * (1 - tr * 0.22), 0, TAU); c.fill();
+        }
+      }
+      c.restore();
+    }
   }
 
   // 2D ferrofluid fallback: metaball union of core + inner blobs, crawling spiked beads on the shell.
@@ -375,5 +474,5 @@
     }
   }
 
-  window.AtelierOrb = { render, _G: G, _mat: mat };
+  window.AtelierOrb = { render, themes: Object.keys(THEMES), _G: G, _mat: mat };
 })();

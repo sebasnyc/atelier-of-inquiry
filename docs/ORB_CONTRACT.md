@@ -61,3 +61,42 @@ thread with a queued Signal). Same loopback guard as all other routes.
 - Main window `index.html` routes: `#room/<name>` → companion/console view with that room open; `#paper/<id>[/<page>]` →
   archive + `openReader(id, page)`; `#companion/settings` → companion view with settings drawer open.
 - `atelier_brain.DEFAULTS["reply_mode"] = "both"` validated in (`both`,`voice`,`bubbles`); settings drawer gets a "Replies" radio.
+
+## v4 — Atelier HUD (orb.html)
+**States.** Base modes `rest · listening · thinking · speaking · sleep` (one at a time, `setMode`). Overlays, layered on any base:
+`tool` (cyan data-ring pulse, fx.tool decays over ~1.4 s, re-armed by each `tool` event) and `alert` (amber halo + shock rings,
+held ≥ 8 s or until Esc). `setMode("tool")` / `setMode("alert")` map to the overlays. All transitions are smoothed inside the renderer
+(state weights + integrated clocks), never cut. Auto-sleep after 8 min idle at rest with no timers/alerts; any hover, key, click or
+push event wakes it (`awake` state event too). `Z` / menu → sleep manually (clears queued push speech).
+State word: at rest / listening / thinking / speaking / working / reminder / asleep.
+
+**Themes.** `plum` (Deep Plum, stored as `"dark"`), `ivory` (Daylight Ivory), `solarcore` (cyan = light/data, amber = sun/power,
+glowing amber reactor core). Persisted in `localStorage["atelier.theme"]` (JSON string `"dark"|"ivory"|"solarcore"`), shared with
+index.html and synced across windows by the `storage` event. `?theme=` overrides without persisting. `set_theme{value}` ui_action /
+menu Theme item switch it. Python `sk_theme` currently only emits dark/ivory — it should also accept "solarcore".
+
+**HUD.** Glass bubbles (gradient + backdrop blur) with a streaming caret; amber "REMINDER" bubbles; tool-chip row above the orb
+(spinner → ✓/✗ + summary, max 4, fade 4.5 s); timer ring (SVG arcs around the orb, one per timer, blink < 10 s) + timer chips
+(× cancels); status line (brain label + online dot, reminders count in title).
+
+**Push events.** `EventSource("/api/companion/events?since=<last ts>")`, listens for `event: companion` (ignores `ping`).
+Dedupe by `type:id` (last 300). say/brief(+card after `---`)/bubble → bubble; say/brief/reminder speak when `speak` and not muted
+and the event is < 15 min old, queued until the orb is idle (rest/sleep). reminder → chime + alert + amber bubble. timer → fire
+(chime, alert, "timer done" line) by `timer_id ?? id`; `status:"cancel*"` removes; `due_ts` upserts. state: `timer_set{timer}`,
+`timer_cancel{timer_id}`, `arxiv{new}` (chip), `awake`, else a mode (transient modes revert after 15 s). Errors → close, probe the
+URL: 404/405/501 → silent retry in 10 min; else backoff `min(60 s, 2^n s)` ± 20 %. The orb posts `{orb: Date.now()}` on
+`BroadcastChannel("atelier-companion")` every 2 s so the main window doesn't double-speak.
+
+**Chat tools.** `/api/jarvis/chat` SSE `event: tool {name,args,status:"start"|"done",ok?,summary?}` → chip + fx.tool pulse; unknown
+events ignored; if no `tool` events streamed, `meta.tool_events` become chips.
+
+**Timers.** `GET /api/companion/timers` (array or `{timers:[{id,text|label,due_ts(s)}]}`) → server mode; create = POST
+`{seconds,label}`; cancel = POST `{id, op:"cancel", action:"cancel"}`; `timer` ui_action with `server:true`/`id` → just resync.
+Endpoint missing → client-side timers. Server timers fire locally only if the event stream is down or > 4 s late.
+
+**Keys / a11y.** Space hold = PTT, Enter on focused orb = talk, Esc = clear alert / stop speech + queued speech / cancel capture /
+close menu, `/` or `T` type, `M` mute, `Z` sleep, right-click = menu (arrow keys navigate). ARIA roles on canvas (button), menu,
+bubbles (`aria-live`). Rendering: 60 fps active, 30 fps idle/reduced-motion, 12 fps asleep, stops while `document.hidden`.
+
+**Demo.** `orb.html?demo=rest|listening|thinking|speaking|tool|alert|sleep|hud[&theme=solarcore]` or
+`window.__orbDemo(state, energy)`; debug handle `window.__ATELIER_ORB__`. Demo mode loads no settings/events/timers.

@@ -275,13 +275,13 @@ def main() -> None:
         )
         assert len(static_chunks) >= 100
 
-        # Verify Jarvis status, memory CRUD, Markdown vault upload/search, and SSE chat
+        # Verify Atelier status, memory CRUD, Markdown vault upload/search, and SSE chat
         status, _, data = req("GET", "/api/jarvis/status")
         assert status == 200
         j_st = json.loads(data.decode("utf-8"))
         assert "whisper_installed" in j_st and j_st["paper_chunks"] == rag_stats["total_chunks"]
 
-        status, _, data = req("POST", "/api/jarvis/memory", {"content": "Test Jarvis fact", "category": "fact"})
+        status, _, data = req("POST", "/api/jarvis/memory", {"content": "Test Atelier fact", "category": "fact"})
         assert status == 201
         mem_item = json.loads(data.decode("utf-8"))
         status, _, data = req("PATCH", f"/api/jarvis/memory/{mem_item['id']}", {"status": "done"})

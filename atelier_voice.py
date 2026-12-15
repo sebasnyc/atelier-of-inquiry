@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import io
 import json
+import logging
 import os
 import re
 import shutil
@@ -14,6 +16,7 @@ import threading
 import urllib.error
 import urllib.request
 import uuid
+import wave
 from collections import OrderedDict
 from pathlib import Path
 from typing import Any
@@ -23,10 +26,17 @@ import atelier_brain as brain
 GROQ_URL = "https://api.groq.com/openai/v1"
 OPENAI_URL = "https://api.openai.com/v1"
 FISH_ENDPOINT = "https://api.fish.audio/v1/tts"
-FISH_MODELS = ("s2.1-pro-free", "s2.1-pro", "s2-pro")
+FISH_MODELS = ("s2.1-pro-free", "s3-pro-free", "s2.1-pro", "s2-pro", "s3-pro")
+FISH_FREE = ("s2.1-pro-free", "s3-pro-free")
+FISH_FALLBACK = "s3-pro-free"  # Fish's documented free model for accounts with no API credit
+FISH_LAST_ERROR = {"text": ""}
+_FISH_TOLD = {"done": False}
 MAX_AUDIO_IN = 25 * 1024 * 1024
 MAX_AUDIO_OUT = 20 * 1024 * 1024
 MAX_TRANSCRIPT = 8000
+OLLAMA_STT_TIMEOUT = 120
+_LOG = logging.getLogger("atelier.voice")
+_THINK_RE = re.compile(r"<(think|thinking|reasoning)>.*?(?:</\1>|$)", re.S | re.I)
 
 _WHISPER: dict[str, Any] = {}
 _WLOCK = threading.Lock()
@@ -42,6 +52,8 @@ def _ears_config(s: dict[str, Any]) -> dict[str, Any]:
     p = s["ears_provider"]
     if p == "local":
         return {"base": s["ears_local_url"], "model": s["ears_local_model"], "key": "", "local": True, "label": "LOCAL WHISPER"}
+    if p == "ollama":
+        return {"base": brain._root(s["local_base_url"]) + "/v1", "model": s["ollama_stt_model"] or "gemma4:e2b", "key": "", "local": True, "label": "OLLAMA"}
     if p == "groq":
         return {"base": GROQ_URL, "model": s["groq_model"], "key": brain.get_secret("groq_api_key"), "local": False, "label": "GROQ"}
     if p == "openai":
@@ -89,6 +101,113 @@ def _builtin(audio: bytes, suffix: str, model_name: str) -> dict[str, Any]:
             pass
 
 
+def _post_stt(c: dict[str, Any], audio: bytes, ext: str, mime: str, timeout: float = 90) -> str:
+    """POST to an OpenAI-compatible {base}/audio/transcriptions route and return the text."""
+    body, ctype = _multipart([
+        ("model", c["model"].encode(), None, None),
+        ("response_format", b"json", None, None),
+        ("file", audio, "speech" + ext, mime.split(";")[0]),
+    ])
+    headers = {"Content-Type": ctype, "Accept": "application/json"}
+    if c["key"]:
+        headers["Authorization"] = f"Bearer {c['key']}"
+    req = urllib.request.Request(c["base"].rstrip("/") + "/audio/transcriptions", data=body, headers=headers, method="POST")
+    with brain.opener(c["local"]).open(req, timeout=timeout) as r:
+        raw = r.read(256 * 1024 + 1)
+    if len(raw) > 256 * 1024:
+        raise ValueError("Transcription response exceeded the size limit.")
+    data = json.loads(raw.decode("utf-8"))
+    return str(data.get("text") or "").strip() if isinstance(data, dict) else ""
+
+
+def _strip_thinking(text: str) -> str:
+    text = _THINK_RE.sub("", text)
+    for tag in ("</think>", "</thinking>", "</reasoning>"):
+        if tag in text:
+            text = text.rsplit(tag, 1)[1]
+    return text.strip()
+
+
+def _to_wav(audio: bytes, ext: str, mime: str) -> tuple[bytes, str, str]:
+    """Ollama's documented input is WAV. The app's recorders already send WAV; anything else is decoded with
+    faster-whisper's bundled PyAV when installed, otherwise sent as-is."""
+    if audio[:4] == b"RIFF" and audio[8:12] == b"WAVE":
+        return audio, ".wav", "audio/wav"
+    if importlib.util.find_spec("faster_whisper") is not None:
+        try:
+            import numpy as np
+            from faster_whisper import decode_audio
+
+            pcm = decode_audio(io.BytesIO(audio), sampling_rate=16000)
+            buf = io.BytesIO()
+            with wave.open(buf, "wb") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(16000)
+                w.writeframes((np.clip(pcm, -1.0, 1.0) * 32767).astype("<i2").tobytes())
+            return buf.getvalue(), ".wav", "audio/wav"
+        except Exception as e:
+            _LOG.warning("Couldn't convert %s audio to WAV for Ollama (%s); sending it as-is.", mime, e)
+    else:
+        _LOG.info("Sending %s audio to Ollama unconverted (no decoder installed).", mime)
+    return audio, ext, mime
+
+
+def _ollama_has(models: list[str], model: str) -> bool:
+    return model in models or (":" not in model and f"{model}:latest" in models)
+
+
+def _ollama(audio: bytes, ext: str, mime: str, c: dict[str, Any]) -> dict[str, Any]:
+    root, model = c["base"][: -len("/v1")], c["model"]
+    pull = f"Run: ollama pull {model}"
+    try:
+        wav, ext, mime = _to_wav(audio, ext, mime)
+        text = _strip_thinking(_post_stt(c, wav, ext, mime, timeout=OLLAMA_STT_TIMEOUT))
+        return {"text": text[:MAX_TRANSCRIPT], "provider": "ollama", "model": model}
+    except urllib.error.HTTPError as e:
+        try:
+            detail = str(json.loads(e.read(4096).decode("utf-8", "replace")).get("error") or "")
+        except Exception:
+            detail = ""
+        models = brain._ollama_models(root)
+        low = detail.lower()
+        if (models is not None and not _ollama_has(models, model)) or ("not found" in low and "model" in low):
+            msg = f"Ollama doesn't have {model} yet. {pull}"
+        elif e.code == 404:
+            msg = f"Ollama at {root} has no /v1/audio/transcriptions route. Update Ollama to a version with audio support."
+        elif "audio" in low or "support" in low:
+            msg = f"{model} can't transcribe audio in Ollama ({detail[:120]}). Run: ollama pull gemma4:e2b and use that model."
+        else:
+            msg = f"Ollama transcription failed ({e.code}{': ' + detail[:120] if detail else ''})."
+        return {"error": msg, "provider": "ollama"}
+    except (TimeoutError, urllib.error.URLError, OSError) as e:
+        if isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError):
+            return {"error": f"Ollama took over {OLLAMA_STT_TIMEOUT}s to transcribe. The first clip loads {model} into memory; try again.", "provider": "ollama"}
+        return {"error": f"Ollama isn't running at {root}. Start Ollama and try again (first time? {pull}).", "provider": "ollama"}
+    except Exception as e:
+        return {"error": f"Ollama transcription failed: {str(e)[:160]}", "provider": "ollama"}
+
+
+def _ollama_with_fallback(audio: bytes, ext: str, mime: str, c: dict[str, Any], s: dict[str, Any]) -> dict[str, Any]:
+    r = _ollama(audio, ext, mime, c)
+    if "error" not in r:
+        return r
+    if importlib.util.find_spec("faster_whisper") is None:
+        _LOG.warning("Ollama transcription failed: %s No fallback: built-in Whisper isn't installed.", r["error"])
+        return r
+    _LOG.warning("Ollama transcription failed: %s Falling back to built-in Whisper.", r["error"])
+    try:
+        fb = _builtin(audio, ext, s["builtin_whisper_model"] or "base.en")
+    except Exception as e:
+        fb = {"error": str(e)[:160]}
+    if "error" in fb:
+        _LOG.warning("Built-in Whisper fallback failed too: %s", fb["error"])
+        return r
+    fb["fallback_from"] = "ollama"
+    fb["fallback_reason"] = r["error"]
+    return fb
+
+
 def transcribe(audio: bytes, suffix: str = ".webm", mime: str = "audio/webm") -> dict[str, Any]:
     s = brain.load_settings()
     p = s["ears_provider"]
@@ -108,21 +227,9 @@ def transcribe(audio: bytes, suffix: str = ".webm", mime: str = "audio/webm") ->
             return {"error": f"Add your {c['label'].title()} API key for transcription.", "provider": p}
         mime = mime if re.fullmatch(r"audio/[a-z0-9.+-]+(;\s*codecs=[a-z0-9.,-]+)?", mime or "") else "audio/webm"
         ext = suffix if re.fullmatch(r"\.[a-z0-9]{2,5}", suffix or "") else ".webm"
-        body, ctype = _multipart([
-            ("model", c["model"].encode(), None, None),
-            ("response_format", b"json", None, None),
-            ("file", audio, "speech" + ext, mime.split(";")[0]),
-        ])
-        headers = {"Content-Type": ctype, "Accept": "application/json"}
-        if c["key"]:
-            headers["Authorization"] = f"Bearer {c['key']}"
-        req = urllib.request.Request(c["base"].rstrip("/") + "/audio/transcriptions", data=body, headers=headers, method="POST")
-        with brain.opener(c["local"]).open(req, timeout=90) as r:
-            raw = r.read(256 * 1024 + 1)
-        if len(raw) > 256 * 1024:
-            return {"error": "Transcription response exceeded the size limit.", "provider": p}
-        data = json.loads(raw.decode("utf-8"))
-        text = str(data.get("text") or "").strip()
+        if p == "ollama":
+            return _ollama_with_fallback(audio, ext, mime, c, s)
+        text = _post_stt(c, audio, ext, mime)
         return {"text": text[:MAX_TRANSCRIPT], "provider": p}
     except urllib.error.HTTPError as e:
         hint = {401: "the key was rejected", 403: "access was refused", 404: "the model or route wasn't found", 413: "the clip is too large", 429: "the rate limit was reached"}.get(e.code, "")
@@ -154,8 +261,18 @@ _MD_RE = [
 ]
 
 
+_NAME_RE = r"\bA\s*\.\s*T\s*\.\s*E\s*\.\s*L\s*\.\s*I\s*\.\s*E\s*\.\s*R\b"
+_NAME_END = re.compile(_NAME_RE + r"\.(?=\s+[A-Z])")
+_NAME_ANY = re.compile(_NAME_RE + r"\.?")
+
+
+def speak_name(text: str) -> str:
+    """Say the stylised A.T.E.L.I.E.R. as the one word "Atelier"."""
+    return _NAME_ANY.sub("Atelier", _NAME_END.sub("Atelier.", text or ""))
+
+
 def clean_for_speech(text: str) -> str:
-    t = text or ""
+    t = speak_name(text)
     for rx, rep in _MD_RE:
         t = rx.sub(rep, t)
     t = re.sub(r"\be\.g\.,?", "for example,", t, flags=re.I)
@@ -240,11 +357,16 @@ def _system_tts(text: str, s: dict[str, Any]) -> tuple[bytes, str] | None:
             pass
 
 
-def _fish_tts(text: str, s: dict[str, Any]) -> tuple[bytes, str] | None:
+def _fish_tts(text: str, s: dict[str, Any], model: str | None = None) -> tuple[bytes, str] | None:
     key = brain.get_secret("fish_api_key")
-    model = s.get("fish_model") or "s2.1-pro-free"
+    model = model or s.get("fish_model") or "s2.1-pro-free"
     voice = s.get("fish_voice") or ""
-    if not key or model not in FISH_MODELS or (voice and not re.fullmatch(r"[A-Za-z0-9_-]{1,200}", voice)) or len(text) > 4000:
+    FISH_LAST_ERROR["text"] = ""
+    if not key:
+        FISH_LAST_ERROR["text"] = "no Fish Audio API key saved"
+        return None
+    if model not in FISH_MODELS or (voice and not re.fullmatch(r"[A-Za-z0-9_-]{1,200}", voice)) or len(text) > 4000:
+        FISH_LAST_ERROR["text"] = "unsupported model, voice ID or text length"
         return None
     payload: dict[str, Any] = {"text": text, "format": "mp3", "latency": "normal"}
     if voice:
@@ -253,17 +375,54 @@ def _fish_tts(text: str, s: dict[str, Any]) -> tuple[bytes, str] | None:
         FISH_ENDPOINT, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"), method="POST",
         headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}", "model": model, "Accept": "audio/mpeg"},
     )
+    status = 0
     try:
         with brain.opener(False).open(req, timeout=60) as r:
             ctype = (r.headers.get("Content-Type") or "").lower()
             data = r.read(MAX_AUDIO_OUT + 1)
-    except Exception:
-        return None
-    ok_type = ctype.startswith("audio/") or ctype.startswith("application/octet-stream")
-    ok_magic = len(data) >= 16 and (data[:3] == b"ID3" or (data[0] == 0xFF and data[1] & 0xE0 == 0xE0))
-    if len(data) > MAX_AUDIO_OUT or not ok_type or not ok_magic:
-        return None
-    return data, "audio/mpeg"
+    except urllib.error.HTTPError as e:
+        status = e.code
+        code = (e.headers.get("x-fish-error-code") or "") if e.headers else ""
+        msg = ""
+        try:
+            body = json.loads(e.read(4000).decode("utf-8", "replace") or "{}")
+            msg = str(body.get("message") or body.get("detail") or body.get("reason") or "")[:160]
+        except Exception:
+            pass
+        hint = {400: "Fish Audio rejected the request (often a voice ID that doesn't exist)",
+                401: "the API key was refused (check it on Fish Audio's API Keys page and in settings)",
+                402: (f"this API key hit its spending limit (raise it on Fish Audio's API Keys page)"
+                      if code == "api_key_spend_limit_exceeded" else
+                      f"no API credit for {model} (check the balance on Fish Audio's API Billing page)"),
+                403: f"this API key isn't allowed to do this ({code or 'permission'}; check the key's scopes)",
+                429: "too many requests at once to Fish Audio, try again shortly",
+                503: "Fish Audio is busy, try again shortly"}.get(status, f"HTTP {status}")
+        FISH_LAST_ERROR["text"] = hint + (f": {msg}" if msg else "")
+    except Exception as e:
+        FISH_LAST_ERROR["text"] = f"couldn't reach Fish Audio ({type(e).__name__})"
+    else:
+        ok_magic = len(data) >= 16 and (data[:3] == b"ID3" or (data[0] == 0xFF and data[1] & 0xE0 == 0xE0))
+        if len(data) > MAX_AUDIO_OUT:
+            FISH_LAST_ERROR["text"] = "audio was too long"
+        elif not ok_magic:
+            FISH_LAST_ERROR["text"] = f"Fish Audio didn't return MP3 audio ({ctype or 'no type'})"
+        else:
+            return data, "audio/mpeg"
+    # A paid model with no credits: fall back to the free tier so Atelier still speaks in the chosen voice.
+    # Only when the chosen paid model truly can't be used (no credit / spend limit): speak with the free model and say so once.
+    if status == 402 and model not in FISH_FREE:
+        first = FISH_LAST_ERROR["text"]
+        res = _fish_tts(text, s, model=FISH_FALLBACK)
+        FISH_LAST_ERROR["text"] = first + (f"; used {FISH_FALLBACK} instead" if res else f"; {FISH_FALLBACK} failed too: " + FISH_LAST_ERROR["text"])
+        if res and not _FISH_TOLD["done"]:
+            _FISH_TOLD["done"] = True
+            try:
+                import atelier_scheduler
+                atelier_scheduler.publish("bubble", f"Fish Audio: {first}. I'm using the free {FISH_FALLBACK} model until that's fixed.")
+            except Exception:
+                _LOG.warning("fish fallback notice failed")
+        return res
+    return None
 
 
 def synthesize(text: str) -> tuple[bytes, str] | None:

@@ -13,6 +13,8 @@ import urllib.request
 from typing import Any, Callable, Iterator
 
 import atelier_brain as brain
+import atelier_scheduler as sched
+import atelier_tools as tools
 import atelier_voice as voice
 import db
 import jarvis_engine as je
@@ -209,7 +211,22 @@ def vitals() -> dict[str, Any]:
 
 
 def _reminders(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    return [{"id": m["id"], "text": m["content"]} for m in je.list_memory(conn, status="active") if m["category"] == "reminder"]
+    try:
+        sc = sched.schedule_for(conn)
+    except Exception:
+        sc = {}
+    out = []
+    for m in je.list_memory(conn, status="active"):
+        if m["category"] != "reminder":
+            continue
+        s = sc.get(m["id"]) or {}
+        out.append({"id": m["id"], "text": m["content"], "due_at": s.get("due_at") or m.get("due_at") or "", "when": s.get("when", ""),
+                    "repeat": s.get("repeat", "")})
+    return out
+
+
+def _rtext(r: dict[str, Any]) -> str:
+    return r["text"] + (f" ({r['when']})" if r.get("when") else "")
 
 
 def _facts(conn: sqlite3.Connection) -> list[str]:
@@ -315,7 +332,7 @@ def _phrase(conn: sqlite3.Connection, instruction: str, facts: str, fallback: st
         return fallback
 
 
-def _persona(conn: sqlite3.Connection) -> str:
+def _persona(conn: sqlite3.Connection, agent_on: bool = False) -> str:
     s = _settings()
     now = dt.datetime.now().astimezone()
     w = weather()
@@ -324,14 +341,15 @@ def _persona(conn: sqlite3.Connection) -> str:
         "user_name": s.get("honorific") or s.get("user_name") or "",
         "now": now,
         "memories": _facts(conn)[:15],
-        "agenda": {"reminders": [r["text"] for r in _reminders(conn)[:10]], "today": today_plan(conn)},
+        "agenda": {"reminders": [_rtext(r) for r in _reminders(conn)[:10]], "today": today_plan(conn)},
         "library": _library_counts(conn),
         "ambient_line": amb,
+        "tools": agent_on,
     }
     try:
         return brain.persona_prompt(ctx)
     except Exception:
-        return f"You are {NAME}, the resident intelligence of the Atelier of Inquiry. Be calm, precise and brief."
+        return "You are Atelier (one word), the resident intelligence of the Atelier of Inquiry. Be calm, precise and brief."
 
 
 # -------------------------- individual skills ------------------------------
@@ -371,7 +389,8 @@ def sk_help(conn, text, low, m):
     reply = (
         "I keep the atelier. Ask me anything about the library or your notes, or try: "
         "“brief me”, “plan today: …”, “remind me to …”, “remember that …”, “set a timer for ten minutes”, "
-        "“search the library for gyrokinetics”, “open the concept map”, “open paper 12”, “wrap up”. "
+        "“search the library for gyrokinetics”, “open the concept map”, “open paper 12”, “wrap up”, “remind me every monday at 8 to …”, "
+        "“what's new on arXiv”, or maths like “Debye length at 1e19 per cubic metre and 10 eV”. "
         "Say “that's all” when you'd like me to rest."
     )
     return Out("help", reply, speak="I keep the atelier. Ask about the library or your notes, plan the day, set reminders and timers, or have me open any room.")
@@ -488,20 +507,25 @@ def sk_recall(conn, text, low, m):
 
 
 def sk_remind(conn, text, low, m):
-    item_txt = m.group("x").strip().rstrip(".")
+    raw = m.group("x").strip().rstrip(".")
+    p = sched.parse_when(raw)
+    item_txt = (p["text"] or raw).strip().rstrip(".")
     if len(item_txt) < 2:
         return Out("reminder_add", "Remind you of what?")
-    item = je.add_memory(conn, item_txt, category="reminder")
-    return Out("reminder_add", f"Noted — I'll keep “{item['content']}” on your list.",
-               tool_events=[{"tool": "add_reminder", "status": "ok", "summary": f"#{item['id']}"}], ui_actions=[{"type": "refresh_ambient"}])
+    r = sched.add_reminder(conn, item_txt, p["due"], p["repeat"])
+    reply = (f"I'll remind you to {r['text']} {r['when']}." if r["when"] and not re.match(r"(?:that|about)\b", item_txt, re.I)
+             else f"I'll remind you: “{r['text']}” — {r['when']}." if r["when"]
+             else f"Noted — I'll keep “{r['text']}” on your list.")
+    return Out("reminder_add", reply, tool_events=[{"tool": "add_reminder", "status": "ok", "summary": f"#{r['mem_id']}{' · ' + r['when'] if r['when'] else ''}"}],
+               ui_actions=[{"type": "refresh_ambient"}])
 
 
 def sk_reminders(conn, text, low, m):
     rs = _reminders(conn)
     if not rs:
         return Out("reminder_list", "Your list is clear.")
-    body = "\n".join(f"- {r['text']}" for r in rs)
-    spoken = _fmt_list([r["text"] for r in rs[:4]])
+    body = "\n".join(f"- {_rtext(r)}" for r in rs)
+    spoken = _fmt_list([_rtext(r) for r in rs[:4]])
     more = f", and {len(rs) - 4} more" if len(rs) > 4 else ""
     return Out("reminder_list", f"{len(rs)} on your list.\n\n---\n\n{body}", speak=f"{len(rs)} on your list: {spoken}{more}.", card=body)
 
@@ -519,6 +543,7 @@ def sk_done(conn, text, low, m):
     if target is None:
         return Out("reminder_done", f"I couldn't find a reminder matching “{q}”.")
     je.update_memory_status(conn, target["id"], "done")
+    sched.cancel_for_memory(conn, target["id"], stop_repeat=bool(re.match(r"(?:clear|remove|delete|cancel)", low)))
     return Out("reminder_done", f"Crossed off: “{target['content']}”.", ui_actions=[{"type": "refresh_ambient"}],
                tool_events=[{"tool": "complete_reminder", "status": "ok", "summary": f"#{target['id']}"}])
 
@@ -532,11 +557,16 @@ def sk_timer(conn, text, low, m):
     h, rem = divmod(secs, 3600)
     mi, se = divmod(rem, 60)
     span = _fmt_list([f"{h} hour{'s' * (h != 1)}" if h else "", f"{mi} minute{'s' * (mi != 1)}" if mi else "", f"{se} second{'s' * (se != 1)}" if se else ""])
-    return Out("timer", f"Timer set: {span}{'' if label == 'timer' else ' for ' + label}.", ui_actions=[{"type": "timer", "seconds": secs, "label": label}])
+    t = sched.add_timer(conn, secs, label)
+    return Out("timer", f"Timer set: {span}{'' if label == 'timer' else ' for ' + label}.",
+               ui_actions=[{"type": "timer", "seconds": secs, "label": label, "id": t["id"], "server": True}],
+               tool_events=[{"tool": "set_timer", "status": "ok", "summary": f"#{t['id']} · {secs}s"}])
 
 
 def sk_cancel_timer(conn, text, low, m):
-    return Out("timer_cancel", "Timer cancelled.", ui_actions=[{"type": "cancel_timer"}])
+    n = sched.cancel_timer(conn)
+    return Out("timer_cancel", "Timer cancelled." if n == 1 else f"{n} timers cancelled." if n else "No timers running.",
+               ui_actions=[{"type": "cancel_timer"}])
 
 
 _ROOMS = [
@@ -693,6 +723,8 @@ def sk_briefing(conn, text, low, m):
 
 
 def sk_theme(conn, text, low, m):
+    if re.search(r"solar|sun|reactor|cyan|amber", low):
+        return Out("theme", "Solarcore.", ui_actions=[{"type": "set_theme", "value": "solarcore"}])
     if re.search(r"light|ivory|day", low):
         return Out("theme", "Daylight Ivory.", ui_actions=[{"type": "set_theme", "value": "ivory"}])
     return Out("theme", "Deep Plum.", ui_actions=[{"type": "set_theme", "value": "dark"}])
@@ -700,8 +732,21 @@ def sk_theme(conn, text, low, m):
 
 def sk_arxiv(conn, text, low, m):
     aid = m.group("id")
-    pa = {"action": "ingest_arxiv", "label": f"Fetch, download PDF & index arXiv:{aid}", "params": {"arxiv_id": aid, "domain": "RAG", "subtopic": "General"}}
-    return Out("arxiv", f"Staged arXiv:{aid} for the library — confirm below and I'll fetch it.", pending_actions=[pa])
+    pa = tools.arxiv_pending(aid)
+    dom = pa["params"]["domain"]
+    return Out("arxiv", f"Staged arXiv:{aid} for {dom} — confirm below and I'll fetch it.", pending_actions=[pa])
+
+
+def sk_arxiv_news(conn, text, low, m):
+    hs = sched.hits(conn, "new", 8)
+    if not hs:
+        last = db.get_meta(conn, "companion.arxiv_date") or "not yet today"
+        return Out("arxiv_news", f"Nothing new on your arXiv watch (last checked {last}).")
+    body = "\n".join(f"- **{h['title']}** · arXiv:{h['arxiv_id']} · {h['category']} · {h['published']}" for h in hs)
+    pas = [tools.arxiv_pending(h["arxiv_id"], {"category": h["category"], "title": h["title"], "summary": h["summary"]}) for h in hs[:3]]
+    sched.mark_hits(conn, [h["arxiv_id"] for h in hs])
+    return Out("arxiv_news", f"{len(hs)} new on your arXiv watch; the first is {hs[0]['title']}.\n\n---\n\n{body}", card=body,
+               speak=f"{len(hs)} new on your arXiv watch. The first is {_clean_md(hs[0]['title'])}.", pending_actions=pas)
 
 
 def sk_index_folder(conn, text, low, m):
@@ -734,7 +779,7 @@ _SKILL_DEFS: list[tuple[str, re.Pattern[str], Callable[..., Any]]] = [
     ("briefing", re.compile(r"^(?:good morning|morning|brief me|briefing|(?:give me |run )?(?:the |my |a |today'?s )?(?:morning |daily |evening )?(?:briefing|brief|report|rundown|run-?down)|what'?s (?:on )?(?:my |the )?(?:agenda|schedule)(?: (?:for )?today)?|what'?s (?:up|happening) today|catch me up|what did i miss)" + _E), sk_briefing),
     ("reminder_list", re.compile(r"^(?:(?:what are|show(?: me)?|list|read(?: me)?|tell me)(?: my| the)? reminders|my reminders|reminders|what(?:'?s| is) on my (?:list|plate|to-?do(?: list)?)|do i have (?:any )?reminders|what do i (?:need|have) to do(?: today)?)" + _E), sk_reminders),
     ("reminder_done", re.compile(r"^(?:mark|tick|check)(?: off)? (?:the )?(?:reminder )?(?:to |about )?(?P<x>.+?)(?: as)?(?: done| complete| completed| finished| off)?" + _E + r"|^(?:(?:clear|remove|delete|complete|finish|cross off|cross out)(?: the)? reminder(?: to| about)? (?P<x2>.+?))" + _E), sk_done),
-    ("reminder_add", re.compile(r"^(?:remind me (?:to |that |about (?=.*\b(?:at|on|by|tomorrow|tonight|later|today|this|next|in \d)\b)|(?=(?:tomorrow|tonight|later|today|at \d|on \w+day|in \d)\b))|add (?:a )?reminder[:\s]+(?:to |that )?|set (?:a )?reminder (?:to |for |that )|don'?t let me forget (?:to |that |about )?|note to self[:,]?\s+)(?P<x>.+?)" + _E), sk_remind),
+    ("reminder_add", re.compile(r"^(?:remind me (?:to |that |about (?=.*\b(?:at|on|by|tomorrow|tonight|later|today|this|next|every|in \d)\b)|(?=(?:tomorrow|tonight|later|today|every|each|next|at \d|at noon|on \w+day|in (?:\d|an?\b|half|one|two|three|five|ten|fifteen|twenty|thirty|a few|a couple))\b))|add (?:a )?reminder[:\s]+(?:to |that )?|set (?:a )?reminder (?:to |for |that )|don'?t let me forget (?:to |that |about )?|note to self[:,]?\s+)(?P<x>.+?)" + _E), sk_remind),
     ("remember", re.compile(r"^(?:remember|note|keep in mind|don'?t forget|save (?:this|that)(?: to memory)?|memorize|commit to memory)(?: that)?[:,]?\s+(?P<x>(?!(?:when|what|how|why|where|who|if)\b).{3,})" + _E), sk_remember),
     ("recall", re.compile(r"^(?:what do you (?:remember|recall)(?: about (?P<x>.+?))?|do you remember (?P<x3>.+?)|what do you know about (?P<x2>me|myself|us)|what have i told you(?: about (?P<x4>.+?))?|what did i (?:say|tell you) about (?P<x5>.+?)|what are you keeping|show(?: me)? (?:my )?memor(?:y|ies))" + _E), sk_recall),
     ("timer_cancel", re.compile(r"^(?:cancel|stop|clear|kill)(?: the| my)? timers?" + _E), sk_cancel_timer),
@@ -749,7 +794,8 @@ _SKILL_DEFS: list[tuple[str, re.Pattern[str], Callable[..., Any]]] = [
         + r"|what do (?:we|i) have (?:on|about) (?P<x4>.+?)|(?:is there )?anything in (?:the |my )?(?:library|database|archive|notes) (?:on|about) (?P<x5>.+?))" + _E), sk_search),
     ("plan", re.compile(r"^(?:let'?s )?(?:plan (?:out )?(?:today|my day|the day|tomorrow)|(?:my |today'?s )?(?:plan|priorities|top (?:three|3))(?: (?:for )?today)?(?: is| are)?(?=[:,-])|what(?:'?s| is) (?:my |the |today'?s )?plan(?: for today)?|read(?: me)? (?:my |today'?s )?plan)(?:\s*[:,-]\s*(?P<x>.+?))?" + _E), sk_plan),
     ("wrap_up", re.compile(r"^(?:let'?s )?(?:wrap (?:it |things |the day )?up|wrap-?up|end of (?:the )?day|close (?:out )?(?:the|my) day|(?:that'?s|it'?s) a wrap|i'?m done for (?:the day|today|tonight)|evening (?:review|wrap)|day'?s done)(?:\s*[:,-]\s*(?P<x>.+?))?" + _E), sk_wrap),
-    ("theme", re.compile(r"^(?:switch|change|set|go|turn|use)(?: (?:to|on|the theme to))? (?:the )?(?:light|dark|ivory|plum|daylight ivory|deep plum)(?: mode| theme)?(?: on)?|(?:light|dark) (?:mode|theme)(?: (?:on|please))?|(?:daylight ivory|deep plum)" + _E), sk_theme),
+    ("theme", re.compile(r"^(?:switch|change|set|go|turn|use)(?: (?:to|on|the theme to))? (?:the )?(?:light|dark|ivory|plum|solarcore|solar|daylight ivory|deep plum)(?: mode| theme)?(?: on)?|(?:light|dark) (?:mode|theme)(?: (?:on|please))?|(?:daylight ivory|deep plum|solarcore)" + _E), sk_theme),
+    ("arxiv_news", re.compile(r"^(?:what(?:'?s| is| has been) new (?:on|from) arxiv|(?:any )?new (?:arxiv )?papers(?: on arxiv| today)?|arxiv (?:updates|news|digest)|check arxiv)" + _E), sk_arxiv_news),
     ("arxiv", re.compile(r"^(?:add|ingest|fetch|import|grab|get)(?: the)?(?: arxiv)?(?: paper)?:?\s*(?:arxiv:?\s*)?(?P<id>[a-z-]+/\d{7}|\d{4}\.\d{4,5})(?:v\d+)?(?: (?:to|into) the library)?" + _E), sk_arxiv),
     ("index_folder", re.compile(r"^(?:index|scan|ingest)\s+(?:the\s+|my\s+)?(?:folder|vault|notes|markdowns?)\s+(?:at\s+|in\s+)?(?P<x>[\"']?(?:[A-Za-z]:\\|/).+)$"), sk_index_folder),
     ("rebuild_site", re.compile(r"^(?:rebuild|regenerate|re-?export)(?: the)? (?:static|public)(?: site| website)?" + _E), sk_rebuild),
@@ -787,8 +833,45 @@ def route(conn: sqlite3.Connection, message: str) -> Out | None:
 
 
 # ---------------------------------------------------------------------------
-# Chat with the brain
+# Chat with the brain (tool-calling agent when supported, else RAG chat)
 # ---------------------------------------------------------------------------
+MAX_STEPS = 5
+
+
+def _agent_ok() -> bool:
+    try:
+        return brain.tools_supported()
+    except Exception:
+        return False
+
+
+def _agent(conn: sqlite3.Connection, msgs: list[dict[str, Any]]) -> Iterator[tuple[str, Any]]:
+    specs = tools.specs()
+    for step in range(MAX_STEPS + 1):
+        if step == MAX_STEPS:
+            msgs.append({"role": "user", "content": "(Answer now from the tool results above; do not call more tools.)"})
+        calls: list[dict[str, Any]] = []
+        buf: list[str] = []
+        for kind, val in brain.stream_agent(msgs, specs):
+            if kind == "token":
+                buf.append(val)
+                yield ("token", val)
+            elif kind == "calls":
+                calls = val
+        if not calls or step == MAX_STEPS:
+            return
+        if "".join(buf).strip():
+            yield ("token", "\n\n")
+        msgs.append({"role": "assistant", "content": "".join(buf), "tool_calls": calls[:6]})
+        for c in calls[:6]:
+            ev = {"name": c["name"], "args": c["args"]}
+            yield ("tool", {**ev, "status": "start"})
+            r = tools.run(conn, c["name"], c["args"])
+            yield ("tool", {**ev, "status": "done", "ok": r["ok"], "summary": r["summary"]})
+            yield ("acts", {**r, "name": c["name"]})
+            msgs.append({"role": "tool", "tool_call_id": c["id"], "name": c["name"], "content": r["result"]})
+
+
 def _chat(conn: sqlite3.Connection, text: str, prior: list[dict[str, Any]]) -> Iterator[tuple[str, Any]]:
     smalltalk = bool(je._SMALLTALK_RE.match(text))
     query = "" if smalltalk else je._build_retrieval_query(text, prior)
@@ -823,7 +906,8 @@ def _chat(conn: sqlite3.Connection, text: str, prior: list[dict[str, Any]]) -> I
     except Exception as exc:
         st = {"online": False, "detail": str(exc)}
     if st.get("online"):
-        msgs: list[dict[str, str]] = [{"role": "system", "content": _persona(conn)}]
+        agent = _agent_ok()
+        msgs: list[dict[str, Any]] = [{"role": "system", "content": _persona(conn, agent)}]
         for h in prior:
             if h["role"] in ("user", "assistant") and h["content"].strip():
                 msgs.append({"role": h["role"], "content": je._clip(h["content"], 1500)})
@@ -831,6 +915,33 @@ def _chat(conn: sqlite3.Connection, text: str, prior: list[dict[str, Any]]) -> I
         if ctx:
             user = "From the Atelier database (use only if it helps):\n\n" + "\n\n---\n\n".join(ctx) + f"\n\n=====\n{text}"
         msgs.append({"role": "user", "content": user})
+        label = st.get("label") or st.get("provider")
+        if agent:
+            got, ran = False, []
+            try:
+                for kind, val in _agent(conn, msgs):
+                    if kind == "token":
+                        got = True
+                    elif kind == "acts":
+                        ran.append(val)
+                    yield (kind, val)
+            except brain.ToolsUnsupported:
+                msgs[0] = {"role": "system", "content": _persona(conn, False)}
+                msgs = [m for m in msgs if m["role"] != "tool" and not m.get("tool_calls")]
+            except Exception as exc:
+                if got or ran:
+                    yield ("mode", f"agent:{label}")
+                    return
+                st = {"online": False, "detail": str(exc)}
+            else:
+                if not got and ran:
+                    yield ("token", "Done — " + "; ".join(f"{r['name']}: {r['summary']}" for r in ran) + ".")
+                    got = True
+                if got:
+                    yield ("mode", f"agent:{label}")
+                    return
+                msgs = [{"role": "system", "content": _persona(conn, False)}] + [m for m in msgs[1:] if m["role"] != "tool" and not m.get("tool_calls")]
+    if st.get("online"):
         got = False
         try:
             for delta in brain.stream_chat(msgs):
@@ -865,6 +976,14 @@ def stream_turn(conn: sqlite3.Connection, session_id: int | None, message: str) 
     except Exception as exc:
         res = Out("error", f"That went sideways on my end ({je._clip(str(exc), 120)}).")
     if res is not None:
+        if res["skill"] == "briefing":
+            try:
+                db.set_meta(conn, "companion.brief_date", dt.date.today().isoformat())
+                conn.commit()
+            except Exception:
+                pass
+        for te in res["tool_events"]:
+            yield ("tool", {"name": te.get("tool"), "args": {}, "status": "done", "ok": te.get("status") == "ok", "summary": te.get("summary", "")})
         yield ("meta", {
             "session_id": sid, "skill": res["skill"], "retrieval_query": "",
             "paper_sources": res["paper_sources"], "vault_sources": res["vault_sources"],
@@ -890,6 +1009,9 @@ def stream_turn(conn: sqlite3.Connection, session_id: int | None, message: str) 
     meta_sent = False
     papers: list[dict[str, Any]] = []
     notes: list[dict[str, Any]] = []
+    tev: list[dict[str, Any]] = []
+    ui: list[dict[str, Any]] = []
+    pend: list[dict[str, Any]] = []
     for kind, val in _chat(conn, text, prior):
         if kind == "sources":
             papers, notes = val["papers"], val["notes"]
@@ -899,8 +1021,24 @@ def stream_turn(conn: sqlite3.Connection, session_id: int | None, message: str) 
         elif kind == "token":
             full.append(val)
             yield ("token", {"delta": val})
+        elif kind == "tool":
+            yield ("tool", val)
+        elif kind == "acts":
+            tev.append({"tool": val["name"], "status": "ok" if val["ok"] else "error", "summary": val["summary"]})
+            for a in val.get("ui_actions") or []:
+                if a not in ui:
+                    ui.append(a)
+            pend.extend(val.get("pending_actions") or [])
+            seen = {(p.get("paper_id"), p.get("page_number")) for p in papers}
+            papers = papers + [p for p in val.get("paper_sources") or [] if (p.get("paper_id"), p.get("page_number")) not in seen]
+            seen_n = {n.get("rel_path") for n in notes}
+            notes = notes + [n for n in val.get("vault_sources") or [] if n.get("rel_path") not in seen_n]
         elif kind == "mode":
             mode = val
+    if tev:
+        yield ("meta", {"session_id": sid, "skill": "agent", "retrieval_query": "", "paper_sources": papers[:8], "vault_sources": notes[:6],
+                        "tool_events": tev, "pending_actions": pend, "ui_actions": ui})
+        meta_sent = True
     if not meta_sent:
         yield ("meta", {"session_id": sid, "skill": "chat", "retrieval_query": "", "paper_sources": [], "vault_sources": [],
                         "tool_events": [], "pending_actions": [], "ui_actions": []})
@@ -911,5 +1049,6 @@ def stream_turn(conn: sqlite3.Connection, session_id: int | None, message: str) 
         speak = ("My brain is offline, so I've pulled what the library has on that — it's on screen."
                  if papers or notes else "My brain is offline and the library has nothing on that. Choose a brain in settings.")
         card = disp
-    saved = je.append_message(conn, sid, "assistant", disp, {"mode": mode, "paper_sources": papers, "vault_sources": notes})
-    yield ("done", {"session_id": sid, "message_id": saved["id"], "mode": mode, "reply": disp, "speak": speak, "card": card, "ui_actions": []})
+    saved = je.append_message(conn, sid, "assistant", disp, {"mode": mode, "paper_sources": papers[:8], "vault_sources": notes[:6], "tool_events": tev})
+    yield ("done", {"session_id": sid, "message_id": saved["id"], "mode": mode, "reply": disp, "speak": speak, "card": card, "ui_actions": [],
+                    "pending_actions": pend, "tool_events": tev})

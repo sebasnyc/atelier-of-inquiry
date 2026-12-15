@@ -181,7 +181,7 @@ def cmd_add_arxiv(args: argparse.Namespace) -> int:
         "authors": authors,
         "published_date": published,
         "primary_category": primary_cat,
-        "domain": args.domain,
+        "domain": args.domain or _infer(primary_cat, title, summary)[0],
         "subtopic": args.subtopic,
         "abstract": summary,
         "key_takeaway": args.takeaway or "",
@@ -196,6 +196,71 @@ def cmd_add_arxiv(args: argparse.Namespace) -> int:
         pid = db.upsert_paper(conn, record)
         conn.commit()
     print(f"Added/updated paper #{pid}: {title} (PDF downloaded: {pdf_downloaded})")
+    return 0
+
+
+def _infer(cat: str, title: str, summary: str) -> tuple[str, str]:
+    import atelier_scheduler
+
+    return atelier_scheduler.infer_domain(cat, title, summary)
+
+
+def cmd_ask(args: argparse.Namespace) -> int:
+    import atelier_companion
+
+    with db.get_connection() as conn:
+        for kind, val in atelier_companion.stream_turn(conn, args.session, " ".join(args.message)):
+            if kind == "token":
+                print(val.get("delta", ""), end="", flush=True)
+            elif kind == "tool" and val.get("status") == "done":
+                print(f"\n  [{val.get('name')}: {val.get('summary')}]", file=sys.stderr)
+            elif kind == "done":
+                print()
+                for pa in val.get("pending_actions") or []:
+                    print(f"  (awaiting confirmation: {pa.get('label')})", file=sys.stderr)
+    return 0
+
+
+def cmd_calc(args: argparse.Namespace) -> int:
+    import atelier_tools
+
+    try:
+        print(atelier_tools.calc(" ".join(args.expr)))
+    except Exception as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def cmd_remind(args: argparse.Namespace) -> int:
+    import atelier_scheduler as sc
+
+    p = sc.parse_when(" ".join(args.text))
+    with db.get_connection() as conn:
+        r = sc.add_reminder(conn, p["text"], p["due"], p["repeat"])
+    print(f"#{r['mem_id']} {r['text']}" + (f" — {r['when']}" if r["when"] else " (no time; kept on the list)"))
+    return 0
+
+
+def cmd_schedule(_args: argparse.Namespace) -> int:
+    import atelier_scheduler as sc
+
+    with db.get_connection() as conn:
+        snap = sc.snapshot(conn)
+    print(json.dumps(snap, indent=2, ensure_ascii=False, default=str))
+    return 0
+
+
+def cmd_arxiv_check(args: argparse.Namespace) -> int:
+    import atelier_scheduler as sc
+
+    with db.get_connection() as conn:
+        if args.add:
+            print("watching:", sc.add_watch(conn, args.add)["query"])
+        res = sc.run_watches(conn)
+        for h in sc.hits(conn, "new", 25):
+            print(f"arXiv:{h['arxiv_id']}  [{h['category']}] {h['published']}  {h['title']}")
+    print(f"{res['new']} new" + (f"; errors: {res['errors']}" if res["errors"] else ""))
     return 0
 
 
@@ -259,16 +324,32 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_add = sub.add_parser("add-arxiv", help="Fetch and add a paper from arXiv by ID")
     p_add.add_argument("arxiv_id", help="arXiv ID (e.g. 2404.16130)")
-    p_add.add_argument(
-        "--domain",
-        default="RAG",
-        choices=["Local AI", "RAG", "Local AI & RAG", "Plasma Physics"],
-    )
+    p_add.add_argument("--domain", default="", help="Library domain (default: inferred from the arXiv category)")
     p_add.add_argument("--subtopic", default="")
     p_add.add_argument("--takeaway", default="")
     p_add.add_argument("--tags", nargs="*", default=[])
     p_add.add_argument("--no-pdf", action="store_true", help="Skip downloading PDF")
     p_add.set_defaults(func=cmd_add_arxiv)
+
+    p_ask = sub.add_parser("ask", help="Talk to A.T.E.L.I.E.R. (skills + tool-calling brain)")
+    p_ask.add_argument("message", nargs="+")
+    p_ask.add_argument("--session", type=int, default=None)
+    p_ask.set_defaults(func=cmd_ask)
+
+    p_calc = sub.add_parser("calc", help="Safe calculator with plasma helpers, e.g. 'debye_length(1e19, 10)'")
+    p_calc.add_argument("expr", nargs="+")
+    p_calc.set_defaults(func=cmd_calc)
+
+    p_rem = sub.add_parser("remind", help="Add a reminder, e.g. 'call lab at 5pm' or 'standup every monday 9am'")
+    p_rem.add_argument("text", nargs="+")
+    p_rem.set_defaults(func=cmd_remind)
+
+    p_sched = sub.add_parser("schedule", help="Show timers, scheduled reminders and daily jobs")
+    p_sched.set_defaults(func=cmd_schedule)
+
+    p_ax = sub.add_parser("arxiv-check", help="Run the arXiv watch queries now and list new papers")
+    p_ax.add_argument("--add", default="", help="Add a watch query first")
+    p_ax.set_defaults(func=cmd_arxiv_check)
 
     return parser
 

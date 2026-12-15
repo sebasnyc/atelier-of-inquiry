@@ -515,13 +515,152 @@ CREATE TABLE IF NOT EXISTS app_meta (
     value TEXT NOT NULL DEFAULT '',
     updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS chunk_embeddings (
+    id INTEGER PRIMARY KEY,
+    kind TEXT NOT NULL CHECK (kind IN ('paper', 'vault')),
+    chunk_id INTEGER NOT NULL,
+    model TEXT NOT NULL,
+    dim INTEGER NOT NULL,
+    vec BLOB NOT NULL,
+    UNIQUE (kind, model, chunk_id)
+);
+
+CREATE TRIGGER IF NOT EXISTS chunks_emb_ad AFTER DELETE ON paper_chunks BEGIN
+    DELETE FROM chunk_embeddings WHERE kind = 'paper' AND chunk_id = old.id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS vault_chunks_emb_ad AFTER DELETE ON vault_chunks BEGIN
+    DELETE FROM chunk_embeddings WHERE kind = 'vault' AND chunk_id = old.id;
+END;
 """
+
+SEMANTIC_SQL = """
+CREATE TABLE IF NOT EXISTS concepts (
+    id INTEGER PRIMARY KEY,
+    key TEXT UNIQUE NOT NULL,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'term',
+    aliases TEXT NOT NULL DEFAULT '[]',
+    df INTEGER NOT NULL DEFAULT 0,
+    src TEXT NOT NULL DEFAULT 'auto'
+);
+
+CREATE TABLE IF NOT EXISTS chunk_concepts (
+    chunk_id INTEGER NOT NULL,
+    concept_id INTEGER NOT NULL,
+    w REAL NOT NULL,
+    PRIMARY KEY (chunk_id, concept_id)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS paper_concepts (
+    paper_id INTEGER NOT NULL,
+    concept_id INTEGER NOT NULL,
+    w REAL NOT NULL,
+    PRIMARY KEY (paper_id, concept_id)
+) WITHOUT ROWID;
+
+CREATE INDEX IF NOT EXISTS idx_paper_concepts_c ON paper_concepts(concept_id);
+
+CREATE TABLE IF NOT EXISTS concept_edges (
+    a INTEGER NOT NULL,
+    b INTEGER NOT NULL,
+    w REAL NOT NULL,
+    n INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (a, b)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS paper_summaries (
+    paper_id INTEGER PRIMARY KEY,
+    summary TEXT NOT NULL DEFAULT '',
+    concepts TEXT NOT NULL DEFAULT '[]',
+    model TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS semantic_state (
+    paper_id INTEGER PRIMARY KEY,
+    hash TEXT NOT NULL,
+    built_at TEXT NOT NULL DEFAULT ''
+);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS paper_docs_fts USING fts5(title, body, concepts);
+
+CREATE TRIGGER IF NOT EXISTS chunks_sem_ad AFTER DELETE ON paper_chunks BEGIN
+    DELETE FROM chunk_concepts WHERE chunk_id = old.id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS papers_sem_ad AFTER DELETE ON papers BEGIN
+    DELETE FROM paper_concepts WHERE paper_id = old.id;
+    DELETE FROM paper_summaries WHERE paper_id = old.id;
+    DELETE FROM semantic_state WHERE paper_id = old.id;
+    DELETE FROM paper_docs_fts WHERE rowid = old.id;
+END;
+"""
+
+_SEM_DONE: set[str] = set()
+
+
+def ensure_semantic_schema(conn: sqlite3.Connection) -> None:
+    """Create the semantic-layer tables if missing (idempotent, no-op once seen)."""
+    try:
+        k = str(conn.execute("PRAGMA database_list").fetchone()[2])
+    except sqlite3.Error:
+        k = ""
+    if k and k in _SEM_DONE:
+        return
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'papers_sem_ad'").fetchone() is None:
+        conn.executescript(SEMANTIC_SQL)
+    if k:
+        _SEM_DONE.add(k)
+
+
+LICENSE_LABELS = (
+    "CC-BY-4.0", "CC-BY-SA-4.0", "CC-BY-NC-4.0", "CC-BY-NC-SA-4.0", "CC-BY-ND-4.0", "CC-BY-NC-ND-4.0",
+    "CC0-1.0", "MIT", "Apache-2.0", "BSD-3-Clause", "GFDL", "public-domain", "arXiv-nonexclusive", "unknown",
+)
+NO_TRAIN_MARK = "no-ai-training"
+_OPEN_LICENSES = ("CC-BY", "CC0", "MIT", "Apache", "BSD", "GFDL", "DSL", "public-domain")
+
+
+def license_allows_training(lic: str, *, allow_nc: bool = True, allow_arxiv: bool = False) -> bool:
+    """True when a papers.license value permits local fine-tuning. ND, unknown and no-ai-training are excluded."""
+    parts = [p.strip() for p in (lic or "").split(";")]
+    label = parts[0] if parts else ""
+    if NO_TRAIN_MARK in parts[1:] or not label or label == "unknown":
+        return False
+    if label == "arXiv-nonexclusive":
+        return allow_arxiv
+    segs = label.upper().split("-")
+    if "ND" in segs or ("NC" in segs and not allow_nc):
+        return False
+    return any(label.startswith(x) or f" {x}" in label for x in _OPEN_LICENSES)
+
+
+class Conn(sqlite3.Connection):
+    def __exit__(self, et, ev, tb):
+        try:
+            return super().__exit__(et, ev, tb)
+        finally:
+            self.close()
+
+
+_WAL_DONE: set[str] = set()
 
 
 def get_connection(db_path: Path = DB_PATH) -> sqlite3.Connection:
-    conn = sqlite3.connect(str(db_path))
+    conn = sqlite3.connect(str(db_path), timeout=5.0, factory=Conn)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
+    conn.execute("PRAGMA busy_timeout = 5000;")
+    key = str(db_path)
+    if key not in _WAL_DONE:
+        try:
+            conn.execute("PRAGMA journal_mode = WAL;")
+            _WAL_DONE.add(key)
+        except sqlite3.DatabaseError:
+            pass
+    conn.execute("PRAGMA synchronous = NORMAL;")
     return conn
 
 
@@ -533,6 +672,7 @@ def init_db(db_path: Path = DB_PATH) -> None:
             shutil.copy2(bundled_pf, PORTFOLIO_PATH)
     with get_connection(db_path) as conn:
         conn.executescript(SCHEMA_SQL)
+        conn.executescript(SEMANTIC_SQL)
         cols = {
             row[1]
             for row in conn.execute("PRAGMA table_info(papers)").fetchall()
@@ -544,6 +684,9 @@ def init_db(db_path: Path = DB_PATH) -> None:
         conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_papers_resource_type ON papers(resource_type)"
         )
+        for col, dflt in (("license", "unknown"), ("license_url", "")):
+            if col not in cols:
+                conn.execute(f"ALTER TABLE papers ADD COLUMN {col} TEXT NOT NULL DEFAULT '{dflt}'")
         conn.commit()
 
 
@@ -701,11 +844,21 @@ def upsert_paper(conn: sqlite3.Connection, data: dict[str, Any]) -> int:
         )
         paper_id = cur.lastrowid
 
+    if data.get("license"):
+        set_license(conn, int(paper_id), data["license"], data.get("license_url") or "")
+
     tags = data.get("tags")
     if tags is not None:
         set_paper_tags(conn, paper_id, tags)
 
     return int(paper_id)
+
+
+def set_license(conn: sqlite3.Connection, paper_id: int, label: str, url: str = "") -> None:
+    try:
+        conn.execute("UPDATE papers SET license = ?, license_url = ? WHERE id = ?", (label or "unknown", url or "", paper_id))
+    except sqlite3.OperationalError:
+        pass
 
 
 def set_paper_tags(conn: sqlite3.Connection, paper_id: int, tags: list[str]) -> None:
