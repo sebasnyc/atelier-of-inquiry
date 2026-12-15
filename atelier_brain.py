@@ -330,12 +330,13 @@ def save_settings(patch: dict[str, Any]) -> dict[str, Any]:
         for k in ("brief_time", "wrap_time", "arxiv_time", "backup_time"):
             m = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", cur[k] or "")
             if not m:
-                raise ValueError(f"{k} must be a 24-hour time like 07:30.")
+                name = {"brief_time": "Morning brief", "wrap_time": "Evening wrap-up", "arxiv_time": "arXiv watch", "backup_time": "Backup"}[k]
+                raise ValueError(f"{name} time should be 24-hour, like 07:30.")
             cur[k] = f"{int(m.group(1)):02d}:{m.group(2)}"
         if not _HOTKEY_RE.fullmatch(cur["hotkey"] or ""):
-            raise ValueError("The hotkey must look like Win+Alt+A or Ctrl+Shift+Space.")
+            raise ValueError("Orb hotkey should look like Win+Alt+A or Ctrl+Shift+Space.")
         if not _HOTKEY_RE.fullmatch(cur["screen_hotkey"] or ""):
-            raise ValueError("The screen hotkey must look like Win+Alt+S.")
+            raise ValueError("Screen hotkey should look like Win+Alt+S.")
         site = urlsplit(cur["site_url"])
         if site.scheme not in ("http", "https") or not site.hostname:
             raise ValueError("The website URL must be http(s).")

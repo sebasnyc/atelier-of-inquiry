@@ -1104,6 +1104,11 @@
     .set-row input[type="range"] { accent-color: var(--violet); width: 100%; }
     .set-hint { font-size: 12px; color: var(--ink-dim); line-height: 1.45; margin: 0; }
     .set-hint a { color: var(--violet-light); }
+    .set-adv > summary { cursor: pointer; list-style: none; }
+    .set-adv > summary::-webkit-details-marker { display: none; }
+    .set-adv > summary h4 span::after { content: " ▸"; }
+    .set-adv[open] > summary h4 span::after { content: " ▾"; }
+    .set-adv-body { display: grid; gap: 8px; padding-top: 8px; }
     .set-sub { display: none; gap: 8px; }
     .set-sub.on { display: grid; }
     .set-test { font-family: var(--font-mono); font-size: 10px; color: var(--ink-dim); min-height: 13px; }
@@ -2751,7 +2756,7 @@
         <aside class="index-rail" id="indexRail">
           <h2 class="rail-head">Index &amp; Atlas</h2>
 
-          <div class="field-group">
+          <div class="field-group" hidden>
             <label for="resourceTypeFilter">Resource Type</label>
             <select id="resourceTypeFilter">
               <option value="">All Resources</option>
@@ -2795,7 +2800,7 @@
           </div>
 
           <button id="resetFilters" class="btn btn-primary" type="button" style="width:100%; justify-content:center;">
-            Reset Index
+            Clear Filters
           </button>
         </aside>
 
@@ -2807,11 +2812,11 @@
                   <circle cx="11" cy="11" r="7"></circle>
                   <path d="M20 20l-3.5-3.5"></path>
                 </svg>
-                <input id="searchInput" type="search" placeholder="Press / to search titles, authors, abstracts, or full PDF chunks..." />
+                <input id="searchInput" type="search" placeholder="Press / to search titles, authors, abstracts, or full PDF text..." />
               </div>
-              <select id="searchModeSelect" style="width:auto;" title="Choose Metadata FTS5 or Full-PDF Hybrid Chunk Search">
-                <option value="metadata">Metadata FTS5</option>
-                <option value="semantic">Semantic PDF Chunks</option>
+              <select id="searchModeSelect" style="width:auto;" title="Search titles, authors &amp; abstracts, or the full text inside PDFs">
+                <option value="metadata">Titles &amp; abstracts</option>
+                <option value="semantic">Full text (PDFs)</option>
               </select>
               <button type="button" class="btn btn-primary" id="openRagBtn">Ask Library</button>
               <button type="button" class="btn studio-mutation" id="openArxivBtn">+ arXiv</button>
@@ -3274,8 +3279,23 @@
               </div></div>
               <div class="set-row"><span>Hands-free</span><label class="atelier-toggle"><input type="checkbox" data-k="hands_free" /><span>always listening for my name</span></label></div>
               <div class="set-row"><span>Wake word</span><input type="text" data-k="wake_word" placeholder="atelier" /></div>
-              <div class="set-row"><span>Website</span><input type="url" data-k="site_url" placeholder="https://sebasnyc.github.io/atelier-of-inquiry/" /></div>
               <p class="set-hint">Hands-free keeps the microphone open and sends each phrase to your Ears provider to listen for the wake word — with a cloud provider, that audio leaves this PC.</p>
+            </div>
+
+            <div class="set-sec">
+              <details class="set-adv">
+                <summary><h4>Advanced <span>hotkeys · check-ins · website</span></h4></summary>
+                <div class="set-adv-body">
+                  <div class="set-row"><span>Orb hotkey</span><input type="text" data-k="hotkey" placeholder="Win+Alt+A" /></div>
+                  <div class="set-row"><span>Screen hotkey</span><input type="text" data-k="screen_hotkey" placeholder="Win+Alt+S" /></div>
+                  <div class="set-row"><span>Morning brief</span><div style="display:flex;gap:8px;align-items:center;"><label class="atelier-toggle"><input type="checkbox" data-k="morning_brief" /><span>at</span></label><input type="text" data-k="brief_time" placeholder="07:30" style="width:72px;" aria-label="Morning brief time" /></div></div>
+                  <div class="set-row"><span>Evening wrap-up</span><div style="display:flex;gap:8px;align-items:center;"><label class="atelier-toggle"><input type="checkbox" data-k="evening_nudge" /><span>nudge at</span></label><input type="text" data-k="wrap_time" placeholder="21:30" style="width:72px;" aria-label="Evening wrap-up time" /></div></div>
+                  <div class="set-row"><span>arXiv watch</span><div style="display:flex;gap:8px;align-items:center;"><label class="atelier-toggle"><input type="checkbox" data-k="arxiv_watch" /><span>check daily at</span></label><input type="text" data-k="arxiv_time" placeholder="06:00" style="width:72px;" aria-label="arXiv watch time" /></div></div>
+                  <div class="set-row"><span>Notifications</span><label class="atelier-toggle"><input type="checkbox" data-k="toasts" /><span>Windows toasts while the orb is hidden</span></label></div>
+                  <div class="set-row"><span>Website</span><input type="url" data-k="site_url" placeholder="https://sebasnyc.github.io/atelier-of-inquiry/" /></div>
+                  <p class="set-hint">Times are 24-hour. Hotkey changes take effect the next time Atelier starts.</p>
+                </div>
+              </details>
             </div>
           </div>
           <div class="drawer-foot"><span class="note" id="atelierSettingsNote">Keys are stored in your system keychain.</span><button type="button" class="btn btn-primary" id="atelierSettingsSave">Save</button></div>
@@ -4654,7 +4674,7 @@
       if (els.subtopicJumpBar) els.subtopicJumpBar.innerHTML = "";
       syncCollapseToggleVisibility();
       if (!hits.length) {
-        els.catalogueRoot.innerHTML = `<div class="empty-state">No matching PDF passages found in the full-text index.</div>`;
+        els.catalogueRoot.innerHTML = `<div class="empty-state">No passages inside the PDFs match that — try “Titles &amp; abstracts”.</div>`;
         return;
       }
       els.catalogueRoot.innerHTML = `
@@ -4975,7 +4995,7 @@
       renderSubtopicJumpBar(byDomain);
 
       if (!state.papers.length) {
-        els.catalogueRoot.innerHTML = `<div class="empty-state">No entries match your selection.</div>`;
+        els.catalogueRoot.innerHTML = `<div class="empty-state">${state.q && state.searchMode !== "semantic" ? "Nothing matches that title or abstract — try “Full text (PDFs)” or clear a filter." : "Nothing matches these filters — clear one above to widen the shelf."}</div>`;
         return;
       }
 
@@ -8956,30 +8976,32 @@
       await initDataSource();
       await loadStats();
       await loadPortfolio();
-      const initVer = await refreshVersionStatus();
+      // the version check shells out to git: never hold the first view behind it
+      refreshVersionStatus().then(initVer => {
+        if (!state.staticMode && initVer && (initVer.ui_sig || initVer.knowledge_hash)) {
+          let notified = false;
+          setInterval(async () => {
+            if (document.hidden) return;
+            const v = await refreshVersionStatus();
+            if (!v) return;
+            const uiChanged = Boolean(v.ui_sig && initVer.ui_sig && v.ui_sig !== initVer.ui_sig);
+            const kbChanged = Boolean(v.knowledge_hash && v.knowledge_hash !== initVer.knowledge_hash);
+            if (kbChanged && !uiChanged) {
+              initVer.knowledge_hash = v.knowledge_hash;
+              await loadStats(true);
+              if (state.archiveRendered) await loadPapers();
+              refreshCompanionPulse();
+              showToast("Library refreshed from the website");
+            } else if ((uiChanged || kbChanged) && !notified) {
+              notified = true;
+              const rb = document.getElementById("reloadUpdateBtn");
+              if (rb) rb.style.display = "inline-flex";
+              showToast("New update synced — click Reload in footer");
+            }
+          }, 45000);
+        }
+      });
       if (!state.staticMode) refreshCompanionPulse();
-      if (!state.staticMode && initVer && (initVer.ui_sig || initVer.knowledge_hash)) {
-        let notified = false;
-        setInterval(async () => {
-          if (document.hidden) return;
-          const v = await refreshVersionStatus();
-          if (!v) return;
-          const uiChanged = Boolean(v.ui_sig && initVer.ui_sig && v.ui_sig !== initVer.ui_sig);
-          const kbChanged = Boolean(v.knowledge_hash && v.knowledge_hash !== initVer.knowledge_hash);
-          if (kbChanged && !uiChanged) {
-            initVer.knowledge_hash = v.knowledge_hash;
-            await loadStats(true);
-            if (state.archiveRendered) await loadPapers();
-            refreshCompanionPulse();
-            showToast(`Knowledge bundle synced (${v.knowledge_hash})`);
-          } else if ((uiChanged || kbChanged) && !notified) {
-            notified = true;
-            const rb = document.getElementById("reloadUpdateBtn");
-            if (rb) rb.style.display = "inline-flex";
-            showToast("New update synced — click Reload in footer");
-          }
-        }, 45000);
-      }
       document.getElementById("hudOpenNotesBtn")?.addEventListener("click", () => switchSection("notes"));
       document.getElementById("hudOpenArchiveBtn")?.addEventListener("click", () => switchSection("archive"));
       document.getElementById("hudOpenFullBtn")?.addEventListener("click", () => switchSection("jarvis"));
