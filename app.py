@@ -749,6 +749,58 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
     screen_hotkey_ok = screen_hotkey.start()
     qapp.aboutToQuit.connect(screen_hotkey.stop)
 
+    # --- r2-presence: presence monitor, Claude Code hook port, Quick Tools wheel (hold Alt+Q) ---
+    try:
+        import atelier_presence
+
+        atelier_presence.ensure_started()
+        _pset = atelier_presence.load_settings()
+        _own_port = int(base_url.rsplit(":", 1)[1])
+        if _pset.get("claude_code"):
+            import atelier_claudecode
+            _st = atelier_claudecode.installed()
+            if _st.get("installed") and _st.get("port") != _own_port:
+                atelier_claudecode.install(_own_port)  # Atelier moved port: point our hooks at it
+        if _pset.get("peek"):
+            QTimer.singleShot(1200, orb.hide)
+    except Exception as exc:
+        _pset = {}
+        print(f"[app] presence: {exc}")
+
+    quick_hotkey = None
+    if os.name == "nt" and _pset.get("quick_tools", True):
+        try:
+            import atelier_pc
+            import atelier_quick
+
+            qctx = atelier_quick.Ctx()
+            qctx.orb_visible = orb.isVisible
+            qctx.peek_on = lambda: bool(atelier_presence.load_settings().get("peek"))
+            qctx.quiet_on = atelier_presence.is_quiet
+            qctx.game_on = lambda: atelier_presence.MON.game.active
+            qctx.gamebar_on = atelier_quick.gamebar_capture_on
+            qctx.send_keys = atelier_quick.send_combo
+            qctx.media_key = lambda name: atelier_pc.t_media(None, name)
+            qctx.set_quiet = lambda on: atelier_presence.set_quiet(on, 60)
+            qctx.hide_orb = orb.hide
+            qctx.show_orb = show_orb
+            qctx.set_peek = atelier_presence.set_peek
+
+            def _break_timer(secs: int, label: str) -> None:
+                with db.get_connection() as conn:
+                    atelier_scheduler.add_timer(conn, secs, label)
+
+            qctx.start_timer = _break_timer
+            q_spec = str(_pset.get("quick_hotkey") or "Alt+Q")
+            wheel = atelier_quick.make_wheel(qctx, lambda vk: bool(ctypes.windll.user32.GetAsyncKeyState(vk) & 0x8000),
+                                             atelier_quick.vk_for(q_spec))
+            quick_hotkey = GlobalHotkey(q_spec, lambda: bridge.call.emit(wheel.open))
+            if quick_hotkey.start():
+                qapp.aboutToQuit.connect(quick_hotkey.stop)
+        except Exception as exc:
+            print(f"[app] quick tools: {exc}")
+    # --- end r2-presence ---
+
     def route(h: str) -> None:
         h = (h or "").strip()
         if h in ORB_HASHES:
