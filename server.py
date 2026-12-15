@@ -1091,8 +1091,12 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                                 detail += " [" + atelier_voice.fish_diagnose() + "]"
                             detail += " — using the browser voice for now"
                         self._send_json({"ok": vp in ("browser", "system"), "detail": f"{vs.get('voice')}: {detail}"})
+                elif target in ("calendar", "mail"):
+                    import atelier_connectors
+
+                    self._send_json(atelier_connectors.test_calendar() if target == "calendar" else atelier_connectors.test_mail())
                 else:
-                    self._send_json({"error": "target must be brain, ears or voice"}, status=400)
+                    self._send_json({"error": "target must be brain, ears, voice, calendar or mail"}, status=400)
             except Exception as exc:
                 self._send_json({"ok": False, "detail": str(exc)[:200]})
             return
