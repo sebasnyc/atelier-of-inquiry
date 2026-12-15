@@ -68,6 +68,13 @@ def _trusted(action: str) -> bool:
     """Confirm-tier actions the user marked "always allow" (settings: trusted_actions). Lock/close never qualify."""
     if action in NEVER_TRUSTED:
         return False
+    try:  # one source of truth: the per-tool Always/Ask/Never levels in atelier_trust (#17)
+        import atelier_trust
+
+        if atelier_trust.decide(action, {}) == "allow" and atelier_trust.level(action) == "always":
+            return True
+    except Exception:
+        pass
     t = _settings().get("trusted_actions")
     return isinstance(t, list) and (action in t or action.removeprefix("pc_") in t)
 
@@ -1500,7 +1507,42 @@ def api_get(path: str, qs: dict[str, list[str]]) -> tuple[Any, int] | None:
     return None
 
 
+def palette_run(conn: sqlite3.Connection, body: dict[str, Any]) -> dict[str, Any]:
+    """POST /api/palette/run {"item": <palette item>, "query": q} from the palette window.
+    Returns {"ok", "ask"} to send text to the chat, or {"ok", "text"} after running a picked app/setting."""
+    item = body.get("item") if isinstance(body.get("item"), dict) else {}
+    run = item.get("run") if isinstance(item.get("run"), dict) else {}
+    q = str(body.get("query") or "")
+    if item.get("id"):
+        record_pick(str(item["id"]), q)
+    kind = run.get("type")
+    if kind == "say":
+        return {"ok": True, "ask": str(run.get("text") or q)}
+    if kind == "template":
+        return {"ok": True, "ask": str(run.get("say") or "").strip() or q}
+    if kind == "confirm":
+        action, params = str(run.get("action") or ""), run.get("params") if isinstance(run.get("params"), dict) else {}
+        if action in NEVER_TRUSTED:  # lock/close always go through chat so they still ask
+            return {"ok": True, "ask": item.get("title") or q}
+        import atelier_tools
+
+        if action in getattr(atelier_tools, "CONFIRMED", {}):
+            res = atelier_tools.execute_confirmed(conn, action, params)
+        else:
+            import jarvis_engine
+
+            res = jarvis_engine.execute_confirmed_action(conn, action, params)
+        txt = res.get("summary") or res.get("message") or res.get("result") if isinstance(res, dict) else res
+        return {"ok": True, "text": str(txt or "Done.")}
+    return {"ok": True, "ask": q} if q else {"ok": False, "error": "nothing to run"}
+
+
 def api_post(conn: sqlite3.Connection, path: str, body: dict[str, Any]) -> tuple[Any, int] | None:
+    if path == "/api/palette/run":
+        try:
+            return palette_run(conn, body), 200
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)[:300]}, 200
     if path == "/api/palette/pick":
         iid = str(body.get("id") or "")
         if not iid:

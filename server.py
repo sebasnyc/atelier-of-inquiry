@@ -1003,7 +1003,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             return
 
         # --- r2-cmds: palette picks, prompt templates, fired-reminder snooze/done/undo ---
-        if self.path in ("/api/palette/pick", "/api/templates", "/api/companion/reminder-action"):
+        if self.path in ("/api/palette/pick", "/api/palette/run", "/api/templates", "/api/companion/reminder-action"):
             import atelier_commands
 
             with db.get_connection() as conn:
