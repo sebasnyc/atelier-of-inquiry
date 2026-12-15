@@ -508,89 +508,72 @@ def _safe_read_workspace_file(rel_path: str) -> str:
         return ""
 
 
-def _detect_tools_and_actions(conn: sqlite3.Connection, message: str) -> dict[str, Any]:
-    low = message.strip().lower()
-    tool_events: list[dict[str, Any]] = []
-    pending_actions: list[dict[str, Any]] = []
-    ui_actions: list[dict[str, Any]] = []
-    direct_reply: str | None = None
+_Q_STOP = frozenset(
+    """a an the and or but if so of to in on at by for with from as is are was were be been being am do does did
+    done have has had having i me my mine myself you your yours we our us he she it its they them their this that
+    these those what which who whom whose when where why how can could would should will shall may might must
+    please tell explain describe give show find search look say says said about some any more most very just
+    really also there here then than too not no yes ok okay hey hi hello yo thanks thank know think want need
+    like get got make made let lets let's into out up down over again still even only own same other each
+    much many such something anything everything one two use using used atelier jarvis remind reminder""".split()
+)
 
-    # 1. Explicit memory / reminder capture
-    m_rem = re.match(r"^(?:remind\s+me\s+(?:to\s+)?|add\s+reminder[:\s]+)(.+)$", message.strip(), re.I)
-    if m_rem:
-        item = add_memory(conn, m_rem.group(1), category="reminder")
-        tool_events.append({"tool": "add_reminder", "status": "ok", "summary": f"Saved reminder #{item['id']}"})
-        direct_reply = f"Reminder logged (#{item['id']}): \"{item['content']}\". I will keep it active in your briefing panel."
+_SMALLTALK_RE = re.compile(
+    r"^\s*(hi|hey|hello|yo|sup|what'?s up|good (morning|afternoon|evening|night)|thanks?( you)?|thank u|ty|ok(ay)?|"
+    r"cool|nice|great|bye|see (you|ya)|how are you( doing)?|who are you|what are you|what can you do|help)\W*\s*$",
+    re.I,
+)
 
-    m_mem = re.match(r"^(?:remember(?:\s+that)?|save\s+memory)[:\s]+(.+)$", message.strip(), re.I)
-    if not direct_reply and m_mem:
-        item = add_memory(conn, m_mem.group(1), category="fact")
-        tool_events.append({"tool": "save_memory", "status": "ok", "summary": f"Saved memory #{item['id']}"})
-        direct_reply = f"Committed to persistent memory (#{item['id']}): \"{item['content']}\"."
+_FOLLOWUP_RE = re.compile(
+    r"^\s*(and|also|what about|how about|why|how so|explain( that| it| more)?|elaborate|go on|more|"
+    r"tell me more|expand|simplify|in simpler terms|eli5|example|give (me )?an example|the (first|second|third|last) one|"
+    r"that|it|this|those)\b",
+    re.I,
+)
 
-    # 2. UI shortcuts
-    if not direct_reply and any(k in low for k in ("daylight ivory", "light mode", "light theme")):
-        ui_actions.append({"type": "set_theme", "value": "ivory"})
-        tool_events.append({"tool": "ui_theme", "status": "ok", "summary": "Switched UI to Daylight Ivory"})
-    elif not direct_reply and any(k in low for k in ("deep plum", "dark mode", "dark theme")):
-        ui_actions.append({"type": "set_theme", "value": "dark"})
-        tool_events.append({"tool": "ui_theme", "status": "ok", "summary": "Switched UI to Deep Plum"})
 
-    m_open = re.search(r"\bopen\s+paper\s+#?(\d+)\b", low)
-    if m_open:
-        pid = int(m_open.group(1))
-        ui_actions.append({"type": "open_paper", "paper_id": pid})
-        tool_events.append({"tool": "open_paper", "status": "ok", "summary": f"Opened Paper #{pid} in Reading Room"})
+def _content_terms(text: str) -> list[str]:
+    words = re.findall(r"[a-z0-9][a-z0-9+#.-]*[a-z0-9+#]|[a-z0-9]", text.lower())
+    return [w for w in words if w not in _Q_STOP and len(w) > 1]
 
-    # 3. Confirmation-gated mutating actions
-    m_arxiv = re.search(r"\b(?:add|ingest|fetch)\s+arxiv\s+([a-z-]+/\d{7}|\d{4}\.\d{4,5})\b", low)
-    if m_arxiv:
-        aid = m_arxiv.group(1)
-        pending_actions.append(
-            {
-                "action": "ingest_arxiv",
-                "label": f"Fetch, download PDF & index arXiv:{aid}",
-                "params": {"arxiv_id": aid, "domain": "RAG", "subtopic": "General"},
-            }
-        )
 
-    m_vault = re.search(r"(?:index|scan|ingest)\s+(?:folder|vault|markdowns?)\s+(?:at\s+)?([\"']?([A-Za-z]:\\[^\"']+|/[^\"']+)[\"']?)", message, re.I)
-    if m_vault:
-        folder = m_vault.group(2).strip()
-        pending_actions.append(
-            {
-                "action": "index_vault_folder",
-                "label": f"Scan & index Markdown/notes folder: {folder}",
-                "params": {"folder": folder},
-            }
-        )
+def _build_retrieval_query(message: str, history: list[dict[str, Any]]) -> str:
+    terms = _content_terms(message)
+    prev_user = [h["content"] for h in history if h["role"] == "user"]
+    is_followup = bool(_FOLLOWUP_RE.match(message)) or not terms
+    if is_followup and prev_user:
+        terms = _content_terms(prev_user[-1])[:10] + terms
+    seen: set[str] = set()
+    out = [t for t in terms if not (t in seen or seen.add(t))]
+    return " ".join(out[:16])
 
-    if any(k in low for k in ("rebuild static", "rebuild public site", "export public site")):
-        pending_actions.append(
-            {
-                "action": "rebuild_static_public",
-                "label": "Rebuild site/ public export (private memory & notes stripped)",
-                "params": {},
-            }
-        )
 
-    # 4. Read-only workspace inspection when code/files mentioned
-    if any(k in low for k in ("workspace files", "repo structure", "list files", "project files")):
-        files = _safe_list_workspace()
-        tool_events.append({"tool": "list_workspace_files", "status": "ok", "summary": f"{len(files)} entries", "data": files})
+def _relevant(hits: list[dict[str, Any]], query: str, *, keep: int, min_overlap: int | None = None) -> list[dict[str, Any]]:
+    q_terms = set(query.split())
+    if not q_terms:
+        return []
+    need = min_overlap if min_overlap is not None else (1 if len(q_terms) <= 2 else 2)
+    out = []
+    for h in hits:
+        body = (h.get("text") or "").lower() + " " + (h.get("title") or "").lower() + " " + (h.get("heading") or "").lower()
+        overlap = sum(1 for t in q_terms if t in body)
+        if overlap >= need:
+            out.append({**h, "_overlap": overlap})
+    out.sort(key=lambda h: (h["_overlap"], h.get("score", 0)), reverse=True)
+    per_src: dict[Any, int] = {}
+    picked = []
+    for h in out:
+        k = h.get("paper_id", h.get("doc_id"))
+        if per_src.get(k, 0) >= 2:
+            continue
+        per_src[k] = per_src.get(k, 0) + 1
+        picked.append(h)
+    return picked[:keep]
 
-    for fname in ("server.py", "db.py", "rag_engine.py", "jarvis_engine.py", "portfolio.json"):
-        if fname in low:
-            snippet = _safe_read_workspace_file(fname)
-            if snippet:
-                tool_events.append({"tool": f"read:{fname}", "status": "ok", "summary": f"Loaded {len(snippet)} chars"})
 
-    return {
-        "tool_events": tool_events,
-        "pending_actions": pending_actions,
-        "ui_actions": ui_actions,
-        "direct_reply": direct_reply,
-    }
+def _clip(text: str, n: int) -> str:
+    t = re.sub(r"\s+", " ", text or "").strip()
+    return t if len(t) <= n else t[:n].rsplit(" ", 1)[0] + "…"
 
 
 def execute_confirmed_action(conn: sqlite3.Connection, action: str, params: dict[str, Any]) -> dict[str, Any]:
@@ -677,138 +660,43 @@ def execute_confirmed_action(conn: sqlite3.Connection, action: str, params: dict
 # ---------------------------------------------------------------------------
 # Streaming Multi-Turn Chat Generator (SSE)
 # ---------------------------------------------------------------------------
+def _offline_answer(message: str, query: str, paper_hits: list[dict[str, Any]], vault_hits: list[dict[str, Any]], lib_n: int, why: str) -> str:
+    if _SMALLTALK_RE.match(message):
+        return (
+            "Hey. My language model isn't running right now, so I can only search, not chat. "
+            f"Ask me about something in your {lib_n}-item library or your notes and I'll pull the most relevant passages, "
+            "or say \"remember …\" / \"remind me to …\".\n\n" + why
+        )
+    if not paper_hits and not vault_hits:
+        return f"I couldn't find anything in your library or notes that matches \"{query or message}\".\n\n" + why
+    q_terms = set(query.split())
+
+    def best_sentence(text: str) -> str:
+        sents = [s for s in re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", text)) if 40 <= len(s) <= 400]
+        if not sents:
+            return _clip(text, 260)
+        return max(sents, key=lambda s: sum(1 for t in q_terms if t in s.lower()))
+
+    lines = [f"Search-only mode — here's what matches \"{query}\":"]
+    for v in vault_hits[:3]:
+        lines.append(f"- **{v['title']}** · {v['heading']} [Vault: {v['rel_path']}]: {best_sentence(v['text'])}")
+    for p in paper_hits[:4]:
+        lines.append(f"- **{p['title']}**, p. {p['page_number']} [Paper #{p['paper_id']}, p. {p['page_number']}]: {best_sentence(p['text'])}")
+    return "\n".join(lines) + "\n\n" + why
+
+
 def stream_chat_events(
     conn: sqlite3.Connection,
     *,
     session_id: int | None,
     message: str,
-    ollama_model: str = "llama3.2",
+    ollama_model: str = "",
     ollama_url: str = "http://127.0.0.1:11434",
 ) -> Iterator[tuple[str, dict[str, Any]]]:
-    sid = ensure_session(conn, session_id, title=message[:60] or "Briefing")
-    append_message(conn, sid, "user", message)
+    """Delegates to the A.T.E.L.I.E.R. companion core (brain/skills chosen in companion settings)."""
+    import atelier_companion
 
-    actions = _detect_tools_and_actions(conn, message)
-    paper_hits = rag_engine.hybrid_search(conn, message, top_k=5)
-    vault_hits = hybrid_search_vault(conn, message, top_k=5)
-    memories = list_memory(conn, status="active")
-    history = get_session_messages(conn, sid)[-10:]
-
-    yield (
-        "meta",
-        {
-            "session_id": sid,
-            "paper_sources": paper_hits,
-            "vault_sources": vault_hits,
-            "tool_events": actions["tool_events"],
-            "pending_actions": actions["pending_actions"],
-            "ui_actions": actions["ui_actions"],
-        },
-    )
-
-    if actions["direct_reply"]:
-        full_reply = actions["direct_reply"]
-        for tok in re.findall(r"\S+\s*", full_reply):
-            yield ("token", {"delta": tok})
-        saved = append_message(
-            conn,
-            sid,
-            "assistant",
-            full_reply,
-            {"mode": "tool", "tool_events": actions["tool_events"]},
-        )
-        yield ("done", {"session_id": sid, "message_id": saved["id"], "mode": "tool"})
-        return
-
-    memory_block = "\n".join(f"- [{m['category']}] {m['content']}" for m in memories[:15]) or "(none recorded yet)"
-    vault_block = "\n\n".join(
-        f"[Vault: {v['rel_path']} · {v['heading']}]\n{v['text']}" for v in vault_hits
-    ) or "(no personal vault markdowns indexed yet)"
-    paper_block = "\n\n".join(
-        f"[Paper #{p['paper_id']} | {p['title']} | p. {p['page_number']}]\n{p['text']}" for p in paper_hits
-    )
-
-    system_prompt = (
-        "You are A.T.E.L.I.E.R. (Autonomous Tool-augmented Engine for Literature, Inference & Experimental Research) "
-        "inside Atelier of Inquiry — a calm, concise, deeply technical local research & personal systems assistant.\n"
-        "Use retrieved Personal Vault passages first when answering about the user's own notes/projects, and cite Papers as [Paper #ID, p. N] or Vault notes as [Vault: path].\n\n"
-        f"Active Memory & Reminders:\n{memory_block}\n\n"
-        f"Personal Markdown Vault Matches:\n{vault_block}\n\n"
-        f"Research Library Matches:\n{paper_block}"
-    )
-
-    ollama_messages = [{"role": "system", "content": system_prompt}]
-    for h in history[:-1]:
-        if h["role"] in ("user", "assistant"):
-            ollama_messages.append({"role": h["role"], "content": h["content"]})
-    ollama_messages.append({"role": "user", "content": message})
-
-    url = ollama_url.rstrip("/") + "/api/chat"
-    payload = json.dumps(
-        {"model": ollama_model, "messages": ollama_messages, "stream": True, "options": {"temperature": 0.25}}
-    ).encode("utf-8")
-    req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
-
-    full_chunks: list[str] = []
-    used_mode = "ollama"
-    try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            for raw_line in resp:
-                line = raw_line.decode("utf-8", errors="ignore").strip()
-                if not line:
-                    continue
-                obj = json.loads(line)
-                delta = (obj.get("message") or {}).get("content") or ""
-                if delta:
-                    full_chunks.append(delta)
-                    yield ("token", {"delta": delta})
-                if obj.get("done"):
-                    break
-    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):
-        used_mode = "hybrid-extractive"
-
-    if not full_chunks:
-        used_mode = "hybrid-extractive"
-        parts: list[str] = []
-        if actions["tool_events"]:
-            tool_lines = "; ".join(f"{t['tool']} ({t['summary']})" for t in actions["tool_events"])
-            parts.append(f"Executed tools: {tool_lines}.")
-        if actions["pending_actions"]:
-            parts.append(f"Prepared {len(actions['pending_actions'])} action(s) awaiting your confirmation below.")
-        if vault_hits:
-            parts.append(
-                "**From Your Personal Vault:**\n"
-                + "\n".join(f"- [Vault: {v['rel_path']} · {v['heading']}]: {v['text'][:240]}..." for v in vault_hits[:3])
-            )
-        if paper_hits:
-            parts.append(
-                "**From Your 101-Paper Archive** *(start Ollama locally with `ollama run " + ollama_model + "` for conversational reasoning)*:\n"
-                + "\n".join(f"- [Paper #{p['paper_id']} · {p['title']}, p. {p['page_number']}]: {p['text'][:240]}..." for p in paper_hits[:4])
-            )
-        if not parts:
-            parts.append(
-                "Ready. You can drop your Markdown notes in the Vault panel, ask me across your 101 PDFs (`Paper` + `Vault`), "
-                "or say `remember ...` / `remind me to ...`."
-            )
-        synthesized = "\n\n".join(parts)
-        for tok in re.findall(r"\S+\s*", synthesized):
-            full_chunks.append(tok)
-            yield ("token", {"delta": tok})
-
-    full_reply = "".join(full_chunks)
-    saved = append_message(
-        conn,
-        sid,
-        "assistant",
-        full_reply,
-        {
-            "mode": used_mode,
-            "paper_sources": paper_hits,
-            "vault_sources": vault_hits,
-            "tool_events": actions["tool_events"],
-        },
-    )
-    yield ("done", {"session_id": sid, "message_id": saved["id"], "mode": used_mode})
+    yield from atelier_companion.stream_turn(conn, session_id, message)
 
 
 # ---------------------------------------------------------------------------

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import os
 import json
 import mimetypes
 import re
@@ -17,6 +18,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+import atelier_brain
+import atelier_companion
+import atelier_voice
 import db
 import jarvis_engine
 import rag_engine
@@ -26,6 +30,54 @@ _SYNC_STARTED = False
 
 STATIC_DIR = db.STATIC_DIR
 PORTFOLIO_PATH = db.PORTFOLIO_PATH
+LOOPBACK = {"127.0.0.1", "localhost", "::1", "[::1]"}
+EXTRA_HOSTS = {h.strip().lower() for h in os.environ.get("ATELIER_ALLOW_HOSTS", "").split(",") if h.strip()}
+DESKTOP_HOOKS: dict[str, Any] = {}
+DESKTOP_ACTIONS = ("size", "drag_zone", "open", "hide", "focus")
+
+
+def _hostname(value: str) -> str:
+    v = (value or "").strip().lower()
+    if v.startswith("["):
+        return v[: v.find("]") + 1] if "]" in v else v
+    return v.rsplit(":", 1)[0] if v.count(":") == 1 else v
+
+
+def _num(v: Any, lo: float, hi: float) -> float | None:
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return min(hi, max(lo, f)) if f == f else None
+
+
+def _desktop_window(body: dict[str, Any]) -> dict[str, Any]:
+    act = str(body.get("action") or "")
+    hook = DESKTOP_HOOKS.get(act)
+    if act not in DESKTOP_ACTIONS or hook is None:
+        return {"ok": False}
+    if act == "size":
+        w, h = _num(body.get("w"), 120, 900), _num(body.get("h"), 120, 1400)
+        if w is None or h is None:
+            return {"ok": False, "error": "w and h required"}
+        args: tuple = (int(w), int(h))
+    elif act == "drag_zone":
+        vals = [_num(body.get(k), 0, 2000) for k in ("x", "y", "w", "h")]
+        if None in vals:
+            return {"ok": False, "error": "x, y, w, h required"}
+        args = tuple(int(v) for v in vals)
+    elif act == "open":
+        h = str(body.get("hash") or "#archive").strip()
+        if not re.fullmatch(r"#[A-Za-z0-9_/\-]{1,64}", h):
+            return {"ok": False, "error": "bad hash"}
+        args = (h,)
+    else:
+        args = ()
+    try:
+        hook(*args)
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:160]}
+    return {"ok": True}
 
 
 class PaperDBHandler(BaseHTTPRequestHandler):
@@ -75,12 +127,35 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
-        if path.suffix.lower() in (".html", ".json", ".webmanifest"):
+        if path.suffix.lower() in (".html", ".json", ".webmanifest", ".js"):
             self.send_header("Cache-Control", "no-store")
         if inline_name:
             self.send_header("Content-Disposition", f'inline; filename="{inline_name}"')
         self.end_headers()
         self._write_all(data)
+
+    def _guard(self) -> bool:
+        """Loopback-only API: block DNS rebinding, cross-site requests and non-JSON writes."""
+        allowed = LOOPBACK | EXTRA_HOSTS
+        if _hostname(self.headers.get("Host", "")) not in allowed:
+            self._send_json({"error": "Forbidden host"}, status=403)
+            return False
+        origin = (self.headers.get("Origin") or "").strip()
+        if origin:
+            u = urllib.parse.urlsplit(origin)
+            if origin == "null" or u.scheme not in ("http", "https") or _hostname(u.netloc) not in allowed:
+                self._send_json({"error": "Forbidden origin"}, status=403)
+                return False
+        if self.command in ("POST", "PUT", "PATCH", "DELETE"):
+            if (self.headers.get("Sec-Fetch-Site") or "").lower() == "cross-site":
+                self._send_json({"error": "Forbidden cross-site request"}, status=403)
+                return False
+            if int(self.headers.get("Content-Length") or 0) > 0:
+                ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                if ctype != "application/json":
+                    self._send_json({"error": "Content-Type must be application/json"}, status=415)
+                    return False
+        return True
 
     def _read_json_body(self) -> dict[str, Any]:
         length = int(self.headers.get("Content-Length", "0"))
@@ -90,12 +165,22 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         return json.loads(raw.decode("utf-8"))
 
     def do_GET(self) -> None:
+        if not self._guard():
+            return
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         qs = urllib.parse.parse_qs(parsed.query)
 
         if path == "/" or path == "/index.html":
             self._send_file(STATIC_DIR / "index.html", "text/html; charset=utf-8")
+            return
+
+        if path in ("/atelier_orb.js", "/atelier_ferro.js"):
+            self._send_file(STATIC_DIR / path.lstrip("/"), "application/javascript; charset=utf-8")
+            return
+
+        if path in ("/orb", "/orb.html"):
+            self._send_file(STATIC_DIR / "orb.html", "text/html; charset=utf-8")
             return
 
         if path == "/manifest.json":
@@ -308,6 +393,14 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json(updater.get_app_version())
             return
 
+        if path == "/api/companion/ambient":
+            self._send_json(atelier_companion.ambient())
+            return
+
+        if path == "/api/companion/settings":
+            self._send_json({**atelier_brain.load_settings(), "system_voices": atelier_voice.list_system_voices()})
+            return
+
         if path == "/api/companion/briefing":
             ver = updater.get_app_version()
             with db.get_connection() as conn:
@@ -383,6 +476,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         self.send_error(HTTPStatus.NOT_FOUND, "Endpoint not found")
 
     def do_PATCH(self) -> None:
+        if not self._guard():
+            return
         m_mem = re.match(r"^/api/jarvis/memory/(\d+)$", self.path)
         if m_mem:
             try:
@@ -441,6 +536,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         self._send_json(updated)
 
     def do_DELETE(self) -> None:
+        if not self._guard():
+            return
         m_mem = re.match(r"^/api/jarvis/memory/(\d+)$", self.path)
         if m_mem:
             with db.get_connection() as conn:
@@ -456,10 +553,16 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         self._send_json({"error": "Not found"}, status=404)
 
     def do_POST(self) -> None:
+        if not self._guard():
+            return
         try:
             body = self._read_json_body()
         except json.JSONDecodeError:
             self._send_json({"error": "Invalid JSON"}, status=400)
+            return
+
+        if self.path == "/api/desktop/window":
+            self._send_json(_desktop_window(body if isinstance(body, dict) else {}))
             return
 
         if self.path == "/api/app/update":
@@ -511,7 +614,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                 self._send_json({"error": "message is required"}, status=400)
                 return
             session_id = body.get("session_id")
-            ollama_model = (body.get("ollama_model") or "llama3.2").strip()
+            ollama_model = (body.get("ollama_model") or "").strip()
             ollama_url = (body.get("ollama_url") or "http://127.0.0.1:11434").strip()
 
             self.send_response(HTTPStatus.OK)
@@ -611,13 +714,76 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             if not b64:
                 self._send_json({"error": "audio_base64 is required"}, status=400)
                 return
+            head, _, data = b64.partition(",") if b64.startswith("data:") else ("", "", b64)
+            mime = (body.get("mime") or (head[5:].split(";")[0] if head else "") or "audio/webm").strip()
             try:
-                raw_audio = base64.b64decode(b64.split(",")[-1])
+                raw_audio = base64.b64decode(data)
             except Exception:
                 self._send_json({"error": "Invalid base64 audio"}, status=400)
                 return
-            res = jarvis_engine.transcribe_audio_bytes(raw_audio, suffix=body.get("suffix") or ".webm")
-            self._send_json(res)
+            if len(raw_audio) > 25 * 1024 * 1024:
+                self._send_json({"error": "Audio clip too large"}, status=413)
+                return
+            self._send_json(atelier_voice.transcribe(raw_audio, suffix=body.get("suffix") or ".webm", mime=mime))
+            return
+
+        if self.path == "/api/companion/settings":
+            try:
+                self._send_json(atelier_brain.save_settings(body if isinstance(body, dict) else {}))
+            except ValueError as exc:
+                self._send_json({"error": str(exc)}, status=400)
+            return
+
+        if self.path == "/api/companion/tts":
+            text = str(body.get("text") or "").strip()
+            if not text:
+                self._send_json({"error": "text is required"}, status=400)
+                return
+            out = atelier_voice.synthesize(text[:4000])
+            if not out:
+                self.send_response(HTTPStatus.NO_CONTENT)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            audio, mime = out
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", mime)
+            self.send_header("Content-Length", str(len(audio)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self._write_all(audio)
+            return
+
+        if self.path == "/api/companion/test":
+            target = str(body.get("target") or "")
+            try:
+                if target == "brain":
+                    st = atelier_brain.brain_status()
+                    if not st.get("online"):
+                        self._send_json({"ok": False, "detail": st.get("detail") or f"{st.get('label')} is not reachable"})
+                        return
+                    reply = atelier_brain.complete(
+                        [{"role": "system", "content": "Reply with one short sentence."},
+                         {"role": "user", "content": "Say hello as A.T.E.L.I.E.R. in under ten words."}],
+                        max_tokens=40,
+                    )
+                    self._send_json({"ok": bool(reply.strip()), "detail": f"{st.get('label')}: {reply.strip()[:160]}"})
+                elif target == "ears":
+                    vs = atelier_voice.voice_status()
+                    self._send_json({"ok": bool(vs.get("ears_ready")), "detail": vs.get("ears") + ("" if vs.get("ears_ready") else " — not ready (install faster-whisper, add a key, or pick another option)")})
+                elif target == "voice":
+                    vs = atelier_voice.voice_status()
+                    out = atelier_voice.synthesize("A.T.E.L.I.E.R. is ready.")
+                    if out:
+                        self._send_json({"ok": True, "detail": f"{vs.get('voice')}: {len(out[0]) // 1024} KB {out[1]}"})
+                    else:
+                        vp = atelier_brain.load_settings().get("voice_provider")
+                        detail = "voice is off" if vp == "off" else "no server audio; the app will use the browser voice"
+                        self._send_json({"ok": vp in ("browser", "system"), "detail": f"{vs.get('voice')}: {detail}"})
+                else:
+                    self._send_json({"error": "target must be brain, ears or voice"}, status=400)
+            except Exception as exc:
+                self._send_json({"ok": False, "detail": str(exc)[:200]})
             return
 
         if self.path == "/api/rag/ask":
@@ -733,6 +899,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         self._send_json(paper, status=201)
 
     def do_PUT(self) -> None:
+        if not self._guard():
+            return
         if self.path == "/api/vault/note":
             try:
                 body = self._read_json_body()

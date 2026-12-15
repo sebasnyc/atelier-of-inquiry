@@ -170,13 +170,42 @@ def _bring_hwnd_front(hwnd: int) -> None:
         pass
 
 
+ORB_SIZE = (270, 340)
+ORB_HASHES = ("", "#", "#companion", "#orb")
+
+
+def clamp_rect(x: int, y: int, w: int, h: int, work: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
+    wx, wy, ww, wh = work
+    w, h = min(w, ww), min(h, wh)
+    return max(wx, min(x, wx + ww - w)), max(wy, min(y, wy + wh - h)), w, h
+
+
+def anchored_rect(cur: tuple[int, int, int, int], w: int, h: int, work: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
+    """Resize keeping the bottom edge and horizontal centre fixed (the orb stays put), then clamp."""
+    x, y, cw, ch = cur
+    return clamp_rect(round(x + cw / 2 - w / 2), y + ch - h, w, h, work)
+
+
+def rect_from_anchor(cx: int, bottom: int, w: int, h: int, work: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
+    return clamp_rect(round(cx - w / 2), bottom - h, w, h, work)
+
+
+def default_orb_rect(w: int, h: int, work: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
+    wx, wy, ww, wh = work
+    return clamp_rect(wx + ww - w - 24, wy + wh - h - 8, w, h, work)
+
+
+def in_zone(x: float, y: float, zone: tuple[int, int, int, int] | None) -> bool:
+    return bool(zone) and zone[0] <= x < zone[0] + zone[2] and zone[1] <= y < zone[1] + zone[3]
+
+
 def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no_auto_update: bool) -> int:
-    from PySide6.QtCore import Qt, QUrl, QTimer
-    from PySide6.QtGui import QAction, QColor, QIcon
+    from PySide6.QtCore import QEvent, QObject, QPoint, QSettings, Qt, QTimer, QUrl, Signal
+    from PySide6.QtGui import QAction, QColor, QGuiApplication, QIcon
     from PySide6.QtNetwork import QLocalServer
     from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile
     from PySide6.QtWebEngineWidgets import QWebEngineView
-    from PySide6.QtWidgets import QApplication, QMainWindow, QMenu, QMessageBox, QSystemTrayIcon
+    from PySide6.QtWidgets import QApplication, QMainWindow, QMenu, QMessageBox, QSystemTrayIcon, QVBoxLayout, QWidget
 
     if os.name == "nt":
         try:
@@ -188,7 +217,7 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
     qapp.setApplicationName("ATELIER")
     qapp.setApplicationDisplayName("A.T.E.L.I.E.R.")
     qapp.setOrganizationName("AtelierOfInquiry")
-    qapp.setQuitOnLastWindowClosed(bool(no_tray))
+    qapp.setQuitOnLastWindowClosed(False)
 
     app_icon = QIcon(str(ICON_PATH)) if ICON_PATH.is_file() else QIcon()
     if not app_icon.isNull():
@@ -200,8 +229,37 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
     web_profile.setPersistentStoragePath(str(profile_path))
     web_profile.setCachePath(str(profile_path / "cache"))
     web_profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.DiskHttpCache)
+    try:
+        from PySide6.QtWebEngineCore import QWebEngineSettings
+        web_profile.settings().setAttribute(QWebEngineSettings.WebAttribute.PlaybackRequiresUserGesture, False)
+    except Exception:
+        pass
+
+    try:
+        from PySide6.QtWebEngineCore import QWebEnginePermission
+    except ImportError:
+        QWebEnginePermission = None
+
+    def _loopback(url: QUrl) -> bool:
+        return url.scheme() in ("http", "https") and (url.host() or "").lower().strip("[]") in ("127.0.0.1", "localhost", "::1")
 
     class _AtelierPage(QWebEnginePage):
+        def __init__(self, *a) -> None:
+            super().__init__(*a)
+            if QWebEnginePermission is not None and hasattr(self, "permissionRequested"):
+                self.permissionRequested.connect(self._on_permission)
+            else:
+                self.featurePermissionRequested.connect(self._on_feature)
+
+        def _on_permission(self, perm) -> None:
+            ok = perm.permissionType() == QWebEnginePermission.PermissionType.MediaAudioCapture and _loopback(perm.origin())
+            perm.grant() if ok else perm.deny()
+
+        def _on_feature(self, origin: QUrl, feature) -> None:
+            ok = feature == QWebEnginePage.Feature.MediaAudioCapture and _loopback(origin)
+            pol = QWebEnginePage.PermissionPolicy
+            self.setFeaturePermission(origin, feature, pol.PermissionGrantedByUser if ok else pol.PermissionDeniedByUser)
+
         def acceptNavigationRequest(self, url: QUrl, nav_type, is_main_frame: bool) -> bool:
             if is_main_frame and url.scheme() in ("http", "https"):
                 host = (url.host() or "").lower()
@@ -228,13 +286,16 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
             self.view.setPage(_AtelierPage(web_profile, self.view))
             self.view.page().setBackgroundColor(QColor("#0a0810"))
             self.setCentralWidget(self.view)
-            self.open_hash(initial_hash, reposition=True)
 
         def showEvent(self, event) -> None:
             super().showEvent(event)
             _set_dark_titlebar(int(self.winId()))
 
         def closeEvent(self, event) -> None:
+            if not self._force_quit and orb is not None:
+                event.ignore()
+                self.hide()
+                return
             if not self._force_quit and not no_tray and tray is not None and tray.isVisible():
                 event.ignore()
                 self.hide()
@@ -249,12 +310,12 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
 
         def open_hash(self, target_hash: str, *, reposition: bool = False) -> None:
             h = target_hash if target_hash.startswith("#") else f"#{target_hash}"
-            is_hud = h.startswith("#companion")
+            is_hud = h == "#companion"
             avail = qapp.primaryScreen().availableGeometry() if qapp.primaryScreen() else None
             if reposition and avail is not None:
                 if is_hud:
-                    w = 485
-                    ht = min(860, max(640, avail.height() - 48))
+                    w = 520 if avail.width() >= 1600 else 485
+                    ht = min(940, max(640, avail.height() - 48))
                     x = max(avail.left() + 12, avail.right() - w - 18)
                     y = avail.top() + max(12, (avail.height() - ht) // 2)
                     self.resize(w, ht)
@@ -286,8 +347,164 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
             self.show()
             _set_dark_titlebar(int(self.winId()))
 
+    def _work(pt: QPoint | None = None) -> tuple[int, int, int, int]:
+        scr = (QGuiApplication.screenAt(pt) if pt is not None else None) or qapp.primaryScreen()
+        g = scr.availableGeometry()
+        return g.x(), g.y(), g.width(), g.height()
+
+    class _Bridge(QObject):
+        call = Signal(object)
+
+    bridge = _Bridge()
+    bridge.call.connect(lambda fn: fn())
+
+    class OrbWindow(QWidget):
+        """Seneca-style free-floating companion: frameless, transparent, always on top, draggable."""
+
+        def __init__(self) -> None:
+            super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
+            self.setWindowTitle("A.T.E.L.I.E.R.")
+            self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+            self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+            if not app_icon.isNull():
+                self.setWindowIcon(app_icon)
+            self.zone: tuple[int, int, int, int] | None = None
+            self._press: QPoint | None = None
+            self._filtered: set[int] = set()
+            self._store = QSettings("AtelierOfInquiry", "ATELIER")
+            lay = QVBoxLayout(self)
+            lay.setContentsMargins(0, 0, 0, 0)
+            self.view = QWebEngineView(self)
+            self.view.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+            self.view.setStyleSheet("background: transparent;")
+            self.view.setPage(_AtelierPage(web_profile, self.view))
+            self.view.page().setBackgroundColor(QColor(0, 0, 0, 0))
+            self.view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+            self.view.customContextMenuRequested.connect(lambda p: orb_menu.popup(self.view.mapToGlobal(p)))
+            self.view.loadFinished.connect(lambda _ok: self._hook_input())
+            lay.addWidget(self.view)
+            self._save_timer = QTimer(self, singleShot=True, interval=400)
+            self._save_timer.timeout.connect(self._save_pos)
+            self._place()
+            self.view.setUrl(QUrl(f"{base_url}/orb"))
+
+        def _place(self) -> None:
+            w, h = ORB_SIZE
+            cx, bottom = self._store.value("orb/cx"), self._store.value("orb/bottom")
+            try:
+                r = rect_from_anchor(int(cx), int(bottom), w, h, _work(QPoint(int(cx), int(bottom) - 1)))
+            except (TypeError, ValueError):
+                r = default_orb_rect(w, h, _work())
+            self.setGeometry(*r)
+
+        def _save_pos(self) -> None:
+            g = self.geometry()
+            self._store.setValue("orb/cx", g.x() + g.width() // 2)
+            self._store.setValue("orb/bottom", g.y() + g.height())
+
+        def moveEvent(self, event) -> None:
+            super().moveEvent(event)
+            self._save_timer.start()
+
+        def clamp(self) -> None:
+            g = self.geometry()
+            self.setGeometry(*clamp_rect(g.x(), g.y(), g.width(), g.height(), _work(g.center())))
+
+        def set_size(self, w: int, h: int) -> None:
+            g = self.geometry()
+            self.setGeometry(*anchored_rect((g.x(), g.y(), g.width(), g.height()), w, h, _work(g.center())))
+
+        def set_zone(self, x: int, y: int, w: int, h: int) -> None:
+            self.zone = (x, y, w, h)
+
+        def focus_input(self) -> None:
+            self.show()
+            self.raise_()
+            self.activateWindow()
+            _bring_hwnd_front(int(self.winId()))
+            self.view.setFocus()
+
+        def _hook_input(self) -> None:
+            for w in [self.view.focusProxy(), *self.view.findChildren(QWidget)]:
+                if w is not None and id(w) not in self._filtered:
+                    self._filtered.add(id(w))
+                    w.installEventFilter(self)
+
+        def eventFilter(self, obj, ev) -> bool:
+            t = ev.type()
+            if t == QEvent.Type.MouseButtonPress and ev.button() == Qt.MouseButton.LeftButton:
+                p = ev.position()
+                self._press = ev.globalPosition().toPoint() if in_zone(p.x(), p.y(), self.zone) else None
+            elif t == QEvent.Type.MouseMove and self._press is not None and ev.buttons() & Qt.MouseButton.LeftButton:
+                if (ev.globalPosition().toPoint() - self._press).manhattanLength() > 5:
+                    self._press = None
+                    h = self.windowHandle()
+                    if h is not None and h.startSystemMove():
+                        return True
+            elif t == QEvent.Type.MouseButtonRelease:
+                self._press = None
+            return False
+
+        def toggle(self) -> None:
+            if self.isVisible():
+                self.hide()
+            else:
+                self.show()
+                self.raise_()
+
+    main_win: AtelierWindow | None = None
+
+    def open_main(h: str, *, reposition: bool | None = None) -> None:
+        nonlocal main_win
+        fresh = main_win is None
+        if fresh:
+            main_win = AtelierWindow()
+        rp = (fresh or not main_win.isVisible()) if reposition is None else reposition
+        main_win.open_hash(h, reposition=rp)
+
+    def show_orb() -> None:
+        orb.show()
+        orb.raise_()
+        orb.clamp()
+
+    def quit_app() -> None:
+        if main_win is not None:
+            main_win._force_quit = True
+        if tray is not None:
+            tray.hide()
+        qapp.quit()
+
     tray: QSystemTrayIcon | None = None
-    win = AtelierWindow()
+    orb = OrbWindow()
+    orb_menu = QMenu()
+    for label, fn in (
+        ("Open Atelier", lambda: open_main("#archive")),
+        ("Settings", lambda: open_main("#companion/settings")),
+        ("Hide orb", orb.hide),
+        ("Quit A.T.E.L.I.E.R.", quit_app),
+    ):
+        orb_menu.addAction(label).triggered.connect(fn)
+
+    def _queued(fn):
+        return lambda *a: bridge.call.emit(lambda: fn(*a))
+
+    server.DESKTOP_HOOKS.update(
+        size=_queued(orb.set_size),
+        drag_zone=_queued(orb.set_zone),
+        open=_queued(lambda h: open_main(h)),
+        hide=_queued(orb.hide),
+        focus=_queued(orb.focus_input),
+    )
+    qapp.screenAdded.connect(lambda *_: QTimer.singleShot(0, orb.clamp))
+    qapp.screenRemoved.connect(lambda *_: QTimer.singleShot(0, orb.clamp))
+    qapp.aboutToQuit.connect(server.DESKTOP_HOOKS.clear)
+
+    def route(h: str) -> None:
+        h = (h or "").strip()
+        if h in ORB_HASHES:
+            show_orb()
+        else:
+            open_main(h)
 
     # Single-instance IPC listener
     ipc = QLocalServer(qapp)
@@ -301,38 +518,14 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
                 if conn.waitForReadyRead(200):
                     msg = bytes(conn.readAll()).decode("utf-8", errors="ignore").strip()
                     if msg.startswith("OPEN:"):
-                        h = msg.split(":", 1)[1].strip() or "#companion"
-                        win.open_hash(h, reposition=(h == "#companion" and not win.isVisible()))
+                        route(msg.split(":", 1)[1])
                 conn.disconnectFromServer()
         ipc.newConnection.connect(_on_ipc)
 
     if not no_tray and QSystemTrayIcon.isSystemTrayAvailable():
         tray = QSystemTrayIcon(app_icon, qapp)
-        tray.setToolTip(f"A.T.E.L.I.E.R. v{version.__version__} — Desktop Companion & Vault")
+        tray.setToolTip(f"A.T.E.L.I.E.R. v{version.__version__} — click to show or hide the orb")
         menu = QMenu()
-
-        a_hud = QAction("Open Companion HUD", menu)
-        a_notes = QAction("Open Obsidian Notes Studio", menu)
-        a_daily = QAction("Open Today's Daily Note", menu)
-        a_clip = QAction("Capture Clipboard to Daily Note", menu)
-        a_lib = QAction("Open Research Library (433 Titles)", menu)
-        a_uni = QAction("Open Grand Knowledge Universe", menu)
-        a_web = QAction("Open Live Website", menu)
-        a_folder = QAction("Open Local Vault Folder", menu)
-        a_top = QAction("Pin Window Always on Top", menu)
-        a_top.setCheckable(True)
-        a_shortcut = QAction("Create Desktop Shortcut", menu)
-        a_sync = QAction("Sync Website & App Updates", menu)
-        a_quit = QAction("Quit A.T.E.L.I.E.R.", menu)
-
-        a_hud.triggered.connect(lambda: win.open_hash("#companion", reposition=True))
-        a_notes.triggered.connect(lambda: win.open_hash("#notes", reposition=True))
-        a_daily.triggered.connect(lambda: win.open_hash("#daily", reposition=True))
-        a_lib.triggered.connect(lambda: win.open_hash("#archive", reposition=True))
-        a_uni.triggered.connect(lambda: win.open_hash("#graph", reposition=True))
-        a_web.triggered.connect(lambda: webbrowser.open("https://atelier-of-inquiry.vercel.app/"))
-        a_folder.triggered.connect(lambda: (db.VAULT_DIR.mkdir(parents=True, exist_ok=True), os.startfile(str(db.VAULT_DIR)) if os.name == "nt" else None))
-        a_top.toggled.connect(win.toggle_on_top)
 
         def _capture_clipboard() -> None:
             txt = qapp.clipboard().text().strip()
@@ -347,7 +540,7 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
                     headers={"Content-Type": "application/json"},
                     method="POST",
                 )
-                with urllib.request.urlopen(req, timeout=8) as r:
+                with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=8) as r:
                     res = json.loads(r.read().decode("utf-8"))
                 tray.showMessage("Daily Note Updated", f"Appended clip to {res.get('rel_path', 'Daily Note')}.", app_icon, 3000)
             except Exception as exc:
@@ -377,37 +570,50 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
                 lnk = install_desktop_shortcut()
                 tray.showMessage("Desktop Shortcut", f"Created {lnk.name}", app_icon, 3000)
             except Exception as exc:
-                QMessageBox.warning(win, "Shortcut Error", str(exc))
+                QMessageBox.warning(main_win, "Shortcut Error", str(exc))
 
-        def _quit_app() -> None:
-            win._force_quit = True
-            tray.hide()
-            qapp.quit()
+        def _pin(checked: bool) -> None:
+            if main_win is None:
+                open_main("#archive")
+            main_win.toggle_on_top(checked)
 
-        a_clip.triggered.connect(_capture_clipboard)
-        a_sync.triggered.connect(_run_update_check)
-        a_shortcut.triggered.connect(_make_shortcut)
-        a_quit.triggered.connect(_quit_app)
-
-        menu.addAction(a_hud)
-        menu.addAction(a_notes)
-        menu.addAction(a_daily)
-        menu.addAction(a_clip)
+        a_orb = QAction("Show / Hide Orb", menu)
+        a_orb.triggered.connect(orb.toggle)
+        menu.addAction(a_orb)
         menu.addSeparator()
-        menu.addAction(a_lib)
-        menu.addAction(a_uni)
-        menu.addAction(a_web)
-        menu.addAction(a_folder)
+        for label, h in (
+            ("Open Atelier (Library)", "#archive"),
+            ("Concept Map", "#graph"),
+            ("Notes", "#notes"),
+            ("Today's Note", "#daily"),
+            ("Website", "#room/website"),
+            ("Companion Panel (docked)", "#companion"),
+            ("Settings — Brain · Ears · Voice", "#companion/settings"),
+        ):
+            menu.addAction(label).triggered.connect(lambda _=False, h=h: open_main(h, reposition=True if h == "#companion" else None))
         menu.addSeparator()
-        menu.addAction(a_top)
-        menu.addAction(a_shortcut)
-        menu.addAction(a_sync)
-        menu.addSeparator()
-        menu.addAction(a_quit)
-        tray.setContextMenu(menu)
-        tray.activated.connect(
-            lambda reason: win.open_hash("#companion") if reason in (QSystemTrayIcon.ActivationReason.DoubleClick, QSystemTrayIcon.ActivationReason.Trigger) else None
+        menu.addAction("Capture Clipboard to Daily Note").triggered.connect(_capture_clipboard)
+        menu.addAction("Open Local Notes Folder").triggered.connect(
+            lambda: (db.VAULT_DIR.mkdir(parents=True, exist_ok=True), os.startfile(str(db.VAULT_DIR)) if os.name == "nt" else None)
         )
+        menu.addSeparator()
+        a_top = QAction("Pin Main Window on Top", menu)
+        a_top.setCheckable(True)
+        a_top.toggled.connect(_pin)
+        menu.addAction(a_top)
+        menu.addAction("Create Desktop Shortcut").triggered.connect(_make_shortcut)
+        menu.addAction("Sync Website & App Updates").triggered.connect(_run_update_check)
+        menu.addSeparator()
+        menu.addAction("Quit A.T.E.L.I.E.R.").triggered.connect(quit_app)
+        tray.setContextMenu(menu)
+
+        def _activated(reason) -> None:
+            if reason == QSystemTrayIcon.ActivationReason.Trigger:
+                orb.toggle()
+            elif reason == QSystemTrayIcon.ActivationReason.DoubleClick:
+                open_main("#archive")
+
+        tray.activated.connect(_activated)
         tray.show()
 
     # Background startup sync so UI window opens instantaneously
@@ -416,14 +622,16 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
             try:
                 upd = updater.check_and_pull_update(apply=True, timeout=10)
                 if upd.get("needs_reload"):
-                    QTimer.singleShot(0, qapp, lambda: win.view.reload())
+                    QTimer.singleShot(0, qapp, lambda: [v.reload() for v in (orb.view, main_win.view if main_win else None) if v])
             except Exception:
                 pass
         threading.Thread(target=_startup_sync, daemon=True).start()
 
-    win.show()
-    _bring_hwnd_front(int(win.winId()))
-    QTimer.singleShot(250, lambda: _bring_hwnd_front(int(win.winId())))
+    route(initial_hash)
+    if initial_hash.strip() not in ORB_HASHES:
+        show_orb()
+    if main_win is not None:
+        QTimer.singleShot(250, lambda: _bring_hwnd_front(int(main_win.winId())))
     return qapp.exec()
 
 
@@ -431,7 +639,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Launch A.T.E.L.I.E.R. Desktop Companion & Research Library.")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--hash", default="#companion", help="Initial view (#companion, #notes, #daily, #archive, #graph)")
+    parser.add_argument("--hash", default="#companion", help="Initial view: #companion (floating orb), #archive, #graph, #notes, #daily, #room/<name>")
     parser.add_argument("--no-tray", action="store_true", help="Open window without tray icon")
     parser.add_argument("--no-auto-update", action="store_true", help="Skip startup update check")
     parser.add_argument("--safe-mode", action="store_true", help="Launch offline without network sync")
