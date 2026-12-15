@@ -9403,7 +9403,7 @@
       const WK = window.AtelierWake ? window.AtelierWake.create() : null;
       const wakeGate = () => !!(WK && WK.active() && S.handsFree && !S.win && S.ears !== "browser" && S.ears !== "off");
       // live voice: speak as it thinks, talk over it, spoken yes (static/atelier_speech.js)
-      const SP = window.AtelierSpeech, BG = SP ? SP.barge() : null;
+      const SP = window.AtelierSpeech, BG = SP ? SP.barge() : null, EARS = SP && SP.ears ? SP.ears() : null;
       let Q = null;
       Object.assign(S, { turn: 0, busy: false, silenced: -1, chatCtl: null, fd: null, stream: false, gotToken: false, acts: [],
         pendingConfirm: null, nowSaying: "", bargeOn: true, bargeBusy: false });
@@ -9769,14 +9769,16 @@
         S.level = rms;
         const pcm = downsample(data, sr);
         const frameMs = (data.length / sr) * 1000;
+        if (EARS && !S.playing) S.vad.floor = EARS.learn(rms, frameMs);
         S.preroll.push(pcm); S.prerollLen += pcm.length;
         while (S.prerollLen > TARGET_SR * 0.45 && S.preroll.length > 1) S.prerollLen -= S.preroll.shift().length;
         const cap = S.capture;
         if (cap) {
           cap.chunks.push(pcm); cap.len += pcm.length;
           if (cap.probe && !cap.wakeP && cap.len >= WK.samples()) WK.probe(cap).then(d => { if (S.capture === cap && d.hit === true) { cap.woke = true; setMode("listening"); } });
-          const thr = Math.max(0.012, S.vad.floor * 3.2, cap.barge && BG ? BG.echo(outRms()) * 2 : 0);
-          if (rms > thr) { cap.voiced += frameMs; cap.quiet = 0; } else cap.quiet += frameMs;
+          const echo = cap.barge && BG ? BG.echo(outRms()) * 2 : 0;
+          const on = EARS ? EARS.voiced(rms, echo) : rms > Math.max(0.012, S.vad.floor * 3.2, echo);
+          if (on) { cap.voiced += frameMs; cap.quiet = 0; } else cap.quiet += frameMs;
           const secs = cap.len / TARGET_SR;
           if (cap.barge) {
             if ((cap.voiced > 300 && cap.quiet > 800) || secs > 12) finishCapture();
@@ -9797,13 +9799,13 @@
           return;
         }
         if (!S.handsFree || S.transcribing || S.wakeBusy || S.mode === "thinking" || S.mode === "speaking") { S.vad.hot = 0; return; }
-        const thr = Math.max(0.014, S.vad.floor * 3.4);
+        const thr = EARS ? EARS.startThr() : Math.max(0.014, S.vad.floor * 3.4);
         if (rms > thr) {
           S.vad.hot += frameMs;
           if (S.vad.hot >= 90) { S.vad.hot = 0; startCapture({ ptt: false, auto: false, fromVad: true, probe: wakeGate() }); }
         } else {
           S.vad.hot = 0;
-          S.vad.floor = S.vad.floor * 0.97 + rms * 0.03;
+          if (!EARS) S.vad.floor = S.vad.floor * 0.97 + rms * 0.03;
         }
       }
       function wav(chunks, len) {
@@ -9826,6 +9828,7 @@
         try { await ensureMic(); } catch (e) { toast(atelierMicErr(e)); setMode("rest"); return; }
         const pre = opts.fromVad ? S.preroll.slice() : [];
         S.capture = { ...opts, chunks: pre, len: pre.reduce((a, c) => a + c.length, 0), voiced: opts.fromVad ? 120 : 0, quiet: 0 };
+        if (EARS) EARS.begin();
         if (!opts.fromVad) chime("wake");
         if (!opts.probe) setMode("listening"); // a wake probe stays quiet until the wake word is heard
       }
@@ -9844,7 +9847,7 @@
         } catch (e) { return { text: "", err: e.message }; }
       }
       function startBarge() {
-        BG.reset(); duck(true);
+        BG.reset(); duck(true); if (EARS) EARS.begin();
         const pre = S.preroll.slice();
         S.capture = { ptt: false, auto: false, fromVad: true, barge: true, chunks: pre, len: pre.reduce((a, c) => a + c.length, 0), voiced: 120, quiet: 0 };
       }
@@ -10306,7 +10309,7 @@
           }
         } else if (!S.capture) releaseMic();
         S.handsFree = on; if (cb) cb.checked = on; lsSet("handsFree", on);
-        if (on) S.vad.floor = 0.006;
+        if (on) { S.vad.floor = 0.006; if (EARS) EARS.reset(); }
         if (S.mode === "rest") setMode("rest");
         if (persist) saveSettings({ hands_free: on });
       }

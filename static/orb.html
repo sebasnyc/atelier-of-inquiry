@@ -293,6 +293,7 @@
   };
   const SP = window.AtelierSpeech;
   const BG = SP ? SP.barge() : null;
+  const EARS = SP && SP.ears ? SP.ears() : null;
   let Q = null; // speech queue, set up with the audio helpers below
   let ctx = null, cw = 0, ch = 0, dpr = 1, raf = 0, lastFrame = 0, idleT = 0;
   // local wake word: in hands-free (mic not toggled on, no follow-up window) phrases are checked on-device first
@@ -843,14 +844,16 @@
     let sum = 0; for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
     const rms = Math.sqrt(sum / data.length); S.level = rms;
     const pcm = downsample(data, sr), frameMs = (data.length / sr) * 1000;
+    if (EARS && !S.playing) S.vad.floor = EARS.learn(rms, frameMs);
     S.preroll.push(pcm); S.prerollLen += pcm.length;
     while (S.prerollLen > TARGET_SR * 0.45 && S.preroll.length > 1) S.prerollLen -= S.preroll.shift().length;
     const cap = S.capture;
     if (cap) {
       cap.chunks.push(pcm); cap.len += pcm.length;
       if (cap.probe && !cap.wakeP && cap.len >= WK.samples()) probeEarly(cap);
-      const thr = Math.max(0.012, S.vad.floor * 3.2, cap.barge && BG ? BG.echo(outRms()) * 2 : 0);
-      if (rms > thr) { cap.voiced += frameMs; cap.quiet = 0; } else cap.quiet += frameMs;
+      const echo = cap.barge && BG ? BG.echo(outRms()) * 2 : 0;
+      const on = EARS ? EARS.voiced(rms, echo) : rms > Math.max(0.012, S.vad.floor * 3.2, echo);
+      if (on) { cap.voiced += frameMs; cap.quiet = 0; } else cap.quiet += frameMs;
       const secs = cap.len / TARGET_SR;
       if (cap.barge) {
         if ((cap.voiced > 300 && cap.quiet > 800) || secs > 12) finishCapture();
@@ -858,7 +861,7 @@
         return;
       }
       if (!cap.ptt) {
-        if ((cap.voiced > 300 && cap.quiet > (cap.auto ? 1300 : cap.live ? 900 : 750)) || secs > (cap.auto ? 14 : cap.live ? 20 : 12)) finishCapture();
+        if ((cap.voiced > 300 && cap.quiet > (cap.auto ? 1300 : cap.live ? 900 : 750)) || secs > (cap.auto ? 14 : cap.live ? 15 : 12)) finishCapture();
         else if (cap.auto && cap.voiced < 120 && secs > 7) cancelCapture("I didn't catch anything.");
       } else if (secs > 20) finishCapture();
       return;
@@ -870,10 +873,10 @@
       return;
     }
     if ((!S.handsFree && !S.live) || S.transcribing || S.wakeBusy || S.busy || S.mode === "thinking" || S.mode === "speaking") { S.vad.hot = 0; return; }
-    const thr = Math.max(0.014, S.vad.floor * 3.4);
+    const thr = EARS ? EARS.startThr() : Math.max(0.014, S.vad.floor * 3.4);
     // toggle mic on: every phrase the VAD hears is captured and sent when it ends (no wake word needed)
     if (rms > thr) { S.vad.hot += frameMs; if (S.vad.hot >= 90) { S.vad.hot = 0; startCapture({ ptt: false, auto: false, fromVad: true, live: S.live, probe: wakeGate() }); } }
-    else { S.vad.hot = 0; S.vad.floor = S.vad.floor * 0.97 + rms * 0.03; }
+    else { S.vad.hot = 0; if (!EARS) S.vad.floor = S.vad.floor * 0.97 + rms * 0.03; }
   }
   function wav(chunks, len) {
     const buf = new ArrayBuffer(44 + len * 2), v = new DataView(buf);
@@ -895,6 +898,7 @@
     try { await ensureMic(); } catch (e) { toast(micErr(e)); setMode("rest"); return; }
     const pre = opts.fromVad ? S.preroll.slice() : [];
     S.capture = { ...opts, chunks: pre, len: pre.reduce((a, c) => a + c.length, 0), voiced: opts.fromVad ? 120 : 0, quiet: 0 };
+    if (EARS) EARS.begin();
     if (!opts.fromVad) chime("wake");
     if (!opts.probe) setMode("listening"); // a wake probe stays quiet until the wake word is heard
   }
@@ -913,7 +917,7 @@
     } catch (e) { return { text: "", err: e.message }; }
   }
   function startBarge() {
-    BG.reset(); duck(true);
+    BG.reset(); duck(true); if (EARS) EARS.begin();
     const pre = S.preroll.slice();
     S.capture = { ptt: false, auto: false, fromVad: true, live: S.live, barge: true, chunks: pre, len: pre.reduce((a, c) => a + c.length, 0), voiced: 120, quiet: 0 };
   }

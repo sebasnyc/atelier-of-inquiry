@@ -136,5 +136,28 @@
     return null;
   }
 
-  window.AtelierSpeech = { feeder, queue, barge, selfEcho, isStop, answer, nextChunk };
+  // end-of-speech detection. The noise floor is the quietest level of the last 2 s, learned on every
+  // frame, so a noisy or auto-gained mic can't lock it low; an utterance ends when the level stays
+  // near that floor, or well under the utterance's own loudness, for the quiet limit.
+  function ears() {
+    let floor = 0.006, hist = [], peak = 0;
+    return {
+      get floor() { return floor; },
+      learn(rms, ms) {
+        hist.push(rms); const n = Math.max(8, Math.round(2000 / ms)); while (hist.length > n) hist.shift();
+        const lo = Math.min(...hist);
+        floor = Math.min(0.3, Math.max(0.0008, lo < floor ? floor * 0.6 + lo * 0.4 : floor * 0.9 + lo * 0.1));
+        return floor;
+      },
+      startThr: () => hist.length < 12 ? Infinity : Math.max(0.014, floor * 3.4),
+      begin() { peak = 0; },
+      voiced(rms, extra = 0) {
+        peak = Math.max(peak * 0.998, rms);
+        return rms > Math.max(0.012, floor * 2.6, peak * 0.2, extra);
+      },
+      reset() { floor = 0.006; hist = []; peak = 0; }
+    };
+  }
+
+  window.AtelierSpeech = { feeder, queue, barge, ears, selfEcho, isStop, answer, nextChunk };
 })();

@@ -61,6 +61,16 @@ for (let k = 0; k < 40; k++) if (b.frame(k < 20 ? 0.08 : 0.5, 0.1, 43, 0.005) &&
 const quiet = SP.barge(); let falseHit = false;
 for (let k = 0; k < 60; k++) if (quiet.frame(0.09, 0.1, 43, 0.005)) falseHit = true;
 out.barge = { fired, falseHit };
+// a noisy, auto-gained mic: speech from 3 s to 6 s over steady noise must end soon after 6 s
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const E = SP.ears(); let hot = 0, cap = null; out.ends = null;
+for (let k = 0; k < 600 && out.ends === null; k++) {
+  const t = k * 0.0427, talk = t > 3 && t < 6 && Math.sin(t * 25) > -0.3;
+  const rms = talk ? 0.12 * (0.6 + 0.8 * rnd()) : 0.04 * (0.7 + 0.6 * rnd());
+  E.learn(rms, 42.7);
+  if (cap) { if (E.voiced(rms)) { cap.v += 42.7; cap.q = 0; } else cap.q += 42.7; if (cap.v > 300 && cap.q > 900) out.ends = [cap.t0, t]; continue; }
+  if (rms > E.startThr()) { hot += 42.7; if (hot >= 90) { cap = { v: 120, q: 0, t0: t }; E.begin(); } } else hot = 0;
+}
 const log = [];
 const Q = SP.queue({ fetch: async t => (t.includes("fail") ? null : { t }), play: async a => (log.push("play " + a.t), true),
   fallback: async t => (log.push("fallback " + t), true), useServer: () => true });
@@ -78,6 +88,9 @@ class SpeechHelpers(unittest.TestCase):
         self.assertEqual(o["chunks"], ["Sure. That is a fair question about orbs.", "Here is code: After the code it works.", "Last bit"])
         self.assertEqual(o["answers"], ["yes", "yes", "yes", "no", "no", None, None])
         self.assertEqual(o["stop"], [True, True, False])
+        start, end = o["ends"]
+        self.assertGreater(start, 2.9)
+        self.assertTrue(6.0 < end < 7.5, end)
         self.assertEqual(o["echo"], [True, False])
         self.assertGreater(o["barge"]["fired"], 20)
         self.assertFalse(o["barge"]["falseHit"])
