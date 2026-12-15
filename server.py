@@ -62,6 +62,12 @@ def start_companion_services() -> None:
     except Exception as exc:
         print(f"[server] scheduler tables: {exc}")
     atelier_scheduler.start()
+    try:  # r2-agent: wake its own brain at login (start Ollama hidden, preload the model)
+        import atelier_wakebrain
+
+        atelier_wakebrain.ensure_brain_async()
+    except Exception as exc:
+        print(f"[server] wake brain: {exc}")
 
 
 def _timer_op(body: dict[str, Any]) -> tuple[dict[str, Any], int]:
@@ -110,7 +116,7 @@ def _rag_ask(body: dict[str, Any]) -> dict[str, Any]:
                 except Exception:
                     pass
         return rag_engine.ask_library(conn, question, top_k=top_k, domain=domain,
-                                      ollama_model=body.get("ollama_model", "llama3.2"), ollama_url=body.get("ollama_url", "http://127.0.0.1:11434"))
+                                      ollama_model=body.get("ollama_model") or "", ollama_url=body.get("ollama_url", "http://127.0.0.1:11434"))
 
 
 def _hostname(value: str) -> str:
@@ -307,6 +313,20 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length)
         return json.loads(raw.decode("utf-8"))
 
+    # --- r2-agent: /api/agent/* (task, stop, asides, approvals, trust, timeline + undo, wake brain) ---
+    def _agent_api(self, method: str, body: Any = None) -> bool:
+        parsed = urllib.parse.urlparse(self.path)
+        if not parsed.path.startswith("/api/agent/"):
+            return False
+        import atelier_agent_api
+
+        res = atelier_agent_api.api(method, parsed.path, urllib.parse.parse_qs(parsed.query), body or {})
+        if res is None:
+            return False
+        self._send_json(res[1], status=res[0])
+        return True
+    # --- end r2-agent ---
+
     def _memory_api(self, method: str, body: Any = None) -> bool:
         parsed = urllib.parse.urlparse(self.path)
         if not parsed.path.startswith("/api/memory"):
@@ -328,6 +348,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         if not self._guard():
             return
         if self._memory_api("GET"):
+            return
+        if self._agent_api("GET"):  # r2-agent
             return
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
@@ -848,6 +870,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
 
         if self._memory_api("POST", body if isinstance(body, dict) else {}):
             return
+        if self._agent_api("POST", body):  # r2-agent
+            return
 
         # --- r2-cmds: palette picks, prompt templates, fired-reminder snooze/done/undo ---
         if self.path in ("/api/palette/pick", "/api/templates", "/api/companion/reminder-action"):
@@ -967,6 +991,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                         message=msg,
                         ollama_model=ollama_model,
                         ollama_url=ollama_url,
+                        approvals=bool(body.get("approvals")),  # r2-agent: client shows approval cards
                     ):
                         chunk = f"event: {ev_name}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n".encode("utf-8")
                         self.wfile.write(chunk)
@@ -1091,7 +1116,14 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                         result = atelier_tools.execute_confirmed(conn, action, params)
                     else:
                         result = jarvis_engine.execute_confirmed_action(conn, action, params)
-                self._send_json({"ok": True, "action": action, "result": result})
+                extra: dict[str, Any] = {}
+                try:  # r2-agent: timeline + "always allow" after the first yes
+                    import atelier_trust
+
+                    extra = atelier_trust.after_confirm(action, params, result, always=bool(body.get("always")))
+                except Exception:
+                    pass
+                self._send_json({"ok": True, "action": action, "result": result, **extra})
             except Exception as exc:
                 self._send_json({"ok": False, "error": str(exc)}, status=400)
             return

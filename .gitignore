@@ -19,6 +19,9 @@ papers_db.sqlite-shm
 hub_settings.json
 hub_settings.json.tmp
 pc_actions_log.json
+agent_trust.json
+agent_trust.tmp
+agent_timeline.sqlite
 backups/
 
 # Website search bundle & shards: built locally / at deploy time (see .github/workflows/pages.yml)

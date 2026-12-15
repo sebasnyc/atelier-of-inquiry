@@ -482,6 +482,13 @@ def get_session_messages(conn: sqlite3.Connection, session_id: int) -> list[dict
 def append_message(
     conn: sqlite3.Connection, session_id: int, role: str, content: str, meta: dict[str, Any] | None = None
 ) -> dict[str, Any]:
+    if role == "assistant" and content:
+        try:  # r2-agent: never store <think> blocks or text-written tool calls in the history
+            import atelier_agent_guard
+
+            content = atelier_agent_guard.clean_text(content) or content
+        except Exception:
+            pass
     now = db._now_iso()
     cur = conn.execute(
         "INSERT INTO jarvis_messages (session_id, role, content, meta_json, created_at) VALUES (?, ?, ?, ?, ?)",
@@ -549,6 +556,9 @@ def _content_terms(text: str) -> list[str]:
 
 
 def _build_retrieval_query(message: str, history: list[dict[str, Any]]) -> str:
+    import atelier_query  # r2-agent: "search for", "find me", "look up", "Atelier," never reach retrieval
+
+    message = atelier_query.strip_command_words(message)
     terms = _content_terms(message)
     prev_user = [h["content"] for h in history if h["role"] == "user"]
     is_followup = bool(_FOLLOWUP_RE.match(message)) or not terms
@@ -702,11 +712,50 @@ def stream_chat_events(
     message: str,
     ollama_model: str = "",
     ollama_url: str = "http://127.0.0.1:11434",
+    approvals: bool = False,
 ) -> Iterator[tuple[str, dict[str, Any]]]:
-    """Delegates to the A.T.E.L.I.E.R. companion core (brain/skills chosen in companion settings)."""
+    """Delegates to the A.T.E.L.I.E.R. companion core (brain/skills chosen in companion settings).
+    approvals=True: the client shows approval cards, so a running task may wait for an on-screen OK."""
     import atelier_companion
 
-    yield from atelier_companion.stream_turn(conn, session_id, message)
+    # --- r2-agent: talk mid-task, and clean replies (no <think>, no tool calls written as text) ---
+    import atelier_agent
+    import atelier_agent_guard as guard
+
+    if atelier_agent.current() is not None:
+        res = atelier_agent.aside(message)
+        if res is not None:
+            sid = session_id or ensure_session(conn, None, title="Conversation")
+            yield ("meta", {"session_id": sid, "skill": "aside", "retrieval_query": "", "paper_sources": [], "vault_sources": [],
+                            "tool_events": [], "pending_actions": [], "ui_actions": [], "aside": res["kind"], "job": res["job"]})
+            yield ("token", {"delta": res["say"]})
+            yield ("done", {"session_id": sid, "message_id": None, "mode": "aside", "reply": res["say"], "speak": res["say"], "card": None,
+                            "ui_actions": [], "aside": res["kind"]})
+            return
+    try:
+        import atelier_tools
+
+        names = set(atelier_tools.names())
+    except Exception:
+        names = set()
+    cleaner = guard.StreamCleaner(names)
+    with atelier_agent.turn_options(approvals=approvals):
+        for ev, payload in atelier_companion.stream_turn(conn, session_id, message):
+            if ev == "token" and isinstance(payload, dict) and isinstance(payload.get("delta"), str):
+                d = cleaner.feed(payload["delta"])
+                if d:
+                    yield (ev, {**payload, "delta": d})
+                continue
+            if ev == "done" and isinstance(payload, dict):
+                d = cleaner.flush()
+                if d:
+                    yield ("token", {"delta": d})
+                payload = dict(payload)
+                for k in ("reply", "speak", "card"):
+                    if isinstance(payload.get(k), str):
+                        payload[k] = guard.clean_text(payload[k])
+            yield (ev, payload)
+    # --- end r2-agent ---
 
 
 # ---------------------------------------------------------------------------

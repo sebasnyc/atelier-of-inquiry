@@ -785,6 +785,14 @@ def hybrid_search(
     strategy: classic|expand|dual|dual+expand; None reads search_strategy().
     """
     q = query.strip()
+    # --- r2-agent: drop command words ("search for", "find me", "Atelier,") before retrieval ---
+    try:
+        import atelier_query
+
+        q = atelier_query.strip_command_words(q)
+    except Exception:
+        pass
+    # --- end r2-agent ---
     if not q:
         return []
     if mode in STRATEGIES or mode in _STRAT_ALIAS:
@@ -1040,15 +1048,26 @@ def _extractive_synthesis(question: str, sources: list[dict[str, Any]]) -> str:
     )
 
 
+def configured_model() -> str:
+    """The chat model the user chose in settings (falls back to what Ollama has, then qwen2.5:7b)."""
+    try:
+        import atelier_brain
+
+        return atelier_brain.configured_local_model()
+    except Exception:
+        return "qwen2.5:7b"
+
+
 def ask_library(
     conn: sqlite3.Connection,
     question: str,
     *,
     top_k: int = 6,
     domain: str = "",
-    ollama_model: str = "llama3.2",
+    ollama_model: str = "",
     ollama_url: str = "http://127.0.0.1:11434",
 ) -> dict[str, Any]:
+    ollama_model = ollama_model or configured_model()  # r2-agent: the user's model, never a hard-coded one
     sources = hybrid_search(conn, question, top_k=top_k, domain=domain)
     if not sources:
         return {
