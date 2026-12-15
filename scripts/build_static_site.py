@@ -254,6 +254,7 @@ def main() -> None:
     site_dir = ROOT_DIR / "site"
     site_dir.mkdir(parents=True, exist_ok=True)
     _sync_art_dir(ROOT_DIR / "static" / "art", site_dir / "art")
+    shutil.copytree(ROOT_DIR / "static" / "vendor", site_dir / "vendor", dirs_exist_ok=True)
 
     manifest_src = ROOT_DIR / "static" / "manifest.json"
     if manifest_src.is_file():
@@ -358,6 +359,16 @@ def main() -> None:
         f"window.__STATIC_GRAPH__ = {safe_graph}; "
         f"window.__STATIC_CHUNKS__ = {safe_chunks};</script>\n  <script>"
     )
+    agent_id = ""
+    try:
+        sys.path.insert(0, str(ROOT_DIR))
+        import atelier_brain
+        st = atelier_brain.load_settings()
+        if st.get("fish_agent_on_site") and st.get("fish_agent_id"):
+            agent_id = str(st["fish_agent_id"])
+    except Exception:
+        pass
+    inject_tag = inject_tag.replace("</script>\n  <script>", f"window.__FISH_PUBLIC_AGENT__ = {json.dumps(agent_id)};</script>\n  <script>", 1)
     static_html = template.replace("  <script>", inject_tag, 1)
     (site_dir / "index.html").write_text(static_html, encoding="utf-8")
     (site_dir / ".nojekyll").write_text("", encoding="utf-8")

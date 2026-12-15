@@ -59,6 +59,9 @@ DEFAULTS: dict[str, Any] = {
     "voice_rate": 0,
     "fish_model": "s2-pro",
     "fish_voice": "",
+    "fish_agent_id": "072b3e124f3c4c679db657843c4ced72",
+    "fish_agent_enabled": True,
+    "fish_agent_on_site": True,
     "speak_replies": True,
     "hands_free": False,
     "reply_mode": "both",
@@ -107,7 +110,8 @@ _ENUMS = {
     "wake_engine": ("auto", "model", "fallback"),
 }
 _BOOLS = ("openrouter_free_only", "speak_replies", "hands_free", "agent_tools", "morning_brief", "evening_nudge", "arxiv_watch", "toasts",
-          "screen_context_enabled", "daily_backup", "calendar_in_brief", "mail_in_brief", "wake_word_enabled")
+          "screen_context_enabled", "daily_backup", "calendar_in_brief", "mail_in_brief", "wake_word_enabled",
+          "fish_agent_enabled", "fish_agent_on_site")
 _LISTS = ("pc_apps", "pc_folders", "screen_sensitive_keywords")
 _HOTKEY_RE = re.compile(r"(?:(?:win|ctrl|alt|shift)\+){1,4}(?:[a-z0-9]|f(?:[1-9]|1[0-2])|space)", re.I)
 _PREFERRED = ("atelier-tuned", "qwen3.5", "qwen2.5", "qwen3", "llama3.1", "gemma4", "gemma3", "llama3.2", "mistral", "phi4")
@@ -358,6 +362,9 @@ def save_settings(patch: dict[str, Any]) -> dict[str, Any]:
         _check_openrouter(cur["openrouter_model"], cur["openrouter_free_only"])
         if cur["fish_voice"] and not re.fullmatch(r"[A-Za-z0-9_-]{1,200}", cur["fish_voice"]):
             raise ValueError("Enter a Fish Audio voice reference ID, or leave it empty for the provider default.")
+        cur["fish_agent_id"] = (cur.get("fish_agent_id") or "").strip()
+        if cur["fish_agent_id"] and not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", cur["fish_agent_id"]):
+            raise ValueError("Enter your Fish Audio agent ID, or leave it empty to hide the voice agent.")
         if not re.fullmatch(r"[A-Za-z][A-Za-z '\-]{1,30}", cur["wake_word"] or ""):
             raise ValueError("The wake word must be 2–31 letters.")
         cur["wake_word"] = cur["wake_word"].lower()

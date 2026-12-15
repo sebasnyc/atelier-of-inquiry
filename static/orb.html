@@ -342,24 +342,21 @@
   }
   let layoutT = 0;
   function relayout() { cancelAnimationFrame(layoutT); layoutT = requestAnimationFrame(sendLayout); }
+  // boxes the window mask keeps drawn and clickable (everything else is click-through desktop)
+  function orbMask() {
+    const out = [], pad = 16;
+    const add = r => { if (r && r.width && r.height) out.push([Math.floor(r.left - pad), Math.floor(r.top - pad), Math.ceil(r.width + pad * 2), Math.ceil(r.height + pad * 2)]); };
+    for (const k of $("col").children) if (getComputedStyle(k).display !== "none" && k.getClientRects().length) add(k.getBoundingClientRect());
+    for (const id of ["menu", "toast"]) { const e = $(id); if (e && e.classList.contains("on")) add(e.getBoundingClientRect()); }
+    return out.slice(0, 16);
+  }
+  window.__orbMask = orbMask;
   function sendLayout() {
-    const col = $("col");
-    const expanded = $("bubbles").childElementCount || $("inputBar").classList.contains("on") || $("menu").classList.contains("on")
-      || $("caption").classList.contains("on") || $("toast").classList.contains("on") || TM.list.length || $("chips").childElementCount;
-    let w = 270, h = 340;
-    if (expanded) {
-      w = 380;
-      let need = 18;
-      for (const k of col.children) if (getComputedStyle(k).display !== "none") need += k.scrollHeight + 6;
-      if ($("menu").classList.contains("on")) need = Math.max(need, $("menu").offsetHeight + $("stage").offsetHeight + 70);
-      if ($("toast").classList.contains("on")) need += 40;
-      // every native resize repaints the transparent window a frame late, so grow in coarse steps and
-      // never shrink while expanded — a streaming reply no longer resizes (and jolts) the window per line
-      h = Math.max(340, Math.min(680, Math.ceil(need / 80) * 80), S.expH);
-      S.expH = h;
-    } else S.expH = 0;
-    const key = w + "x" + h;
-    if (key !== S.lastSize) { S.lastSize = key; winOp({ action: "size", w, h }); }
+    const m = orbMask(), mk = JSON.stringify(m);
+    if (m.length && mk !== S.lastMask) winOp({ action: "mask", rects: m }).then(d => { S.lastMask = d && d.ok ? mk : ""; });
+    sendLayoutLegacy();
+  }
+  function sendLayoutLegacy() {
     requestAnimationFrame(() => {
       const r = $("orb").getBoundingClientRect();
       const z = [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)].join(",");

@@ -366,6 +366,53 @@ def _system_tts(text: str, s: dict[str, Any]) -> tuple[bytes, str] | None:
             pass
 
 
+FISH_AGENT_SESSIONS = "https://api.fish.audio/v1/agent/sessions"
+
+
+def fish_agent_status() -> dict[str, Any]:
+    s = brain.load_settings()
+    aid = (s.get("fish_agent_id") or "").strip()
+    return {"enabled": bool(aid and s.get("fish_agent_enabled")), "agent_id": aid, "has_key": bool(brain.get_secret("fish_api_key"))}
+
+
+def fish_agent_session() -> tuple[int, dict[str, Any]]:
+    """Create a short-lived Fish Audio agent session; the API key never leaves this machine, the widget gets the token."""
+    st = fish_agent_status()
+    if not st["agent_id"]:
+        return 400, {"error": "Add your Fish Audio agent ID in Settings → Voice."}
+    key = brain.get_secret("fish_api_key")
+    if not key:
+        return 400, {"error": "Add your Fish Audio API key in Settings → Voice (or FISH_API_KEY in .env when running from source)."}
+    req = urllib.request.Request(
+        FISH_AGENT_SESSIONS, data=json.dumps({"agent_id": st["agent_id"]}).encode(), method="POST",
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}", "User-Agent": _ua()},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            d = json.loads(r.read().decode("utf-8") or "{}")
+            return 200, d if isinstance(d, dict) else {"error": "Fish Audio sent an unexpected reply."}
+    except urllib.error.HTTPError as e:
+        code = (e.headers.get("x-fish-error-code") or "").strip() if e.headers else ""
+        try:
+            detail = json.loads(e.read().decode("utf-8", "replace") or "{}")
+        except Exception:
+            detail = {}
+        msg = str(detail.get("message") or detail.get("detail") or detail.get("error") or "")[:160] if isinstance(detail, dict) else ""
+        hint = {
+            400: "Fish Audio rejected the request. Check the agent ID.",
+            401: "Fish Audio didn't accept the API key.",
+            402: "Your Fish Audio account is out of Agent credit.",
+            403: "This API key isn't allowed to start agent sessions." + (f" It needs the {e.headers.get('x-fish-required-scope')} scope." if e.headers and e.headers.get("x-fish-required-scope") else ""),
+            404: "Fish Audio couldn't find that agent, or it isn't published.",
+            429: "Too many calls at once. Try again in a minute.",
+        }.get(e.code, f"Fish Audio returned an error ({e.code}).")
+        if code == "insufficient_credit":
+            hint = "Your Fish Audio account is out of Agent credit."
+        return e.code if 400 <= e.code < 600 else 502, {"error": hint + (f" ({msg})" if msg and msg not in hint else "")}
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        return 502, {"error": f"Couldn't reach Fish Audio ({e})."}
+
+
 def _fish_http_hint(e: urllib.error.HTTPError, model: str, has_voice: bool) -> str:
     h = e.headers or {}
     code = (h.get("x-fish-error-code") or "").strip()

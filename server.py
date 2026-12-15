@@ -41,7 +41,7 @@ PORTFOLIO_PATH = db.PORTFOLIO_PATH
 LOOPBACK = {"127.0.0.1", "localhost", "::1", "[::1]"}
 EXTRA_HOSTS = {h.strip().lower() for h in os.environ.get("ATELIER_ALLOW_HOSTS", "").split(",") if h.strip()}
 DESKTOP_HOOKS: dict[str, Any] = {}
-DESKTOP_ACTIONS = ("size", "drag_zone", "open", "hide", "focus")
+DESKTOP_ACTIONS = ("size", "mask", "drag_zone", "open", "hide", "focus")
 _TOKRE = re.compile(r"token=[^&\s]+")
 
 
@@ -138,6 +138,18 @@ def _desktop_window(body: dict[str, Any]) -> dict[str, Any]:
         if w is None or h is None:
             return {"ok": False, "error": "w and h required"}
         args: tuple = (int(w), int(h))
+    elif act == "mask":
+        rects = body.get("rects")
+        if not isinstance(rects, list) or not rects:
+            return {"ok": False, "error": "rects required"}
+        clean = []
+        for r in rects[:16]:
+            vals = [_num(v, -2000, 2000) for v in r] if isinstance(r, list) and len(r) == 4 else [None]
+            if None not in vals:
+                clean.append([int(v) for v in vals])
+        if not clean:
+            return {"ok": False, "error": "rects required"}
+        args = (clean,)
     elif act == "drag_zone":
         vals = [_num(body.get(k), 0, 2000) for k in ("x", "y", "w", "h")]
         if None in vals:
@@ -322,6 +334,14 @@ class PaperDBHandler(BaseHTTPRequestHandler):
 
         if path in ("/atelier_orb.js", "/atelier_ferro.js", "/atelier_wake.js"):
             self._send_file(STATIC_DIR / path.lstrip("/"), "application/javascript; charset=utf-8")
+            return
+
+        if path == "/vendor/fish-agent/widget-1.2.1.js":
+            self._send_file(STATIC_DIR / "vendor" / "fish-agent" / "widget-1.2.1.js", "application/javascript; charset=utf-8")
+            return
+
+        if path == "/api/fish/agent/status":
+            self._send_json(atelier_voice.fish_agent_status())
             return
 
         if path in ("/orb", "/orb.html"):
@@ -812,6 +832,11 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             return
 
         if self._memory_api("POST", body if isinstance(body, dict) else {}):
+            return
+
+        if self.path == "/api/fish/agent/session":
+            status, d = atelier_voice.fish_agent_session()
+            self._send_json(d, status=status)
             return
 
         if self.path == "/api/desktop/window":

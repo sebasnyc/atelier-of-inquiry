@@ -248,6 +248,9 @@ class GlobalHotkey:
 
 
 ORB_SIZE = (270, 340)
+# The orb window never resizes: a native resize repaints the transparent window a frame late, which made the orb
+# jump whenever Type or the menu opened. It stays this size and a window mask decides what is drawn and clickable.
+ORB_WINDOW = (380, 680)
 ORB_HASHES = ("", "#", "#companion", "#orb")
 
 
@@ -261,6 +264,30 @@ def anchored_rect(cur: tuple[int, int, int, int], w: int, h: int, work: tuple[in
     """Resize keeping the bottom edge and horizontal centre fixed (the orb stays put), then clamp."""
     x, y, cw, ch = cur
     return clamp_rect(round(x + cw / 2 - w / 2), y + ch - h, w, h, work)
+
+
+def orb_rect(cx: int, bottom: int, w: int, h: int, work: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
+    """Place the fixed-size orb window by the orb's centre and bottom. The empty top of the window may sit above the
+    screen (it is masked out), so only the side edges and the orb itself are kept on screen."""
+    wx, wy, ww, wh = work
+    x = max(wx, min(round(cx - w / 2), wx + ww - w))
+    b = max(wy + ORB_SIZE[1], min(bottom, wy + wh))
+    return x, b - h, w, h
+
+
+def mask_rects(rects: Any, w: int, h: int) -> list[tuple[int, int, int, int]]:
+    """Clip the page's visible boxes to the window; drop junk. At most 16 boxes."""
+    out: list[tuple[int, int, int, int]] = []
+    if not isinstance(rects, (list, tuple)):
+        return out
+    for r in list(rects)[:16]:
+        if not isinstance(r, (list, tuple)) or len(r) != 4 or not all(isinstance(v, (int, float)) for v in r):
+            continue
+        x0, y0 = max(0, int(r[0])), max(0, int(r[1]))
+        x1, y1 = min(w, int(r[0] + r[2])), min(h, int(r[1] + r[3]))
+        if x1 > x0 and y1 > y0:
+            out.append((x0, y0, x1 - x0, y1 - y0))
+    return out
 
 
 def rect_from_anchor(cx: int, bottom: int, w: int, h: int, work: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
@@ -486,13 +513,15 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
             self.view.setUrl(QUrl(f"{base_url}/orb"))
 
         def _place(self) -> None:
-            w, h = ORB_SIZE
+            w, h = ORB_WINDOW
             cx, bottom = self._store.value("orb/cx"), self._store.value("orb/bottom")
             try:
-                r = rect_from_anchor(int(cx), int(bottom), w, h, _work(QPoint(int(cx), int(bottom) - 1)))
+                r = orb_rect(int(cx), int(bottom), w, h, _work(QPoint(int(cx), int(bottom) - 1)))
             except (TypeError, ValueError):
-                r = default_orb_rect(w, h, _work())
+                wk = _work()
+                r = orb_rect(wk[0] + wk[2] - ORB_SIZE[0] // 2 - 24, wk[1] + wk[3] - 8, w, h, wk)
             self.setGeometry(*r)
+            self.set_mask([[(w - ORB_SIZE[0]) // 2, h - ORB_SIZE[1], ORB_SIZE[0], ORB_SIZE[1]]])
 
         def _save_pos(self) -> None:
             g = self.geometry()
@@ -505,13 +534,26 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
 
         def clamp(self) -> None:
             g = self.geometry()
-            self.setGeometry(*clamp_rect(g.x(), g.y(), g.width(), g.height(), _work(g.center())))
-
-        def set_size(self, w: int, h: int) -> None:
-            g = self.geometry()
-            r = anchored_rect((g.x(), g.y(), g.width(), g.height()), w, h, _work(g.center()))
+            cx, bottom = g.x() + g.width() // 2, g.y() + g.height()
+            r = orb_rect(cx, bottom, g.width(), g.height(), _work(QPoint(cx, bottom - ORB_SIZE[1] // 2)))
             if r != (g.x(), g.y(), g.width(), g.height()):
                 self.setGeometry(*r)
+
+        def set_size(self, w: int, h: int) -> None:
+            pass  # kept for older pages; the window is a fixed size now and set_mask shapes it
+
+        def set_mask(self, rects) -> None:
+            from PySide6.QtCore import QRect
+            from PySide6.QtGui import QRegion
+
+            boxes = mask_rects(rects, self.width(), self.height())
+            if not boxes or tuple(boxes) == getattr(self, "_mask", None):
+                return
+            self._mask = tuple(boxes)
+            reg = QRegion()
+            for b in boxes:
+                reg = reg.united(QRegion(QRect(*b)))
+            self.setMask(reg)
 
         def set_zone(self, x: int, y: int, w: int, h: int) -> None:
             self.zone = (x, y, w, h)
@@ -523,12 +565,18 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
                 return
             self._hook_input()  # a renderer restart swaps the child widget; filter the new one too
             js = ("(()=>{const e=document.getElementById('orb');if(!e)return null;const r=e.getBoundingClientRect();"
-                  "return r.width?[r.left,r.top,r.width,r.height].map(Math.round):null})()")
+                  "return {z:r.width?[r.left,r.top,r.width,r.height].map(Math.round):null,"
+                  "m:typeof window.__orbMask==='function'?window.__orbMask():null}})()")
             self.view.page().runJavaScript(js, 0, self._got_zone)
 
         def _got_zone(self, v) -> None:
-            if isinstance(v, list) and len(v) == 4 and all(isinstance(n, (int, float)) for n in v):
-                self.zone = tuple(int(n) for n in v)
+            if not isinstance(v, dict):
+                return
+            z = v.get("z")
+            if isinstance(z, list) and len(z) == 4 and all(isinstance(n, (int, float)) for n in z):
+                self.zone = tuple(int(n) for n in z)
+            if v.get("m"):
+                self.set_mask(v["m"])
 
         def _unzoom(self) -> None:
             if abs(self.view.zoomFactor() - 1.0) > 1e-3:
@@ -647,6 +695,7 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
 
     server.DESKTOP_HOOKS.update(
         size=_queued(orb.set_size),
+        mask=_queued(orb.set_mask),
         drag_zone=_queued(orb.set_zone),
         open=_queued(lambda h: open_main(h)),
         hide=_queued(orb.hide),
@@ -855,7 +904,25 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
     return qapp.exec()
 
 
+def _load_dotenv() -> None:
+    """Source runs only: read KEY=VALUE lines from the repo's .env (gitignored) without overriding real env vars."""
+    if getattr(sys, "frozen", False):
+        return
+    p = Path(__file__).resolve().parent / ".env"
+    if not p.is_file():
+        return
+    for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k, v = k.strip().removeprefix("export ").strip(), v.strip().strip('"').strip("'")
+        if k and k not in os.environ:
+            os.environ[k] = v
+
+
 def main() -> None:
+    _load_dotenv()
     parser = argparse.ArgumentParser(description="Launch A.T.E.L.I.E.R. Desktop Companion & Research Library.")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)

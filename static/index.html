@@ -3327,6 +3327,9 @@
                 <div class="set-row"><span>Voice ID</span><input type="text" data-k="fish_voice" placeholder="reference id (optional)" /></div>
                 <div class="set-row"><span>API key</span><input type="password" data-secret="fish_api_key" autocomplete="off" /></div>
               </div>
+              <div class="set-row"><span>Voice agent</span><div style="display:flex;gap:8px;align-items:center;"><label class="atelier-toggle"><input type="checkbox" data-k="fish_agent_enabled" /><span>Talk to my Fish Audio agent</span></label></div></div>
+              <div class="set-row"><span>Agent ID</span><input type="text" data-k="fish_agent_id" placeholder="Fish Audio agent ID" /></div>
+              <div class="set-row"><span>On website</span><label class="atelier-toggle"><input type="checkbox" data-k="fish_agent_on_site" /><span>Show the agent on the public site (calls use your Fish credit)</span></label></div>
               <div class="set-test" data-test-out="voice"></div>
             </div>
 
@@ -10854,5 +10857,31 @@
       };
     })();
   </script>
+<!-- Fish Audio voice agent. Desktop: the local server makes a short-lived session token, so the API key stays on this PC. Public site: public access with the agent ID. -->
+<fish-agent id="atelierFishAgent" agent-name="ATELIER" greeting="Talk to ATELIER" position="bottom-right" hidden></fish-agent>
+<style>
+  #atelierFishAgent { --fish-accent: #c9a45c; --fish-orb-color-1: #e8cf8f; --fish-orb-color-2: #3a1d4a; --fish-radius: 16px; --fish-z-index: 9000; }
+</style>
+<script>
+  (() => {
+    const el = document.getElementById("atelierFishAgent"); if (!el) return;
+    const load = () => { const s = document.createElement("script"); s.src = "./vendor/fish-agent/widget-1.2.1.js"; s.async = true; document.body.appendChild(s); };
+    if (window.__STATIC_PAPERS__) {
+      const id = window.__FISH_PUBLIC_AGENT__ || "";
+      if (!id) return;
+      el.setAttribute("agent-id", id); el.hidden = false; load(); return;
+    }
+    fetch("/api/fish/agent/status").then(r => r.json()).then(st => {
+      if (!st || !st.enabled) return;
+      el.sessionTokenProvider = async () => {
+        const r = await fetch("/api/fish/agent/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || d.error) { if (typeof toast === "function") toast(d.error || "Couldn't start the voice agent."); throw new Error(d.error || ("HTTP " + r.status)); }
+        return d;
+      };
+      el.hidden = false; load();
+    }).catch(() => {});
+  })();
+</script>
 </body>
 </html>

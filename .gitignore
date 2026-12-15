@@ -24,3 +24,6 @@ backups/
 # Website search bundle & shards: built locally / at deploy time (see .github/workflows/pages.yml)
 site/knowledge_bundle.json.gz
 site/search/
+
+# local secrets (FISH_API_KEY etc.)
+.env
