@@ -319,9 +319,11 @@
     try {
       const r = await fetch("/api/desktop/window", { method: "POST", headers: JSON_H, body: JSON.stringify(body) });
       const d = r.ok ? await r.json().catch(() => ({})) : {};
-      if (S.desktop === null) S.desktop = !!d.ok;
+      // only a success latches: one early miss (app still starting) must not switch drag and resize off for good
+      if (d.ok) S.desktop = true;
+      else if (body.action === "drag_zone") S.lastZone = "";
       return d;
-    } catch { if (S.desktop === null) S.desktop = false; return { ok: false }; }
+    } catch { if (body.action === "drag_zone") S.lastZone = ""; return { ok: false }; }
   }
   async function openMain(hash) {
     const d = await winOp({ action: "open", hash });

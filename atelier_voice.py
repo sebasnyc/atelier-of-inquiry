@@ -29,7 +29,16 @@ FISH_ENDPOINT = "https://api.fish.audio/v1/tts"
 FISH_MODELS = ("s2.1-pro-free", "s3-pro-free", "s2.1-pro", "s2-pro", "s3-pro")
 FISH_FREE = ("s2.1-pro-free", "s3-pro-free")
 FISH_FALLBACK = "s3-pro-free"  # Fish's documented free model for accounts with no API credit
-FISH_LAST_ERROR = {"text": ""}
+FISH_LAST_ERROR = {"text": "", "status": 0}
+FISH_SELF = "https://api.fish.audio/apikey/self"
+
+
+def _ua() -> str:
+    try:
+        from version import __version__ as v
+    except Exception:
+        v = "dev"
+    return f"ATELIER/{v} (+desktop)"
 _FISH_TOLD = {"done": False}
 MAX_AUDIO_IN = 25 * 1024 * 1024
 MAX_AUDIO_OUT = 20 * 1024 * 1024
@@ -357,11 +366,83 @@ def _system_tts(text: str, s: dict[str, Any]) -> tuple[bytes, str] | None:
             pass
 
 
+def _fish_http_hint(e: urllib.error.HTTPError, model: str, has_voice: bool) -> str:
+    h = e.headers or {}
+    code = (h.get("x-fish-error-code") or "").strip()
+    need = (h.get("x-fish-required-scope") or "").strip()
+    server = (h.get("server") or "").lower()
+    raw = b""
+    try:
+        raw = e.read(4000)
+    except Exception:
+        pass
+    msg = ""
+    try:
+        body = json.loads(raw.decode("utf-8", "replace") or "{}")
+        if isinstance(body, dict):
+            code = code or str(body.get("code") or "")
+            msg = str(body.get("message") or body.get("detail") or body.get("reason") or "")[:160]
+    except Exception:
+        pass
+    st = e.code
+    html = raw.lstrip()[:15].lower().startswith((b"<!doctype", b"<html"))
+    if st == 403 and ("cloudflare" in server or html) and not code:
+        hint = "Fish Audio's firewall blocked the request before it reached your key (not a scope problem); try again, or update Atelier"
+    elif st == 403 and code == "insufficient_scope":
+        hint = f"this key is missing the {need or 'tts:write'} scope (add it on Fish Audio's API Keys page, or use a Classic key)"
+    elif st == 403 and code == "origin_not_allowed":
+        hint = "this key is limited to certain websites (allowed origins); remove that limit or make a new key for Atelier"
+    elif st == 403 and code == "api_key_scope_forbidden":
+        hint = f"this key's scopes don't cover this request{(' (needs ' + need + ')') if need else ''}"
+    elif st == 403 and has_voice:
+        hint = "Fish Audio refused this voice ID (it may be private to another account or removed); clear the voice ID or pick a public voice"
+    elif st == 403:
+        hint = f"Fish Audio refused the request ({code or 'no reason given'})"
+    else:
+        hint = {400: "Fish Audio rejected the request (often a voice ID that doesn't exist)",
+                401: "the API key was refused (check it on Fish Audio's API Keys page and in settings)",
+                402: ("this API key hit its spending limit (raise it on Fish Audio's API Keys page)"
+                      if code == "api_key_spend_limit_exceeded" else
+                      f"no API credit for {model} (check the balance on Fish Audio's API Billing page)"),
+                429: "too many requests at once to Fish Audio, try again shortly",
+                503: "Fish Audio is busy, try again shortly"}.get(st, f"HTTP {st}")
+    return hint + (f": {msg}" if msg and msg not in hint else "")
+
+
+def fish_diagnose() -> str:
+    """After a 403: ask Fish what this key is (no scope needed) and whether the voice ID is the cause."""
+    key = brain.get_secret("fish_api_key")
+    if not key:
+        return "no Fish Audio API key saved"
+    s = brain.load_settings()
+    out: list[str] = []
+    req = urllib.request.Request(FISH_SELF, headers={"Authorization": f"Bearer {key}", "User-Agent": _ua(), "Accept": "application/json"})
+    try:
+        with brain.opener(False).open(req, timeout=20) as r:
+            info = json.loads(r.read(20000).decode("utf-8", "replace") or "{}")
+        kt = str(info.get("type") or info.get("key_type") or "").strip()
+        sc = info.get("effective_scopes") or info.get("scopes") or []
+        sc = [str(x) for x in sc] if isinstance(sc, list) else []
+        if sc:
+            out.append(f"key type {kt or '?'}, tts:write {'present' if 'tts:write' in sc else 'MISSING'}")
+        elif kt:
+            out.append(f"key type {kt}")
+    except urllib.error.HTTPError as e:
+        out.append(f"key check: HTTP {e.code}")
+    except Exception as e:
+        out.append(f"key check failed ({type(e).__name__})")
+    if s.get("fish_voice"):
+        bare = dict(s, fish_voice="")
+        res = _fish_tts("Test.", bare, model=s.get("fish_model"))
+        out.append("works without the voice ID, so that voice is the problem" if res else "fails without the voice ID too: " + FISH_LAST_ERROR["text"])
+    return "; ".join(out)
+
+
 def _fish_tts(text: str, s: dict[str, Any], model: str | None = None) -> tuple[bytes, str] | None:
     key = brain.get_secret("fish_api_key")
     model = model or s.get("fish_model") or "s2.1-pro-free"
     voice = s.get("fish_voice") or ""
-    FISH_LAST_ERROR["text"] = ""
+    FISH_LAST_ERROR["text"], FISH_LAST_ERROR["status"] = "", 0
     if not key:
         FISH_LAST_ERROR["text"] = "no Fish Audio API key saved"
         return None
@@ -373,7 +454,8 @@ def _fish_tts(text: str, s: dict[str, Any], model: str | None = None) -> tuple[b
         payload["reference_id"] = voice
     req = urllib.request.Request(
         FISH_ENDPOINT, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"), method="POST",
-        headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}", "model": model, "Accept": "audio/mpeg"},
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}", "model": model,
+                 "Accept": "audio/mpeg", "User-Agent": _ua()},
     )
     status = 0
     try:
@@ -382,22 +464,8 @@ def _fish_tts(text: str, s: dict[str, Any], model: str | None = None) -> tuple[b
             data = r.read(MAX_AUDIO_OUT + 1)
     except urllib.error.HTTPError as e:
         status = e.code
-        code = (e.headers.get("x-fish-error-code") or "") if e.headers else ""
-        msg = ""
-        try:
-            body = json.loads(e.read(4000).decode("utf-8", "replace") or "{}")
-            msg = str(body.get("message") or body.get("detail") or body.get("reason") or "")[:160]
-        except Exception:
-            pass
-        hint = {400: "Fish Audio rejected the request (often a voice ID that doesn't exist)",
-                401: "the API key was refused (check it on Fish Audio's API Keys page and in settings)",
-                402: (f"this API key hit its spending limit (raise it on Fish Audio's API Keys page)"
-                      if code == "api_key_spend_limit_exceeded" else
-                      f"no API credit for {model} (check the balance on Fish Audio's API Billing page)"),
-                403: f"this API key isn't allowed to do this ({code or 'permission'}; check the key's scopes)",
-                429: "too many requests at once to Fish Audio, try again shortly",
-                503: "Fish Audio is busy, try again shortly"}.get(status, f"HTTP {status}")
-        FISH_LAST_ERROR["text"] = hint + (f": {msg}" if msg else "")
+        FISH_LAST_ERROR["status"] = status
+        FISH_LAST_ERROR["text"] = _fish_http_hint(e, model, bool(voice))
     except Exception as e:
         FISH_LAST_ERROR["text"] = f"couldn't reach Fish Audio ({type(e).__name__})"
     else:

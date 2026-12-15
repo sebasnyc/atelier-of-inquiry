@@ -455,6 +455,7 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
             self._press: QPoint | None = None
             self._held = None  # (widget, press event) held back until we know a drag-zone press is a click
             self._replaying = False
+            self._drag: QPoint | None = None  # press offset inside the window while we move it
             self._filtered: set[int] = set()
             self._store = QSettings("AtelierOfInquiry", "ATELIER")
             lay = QVBoxLayout(self)
@@ -466,7 +467,10 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
             self.view.page().setBackgroundColor(QColor(0, 0, 0, 0))
             self.view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             self.view.customContextMenuRequested.connect(lambda p: orb_menu.popup(self.view.mapToGlobal(p)))
-            self.view.loadFinished.connect(lambda _ok: (self._hook_input(), self._unzoom()))
+            self.view.loadFinished.connect(lambda _ok: (self._hook_input(), self._unzoom(), self._read_zone()))
+            self._zone_timer = QTimer(self, interval=1500)
+            self._zone_timer.timeout.connect(self._read_zone)
+            self._zone_timer.start()
             # the orb never zooms: Ctrl+wheel / pinch are eaten in eventFilter, and any zoom that slips through snaps back
             zsig = getattr(self.view.page(), "zoomFactorChanged", None)
             if zsig is not None:
@@ -508,6 +512,19 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
         def set_zone(self, x: int, y: int, w: int, h: int) -> None:
             self.zone = (x, y, w, h)
             self._unzoom()
+
+        def _read_zone(self) -> None:
+            """Ask the page where the orb is; the HTTP drag_zone hook can miss, this can't."""
+            if not self.isVisible() or self._drag is not None:
+                return
+            self._hook_input()  # a renderer restart swaps the child widget; filter the new one too
+            js = ("(()=>{const e=document.getElementById('orb');if(!e)return null;const r=e.getBoundingClientRect();"
+                  "return r.width?[r.left,r.top,r.width,r.height].map(Math.round):null})()")
+            self.view.page().runJavaScript(js, 0, self._got_zone)
+
+        def _got_zone(self, v) -> None:
+            if isinstance(v, list) and len(v) == 4 and all(isinstance(n, (int, float)) for n in v):
+                self.zone = tuple(int(n) for n in v)
 
         def _unzoom(self) -> None:
             if abs(self.view.zoomFactor() - 1.0) > 1e-3:
@@ -554,18 +571,24 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
                     self._press, self._held = ev.globalPosition().toPoint(), (obj, held)
                     return True
                 self._press = self._held = None
-            elif t == E.MouseMove and self._press is not None:
-                if ev.buttons() & left:
-                    if (ev.globalPosition().toPoint() - self._press).manhattanLength() > 5:
-                        self._press = self._held = None
-                        h = self.windowHandle()
-                        if h is not None:
-                            h.startSystemMove()
-                    return True
-                self._press = self._held = None  # button went up somewhere we didn't see
+            elif t == E.MouseMove and (self._press is not None or self._drag is not None):
+                if not ev.buttons() & left:
+                    self._press = self._held = self._drag = None  # button went up somewhere we didn't see
+                    return False
+                gp = ev.globalPosition().toPoint()
+                if self._drag is None and (gp - self._press).manhattanLength() > 5:
+                    # drag the window ourselves: works for a frameless tool window on every OS, no SC_DRAGMOVE needed
+                    self._drag, self._held = self._press - self.frameGeometry().topLeft(), None
+                if self._drag is not None:
+                    self.move(gp - self._drag)
+                return True
             elif t == E.MouseButtonRelease and ev.button() == left:
                 held, self._held = self._held, None
                 pressed, self._press = self._press, None
+                if self._drag is not None:
+                    self._drag = None
+                    self.clamp()
+                    return True
                 if pressed is not None and held is not None:
                     from PySide6.QtGui import QMouseEvent
                     rel = QMouseEvent(t, ev.position(), ev.scenePosition(), ev.globalPosition(), ev.button(), ev.buttons(), ev.modifiers())

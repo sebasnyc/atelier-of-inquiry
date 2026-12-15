@@ -1059,7 +1059,10 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                         vp = atelier_brain.load_settings().get("voice_provider")
                         detail = "voice is off" if vp == "off" else "no server audio; the app will use the browser voice"
                         if vp == "fish" and atelier_voice.FISH_LAST_ERROR.get("text"):
-                            detail = atelier_voice.FISH_LAST_ERROR["text"] + " — using the browser voice for now"
+                            detail = atelier_voice.FISH_LAST_ERROR["text"]
+                            if atelier_voice.FISH_LAST_ERROR.get("status") == 403:
+                                detail += " [" + atelier_voice.fish_diagnose() + "]"
+                            detail += " — using the browser voice for now"
                         self._send_json({"ok": vp in ("browser", "system"), "detail": f"{vs.get('voice')}: {detail}"})
                 else:
                     self._send_json({"error": "target must be brain, ears or voice"}, status=400)
