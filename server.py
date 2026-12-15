@@ -23,6 +23,7 @@ import queue
 import atelier_brain
 import atelier_companion
 import atelier_hub
+import atelier_memory
 import atelier_scheduler
 import atelier_tools
 import atelier_voice
@@ -287,8 +288,27 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length)
         return json.loads(raw.decode("utf-8"))
 
+    def _memory_api(self, method: str, body: Any = None) -> bool:
+        parsed = urllib.parse.urlparse(self.path)
+        if not parsed.path.startswith("/api/memory"):
+            return False
+        if body is None and method in ("PATCH", "PUT", "DELETE"):
+            try:
+                body = self._read_json_body()
+            except json.JSONDecodeError:
+                self._send_json({"error": "Invalid JSON"}, status=400)
+                return True
+        with db.get_connection() as conn:
+            res = atelier_memory.api(conn, method, parsed.path, urllib.parse.parse_qs(parsed.query), body or {})
+        if res is None:
+            return False
+        self._send_json(res[1], status=res[0])
+        return True
+
     def do_GET(self) -> None:
         if not self._guard():
+            return
+        if self._memory_api("GET"):
             return
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
@@ -681,6 +701,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
     def do_PATCH(self) -> None:
         if not self._guard():
             return
+        if self._memory_api("PATCH"):
+            return
         m_mem = re.match(r"^/api/jarvis/memory/(\d+)$", self.path)
         if m_mem:
             try:
@@ -741,6 +763,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
     def do_DELETE(self) -> None:
         if not self._guard():
             return
+        if self._memory_api("DELETE"):
+            return
         m_mem = re.match(r"^/api/jarvis/memory/(\d+)$", self.path)
         if m_mem:
             with db.get_connection() as conn:
@@ -762,6 +786,9 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             body = self._read_json_body()
         except json.JSONDecodeError:
             self._send_json({"error": "Invalid JSON"}, status=400)
+            return
+
+        if self._memory_api("POST", body if isinstance(body, dict) else {}):
             return
 
         if self.path == "/api/desktop/window":

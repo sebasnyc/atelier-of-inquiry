@@ -3088,6 +3088,20 @@
             </div>
             <div class="jarvis-list-box" id="jarvisMemoryList"></div>
           </details>
+
+          <details open class="hud-rail-block" id="episodicMemoryBlock" style="display:grid;gap:6px;">
+            <summary class="notes-label" style="margin-top:0;">Conversation Memory ▾</summary>
+            <div style="font-size:11.5px;color:var(--ink-dim);">When a conversation goes quiet, or you say “wrap up”, Atelier suggests what to keep. Nothing is saved until you approve.</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn" id="memProposeBtn" style="font-size:11px;padding:3px 8px;">Suggest from this conversation</button>
+              <label style="font-size:11.5px;display:flex;gap:4px;align-items:center;cursor:pointer;"><input type="checkbox" id="memPrivateChk" /> Off the record</label>
+              <label style="font-size:11.5px;display:flex;gap:4px;align-items:center;cursor:pointer;"><input type="checkbox" id="memEnabledChk" checked /> Suggest automatically</label>
+            </div>
+            <div id="memStatus" style="font-size:11.5px;color:var(--ink-dim);"></div>
+            <div id="memProposals" style="display:grid;gap:6px;"></div>
+            <input id="memFilterInput" type="text" placeholder="Filter or test recall…" style="font-size:12.5px;padding:5px 8px;" />
+            <div class="jarvis-list-box" id="memSavedList" style="max-height:220px;"></div>
+          </details>
         </aside>
 
         <div class="jarvis-chat-stage">
@@ -9638,7 +9652,7 @@
         const fresh = !d.ts || Date.now() / 1000 - d.ts < 900;
         const tell = (text, speak) => { if (!text) return; wakeUp(); aiLine(speechText(text)); if (speak && fresh && S.speak && S.voice !== "off" && !orbAlive()) { S.pushQ.push(text); drainPush(); } };
         switch (d.type) {
-          case "say": case "brief": case "bubble": tell(d.text, d.type !== "bubble" && d.speak); if (d.type === "brief" && d.card) showCard(d.card); break;
+          case "say": case "brief": case "bubble": tell(d.text, d.type !== "bubble" && d.speak); if (d.type === "brief" && d.card) showCard(d.card); if (d.kind === "memory_proposal") window.atelierMemRefresh?.(); break;
           case "reminder": raiseAlert(9000, "reminder"); if (!orbAlive()) chime("timer"); toast("⏰ " + String(d.text || "Reminder").slice(0, 80)); tell(d.text, d.speak); loadAmbient(); break;
           case "timer": {
             const id = String(d.timer_id ?? d.id ?? ""), t = S.timers.find(x => x.id === id);
@@ -10226,6 +10240,121 @@
         requestLoop();
       };
       window.ATELIER = A;
+    })();
+  </script>
+  <script>
+    /* Conversation memory: proposals (approve/edit/dismiss), saved facts & summaries (edit/delete), privacy. */
+    (() => {
+      const $ = id => document.getElementById(id);
+      if (!$("episodicMemoryBlock")) return;
+      const H = { "Content-Type": "application/json" };
+      const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const sid = () => { try { return (typeof jarvisState !== "undefined" && jarvisState.sessionId) || null; } catch { return null; } };
+      const api = async (url, method = "GET", body) => {
+        const r = await fetch(url, { method, headers: H, body: body ? JSON.stringify(body) : undefined });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || r.statusText);
+        return d;
+      };
+      const say = t => { $("memStatus").textContent = t || ""; };
+      let data = { facts: [], episodes: [], pending: [] }, lastSid = null;
+
+      function renderProposals() {
+        $("memProposals").innerHTML = (data.pending || []).map(ep => `
+          <div class="jarvis-confirm-card" data-ep="${ep.id}" style="display:grid;gap:6px;">
+            <div style="font-size:12px;"><strong>Keep from this conversation?</strong></div>
+            <textarea class="mem-sum" rows="2" style="font-size:12px;width:100%;">${esc(ep.summary)}</textarea>
+            ${(ep.facts || []).filter(f => f.status === "pending").map(f => `
+              <label style="display:flex;gap:6px;align-items:center;font-size:12px;">
+                <input type="checkbox" class="mem-keep" data-id="${f.id}" checked />
+                <span class="hl-badge">${esc(f.category)}</span>
+                <input type="text" class="mem-txt" data-id="${f.id}" value="${esc(f.content)}" style="flex:1;font-size:12px;padding:3px 6px;" />
+              </label>`).join("")}
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-primary mem-ok" style="font-size:11px;padding:3px 8px;">Approve</button>
+              <button type="button" class="btn mem-no" style="font-size:11px;padding:3px 8px;">Dismiss</button>
+            </div>
+          </div>`).join("");
+      }
+      function renderSaved() {
+        const q = $("memFilterInput").value.trim().toLowerCase();
+        const rows = [
+          ...(data.recall ? data.recall.map(r => ({ kind: r.kind, id: r.id, text: r.text, tag: r.kind === "episode" ? "summary" : r.category, score: r.score }))
+            : [...(data.facts || []).map(f => ({ kind: "fact", id: f.id, text: f.content, tag: f.category })),
+               ...(data.episodes || []).map(e => ({ kind: "episode", id: e.id, text: e.summary, tag: "summary " + String(e.created_at || "").slice(0, 10) }))])
+        ].filter(r => r.text && (data.recall || !q || r.text.toLowerCase().includes(q)));
+        $("memSavedList").innerHTML = rows.length ? rows.map(r => `
+          <div class="jarvis-list-row">
+            <div style="flex:1;"><span class="hl-badge">${esc(r.tag)}</span>${esc(r.text)}${r.score != null ? ` <span style="font-size:10px;color:var(--ink-dim);">(${Number(r.score).toFixed(2)})</span>` : ""}</div>
+            <button type="button" class="btn mem-edit" data-kind="${r.kind}" data-id="${r.id}" style="padding:1px 6px;font-size:10px;">Edit</button>
+            <button type="button" class="btn mem-del" data-kind="${r.kind}" data-id="${r.id}" style="padding:1px 6px;font-size:10px;">×</button>
+          </div>`).join("")
+          : `<div style="font-size:12.5px;color:var(--ink-dim);">${q ? "Nothing relevant remembered." : "No saved facts or conversation summaries yet."}</div>`;
+      }
+      async function refresh() {
+        try {
+          const q = $("memFilterInput").value.trim();
+          data = await api("/api/memory" + (q.length > 2 ? "?q=" + encodeURIComponent(q) : ""));
+          $("memEnabledChk").checked = !!(data.settings || {}).enabled;
+          const s = sid();
+          if (s !== lastSid) { lastSid = s; $("memPrivateChk").checked = s ? !!(await api("/api/memory/private?session_id=" + s)).private : false; }
+          if (!document.activeElement || !$("memProposals").contains(document.activeElement)) renderProposals();
+          renderSaved();
+        } catch (e) { say("Memory unavailable: " + e.message); }
+      }
+      window.atelierMemRefresh = refresh;
+
+      $("memProposals").addEventListener("click", async e => {
+        const card = e.target.closest("[data-ep]"); if (!card) return;
+        const id = card.dataset.ep;
+        try {
+          if (e.target.classList.contains("mem-ok")) {
+            const facts = [...card.querySelectorAll(".mem-keep")].map(c => ({ id: Number(c.dataset.id), keep: c.checked, text: card.querySelector(`.mem-txt[data-id="${c.dataset.id}"]`).value }));
+            const r = await api(`/api/memory/proposals/${id}/approve`, "POST", { summary: card.querySelector(".mem-sum").value, facts });
+            say(`Kept ${r.facts_saved} fact${r.facts_saved === 1 ? "" : "s"}${r.summary_kept ? " and the summary" : ""}.`);
+          } else if (e.target.classList.contains("mem-no")) {
+            await api(`/api/memory/proposals/${id}/dismiss`, "POST", {});
+            say("Dismissed. Nothing kept.");
+          } else return;
+        } catch (err) { say(err.message); }
+        refresh(); if (typeof refreshJarvisSidebar === "function") refreshJarvisSidebar();
+      });
+      $("memSavedList").addEventListener("click", async e => {
+        const b = e.target.closest("button[data-id]"); if (!b) return;
+        const { kind, id } = b.dataset;
+        try {
+          if (b.classList.contains("mem-del")) {
+            if (!confirm("Forget this?")) return;
+            await api(`/api/memory/${kind}/${id}`, "DELETE");
+          } else {
+            const cur = b.closest(".jarvis-list-row").querySelector("div").childNodes[1]?.textContent || "";
+            const t = prompt("Edit memory", cur); if (t == null || !t.trim()) return;
+            await api(`/api/memory/${kind}/${id}`, "PATCH", { text: t.trim() });
+          }
+        } catch (err) { say(err.message); }
+        refresh(); if (typeof refreshJarvisSidebar === "function") refreshJarvisSidebar();
+      });
+      $("memProposeBtn").addEventListener("click", async () => {
+        say("Thinking about what's worth keeping…");
+        try {
+          const r = await api("/api/memory/propose", "POST", { session_id: sid() });
+          say(r.ok ? "Review the suggestion below." : r.reason || "Nothing to suggest.");
+        } catch (err) { say(err.message); }
+        refresh();
+      });
+      $("memPrivateChk").addEventListener("change", async e => {
+        const s = sid();
+        if (!s) { e.target.checked = false; say("Start a conversation first."); return; }
+        try { await api("/api/memory/private", "POST", { session_id: s, private: e.target.checked }); say(e.target.checked ? "Off the record: nothing from this conversation will be suggested." : "Back on the record."); }
+        catch (err) { say(err.message); }
+        refresh();
+      });
+      $("memEnabledChk").addEventListener("change", async e => {
+        try { await api("/api/memory/settings", "POST", { enabled: e.target.checked }); } catch (err) { say(err.message); }
+      });
+      let ft; $("memFilterInput").addEventListener("input", () => { clearTimeout(ft); ft = setTimeout(refresh, 300); });
+      refresh();
+      setInterval(() => { if (!document.hidden) refresh(); }, 30000);
     })();
   </script>
 </body>

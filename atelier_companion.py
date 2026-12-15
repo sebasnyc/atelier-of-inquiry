@@ -332,7 +332,17 @@ def _phrase(conn: sqlite3.Connection, instruction: str, facts: str, fallback: st
         return fallback
 
 
-def _persona(conn: sqlite3.Connection, agent_on: bool = False) -> str:
+def _recall(conn: sqlite3.Connection, query: str = "") -> list[str]:
+    """Memories for the prompt: the few most relevant to `query` (episodic memory), else the newest facts."""
+    try:
+        import atelier_memory
+
+        return atelier_memory.recall_lines(conn, query)
+    except Exception:
+        return _facts(conn)[:15]
+
+
+def _persona(conn: sqlite3.Connection, agent_on: bool = False, query: str = "") -> str:
     s = _settings()
     now = dt.datetime.now().astimezone()
     w = weather()
@@ -340,7 +350,7 @@ def _persona(conn: sqlite3.Connection, agent_on: bool = False) -> str:
     ctx = {
         "user_name": s.get("honorific") or s.get("user_name") or "",
         "now": now,
-        "memories": _facts(conn)[:15],
+        "memories": _recall(conn, query),
         "agenda": {"reminders": [_rtext(r) for r in _reminders(conn)[:10]], "today": today_plan(conn)},
         "library": _library_counts(conn),
         "ambient_line": amb,
@@ -699,8 +709,35 @@ def sk_wrap(conn, text, low, m):
     je.save_vault_note(conn, note["rel_path"], _set_section(note.get("content") or "", "Wrap-up", summary))
     tomorrow = [x for x in (plan + rs)][:2]
     speak = "Day's closed and filed in today's note." + (f" Tomorrow starts with {_fmt_list(tomorrow)}." if tomorrow else "")
+    pend = _memory_proposal(conn)
+    if pend:
+        speak += " I've also suggested what to remember from our conversation; nothing is kept unless you approve."
     return Out("wrap_up", f"{speak}\n\n---\n\n{summary}", speak=speak, card=summary, ui_actions=[{"type": "refresh_ambient"}],
-               tool_events=[{"tool": "write_wrap_up", "status": "ok", "summary": note["rel_path"]}])
+               tool_events=[{"tool": "write_wrap_up", "status": "ok", "summary": note["rel_path"]}], pending_actions=pend)
+
+
+def _memory_proposal(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    try:
+        import atelier_memory
+
+        ep = atelier_memory.propose_current(conn, source="wrap")
+        return atelier_memory.pending_actions(ep) if ep else []
+    except Exception:
+        return []
+
+
+def sk_private(conn, text, low, m):
+    try:
+        import atelier_memory
+
+        sid = atelier_memory.current_session(conn)
+        on = not re.search(r"\bon the record\b|you can remember", low)
+        if sid:
+            atelier_memory.set_private(conn, sid, on)
+    except Exception:
+        return Out("private", "I couldn't change that just now.")
+    return Out("private", "Off the record. I won't suggest keeping anything from this conversation." if on
+               else "Back on the record. I'll suggest what to keep from here on, and save nothing without your say-so.")
 
 
 def sk_briefing(conn, text, low, m):
@@ -782,6 +819,7 @@ _SKILL_DEFS: list[tuple[str, re.Pattern[str], Callable[..., Any]]] = [
     ("reminder_add", re.compile(r"^(?:remind me (?:to |that |about (?=.*\b(?:at|on|by|tomorrow|tonight|later|today|this|next|every|in \d)\b)|(?=(?:tomorrow|tonight|later|today|every|each|next|at \d|at noon|on \w+day|in (?:\d|an?\b|half|one|two|three|five|ten|fifteen|twenty|thirty|a few|a couple))\b))|add (?:a )?reminder[:\s]+(?:to |that )?|set (?:a )?reminder (?:to |for |that )|don'?t let me forget (?:to |that |about )?|note to self[:,]?\s+)(?P<x>.+?)" + _E), sk_remind),
     ("remember", re.compile(r"^(?:remember|note|keep in mind|don'?t forget|save (?:this|that)(?: to memory)?|memorize|commit to memory)(?: that)?[:,]?\s+(?P<x>(?!(?:when|what|how|why|where|who|if)\b).{3,})" + _E), sk_remember),
     ("recall", re.compile(r"^(?:what do you (?:remember|recall)(?: about (?P<x>.+?))?|do you remember (?P<x3>.+?)|what do you know about (?P<x2>me|myself|us)|what have i told you(?: about (?P<x4>.+?))?|what did i (?:say|tell you) about (?P<x5>.+?)|what are you keeping|show(?: me)? (?:my )?memor(?:y|ies))" + _E), sk_recall),
+    ("private", re.compile(r"^(?:(?:let'?s )?(?:go|keep (?:this|it)|this is|this'?s|stay) (?:off|on) the record|off the record|on the record|don'?t remember (?:this|any of this)(?: conversation)?|you can remember (?:this|again))" + _E), sk_private),
     ("timer_cancel", re.compile(r"^(?:cancel|stop|clear|kill)(?: the| my)? timers?" + _E), sk_cancel_timer),
     ("timer", re.compile(r"^(?:(?:set|start|make|put)(?: me)?(?: a| an| the)?(?: .{0,30}?)? timer\b.*|timer (?:for )?.+|.{0,30}\btimer for\b.+|(?:set|start)(?: a| an)? (?:\d+|half an?|an?|one|two|three|five|ten|fifteen|twenty|thirty|forty-five|sixty)[- ](?:second|sec|minute|min|hour|hr)s?(?: timer)?.*)$"), sk_timer),
     ("room_close", re.compile(r"^(?:close|hide|dismiss|exit|leave)(?: the| this)? (?:room|browser|panel|window|library|archive|graph|concept map|notes|website|site|that|it)|^(?:back|go back)(?: to (?:the )?(?:orb|studio|companion))?" + _E), sk_close_room),
@@ -907,7 +945,7 @@ def _chat(conn: sqlite3.Connection, text: str, prior: list[dict[str, Any]]) -> I
         st = {"online": False, "detail": str(exc)}
     if st.get("online"):
         agent = _agent_ok()
-        msgs: list[dict[str, Any]] = [{"role": "system", "content": _persona(conn, agent)}]
+        msgs: list[dict[str, Any]] = [{"role": "system", "content": _persona(conn, agent, text)}]
         for h in prior:
             if h["role"] in ("user", "assistant") and h["content"].strip():
                 msgs.append({"role": h["role"], "content": je._clip(h["content"], 1500)})
@@ -926,7 +964,7 @@ def _chat(conn: sqlite3.Connection, text: str, prior: list[dict[str, Any]]) -> I
                         ran.append(val)
                     yield (kind, val)
             except brain.ToolsUnsupported:
-                msgs[0] = {"role": "system", "content": _persona(conn, False)}
+                msgs[0] = {"role": "system", "content": _persona(conn, False, text)}
                 msgs = [m for m in msgs if m["role"] != "tool" and not m.get("tool_calls")]
             except Exception as exc:
                 if got or ran:
@@ -940,7 +978,7 @@ def _chat(conn: sqlite3.Connection, text: str, prior: list[dict[str, Any]]) -> I
                 if got:
                     yield ("mode", f"agent:{label}")
                     return
-                msgs = [{"role": "system", "content": _persona(conn, False)}] + [m for m in msgs[1:] if m["role"] != "tool" and not m.get("tool_calls")]
+                msgs = [{"role": "system", "content": _persona(conn, False, text)}] + [m for m in msgs[1:] if m["role"] != "tool" and not m.get("tool_calls")]
     if st.get("online"):
         got = False
         try:
