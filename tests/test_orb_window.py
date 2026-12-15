@@ -51,11 +51,14 @@ class OrbWindowTest(unittest.TestCase):
                 st = atelier_brain.save_settings({"companion_avatar": "orb", "companion_roam": False})
                 self.assertEqual(st["companion_avatar"], "orb")
                 self.assertIs(st["companion_roam"], False)
-                st2 = atelier_brain.save_settings({"companion_avatar": "girl", "companion_roam": True})
+                st2 = atelier_brain.save_settings({"companion_avatar": "girl", "companion_outfit": "cafe", "companion_roam": True})
                 self.assertEqual(st2["companion_avatar"], "girl")
+                self.assertEqual(st2["companion_outfit"], "cafe")
                 self.assertIs(st2["companion_roam"], True)
                 with self.assertRaises(ValueError):
                     atelier_brain.save_settings({"companion_avatar": "invalid"})
+                with self.assertRaises(ValueError):
+                    atelier_brain.save_settings({"companion_outfit": "invalid"})
         finally:
             atelier_brain.SETTINGS_PATH = old_path
 
@@ -63,7 +66,8 @@ class OrbWindowTest(unittest.TestCase):
         self.assertIn("Better counsel first", prompt)
         self.assertIn("not subservient", prompt)
         self.assertTrue((Path(server.STATIC_DIR) / "atelier_girl.js").is_file())
-        self.assertTrue((Path(server.STATIC_DIR) / "art" / "atelier_girl.png").is_file())
+        for art_name in ("atelier_girl.png", "atelier_girl_cafe.png", "atelier_girl_scholar.png"):
+            self.assertTrue((Path(server.STATIC_DIR) / "art" / art_name).is_file())
 
 
 if __name__ == "__main__":

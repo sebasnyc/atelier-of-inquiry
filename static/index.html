@@ -3368,6 +3368,11 @@
                 <label><input type="radio" name="companion_avatar" data-k="companion_avatar" value="girl" />Archivist (girl)</label>
                 <label><input type="radio" name="companion_avatar" data-k="companion_avatar" value="orb" />Ferrofluid orb</label>
               </div></div>
+              <div class="set-row"><span>Archivist outfit</span><div class="seg">
+                <label><input type="radio" name="companion_outfit" data-k="companion_outfit" value="haori" />Lunar haori</label>
+                <label><input type="radio" name="companion_outfit" data-k="companion_outfit" value="cafe" />Cafe knit</label>
+                <label><input type="radio" name="companion_outfit" data-k="companion_outfit" value="scholar" />Waistcoat</label>
+              </div></div>
               <div class="set-row"><span>Screen roaming</span><label class="atelier-toggle"><input type="checkbox" data-k="companion_roam" /><span>wander gently along the desktop while idle</span></label></div>
               <div class="set-row"><span>Speak replies</span><label class="atelier-toggle"><input type="checkbox" data-k="speak_replies" /><span>read answers aloud</span></label></div>
               <div class="set-row"><span>Replies</span><div class="seg">
@@ -10219,6 +10224,14 @@
           S.avatar = st.companion_avatar === "orb" ? "orb" : "girl";
           lsSet("avatar", S.avatar);
         }
+        if (st.companion_outfit) {
+          S.outfit = ["haori", "cafe", "scholar"].includes(st.companion_outfit) ? st.companion_outfit : "haori";
+          lsSet("outfit", S.outfit);
+          if (S.girlImgs && !S.girlImgs[S.outfit] && window.AtelierGirl) {
+            const im = new Image(); im.onload = () => requestLoop(); im.src = window.AtelierGirl.getOutfit(S.outfit).src;
+            S.girlImgs[S.outfit] = im;
+          }
+        }
         if (typeof st.companion_roam === "boolean") lsSet("roam", st.companion_roam);
         if (st.site_url) S.siteUrl = st.site_url;
         if (typeof st.speaker_device === "string") applySpeaker();
@@ -10535,7 +10548,8 @@
         const mode = mode0;
         const src = computeAudio(t);
         const iv = document.body.classList.contains("ivory-theme");
-        if (S.avatar === "girl" && window.AtelierGirl && S.girlImg && S.girlImg.complete && S.girlImg.naturalWidth > 0) {
+        const activeStudioGirl = S.girlImgs ? S.girlImgs[S.outfit || "haori"] : S.girlImg;
+        if (S.avatar === "girl" && window.AtelierGirl && activeStudioGirl && activeStudioGirl.complete && activeStudioGirl.naturalWidth > 0) {
           if (!S.girlActor) S.girlActor = window.AtelierGirl.createActor();
           const dt = Math.min(0.05, Math.max(0.008, (now - (S.lastGirlMs || now)) * 0.001));
           S.lastGirlMs = now;
@@ -10545,8 +10559,8 @@
             lookX: 0, lookY: 0, roam: false, canRoam: false, hovered: false, dragging: false, busy: false,
           });
           ctx.clearRect(0, 0, cw, ch);
-          AtelierGirl.render(ctx, cw, ch, t, S.girlImg, Object.assign({
-            theme: themeName(), mode: mode === "sleep" || WORDS[mode] ? mode : "rest",
+          AtelierGirl.render(ctx, cw, ch, t, activeStudioGirl, Object.assign({
+            theme: themeName(), outfit: S.outfit || "haori", mode: mode === "sleep" || WORDS[mode] ? mode : "rest",
             energy: S.forced ? S.forced.energy : S.energy, bands: S.smooth, dpr
           }, pose));
           requestLoop(); return;
@@ -10677,7 +10691,14 @@
         S.inited = true;
         for (const [g, u] of [["AtelierFerro", "/atelier_ferro.js"], ["AtelierOrb", "/atelier_orb.js"], ["AtelierGirl", "/atelier_girl.js"]]) if (!window[g]) { const sc = document.createElement("script"); sc.src = u; document.head.appendChild(sc); }
         S.avatar = lsGet("avatar", "girl") === "orb" ? "orb" : "girl";
-        if (!S.girlImg) { S.girlImg = new Image(); S.girlImg.onload = () => requestLoop(); S.girlImg.src = "/art/atelier_girl.png"; }
+        S.outfit = lsGet("outfit", "haori");
+        if (!["haori", "cafe", "scholar"].includes(S.outfit)) S.outfit = "haori";
+        S.girlImgs = S.girlImgs || {};
+        if (!S.girlImgs[S.outfit]) {
+          const im = new Image(); im.onload = () => requestLoop();
+          im.src = S.outfit === "cafe" ? "/art/atelier_girl_cafe.png" : S.outfit === "scholar" ? "/art/atelier_girl_scholar.png" : "/art/atelier_girl.png";
+          S.girlImgs[S.outfit] = im;
+        }
         S.speak = lsGet("speak", true); $("jarvisAutoSpeak").checked = S.speak;
         $("jarvisAutoSpeak").addEventListener("change", e => setSpeak(e.target.checked, true));
         $("atelierHandsFree").checked = false;

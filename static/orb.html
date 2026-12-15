@@ -255,6 +255,7 @@
       <hr />
       <div class="hd">COMPANION</div>
       <button role="menuitem" id="mAvatar">Companion <small id="mAvatarV">archivist</small></button>
+      <button role="menuitem" id="mOutfit">Outfit <small id="mOutfitV">lunar haori</small></button>
       <button role="menuitem" id="mRoam">Roam screen <small id="mRoamV">on</small></button>
       <button role="menuitem" id="mReply">Replies <small id="mReplyV">both</small></button>
       <button role="menuitem" id="mVoice">Voice <small id="mVoiceV">on · M</small></button>
@@ -287,7 +288,7 @@
     playing: null, synthPulse: 0, busy: false, sid: null, history: [], showHistory: false,
     desktop: null, lastSize: "", lastZone: "", expH: 0, pendingWake: false, typing: false,
     micMode: "toggle", live: false, liveStarting: false,
-    avatar: "girl", roam: true, lookX: 0, lookY: 0,
+    avatar: "girl", outfit: "haori", roam: true, lookX: 0, lookY: 0,
     toolAt: -1e9, toolAmp: 0, alertUntil: 0, alert: 0, lastActive: performance.now(), hover: false, pushQ: [], turnTools: 0,
     turn: 0, chatAbort: null, bargeOn: true, bargeBusy: false, pendingConfirm: null, nowSaying: "",
   };
@@ -340,11 +341,31 @@
     if (changed) { ctx = null; S.lastZone = ""; S.lastMask = ""; size(); relayout(); }
     loop();
   }
-  const girlImg = new Image();
-  girlImg.onload = () => { if (S.avatar === "girl") loop(); };
-  girlImg.src = "/art/atelier_girl.png";
+  const girlImgs = {};
+  function getGirlImg(outfit) {
+    const key = (window.AtelierGirl && window.AtelierGirl.OUTFITS[outfit]) ? outfit : "haori";
+    if (!girlImgs[key]) {
+      const im = new Image();
+      im.onload = () => { if (S.avatar === "girl") loop(); };
+      im.src = window.AtelierGirl ? window.AtelierGirl.getOutfit(key).src : "/art/atelier_girl.png";
+      girlImgs[key] = im;
+    }
+    return girlImgs[key];
+  }
+  function applyOutfit(name, persist) {
+    const o = (window.AtelierGirl && window.AtelierGirl.OUTFITS[name]) ? name : "haori";
+    S.outfit = o;
+    getGirlImg(o);
+    if (persist) { ls.set("outfit", o); saveSetting({ companion_outfit: o }); }
+    const ov = $("mOutfitV");
+    if (ov && window.AtelierGirl) ov.textContent = window.AtelierGirl.getOutfit(o).label;
+    loop();
+  }
   const girlActor = window.AtelierGirl ? window.AtelierGirl.createActor() : null;
   S.avatar = ls.get("avatar", "girl") === "orb" ? "orb" : "girl";
+  S.outfit = (qs.get("outfit") || ls.get("outfit", "haori"));
+  if (!window.AtelierGirl || !window.AtelierGirl.OUTFITS[S.outfit]) S.outfit = "haori";
+  getGirlImg(S.outfit);
   S.roam = ls.get("roam", true) !== false;
   if (qs.get("avatar")) S.avatar = qs.get("avatar") === "orb" ? "orb" : "girl";
   document.body.classList.toggle("avatar-girl", S.avatar === "girl");
@@ -360,6 +381,7 @@
   window.addEventListener("storage", e => {
     if (e.key === "atelier.theme") applyTheme(ls.get("theme", "dark"), false);
     if (e.key === "atelier.avatar") applyAvatar(ls.get("avatar", "girl"), false);
+    if (e.key === "atelier.outfit") applyOutfit(ls.get("outfit", "haori"), false);
     if (e.key === "atelier.roam") { S.roam = ls.get("roam", true) !== false; syncMenu(); }
   });
   applyTheme(qs.get("theme") || S.theme, false);
@@ -422,6 +444,7 @@
       S.muted = s.speak_replies === false;
       S.bargeOn = s.barge_in !== false;
       if (s.companion_avatar && !qs.get("avatar")) { applyAvatar(s.companion_avatar, false); ls.set("avatar", S.avatar); }
+      if (s.companion_outfit && !qs.get("outfit")) { applyOutfit(s.companion_outfit, false); ls.set("outfit", S.outfit); }
       if (typeof s.companion_roam === "boolean") { S.roam = s.companion_roam; ls.set("roam", S.roam); }
       setMicMode(s.mic_mode === "push" ? "push" : "toggle");
       if (WK) WK.refresh();
@@ -447,6 +470,7 @@
   }
   function syncMenu() {
     if ($("mAvatarV")) $("mAvatarV").textContent = S.avatar === "girl" ? "archivist" : "orb";
+    if ($("mOutfitV") && window.AtelierGirl) $("mOutfitV").textContent = window.AtelierGirl.getOutfit(S.outfit).label;
     if ($("mRoamV")) $("mRoamV").textContent = S.roam ? "on" : "off";
     $("mReplyV").textContent = { both: "voice + bubbles", voice: "voice only", bubbles: "bubbles only" }[S.replyMode];
     $("mHandsV").textContent = S.handsFree ? `on · “${S.wake}”` : "off";
@@ -1423,7 +1447,8 @@
   function frameGap() {
     const m = S.forced ? S.forced.mode : S.mode, now = performance.now();
     if (m === "sleep") return 1000 / 12;
-    const busy = m !== "rest" || S.hover || now - S.toolAt < 1700 || S.alert > 0.01 || S.alertUntil > now;
+    const moving = S.avatar === "girl" && girlActor && girlActor.isMoving();
+    const busy = m !== "rest" || moving || S.hover || now - S.toolAt < 1700 || S.alert > 0.01 || S.alertUntil > now;
     return calm() ? 1000 / 30 : busy ? 0 : 1000 / 30;
   }
   let lastDrawMs = 0, lastMoveSent = 0, lastToolTrigger = -1e9;
@@ -1440,7 +1465,8 @@
     if (performance.now() - S.toolAt > 1600 && $("word").classList.contains("tool")) paintWord();
     if (S.alertUntil && S.alertUntil < performance.now() && $("word").classList.contains("alert")) { S.alertUntil = 0; paintWord(); }
     ctx.clearRect(0, 0, cw, ch);
-    if (S.avatar === "girl" && window.AtelierGirl && girlActor && girlImg.complete && girlImg.naturalWidth > 0) {
+    const activeGirlImg = getGirlImg(S.outfit);
+    if (S.avatar === "girl" && window.AtelierGirl && girlActor && activeGirlImg && activeGirlImg.complete && activeGirlImg.naturalWidth > 0) {
       if (S.toolAt > lastToolTrigger && performance.now() - S.toolAt < 400) {
         lastToolTrigger = S.toolAt;
         girlActor.triggerGlitch(0.32);
@@ -1463,10 +1489,10 @@
         roam: S.roam && !qs.get("demo"), canRoam: S.desktop === true,
         hovered: S.hover, dragging: false, busy, screen: scr, winPos,
         onMove: (nx, ny) => {
-          if (now - lastMoveSent > 28) { lastMoveSent = now; winOp({ action: "move", x: nx, y: ny }); }
+          if (now - lastMoveSent > 24) { lastMoveSent = now; winOp({ action: "move", x: nx, y: ny }); }
         }
       });
-      AtelierGirl.render(ctx, cw, ch, t, girlImg, Object.assign({ theme: S.theme, mode, energy: S.energy, bands: S.smooth, dpr }, pose));
+      AtelierGirl.render(ctx, cw, ch, t, activeGirlImg, Object.assign({ theme: S.theme, outfit: S.outfit, mode, energy: S.energy, bands: S.smooth, dpr }, pose));
     } else if (window.AtelierOrb) {
       let td = null; if (src) { src.getByteTimeDomainData(tbuf); td = tbuf; }
       AtelierOrb.render(ctx, cw, ch, t, { mode, energy: S.energy, bands: S.smooth, td, theme: S.theme, ivory: S.theme === "ivory", dpr, cy: 0.5, scale: 0.39, fx: fx() });
@@ -1632,6 +1658,13 @@
     if (b.id === "mAvatar") {
       applyAvatar(S.avatar === "girl" ? "orb" : "girl", true);
       if (girlActor && S.avatar === "girl") girlActor.triggerGlitch(0.45);
+      return;
+    }
+    if (b.id === "mOutfit") {
+      const order = ["haori", "cafe", "scholar"];
+      const next = order[(order.indexOf(S.outfit) + 1) % order.length];
+      applyOutfit(next, true);
+      if (girlActor) girlActor.triggerGlitch(0.35);
       return;
     }
     if (b.id === "mRoam") {

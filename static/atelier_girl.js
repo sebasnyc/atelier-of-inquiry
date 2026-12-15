@@ -1,27 +1,52 @@
-/* A.T.E.L.I.E.R. Archivist Companion Renderer (WebGL GLSL Skeletal Sprite + Origami Familiars + Reze Lip-Sync + Desktop Roam)
-   Real-time WebGL cutout rig (articulated arms, sitting thigh foreshortening & knee kicks, head tilt,
-   hair flare around locked face, cel line-boil, cosmos sparkles, sage/rose echo, scanline wave-glitch),
-   paired with animated origami birds/notes, astrolabe aura, acting state machine, and screen-edge roaming. */
+/* A.T.E.L.I.E.R. Archivist Companion Renderer
+   WebGL skeletal cutout rig supporting 3 outfits (haori · cafe · scholar),
+   real walking gait (hip stride, knee bend, counter-arm swing, double-beat walk bounce),
+   crouch-leap-squash hops, perched sitting kicks, directional facing flip, origami familiars,
+   reactive astrolabe halo, Reze voice lip-sync, wave-glitch transitions & desktop roaming. */
 (function () {
   const TAU = Math.PI * 2;
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
   const lerp = (a, b, k) => a + (b - a) * k;
 
-  const SPRITE = {
-    width: 400,
-    height: 600,
-    pad: 80,
-    axis: 198,
-    neck: { x: 198, y: 128 },
-    face: { x: 199, y: 95 },
-    eyeL: { x: 184, y: 86 },
-    eyeR: { x: 215, y: 86 },
-    mouth: { x: 202, y: 114 },
-    hip: 240,
-    knee: 408,
-    shoulderL: { x: 150, y: 152 },
-    shoulderR: { x: 246, y: 158 },
+  const OUTFITS = {
+    haori: {
+      label: "lunar haori",
+      src: "/art/atelier_girl.png",
+      width: 400, height: 600, pad: 80,
+      axis: 201, neck: [201, 126], face: [200, 93], eyeL: [-16, -38], eyeR: [12, -38], mouth: [-1, -14],
+      shL: [164, 152], shR: [236, 154], hipY: 256, sitHip: 324, kneeY: 422, legSplitX: 196, kneeLx: 176, kneeRx: 215,
+      legMinY: 356, armEnable: 0, winkStatic: false, legSpanX: 40.0,
+      armLRect: [215, 305, 118, 255, -0.10, 112],
+      armRRect: [215, 340, 260, 275, 0.12, 268],
+      armDirL: [-0.68, 0.73], armDirR: [0.30, 0.954],
+    },
+    cafe: {
+      label: "midnight cafe",
+      src: "/art/atelier_girl_cafe.png",
+      width: 400, height: 600, pad: 80,
+      axis: 206, neck: [208, 142], face: [207, 102], eyeL: [-16, -46], eyeR: [10, -46], mouth: [-2, -20],
+      shL: [160, 172], shR: [246, 178], hipY: 266, sitHip: 338, kneeY: 432, legSplitX: 205, kneeLx: 185, kneeRx: 222,
+      legMinY: 365, armEnable: 0, winkStatic: true, legSpanX: 95.0,
+      armLRect: [155, 290, 145, 220, -0.1, 145],
+      armRRect: [155, 290, 265, 220, 0.1, 265],
+      armDirL: [-0.45, 0.89], armDirR: [0.45, 0.89],
+    },
+    scholar: {
+      label: "observatory",
+      src: "/art/atelier_girl_scholar.png",
+      width: 400, height: 600, pad: 80,
+      axis: 200, neck: [200, 134], face: [200, 98], eyeL: [-16, -41], eyeR: [14, -41], mouth: [0, -19],
+      shL: [160, 152], shR: [239, 152], hipY: 242, sitHip: 332, kneeY: 414, legSplitX: 200, kneeLx: 162, kneeRx: 236,
+      legMinY: 332, armEnable: 1, winkStatic: false, legSpanX: 110.0,
+      armLRect: [155, 255, 140, 200, -0.10, 134],
+      armRRect: [148, 325, 252, 215, 0.72, 294],
+      armDirL: [-0.30, 0.954], armDirR: [0.76, 0.65],
+    },
   };
+
+  function getOutfit(name) {
+    return OUTFITS[name] || OUTFITS.haori;
+  }
 
   const VERT = `
 attribute vec2 aPos;
@@ -40,28 +65,20 @@ varying vec2 vPx;
 
 uniform sampler2D uTex;
 uniform vec2 uSize;
-uniform float uSeed, uBoil, uHair, uHead, uMane;
-uniform float uArmL, uArmR, uLongL, uLongR;
-uniform float uSit, uBend, uKickL, uKickR;
+uniform float uSeed, uBoil, uHair, uHead, uMane, uCoatSway;
+uniform float uArmL, uArmR, uLongL, uLongR, uArmEnable;
+uniform float uSit, uBend, uKickL, uKickR, uWalkL, uWalkR, uKneeL, uKneeR;
 uniform vec2 uSmear, uEcho, uMisreg;
 uniform float uGlitch, uGlitchSeed, uSplit, uCollapse, uDissolve;
 uniform float uSparkle, uGrade, uAlpha, uPx;
 uniform vec4 uSil;
 uniform vec3 uRim, uAccent;
 
-const vec2 NECK = vec2(198.0, 128.0);
-const vec2 SHOULDER_L = vec2(150.0, 152.0);
-const vec2 SHOULDER_R = vec2(246.0, 158.0);
-const vec2 MANE = vec2(199.0, 74.0);
-const vec2 FACE = vec2(199.0, 95.0);
-const float AXIS = 198.0;
-const float HIP = 240.0;
-const float SIT_HIP = 316.0;
-const float KNEE = 408.0;
-const float KNEE_LX = 166.0;
-const float KNEE_RX = 234.0;
-const vec2 ARM_DIR_L = vec2(-0.76, 0.65);
-const vec2 ARM_DIR_R = vec2(0.32, 0.947);
+uniform vec2 uNeck, uFace, uShL, uShR, uArmDirL, uArmDirR;
+uniform float uAxis, uHipY, uSitHip, uKneeY, uLegSplit, uKneeLx, uKneeRx, uLegMinY, uLegSpanX;
+uniform vec4 uArmLBox1, uArmRBox1; // [minY, maxY, x0, midY]
+uniform vec2 uArmBox2;             // [slopeL, cut2L]
+uniform vec2 uArmBox3;             // [slopeR, cut2R]
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -106,16 +123,16 @@ vec4 cel(vec2 s) {
   if (c.a <= 0.0) return vec4(0.0);
   vec3 h = rgb2hsv(c.rgb);
   float isViolet = smoothstep(0.60, 0.68, h.x) * (1.0 - smoothstep(0.84, 0.90, h.x)) * smoothstep(0.14, 0.35, h.y);
-  float isDarkHair = step(s.y, 148.0) * (1.0 - smoothstep(0.0, 28.0, length(s - FACE))) * (1.0 - smoothstep(0.18, 0.38, h.z));
+  float isDarkHair = step(s.y, 152.0) * (1.0 - smoothstep(0.0, 28.0, length(s - uFace))) * (1.0 - smoothstep(0.18, 0.38, h.z));
   float cosmosMask = max(isViolet, isDarkHair * 0.85);
 
-  h.y = mix(h.y, min(1.0, h.y * 1.15 + 0.05), isViolet * uGrade);
-  h.z = mix(h.z, min(1.0, h.z * 1.18 + 0.03), isViolet * uGrade);
+  h.y = mix(h.y, min(1.0, h.y * 1.15 + 0.04), isViolet * uGrade);
+  h.z = mix(h.z, min(1.0, h.z * 1.16 + 0.03), isViolet * uGrade);
   c.rgb = hsv2rgb(h);
 
   if (cosmosMask > 0.15 && uSparkle > 0.0) {
     vec2 cell = floor(s / max(0.8, uPx * 1.35));
-    float star = step(0.980, hash(cell + 7.1)) * 0.85;
+    float star = step(0.982, hash(cell + 7.1)) * 0.85;
     float tw = step(0.994, hash(cell + uSeed * 1.73));
     c.rgb = mix(c.rgb, uAccent, clamp((star + tw) * cosmosMask * uSparkle, 0.0, 0.95));
   }
@@ -124,30 +141,26 @@ vec4 cel(vec2 s) {
 
 float thighScale() { return mix(1.0, 0.34, uSit); }
 
-float legL(vec2 s) { return step(KNEE - 8.0, s.y) * (1.0 - step(200.0, s.x)); }
-float legR(vec2 s) { return step(KNEE - 8.0, s.y) * step(200.0, s.x); }
+float legL(vec2 s) { return step(uLegMinY, s.y) * step(uLegSplit - uLegSpanX, s.x) * (1.0 - step(uLegSplit, s.x)); }
+float legR(vec2 s) { return step(uLegMinY, s.y) * step(uLegSplit, s.x) * (1.0 - step(uLegSplit + uLegSpanX, s.x)); }
 
 vec2 unsit(vec2 q) {
-  if (uSit <= 0.0 || q.y <= SIT_HIP) return q;
+  if (uSit <= 0.001 || q.y <= uSitHip) return q;
   float c = thighScale();
-  if (q.y <= SIT_HIP + (KNEE - SIT_HIP) * c) q.y = SIT_HIP + (q.y - SIT_HIP) / c;
-  else q.y += (KNEE - SIT_HIP) * (1.0 - c);
+  if (q.y <= uSitHip + (uKneeY - uSitHip) * c) q.y = uSitHip + (q.y - uSitHip) / c;
+  else q.y += (uKneeY - uSitHip) * (1.0 - c);
   return q;
 }
 
 float armL(vec2 s) {
-  if (s.y < 136.0 || s.y > 328.0) return 0.0;
-  float cutX = s.y < 205.0 ? 156.0 - (s.y - 136.0) * 0.20
-             : s.y < 245.0 ? 142.0 - (s.y - 205.0) * 0.32
-             : 120.0;
+  if (uArmEnable < 0.5 || s.y < uArmLBox1.x || s.y > uArmLBox1.y) return 0.0;
+  float cutX = s.y < uArmLBox1.w ? uArmLBox1.z + (s.y - uArmLBox1.x) * uArmBox2.x : uArmBox2.y;
   return step(s.x, cutX);
 }
 
 float armR(vec2 s) {
-  if (s.y < 146.0 || s.y > 358.0) return 0.0;
-  float cutX = s.y < 232.0 ? 243.0 + (s.y - 146.0) * 0.14
-             : s.y < 285.0 ? 260.0
-             : 266.0;
+  if (uArmEnable < 0.5 || s.y < uArmRBox1.x || s.y > uArmRBox1.y) return 0.0;
+  float cutX = s.y < uArmRBox1.w ? uArmRBox1.z + (s.y - uArmRBox1.x) * uArmBox3.x : uArmBox3.y;
   return step(cutX, s.x);
 }
 
@@ -158,23 +171,40 @@ vec2 stretchArm(vec2 s, vec2 sh, vec2 dir, float k) {
   return sh + dir * (along / k) + (v - dir * along);
 }
 
-vec2 armLeft(vec2 q)  { return stretchArm(rot(q, SHOULDER_L, -uArmL), SHOULDER_L, ARM_DIR_L, uLongL); }
-vec2 armRight(vec2 q) { return stretchArm(rot(q, SHOULDER_R, uArmR),  SHOULDER_R, ARM_DIR_R, uLongR); }
+vec2 armLeft(vec2 q)  { return stretchArm(rot(q, uShL, -uArmL), uShL, uArmDirL, uLongL); }
+vec2 armRight(vec2 q) { return stretchArm(rot(q, uShR, uArmR),  uShR, uArmDirR, uLongR); }
 
-bool legsRigged() { return uSit > 0.0 || uKickL != 0.0 || uKickR != 0.0; }
+bool legsRigged() {
+  return uSit > 0.001 || abs(uKickL) > 0.001 || abs(uKickR) > 0.001 || abs(uWalkL) > 0.001 || abs(uWalkR) > 0.001 || abs(uKneeL) > 0.001 || abs(uKneeR) > 0.001;
+}
 
 vec2 hips(vec2 q) {
-  if (uBend == 0.0) return q;
-  return rot(q, vec2(AXIS, HIP), -uBend * smoothstep(HIP - 18.0, HIP + 10.0, q.y));
+  if (abs(uBend) > 0.0005) {
+    q = rot(q, vec2(uAxis, uHipY), -uBend * smoothstep(uHipY - 18.0, uHipY + 14.0, q.y));
+  }
+  if (abs(uCoatSway) > 0.001 && q.y > uHipY + 12.0) {
+    float cw = smoothstep(uHipY + 12.0, uKneeY + 40.0, q.y);
+    q.x -= uCoatSway * cw;
+  }
+  return q;
+}
+
+vec2 swingLeg(vec2 q, float hipX, float kneeX, float hipY, float kneeY, float strideAng, float kneeAng, float dirSign) {
+  vec2 p = rot(q, vec2(hipX, hipY), strideAng * dirSign);
+  float calfW = smoothstep(kneeY - 10.0, kneeY + 12.0, p.y);
+  if (abs(kneeAng) > 0.001 && calfW > 0.0) {
+    p = rot(p, vec2(kneeX, kneeY), kneeAng * calfW * dirSign);
+  }
+  return unsit(p);
 }
 
 vec4 torso(vec2 q) {
   q = hips(q);
   if (!legsRigged()) return (armL(q) + armR(q)) > 0.0 ? vec4(0.0) : cel(q);
-  float kneeY = SIT_HIP + (KNEE - SIT_HIP) * thighScale();
+  float kneeY = uSitHip + (uKneeY - uSitHip) * thighScale();
   vec2 qB = unsit(q);
-  vec2 qL = unsit(rot(q, vec2(KNEE_LX, kneeY), -uKickL));
-  vec2 qR = unsit(rot(q, vec2(KNEE_RX, kneeY), uKickR));
+  vec2 qL = swingLeg(q, uKneeLx, uKneeLx, uSitHip, kneeY, uWalkL, uKickL + uKneeL, -1.0);
+  vec2 qR = swingLeg(q, uKneeRx, uKneeRx, uSitHip, kneeY, uWalkR, uKickR + uKneeR, 1.0);
   vec4 b = (legL(qB) + legR(qB) + armL(qB) + armR(qB)) > 0.0 ? vec4(0.0) : cel(qB);
   vec4 l = legL(qL) > 0.0 ? cel(qL) : vec4(0.0);
   vec4 r = legR(qR) > 0.0 ? cel(qR) : vec4(0.0);
@@ -183,17 +213,18 @@ vec4 torso(vec2 q) {
 }
 
 vec2 bend(vec2 q) {
-  float tips = smoothstep(26.0, 42.0, abs(q.x - AXIS)) * smoothstep(180.0, 140.0, q.y);
-  q = rot(q, NECK, -uHead * max(smoothstep(145.0, 120.0, q.y), tips));
+  float tips = smoothstep(26.0, 42.0, abs(q.x - uAxis)) * smoothstep(180.0, 140.0, q.y);
+  q = rot(q, uNeck, -uHead * max(smoothstep(145.0, 120.0, q.y), tips));
 
   if (uMane != 0.0) {
-    vec2 d = q - MANE;
+    vec2 maneC = vec2(uFace.x, uFace.y - 20.0);
+    vec2 d = q - maneC;
     float spikes = 0.65 + 0.7 * vnoise(vec2(atan(d.y, d.x) * 3.0, 3.0));
-    float w = smoothstep(168.0, 50.0, q.y) * smoothstep(22.0, 42.0, distance(q, FACE));
-    q = MANE + d / (1.0 + uMane * w * 0.24 * spikes);
+    float w = smoothstep(172.0, 46.0, q.y) * smoothstep(22.0, 42.0, distance(q, uFace));
+    q = maneC + d / (1.0 + uMane * w * 0.24 * spikes);
   }
 
-  float hw = smoothstep(155.0, 12.0, q.y) * smoothstep(22.0, 40.0, distance(q, FACE));
+  float hw = smoothstep(160.0, 12.0, q.y) * smoothstep(22.0, 40.0, distance(q, uFace));
   q.x -= uHair * hw * (0.65 + 0.35 * sin(q.y * 0.048));
   q.y -= uHair * 0.18 * hw * sin(q.x * 0.045);
   return q;
@@ -210,13 +241,8 @@ vec4 rig(vec2 q) {
   vec4 r = armR(qR) > 0.0 ? cel(qR) : vec4(0.0);
   vec4 arms = l + r * (1.0 - l.a);
   vec4 b = torso(bend(q));
-  bool joint = distance(q, SHOULDER_L) < 20.0 || distance(q, SHOULDER_R) < 20.0;
-  if (joint) return b + arms * (1.0 - b.a);
-  if (arms.a < 0.5 && b.a > 0.5 && (uArmL != 0.0 || uArmR != 0.0)) {
-    float edge = max(max(armAlpha(q + vec2(2.0, 0.0)), armAlpha(q - vec2(2.0, 0.0))),
-                     max(armAlpha(q + vec2(0.0, 2.0)), armAlpha(q - vec2(0.0, 2.0))));
-    if (edge > 0.5) return vec4(uRim, 1.0);
-  }
+  bool joint = distance(q, uShL) < 20.0 || distance(q, uShR) < 20.0;
+  if (joint || uArmEnable < 0.5) return b + arms * (1.0 - b.a);
   return arms + b * (1.0 - arms.a);
 }
 
@@ -224,7 +250,7 @@ float rigAlpha(vec2 q) { return rig(q).a; }
 
 vec2 settle(vec2 p) {
   vec2 q = p;
-  q.x = AXIS + (q.x - AXIS) / max(1.0 - uCollapse, 0.025);
+  q.x = uAxis + (q.x - uAxis) / max(1.0 - uCollapse, 0.025);
   q.y = 300.0 + (q.y - 300.0) / (1.0 + uCollapse * 0.4);
   if (uGlitch > 0.0) {
     float bh = mix(6.0, 28.0, hash(vec2(uGlitchSeed, 7.0)));
@@ -232,14 +258,14 @@ vec2 settle(vec2 p) {
     float on = step(1.0 - uGlitch * 0.6, hash(vec2(band, uGlitchSeed)));
     q.x += on * (hash(vec2(band + 3.0, uGlitchSeed)) - 0.5) * 68.0 * uGlitch;
   }
-  q += (vec2(vnoise(q * 0.065 + uSeed * 13.7), vnoise(q * 0.065 + uSeed * 7.3 + 31.0)) - 0.5) * 1.6 * uBoil;
+  q += (vec2(vnoise(q * 0.065 + uSeed * 13.7), vnoise(q * 0.065 + uSeed * 7.3 + 31.0)) - 0.5) * 1.4 * uBoil;
   return q;
 }
 
 void main() {
   vec2 p = vPx;
   if (uDissolve > 0.0) {
-    vec2 g = rot(p, vec2(198.0, 300.0), 0.55);
+    vec2 g = rot(p, vec2(uAxis, 300.0), 0.55);
     vec2 cell = floor(g / vec2(18.0, 11.0));
     if (hash(cell + floor(uGlitchSeed)) < uDissolve) discard;
   }
@@ -255,7 +281,7 @@ void main() {
     a = max(a, max(cr.a, cb.a));
   }
   if (uSmear != vec2(0.0)) {
-    float hw = smoothstep(170.0, 115.0, q.y);
+    float hw = smoothstep(280.0, 110.0, q.y);
     for (int i = 1; i <= 2; i++) {
       vec4 m = rig(q - uSmear * hw * float(i) * 0.5);
       col += m.rgb * (1.0 - a);
@@ -278,10 +304,14 @@ void main() {
 }`;
 
   const UNIFORMS = [
-    "uView", "uPad", "uTex", "uSize", "uSeed", "uBoil", "uHair", "uHead", "uMane",
-    "uArmL", "uArmR", "uLongL", "uLongR", "uSit", "uBend", "uKickL", "uKickR",
+    "uView", "uPad", "uTex", "uSize", "uSeed", "uBoil", "uHair", "uHead", "uMane", "uCoatSway",
+    "uArmL", "uArmR", "uLongL", "uLongR", "uArmEnable",
+    "uSit", "uBend", "uKickL", "uKickR", "uWalkL", "uWalkR", "uKneeL", "uKneeR",
     "uSmear", "uEcho", "uGlitch", "uGlitchSeed", "uSplit", "uCollapse", "uDissolve",
-    "uSparkle", "uGrade", "uSil", "uMisreg", "uRim", "uAccent", "uAlpha", "uPx"
+    "uSparkle", "uGrade", "uSil", "uMisreg", "uRim", "uAccent", "uAlpha", "uPx",
+    "uNeck", "uFace", "uShL", "uShR", "uArmDirL", "uArmDirR",
+    "uAxis", "uHipY", "uSitHip", "uKneeY", "uLegSplit", "uKneeLx", "uKneeRx", "uLegMinY", "uLegSpanX",
+    "uArmLBox1", "uArmRBox1", "uArmBox2", "uArmBox3"
   ];
 
   const THEMES = {
@@ -302,7 +332,7 @@ void main() {
     },
   };
 
-  function setupGL(image) {
+  function setupGL() {
     const glc = document.createElement("canvas");
     const gl = glc.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: true });
     if (!gl) return null;
@@ -317,21 +347,27 @@ void main() {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(prog, "aPos"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const u = {}; UNIFORMS.forEach(k => u[k] = gl.getUniformLocation(prog, k));
-    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.uniform1i(u.uTex, 0);
-    gl.uniform2f(u.uSize, SPRITE.width, SPRITE.height);
-    gl.uniform1f(u.uPad, SPRITE.pad);
-    gl.uniform2f(u.uView, SPRITE.width + SPRITE.pad * 2, SPRITE.height + SPRITE.pad * 2);
-    return { glc, gl, u };
+    return { glc, gl, u, textures: new WeakMap() };
   }
 
   let glState = null;
+
+  function ensureTexture(state, image) {
+    let tex = state.textures.get(image);
+    if (!tex) {
+      const { gl } = state;
+      tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      state.textures.set(image, tex);
+    }
+    return tex;
+  }
 
   function drawOrigamiCrane(ctx, x, y, sc, t, phase, th, alpha) {
     if (alpha <= 0.03) return;
@@ -341,16 +377,12 @@ void main() {
     ctx.rotate(-0.18 + Math.sin(t * 1.4 + phase) * 0.12);
     ctx.scale(sc, sc);
     ctx.globalAlpha = alpha;
-    // Glow halo around paper fold (#2 Lunar Ink Spirit motif)
     ctx.shadowColor = `rgba(${th.glow},0.65)`;
     ctx.shadowBlur = 9 * sc;
-    // Far wing
     ctx.fillStyle = th.craneB;
     ctx.beginPath(); ctx.moveTo(-2, -1); ctx.lineTo(-14, -12 + flap * 0.7); ctx.lineTo(5, -2); ctx.closePath(); ctx.fill();
-    // Tail & neck
     ctx.fillStyle = th.craneA;
     ctx.beginPath(); ctx.moveTo(-12, 4); ctx.lineTo(-2, 0); ctx.lineTo(13, -6); ctx.lineTo(18, -3); ctx.lineTo(6, 4); ctx.lineTo(-4, 5); ctx.closePath(); ctx.fill();
-    // Near folded wing facet
     ctx.fillStyle = th.paper;
     ctx.beginPath(); ctx.moveTo(-4, 1); ctx.lineTo(-9, -14 - flap); ctx.lineTo(8, 0); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = "rgba(24,16,38,0.55)"; ctx.lineWidth = 0.8;
@@ -381,24 +413,27 @@ void main() {
 
   function render(ctx, W, H, t, image, state) {
     const s = Object.assign({
-      theme: "plum", mode: "rest", energy: 0, lookX: 0, lookY: 0, blink: 0, mouthOpen: 0,
-      expr: "calm", head: 0, hair: 0, mane: 0, armL: 0, armR: 0, longL: 1, longR: 1,
-      sit: 0, bend: 0, kickL: 0, kickR: 0, bob: 0, sx: 1, sy: 1, tilt: 0,
+      theme: "plum", outfit: "haori", mode: "rest", energy: 0, lookX: 0, lookY: 0, blink: 0, mouthOpen: 0,
+      expr: "calm", head: 0, hair: 0, mane: 0, coatSway: 0,
+      armL: 0, armR: 0, longL: 1, longR: 1,
+      sit: 0, bend: 0, kickL: 0, kickR: 0, walkL: 0, walkR: 0, kneeL: 0, kneeR: 0,
+      bob: 0, sx: 1, sy: 1, tilt: 0,
       smear: [0, 0], echo: [0, 0], glitch: 0, glitchSeed: 1, split: 0, collapse: 0, dissolve: 0,
-      sparkle: 1.0, grade: 0.75, boil: 0.6, misreg: [2.2, 1.1], alpha: 1.0, dpr: 2, bands: []
+      sparkle: 1.0, grade: 0.75, boil: 0.55, misreg: [2.2, 1.1], alpha: 1.0, dpr: 2, bands: []
     }, state || {});
 
+    const rig = getOutfit(s.outfit);
     const th = THEMES[s.theme] || THEMES.plum;
     const pw = Math.round(W * s.dpr), ph = Math.round(H * s.dpr);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, pw, ph);
 
-    const viewW = SPRITE.width + SPRITE.pad * 2, viewH = SPRITE.height + SPRITE.pad * 2;
+    const viewW = rig.width + rig.pad * 2, viewH = rig.height + rig.pad * 2;
     const fitScale = Math.min(pw / viewW, ph / viewH) * 0.96;
     const drawW = viewW * fitScale, drawH = viewH * fitScale;
     const ox = (pw - drawW) * 0.5, oy = (ph - drawH) * 0.5 + s.bob * fitScale;
 
-    // 1. Subtle holographic ATELIER astrolabe aura behind her shoulders
-    const auraX = pw * 0.5, auraY = oy + (SPRITE.pad + 128) * fitScale;
+    // 1. Subtle holographic ATELIER astrolabe wheel behind her upper shoulders
+    const auraX = pw * 0.5, auraY = oy + (rig.pad + rig.neck[1]) * fitScale;
     const auraR = 135 * fitScale * (1 + s.energy * 0.14);
     const hg = ctx.createRadialGradient(auraX, auraY, auraR * 0.15, auraX, auraY, auraR * 1.45);
     hg.addColorStop(0, `rgba(${th.glow},${(th.iv ? 0.10 : 0.22 + s.energy * 0.14) * s.alpha})`);
@@ -429,19 +464,19 @@ void main() {
     ctx.strokeStyle = `rgba(${th.gold},${ringAlpha * 0.68})`; ctx.lineWidth = 0.85 * s.dpr; ctx.stroke();
     ctx.restore();
 
-    // 1b. Floating Option #2 origami birds & archival manuscript slips orbiting softly around her
+    // 1b. Floating origami cranes & archival notes orbiting smoothly around her shoulders
     if (s.dissolve < 0.4 && s.collapse < 0.4) {
       const sleepDim = s.mode === "sleep" ? 0.28 : 0.86;
-      const fSc = Math.max(0.55, fitScale * 1.35);
-      const speed = s.mode === "thinking" || s.mode === "speaking" ? 1.55 : 0.8;
-      const c1x = ox + (SPRITE.pad + 44 + Math.sin(t * speed) * 8) * fitScale;
-      const c1y = oy + (SPRITE.pad + 195 + Math.cos(t * speed * 1.3) * 10) * fitScale;
-      const c2x = ox + (SPRITE.pad + 78 + Math.cos(t * speed * 0.9 + 1.1) * 7) * fitScale;
-      const c2y = oy + (SPRITE.pad + 150 + Math.sin(t * speed * 1.2 + 0.8) * 8) * fitScale;
-      const m1x = ox + (SPRITE.pad + 332 + Math.sin(t * speed * 0.7 + 2.0) * 6) * fitScale;
-      const m1y = oy + (SPRITE.pad + 204 + Math.cos(t * speed * 1.1) * 9) * fitScale;
-      const m2x = ox + (SPRITE.pad + 310 + Math.cos(t * speed * 0.8) * 5) * fitScale;
-      const m2y = oy + (SPRITE.pad + 244 + Math.sin(t * speed * 1.0 + 1.7) * 7) * fitScale;
+      const fSc = Math.max(0.55, fitScale * 1.32);
+      const speed = s.mode === "thinking" || s.mode === "speaking" ? 1.55 : 0.85;
+      const c1x = ox + (rig.pad + 44 + Math.sin(t * speed) * 8) * fitScale;
+      const c1y = oy + (rig.pad + 195 + Math.cos(t * speed * 1.3) * 10) * fitScale;
+      const c2x = ox + (rig.pad + 78 + Math.cos(t * speed * 0.9 + 1.1) * 7) * fitScale;
+      const c2y = oy + (rig.pad + 150 + Math.sin(t * speed * 1.2 + 0.8) * 8) * fitScale;
+      const m1x = ox + (rig.pad + 334 + Math.sin(t * speed * 0.7 + 2.0) * 6) * fitScale;
+      const m1y = oy + (rig.pad + 204 + Math.cos(t * speed * 1.1) * 9) * fitScale;
+      const m2x = ox + (rig.pad + 312 + Math.cos(t * speed * 0.8) * 5) * fitScale;
+      const m2y = oy + (rig.pad + 244 + Math.sin(t * speed * 1.0 + 1.7) * 7) * fitScale;
       drawOrigamiCrane(ctx, c1x, c1y, fSc, t * speed, 0.2, th, sleepDim * s.alpha);
       drawOrigamiCrane(ctx, c2x, c2y, fSc * 0.78, t * speed, 2.3, th, sleepDim * 0.82 * s.alpha);
       drawManuscriptSlip(ctx, m1x, m1y, fSc * 0.88, t * speed, 0.5, th, sleepDim * 0.78 * s.alpha);
@@ -449,12 +484,41 @@ void main() {
     }
 
     // 2. WebGL cutout skeletal render
-    if (!glState && image) glState = setupGL(image);
-    if (glState) {
+    if (!glState) glState = setupGL();
+    if (glState && image) {
       const { glc, gl, u } = glState;
+      const tex = ensureTexture(glState, image);
       const gw = Math.max(64, Math.ceil(drawW)), gh = Math.max(64, Math.ceil(drawH));
       if (glc.width !== gw || glc.height !== gh) { glc.width = gw; glc.height = gh; }
       gl.viewport(0, 0, gw, gh);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.uniform1i(u.uTex, 0);
+      gl.uniform2f(u.uSize, rig.width, rig.height);
+      gl.uniform1f(u.uPad, rig.pad);
+      gl.uniform2f(u.uView, viewW, viewH);
+
+      gl.uniform2fv(u.uNeck, rig.neck);
+      gl.uniform2fv(u.uFace, rig.face);
+      gl.uniform2fv(u.uShL, rig.shL);
+      gl.uniform2fv(u.uShR, rig.shR);
+      gl.uniform2fv(u.uArmDirL, rig.armDirL);
+      gl.uniform2fv(u.uArmDirR, rig.armDirR);
+      gl.uniform1f(u.uAxis, rig.axis);
+      gl.uniform1f(u.uHipY, rig.hipY);
+      gl.uniform1f(u.uSitHip, rig.sitHip);
+      gl.uniform1f(u.uKneeY, rig.kneeY);
+      gl.uniform1f(u.uLegSplit, rig.legSplitX);
+      gl.uniform1f(u.uKneeLx, rig.kneeLx);
+      gl.uniform1f(u.uKneeRx, rig.kneeRx);
+      gl.uniform1f(u.uLegMinY, rig.legMinY || 345);
+      gl.uniform1f(u.uLegSpanX, rig.legSpanX || 100);
+      gl.uniform4f(u.uArmLBox1, rig.armLRect[0], rig.armLRect[1], rig.armLRect[2], rig.armLRect[3]);
+      gl.uniform4f(u.uArmRBox1, rig.armRRect[0], rig.armRRect[1], rig.armRRect[2], rig.armRRect[3]);
+      gl.uniform2f(u.uArmBox2, rig.armLRect[4], rig.armLRect[5]);
+      gl.uniform2f(u.uArmBox3, rig.armRRect[4], rig.armRRect[5]);
+      gl.uniform1f(u.uArmEnable, rig.armEnable);
+
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform1f(u.uPx, 1 / fitScale);
       gl.uniform1f(u.uSeed, Math.floor(t * 12) % 100);
@@ -462,6 +526,7 @@ void main() {
       gl.uniform1f(u.uHair, s.hair);
       gl.uniform1f(u.uHead, s.head);
       gl.uniform1f(u.uMane, s.mane);
+      gl.uniform1f(u.uCoatSway, s.coatSway);
       gl.uniform1f(u.uArmL, s.armL);
       gl.uniform1f(u.uArmR, s.armR);
       gl.uniform1f(u.uLongL, s.longL);
@@ -470,6 +535,10 @@ void main() {
       gl.uniform1f(u.uBend, s.bend);
       gl.uniform1f(u.uKickL, s.kickL);
       gl.uniform1f(u.uKickR, s.kickR);
+      gl.uniform1f(u.uWalkL, s.walkL);
+      gl.uniform1f(u.uWalkR, s.walkR);
+      gl.uniform1f(u.uKneeL, s.kneeL);
+      gl.uniform1f(u.uKneeR, s.kneeR);
       gl.uniform2f(u.uSmear, s.smear[0], s.smear[1]);
       gl.uniform2f(u.uEcho, s.echo[0], s.echo[1]);
       gl.uniform1f(u.uGlitch, s.glitch);
@@ -487,17 +556,17 @@ void main() {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
       ctx.save();
-      const pivX = pw * 0.5, pivY = oy + (SPRITE.pad + SPRITE.hip) * fitScale;
+      const pivX = pw * 0.5, pivY = oy + (rig.pad + rig.hipY) * fitScale;
       ctx.translate(pivX, pivY);
       ctx.rotate(s.tilt * Math.PI / 180);
       ctx.scale(s.sx, s.sy);
       ctx.translate(-pivX, -pivY);
       ctx.drawImage(glc, ox, oy, drawW, drawH);
 
-      // 3. Head-locked Blink / Smug Wink / Reze Lip-Sync overlay anchored around NECK
+      // 3. Head-locked Blink / Wink / Reze Lip-Sync Facial Overlay
       if (s.collapse < 0.25 && s.dissolve < 0.25 && s.glitch < 0.35) {
-        const nx = ox + (SPRITE.pad + SPRITE.neck.x) * fitScale;
-        const ny = oy + (SPRITE.pad + SPRITE.neck.y) * fitScale;
+        const nx = ox + (rig.pad + rig.neck[0]) * fitScale;
+        const ny = oy + (rig.pad + rig.neck[1]) * fitScale;
         ctx.save();
         ctx.translate(nx, ny);
         ctx.rotate(s.head);
@@ -505,7 +574,8 @@ void main() {
 
         const bl = clamp(s.blink, 0, 1);
         if (bl > 0.15) {
-          for (const [ex, ey, side] of [[-12, -34, -1], [18, -35, 1]]) {
+          for (const [ex, ey, side] of [[rig.eyeL[0], rig.eyeL[1], -1], [rig.eyeR[0], rig.eyeR[1], 1]]) {
+            if (rig.winkStatic && side < 0) continue; // preserve #8 cute native wink eye!
             if (s.expr === "smug" && side < 0) continue;
             const w = 10.5, h = 5.5 * bl;
             ctx.fillStyle = "#fce0cd";
@@ -523,7 +593,7 @@ void main() {
 
         const mo = clamp(s.mouthOpen, 0, 1);
         if (mo > 0.08) {
-          const mx = 3, my = -14;
+          const [mx, my] = rig.mouth;
           const mw = 3.2 + (1 - mo * 0.35) * 1.6;
           const mh = 1.0 + mo * 3.1;
           ctx.fillStyle = "#fce0cd";
@@ -544,11 +614,11 @@ void main() {
       ctx.restore();
     }
 
-    // 4. Floating sage & brass sparkles near active hand when thinking or speaking
+    // 4. Floating sage & brass sparkles near active hand when speaking/thinking
     if (s.mode === "speaking" || s.mode === "thinking") {
       ctx.save();
       if (!th.iv) ctx.globalCompositeOperation = "lighter";
-      const hx = ox + (SPRITE.pad + 68) * fitScale, hy = oy + (SPRITE.pad + 275) * fitScale;
+      const hx = ox + (rig.pad + (s.sx < 0 ? 320 : 75)) * fitScale, hy = oy + (rig.pad + 275) * fitScale;
       for (let i = 0; i < 6; i++) {
         const ang = t * 1.8 + (i / 6) * TAU, rad = (14 + 10 * s.energy) * fitScale;
         const px = hx + Math.cos(ang) * rad, py = hy + Math.sin(ang * 1.4) * rad * 0.6;
@@ -560,18 +630,53 @@ void main() {
     ctx.restore();
   }
 
-  /* Exposure-sheet Acting + Desktop Roam controller so she behaves naturally everywhere (/orb & studio) */
+  /* Exposure-sheet Acting + Locomotion + Desktop Roam controller */
   function createActor() {
-    let blinkTimer = 2.6, blinkDur = 0, winkTimer = 7.5, glitchPulse = 0;
-    let roamTimer = 9.0, hopPhase = 0, hopDuration = 0, hopFrom = null, hopTo = null;
-    let sitMode = 0, sitGoal = 0, kickPhase = 0;
+    let blinkTimer = 2.4, blinkDur = 0, winkTimer = 6.5, glitchPulse = 0;
+    let roamTimer = 2.8; // quick initial stroll shortly after settling so movement feels lively right away!
+    let moveKind = "idle"; // "idle" | "walk" | "hop"
+    let movePhase = 0, moveDur = 0, moveFrom = null, moveTo = null;
+    let stridePhase = 0, facingTarget = 1, facingCur = 1;
+    let sitMode = 0, sitGoal = 0, kickPhase = 0, crouchBeat = 0, landBeat = 0;
+
     const pose = {
-      head: 0, hair: 0, mane: 0, armL: 0, armR: 0, sit: 0, bend: 0, kickL: 0, kickR: 0,
-      bob: 0, glitch: 0, split: 0, echo: 0, mouthOpen: 0, blink: 0
+      head: 0, hair: 0, mane: 0, coatSway: 0,
+      armL: 0, armR: 0, sit: 0, bend: 0,
+      kickL: 0, kickR: 0, walkL: 0, walkR: 0, kneeL: 0, kneeR: 0,
+      bob: 0, sx: 1, sy: 1, tilt: 0, smear: [0, 0],
+      glitch: 0, split: 0, echo: 0, mouthOpen: 0, blink: 0
     };
 
-    function triggerGlitch(amount) {
-      glitchPulse = Math.max(glitchPulse, amount || 0.35);
+    function triggerGlitch(amount) { glitchPulse = Math.max(glitchPulse, amount || 0.35); }
+    function triggerHop() { landBeat = 0.25; }
+    function isMoving() { return moveKind !== "idle"; }
+
+    function startRoam(sc, winPos) {
+      const padX = 28;
+      const minX = sc.wx + padX, maxX = Math.max(minX + 40, sc.wx + sc.ww - winPos.w - padX);
+      const floorY = sc.wy + sc.wh - winPos.h - 4;
+      const doHop = Math.random() < 0.28;
+      let nx = Math.round(minX + Math.random() * (maxX - minX));
+      if (Math.abs(nx - winPos.x) < 110) {
+        nx = winPos.x > (minX + maxX) * 0.5 ? Math.round(minX + 30) : Math.round(maxX - 30);
+      }
+      const perchY = Math.random() < 0.30 ? Math.max(sc.wy + 20, floorY - Math.round(50 + Math.random() * 130)) : floorY;
+      moveFrom = { x: winPos.x, y: winPos.y };
+      moveTo = { x: nx, y: doHop ? perchY : floorY };
+      const dx = moveTo.x - moveFrom.x;
+      const dist = Math.hypot(dx, moveTo.y - moveFrom.y);
+      if (dist < 40) return;
+
+      facingTarget = dx > 12 ? -1 : 1; // face walking direction horizontally
+      movePhase = 0;
+      sitGoal = 0;
+      if (doHop || Math.abs(moveTo.y - moveFrom.y) > 45) {
+        moveKind = "hop";
+        moveDur = clamp(dist / 360, 0.72, 1.35);
+      } else {
+        moveKind = "walk";
+        moveDur = clamp(dist / 98, 1.1, 4.6); // crisp organic walking speed (~98 px/s)
+      }
     }
 
     function step(dt, t, opts) {
@@ -581,80 +686,148 @@ void main() {
         screen: null, winPos: null, onMove: null
       }, opts || {});
 
-      // Natural blinking cadence + occasional dry Reze half-wink when playful/idle
+      // Natural blinking cadence + playful Reze half-wink
       blinkTimer -= dt;
-      if (blinkTimer <= 0) {
-        blinkDur = 0.16;
-        blinkTimer = 2.4 + Math.random() * 3.8;
-      }
+      if (blinkTimer <= 0) { blinkDur = 0.16; blinkTimer = 2.4 + Math.random() * 3.8; }
       if (blinkDur > 0) blinkDur = Math.max(0, blinkDur - dt);
       winkTimer -= dt;
       let expr = "calm";
-      let winkAmt = 0;
       if (o.mode === "sleep") {
         pose.blink = lerp(pose.blink, 1.0, Math.min(1, dt * 8));
-      } else if (winkTimer <= 0 && o.mode === "rest" && !o.hovered) {
-        if (winkTimer > -0.85) { expr = "smug"; winkAmt = 1.0; }
-        else { winkTimer = 11 + Math.random() * 14; }
-        pose.blink = Math.max(blinkDur > 0 ? Math.sin((blinkDur / 0.16) * Math.PI) : 0, winkAmt);
+      } else if (winkTimer <= 0 && o.mode === "rest" && !o.hovered && moveKind === "idle") {
+        if (winkTimer > -0.85) { expr = "smug"; pose.blink = 1.0; }
+        else { winkTimer = 10 + Math.random() * 14; pose.blink = 0; }
       } else {
         const bWave = blinkDur > 0 ? Math.sin((blinkDur / 0.16) * Math.PI) : 0;
         pose.blink = lerp(pose.blink, bWave, Math.min(1, dt * 22));
       }
 
-      // Desktop Roaming & Perched Sitting state machine (mirrors Capri's lively desktop wandering)
-      if (o.canRoam && o.roam && o.screen && o.winPos && o.onMove && !o.dragging) {
-        if (hopDuration > 0 && hopFrom && hopTo) {
-          hopPhase += dt / hopDuration;
-          const p = clamp(hopPhase, 0, 1);
-          const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-          const arcY = Math.sin(p * Math.PI) * -22;
-          o.onMove(Math.round(lerp(hopFrom.x, hopTo.x, ease)), Math.round(lerp(hopFrom.y, hopTo.y, ease) + arcY));
-          if (Math.abs(hopTo.x - hopFrom.x) > 340) {
-            // Long hop: brief teleport glitch + split
-            glitchPulse = Math.max(glitchPulse, Math.sin(p * Math.PI) * 0.45);
+      // Locomotion & Desktop Roam state machine
+      let moveVx = 0;
+      if (o.canRoam && o.roam && o.screen && o.winPos && o.onMove && !o.dragging && !o.busy && (o.mode === "rest" || o.mode === "happy")) {
+        if (o.hovered && moveKind === "walk") {
+          // Pause respectfully when hovered so user can click/drag cleanly!
+          moveKind = "idle";
+          facingTarget = 1;
+          roamTimer = 4.5;
+        } else if (moveKind !== "idle" && moveFrom && moveTo) {
+          movePhase += dt / moveDur;
+          const p = clamp(movePhase, 0, 1);
+          if (moveKind === "walk") {
+            // Smooth linear stroll with soft start/stop ramp
+            const ramp = p < 0.1 ? (p / 0.1) : p > 0.9 ? ((1 - p) / 0.1) : 1.0;
+            const sCurve = p < 0.5 ? 2 * p * p * 0.5 + 0.5 * p : p; // gentle ease
+            const posX = lerp(moveFrom.x, moveTo.x, p);
+            const posY = lerp(moveFrom.y, moveTo.y, p);
+            moveVx = ((moveTo.x - moveFrom.x) / moveDur) * ramp;
+            o.onMove(Math.round(posX), Math.round(posY));
+            stridePhase += dt * (7.2 * (0.45 + 0.55 * ramp));
+          } else if (moveKind === "hop") {
+            if (p < 0.16) {
+              crouchBeat = p / 0.16;
+            } else if (p < 0.84) {
+              crouchBeat = 0;
+              const fp = (p - 0.16) / 0.68;
+              const ease = fp < 0.5 ? 2 * fp * fp : 1 - Math.pow(-2 * fp + 2, 2) / 2;
+              const arcY = Math.sin(fp * Math.PI) * -46;
+              moveVx = (moveTo.x - moveFrom.x) / (moveDur * 0.68);
+              o.onMove(Math.round(lerp(moveFrom.x, moveTo.x, ease)), Math.round(lerp(moveFrom.y, moveTo.y, ease) + arcY));
+              if (Math.abs(moveTo.x - moveFrom.x) > 350) {
+                glitchPulse = Math.max(glitchPulse, Math.sin(fp * Math.PI) * 0.42);
+              }
+            } else {
+              landBeat = 1 - (p - 0.84) / 0.16;
+              o.onMove(Math.round(moveTo.x), Math.round(moveTo.y));
+            }
           }
           if (p >= 1) {
-            hopDuration = 0;
+            moveKind = "idle";
+            crouchBeat = 0;
             sitGoal = Math.random() < 0.35 ? 1 : 0;
+            facingTarget = 1;
+            roamTimer = 6.5 + Math.random() * 8.5;
           }
-        } else if (!o.hovered && !o.busy && (o.mode === "rest" || o.mode === "happy")) {
+        } else if (!o.hovered) {
           roamTimer -= dt;
           if (roamTimer <= 0) {
-            roamTimer = 12 + Math.random() * 16;
-            const sc = o.screen;
-            const padX = 28;
-            const minX = sc.wx + padX, maxX = Math.max(minX + 20, sc.wx + sc.ww - o.winPos.w - padX);
-            const floorY = sc.wy + sc.wh - o.winPos.h - 4;
-            const perchY = Math.random() < 0.32 ? floorY - Math.round(60 + Math.random() * 140) : floorY;
-            const nx = Math.round(minX + Math.random() * (maxX - minX));
-            hopFrom = { x: o.winPos.x, y: o.winPos.y };
-            hopTo = { x: nx, y: Math.max(sc.wy + 20, perchY) };
-            const dist = Math.hypot(hopTo.x - hopFrom.x, hopTo.y - hopFrom.y);
-            if (dist > 45) {
-              hopPhase = 0;
-              hopDuration = clamp(dist / 360, 0.55, 1.55);
-              sitGoal = 0;
-            }
+            roamTimer = 7.0 + Math.random() * 8.0;
+            startRoam(o.screen, o.winPos);
           }
         }
       } else {
-        hopDuration = 0;
+        moveKind = "idle";
+        facingTarget = 1;
+        crouchBeat = 0;
         sitGoal = 0;
       }
 
       if (glitchPulse > 0) glitchPulse = Math.max(0, glitchPulse - dt * 1.9);
+      if (landBeat > 0) landBeat = Math.max(0, landBeat - dt * 4.5);
 
-      // Pose targets per acting mode
-      let tHead = o.lookX * 0.08 + Math.sin(t * 0.7) * 0.02;
-      let tHair = Math.sin(t * 1.35) * 3.8;
-      let tMane = Math.max(0, Math.sin(t * 0.55) * 0.25);
+      facingCur = lerp(facingCur, facingTarget, Math.min(1, dt * 12));
+      const sxSign = Math.abs(facingCur) < 0.08 ? 0.08 * Math.sign(facingTarget) : facingCur;
+
+      // Pose targets combining idle acting + real walking/jumping kinematics
+      let tHead = o.lookX * 0.08 + Math.sin(t * 0.7) * 0.022;
+      let tHair = Math.sin(t * 1.35) * 3.6;
+      let tMane = Math.max(0, Math.sin(t * 0.55) * 0.22);
+      let tCoat = Math.sin(t * 1.05) * 2.5;
       let tArmL = Math.sin(t * 1.1) * 0.04;
       let tArmR = Math.cos(t * 0.9) * 0.03;
-      let tBend = Math.sin(t * 0.8) * 0.025;
+      let tBend = Math.sin(t * 0.8) * 0.024;
       let tBob = Math.sin(t * 1.7) * 2.2;
-      let tEcho = 0;
-      let tMouth = 0;
+      let tWalkL = 0, tWalkR = 0, tKneeL = 0, tKneeR = 0;
+      let tScaleY = 1.0, tScaleX = 1.0, tTilt = 0;
+      let tSmearX = 0, tSmearY = 0;
+      let tEcho = 0, tMouth = 0;
+
+      if (moveKind === "walk") {
+        const vxN = clamp(Math.abs(moveVx) / 100, 0, 1.2);
+        const s = Math.sin(stridePhase), c = Math.cos(stridePhase);
+        tWalkL = s * 0.145 * vxN;
+        tWalkR = -s * 0.145 * vxN;
+        tKneeL = Math.max(0, c) * 0.24 * vxN;
+        tKneeR = Math.max(0, -c) * 0.24 * vxN;
+        tArmL = -s * 0.17 * vxN;
+        tArmR = s * 0.17 * vxN;
+        tBob = -Math.abs(s) * 5.8 * vxN;
+        tBend = 0.035 * vxN + c * 0.022;
+        tTilt = 1.8 * vxN;
+        tHair = 6.2 * vxN + Math.sin(stridePhase * 2.0) * 2.2;
+        tCoat = 8.5 * vxN + c * 4.0;
+        tMane = 0.35 * vxN;
+        tHead = 0.04 * vxN + Math.sin(stridePhase) * 0.02;
+        tSmearX = -vxN * 4.5;
+      } else if (moveKind === "hop") {
+        if (crouchBeat > 0) {
+          tScaleY = 1.0 - crouchBeat * 0.10;
+          tScaleX = 1.0 + crouchBeat * 0.07;
+          tBob = crouchBeat * 7.5;
+          tKneeL = crouchBeat * 0.22;
+          tKneeR = crouchBeat * 0.22;
+          tArmL = -crouchBeat * 0.18;
+          tArmR = -crouchBeat * 0.14;
+        } else {
+          tArmL = 0.32;
+          tArmR = 0.24;
+          tWalkL = 0.11;
+          tWalkR = -0.09;
+          tKneeL = 0.28;
+          tKneeR = 0.16;
+          tHair = 9.0;
+          tCoat = 12.0;
+          tMane = 0.65;
+          tScaleY = 1.04;
+          tScaleX = 0.96;
+          tSmearX = -6.5; tSmearY = 2.0;
+        }
+      }
+
+      if (landBeat > 0) {
+        tScaleY -= landBeat * 0.08;
+        tScaleX += landBeat * 0.06;
+        tBob += landBeat * 5.0;
+      }
 
       if (o.mode === "listening") {
         tHead = -0.065 + o.lookX * 0.11;
@@ -684,37 +857,40 @@ void main() {
         tBob = Math.sin(t * 1.0) * 1.5;
         tMane = 0;
         sitGoal = 0;
-      } else if (o.hovered) {
+      } else if (o.hovered && moveKind === "idle") {
         tHead = -0.05 + o.lookX * 0.09;
         tArmL = 0.10;
-      }
-
-      if (hopDuration > 0) {
-        tArmL += 0.22 * Math.sin(hopPhase * Math.PI);
-        tArmR += 0.16 * Math.sin(hopPhase * Math.PI);
-        tHair += Math.sin(t * 9.0) * 7.0;
-        tMane = 0.65;
+        tBob += Math.sin(t * 4.2) * 1.4;
       }
 
       sitMode = lerp(sitMode, sitGoal, Math.min(1, dt * 4.5));
       if (sitMode > 0.35) {
         kickPhase += dt * 3.2;
-        pose.kickL = Math.max(0, Math.sin(kickPhase)) * 0.28 * sitMode;
-        pose.kickR = Math.max(0, -Math.sin(kickPhase)) * 0.28 * sitMode;
+        pose.kickL = Math.max(0, Math.sin(kickPhase)) * 0.26 * sitMode;
+        pose.kickR = Math.max(0, -Math.sin(kickPhase)) * 0.26 * sitMode;
       } else {
         pose.kickL = lerp(pose.kickL, 0, Math.min(1, dt * 8));
         pose.kickR = lerp(pose.kickR, 0, Math.min(1, dt * 8));
       }
 
-      const sm = Math.min(1, dt * 11);
+      const sm = Math.min(1, dt * 13);
       pose.head = lerp(pose.head, tHead, sm);
       pose.hair = lerp(pose.hair, tHair, sm);
       pose.mane = lerp(pose.mane, tMane, sm);
+      pose.coatSway = lerp(pose.coatSway, tCoat, sm);
       pose.armL = lerp(pose.armL, tArmL, sm);
       pose.armR = lerp(pose.armR, tArmR, sm);
       pose.sit = sitMode;
       pose.bend = lerp(pose.bend, tBend, sm);
+      pose.walkL = lerp(pose.walkL, tWalkL, sm);
+      pose.walkR = lerp(pose.walkR, tWalkR, sm);
+      pose.kneeL = lerp(pose.kneeL, tKneeL, sm);
+      pose.kneeR = lerp(pose.kneeR, tKneeR, sm);
       pose.bob = lerp(pose.bob, tBob, sm);
+      pose.sy = lerp(pose.sy, tScaleY, Math.min(1, dt * 16));
+      pose.sx = sxSign * lerp(Math.abs(pose.sx), tScaleX, Math.min(1, dt * 16));
+      pose.tilt = lerp(pose.tilt, tTilt, sm);
+      pose.smear = [lerp(pose.smear[0], tSmearX, sm), lerp(pose.smear[1], tSmearY, sm)];
       pose.glitch = glitchPulse;
       pose.split = glitchPulse * 7.5;
       pose.echo = lerp(pose.echo, tEcho, sm);
@@ -724,6 +900,7 @@ void main() {
         head: pose.head,
         hair: pose.hair,
         mane: pose.mane,
+        coatSway: pose.coatSway,
         armL: pose.armL,
         armR: pose.armR,
         longL: 1,
@@ -732,7 +909,15 @@ void main() {
         bend: pose.bend,
         kickL: pose.kickL,
         kickR: pose.kickR,
+        walkL: pose.walkL,
+        walkR: pose.walkR,
+        kneeL: pose.kneeL,
+        kneeR: pose.kneeR,
         bob: pose.bob,
+        sx: pose.sx,
+        sy: pose.sy,
+        tilt: pose.tilt,
+        smear: pose.smear,
         blink: pose.blink,
         mouthOpen: pose.mouthOpen,
         expr,
@@ -743,8 +928,8 @@ void main() {
       };
     }
 
-    return { step, triggerGlitch };
+    return { step, triggerGlitch, triggerHop, isMoving };
   }
 
-  window.AtelierGirl = { render, createActor, SPRITE };
+  window.AtelierGirl = { render, createActor, OUTFITS, getOutfit };
 })();
