@@ -703,6 +703,15 @@ def sk_wrap(conn, text, low, m):
                tool_events=[{"tool": "write_wrap_up", "status": "ok", "summary": note["rel_path"]}])
 
 
+def _study_line(conn) -> str:
+    try:
+        import atelier_study
+
+        return atelier_study.brief_line(conn)
+    except Exception:
+        return ""
+
+
 def sk_briefing(conn, text, low, m):
     now = dt.datetime.now()
     w = weather()
@@ -713,12 +722,19 @@ def sk_briefing(conn, text, low, m):
     wx = (f"{w['temp']}° and {w['condition'].lower()} in {w['city']}, high {w['high']}°, {w['rain_pct']}% chance of rain" if w.get("ok") else "weather unavailable")
     facts = (f"Time: {now:%A %B %d, %I:%M %p}\nWeather: {wx}\nPlan for today: {plan or 'none yet'}\n"
              f"Reminders ({len(rs)}): {rs[:8]}\nLibrary: {lib['papers']} works, {lib['notes']} notes")
+    study = _study_line(conn)
+    if study:
+        facts += f"\nStudy (mention briefly, cards due first): {study}"
     fallback = (f"{_greeting(now.astimezone())}{', ' + n if n else ''}. It's {now:%I:%M}".replace(" 0", " ") + f", {wx}. "
                 + (f"Today's plan: {_fmt_list(plan)}. " if plan else "No plan set yet — say “plan today” when ready. ")
                 + (f"{len(rs)} reminder{'s' * (len(rs) != 1)}: {_fmt_list(rs[:3])}." if rs else "Your list is clear."))
+    if study:
+        fallback += f" Study: {study}"
     reply = _phrase(conn, "Give a spoken morning briefing in 3–4 sentences: greeting, weather, plan, reminders. End with one helpful next step.",
                     facts, fallback, max_tokens=260)
     body = "\n".join([f"- **Weather** — {wx}", f"- **Plan** — {', '.join(plan) or 'not set'}"] + [f"- [ ] {r}" for r in rs[:10]])
+    if study:
+        body += f"\n- **Study** — {study}"
     return Out("briefing", reply, speak=_clean_md(reply), card=body, ui_actions=[{"type": "refresh_ambient"}])
 
 
