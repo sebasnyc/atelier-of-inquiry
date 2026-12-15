@@ -22,6 +22,17 @@ import rag_engine
 
 _REG: dict[str, dict[str, Any]] = {}
 CONFIRMED = {"open_external", "ingest_arxiv"}
+_HANDLERS: dict[str, Callable[[sqlite3.Connection, dict[str, Any]], dict[str, Any]]] = {}
+PLUGINS = ("atelier_pc", "atelier_screen", "atelier_hub", "atelier_semantic")
+
+
+def confirm_handler(action: str) -> Callable:
+    """Register fn(conn, params) -> dict, run when the user confirms a pending action named `action`."""
+    def deco(fn: Callable) -> Callable:
+        _HANDLERS[action] = fn
+        CONFIRMED.add(action)
+        return fn
+    return deco
 
 
 def tool(name: str, desc: str, props: dict[str, dict] | None = None, req: tuple[str, ...] = ()) -> Callable:
@@ -612,4 +623,21 @@ def execute_confirmed(conn: sqlite3.Connection, action: str, params: dict[str, A
         else:
             subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(tgt)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return {"opened": str(tgt)}
+    if action in _HANDLERS:
+        return _HANDLERS[action](conn, dict(params or {}))
     raise ValueError(f"Action not permitted: {action}")
+
+
+def load_plugins() -> list[str]:
+    import importlib
+    ok = []
+    for m in PLUGINS:
+        try:
+            importlib.import_module(m)
+            ok.append(m)
+        except ImportError:
+            pass
+    return ok
+
+
+load_plugins()
