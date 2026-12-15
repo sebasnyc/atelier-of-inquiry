@@ -56,6 +56,10 @@ CREATE TABLE IF NOT EXISTS memory_vecs (
     vec BLOB NOT NULL,
     PRIMARY KEY (kind, ref_id, model)
 );
+CREATE TABLE IF NOT EXISTS memory_queue (
+    session_id INTEGER PRIMARY KEY,
+    queued_at TEXT NOT NULL DEFAULT ''
+);
 """
 
 _DONE: set[str] = set()
@@ -503,7 +507,15 @@ def line(it: dict[str, Any]) -> str:
 
 
 def recall_lines(conn: sqlite3.Connection, query: str) -> list[str]:
-    return [line(i) for i in recall(conn, query)]
+    """What the brain is told about the user: the Me note first (always), then the memories that fit the question."""
+    out: list[str] = []
+    try:
+        import atelier_me
+
+        out = atelier_me.brain_lines()
+    except Exception:
+        out = []
+    return out + [line(i) for i in recall(conn, query)]
 
 
 # ---------------------------------------------------------------------------
@@ -532,9 +544,11 @@ def quiet_sessions(conn: sqlite3.Connection, now: dt.datetime | None = None) -> 
     rows = conn.execute(
         "SELECT session_id, MAX(id) AS last_id, MAX(created_at) AS last_at FROM jarvis_messages GROUP BY session_id "
         "HAVING last_at >= ? AND last_at <= ? ORDER BY last_id DESC LIMIT 20", (horizon, cutoff)).fetchall()
-    out = []
+    out = [q for q in queued(conn) if not is_private(conn, q)]
     for r in rows:
         sid, last_id = int(r["session_id"]), int(r["last_id"])
+        if sid in out:
+            continue
         if is_private(conn, sid) or _done_upto(conn, sid) >= last_id:
             continue
         t = _TRIED.get(sid)
@@ -554,9 +568,13 @@ def quiet_job(publish: Any = None) -> list[int]:
     done = []
     with db.get_connection() as conn:
         sids = quiet_sessions(conn)
-        if not sids or not _brain_online():
+        if not sids:
+            return []
+        if not _brain_online():
+            enqueue(conn, sids)
             return []
         for sid in sids[:2]:
+            dequeue(conn, sid)
             last = int(conn.execute("SELECT MAX(id) FROM jarvis_messages WHERE session_id = ?", (sid,)).fetchone()[0] or 0)
             _TRIED[sid] = (last, time.time())
             try:
@@ -641,6 +659,188 @@ def t_edit(conn, kind: str, id: int, text: str) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Memory that works offline (#28): a queue for chats to summarise later, and "remember ..." parsed without the LLM
+# ---------------------------------------------------------------------------
+def enqueue(conn: sqlite3.Connection, sids: list[int]) -> int:
+    ensure(conn)
+    n = 0
+    for sid in sids:
+        n += conn.execute("INSERT OR IGNORE INTO memory_queue (session_id, queued_at) VALUES (?, ?)", (int(sid), db._now_iso())).rowcount
+    conn.commit()
+    return n
+
+
+def dequeue(conn: sqlite3.Connection, sid: int) -> None:
+    ensure(conn)
+    conn.execute("DELETE FROM memory_queue WHERE session_id = ?", (int(sid),))
+    conn.commit()
+
+
+def queued(conn: sqlite3.Connection) -> list[int]:
+    ensure(conn)
+    return [int(r[0]) for r in conn.execute("SELECT session_id FROM memory_queue ORDER BY queued_at LIMIT 50").fetchall()]
+
+
+def queue_count(conn: sqlite3.Connection) -> int:
+    ensure(conn)
+    return int(conn.execute("SELECT COUNT(*) FROM memory_queue").fetchone()[0])
+
+
+_MONTHS = {m: i + 1 for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"))}
+_WDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+_MON_RE = r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+_DATE_RES = (
+    ("iso", re.compile(r"\b(\d{4})-(\d{1,2})-(\d{1,2})\b")),
+    ("md", re.compile(rf"\b{_MON_RE}\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?(?:,?\s+(\d{{4}}))?\b", re.I)),
+    ("dm", re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?{_MON_RE}\.?(?:,?\s+(\d{{4}}))?\b", re.I)),
+    ("num", re.compile(r"\b(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?\b")),
+    ("rel", re.compile(r"\b(today|tonight|tomorrow|day after tomorrow)\b", re.I)),
+    ("in", re.compile(r"\bin\s+(\d{1,3}|a|an|one|two|three|four|five|six|seven|ten)\s+(day|week)s?\b", re.I)),
+    ("wd", re.compile(r"\b(?:(next|this|on)\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b", re.I)),
+)
+_TIME_RE = re.compile(r"\b(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b|\bat\s+(\d{1,2}):(\d{2})\b", re.I)
+_WORDNUM = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "ten": 10}
+
+
+def _mk(y: int, m: int, d: int) -> dt.date | None:
+    try:
+        return dt.date(y, m, d)
+    except ValueError:
+        return None
+
+
+def find_date(text: str, today: dt.date | None = None) -> tuple[dt.date | None, str]:
+    """First date in `text` (no year -> the next one coming) and the words that said it."""
+    today = today or dt.date.today()
+    for kind, rx in _DATE_RES:
+        m = rx.search(text or "")
+        if not m:
+            continue
+        d: dt.date | None = None
+        g = m.groups()
+        if kind == "iso":
+            d = _mk(int(g[0]), int(g[1]), int(g[2]))
+        elif kind in ("md", "dm"):
+            mon, day, yr = (g[0], g[1], g[2]) if kind == "md" else (g[1], g[0], g[2])
+            mi = _MONTHS.get(mon.lower()[:3])
+            if mi:
+                y = int(yr) if yr else today.year
+                d = _mk(y, mi, int(day))
+                if d and not yr and d < today:
+                    d = _mk(y + 1, mi, int(day))
+        elif kind == "num":
+            y = int(g[2]) if g[2] else today.year
+            if y < 100:
+                y += 2000
+            d = _mk(y, int(g[0]), int(g[1]))
+            if d and not g[2] and d < today:
+                d = _mk(y + 1, int(g[0]), int(g[1]))
+        elif kind == "rel":
+            w = g[0].lower()
+            d = today + dt.timedelta(days=2 if w.startswith("day after") else 1 if w == "tomorrow" else 0)
+        elif kind == "in":
+            n = int(g[0]) if g[0].isdigit() else _WORDNUM.get(g[0].lower(), 1)
+            d = today + dt.timedelta(days=n * (7 if g[1].lower() == "week" else 1))
+        elif kind == "wd":
+            want = _WDAYS.index(g[1].lower())
+            ahead = (want - today.weekday()) % 7
+            if ahead == 0 and (g[0] or "").lower() != "this":
+                ahead = 7
+            d = today + dt.timedelta(days=ahead)
+        if d:
+            return d, m.group(0)
+    return None, ""
+
+
+def find_time(text: str) -> str:
+    m = _TIME_RE.search(text or "")
+    if not m:
+        return ""
+    if m.group(3):
+        h, mi = int(m.group(1)), int(m.group(2) or 0)
+        h = h % 12 + (12 if m.group(3).lower() == "pm" else 0)
+    else:
+        h, mi = int(m.group(4)), int(m.group(5))
+    return f"{h:02d}:{mi:02d}" if 0 <= h < 24 and 0 <= mi < 60 else ""
+
+
+def _third_person(t: str) -> str:
+    t = t.strip().rstrip(".!")
+    m = re.match(r"^i\s+([a-z]+)\b", t, flags=re.I)
+    if m and m.group(1).lower() not in ("am", "was", "will", "would", "can", "could", "should", "might", "must", "did", "do", "had"):
+        v = m.group(1)
+        v = "has" if v.lower() == "have" else v if v.lower().endswith("s") else v[:-1] + "ies" if re.search(r"[^aeiou]y$", v) else \
+            v + "es" if re.search(r"(sh|ch|x|z|o)$", v) else v + "s"
+        t = "The user " + v + t[m.end():]
+    elif re.match(r"^i\s+do\b", t, flags=re.I):
+        t = re.sub(r"^i\s+do\b", "The user does", t, flags=re.I)
+    subs = ((r"^i'?m\b", "The user is"), (r"^i am\b", "The user is"), (r"^i'?ve\b", "The user has"), (r"^i\b", "The user"),
+            (r"^my\b", "The user's"), (r"^me\b", "The user"))
+    for a, b in subs:
+        nt = re.sub(a, b, t, count=1, flags=re.I)
+        if nt != t:
+            t = nt
+            break
+    t = re.sub(r"\bmy\b", "their", t, flags=re.I)
+    t = re.sub(r"\b(?:i'm|i am)\b", "they are", t, flags=re.I)
+    t = re.sub(r"\bi\b", "they", t)
+    return t[:1].upper() + t[1:]
+
+
+_PREF_RE = re.compile(r"\b(prefer|like|love|hate|dislike|favou?rite|rather|enjoy|can'?t stand)\b", re.I)
+_PROJ_RE = re.compile(r"\b(project|building|working on|build|research|thesis|club|cosplay|prop)\b", re.I)
+
+
+def parse_remember(text: str, today: dt.date | None = None) -> dict[str, Any]:
+    """'my Calc III midterm is March 12' -> a dated fact, with no model needed."""
+    raw = re.sub(r"\s+", " ", (text or "")).strip()
+    raw = re.sub(r"^(?:that|this)[:,]?\s+", "", raw, flags=re.I)
+    d, said = find_date(raw, today)
+    tm = find_time(raw)
+    content = _third_person(raw)
+    due = ""
+    if d:
+        due = d.isoformat() + (f"T{tm}" if tm else "")
+        nice = f"{d:%a} {d:%b} {d.day}, {d.year}" + (f" at {tm}" if tm else "")
+        if said and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", said):
+            content = f"{content} ({nice})"
+    cat = "preference" if _PREF_RE.search(raw) else "project" if _PROJ_RE.search(raw) and not d else "fact"
+    return {"content": content, "category": cat, "due_at": due, "date": d.isoformat() if d else ""}
+
+
+def remember(conn: sqlite3.Connection, text: str, today: dt.date | None = None) -> dict[str, Any]:
+    """Save a 'remember ...' line as a fact right away (no brain needed). Secrets are refused."""
+    p = parse_remember(text, today)
+    if len(p["content"]) < 3:
+        raise ValueError("What should I keep?")
+    if not _safe_fact(p["content"]):
+        raise ValueError("That looks like a password or number I shouldn't keep, so I left it out.")
+    existing = [f["content"] for f in _facts(conn)]
+    if _dupe(p["content"], existing):
+        hit = next((f for f in _facts(conn) if _dupe(p["content"], [f["content"]])), None)
+        if hit:
+            return dict(hit, duplicate=True)
+    item = je.add_memory(conn, p["content"], category=p["category"], due_at=p["due_at"])
+    return dict(item, duplicate=False)
+
+
+def upcoming(conn: sqlite3.Connection, days: int = 14, today: dt.date | None = None) -> list[dict[str, Any]]:
+    """Dated facts coming up (exams, deadlines) for briefs and the report card."""
+    today = today or dt.date.today()
+    end = today + dt.timedelta(days=days)
+    out = []
+    for f in _facts(conn):
+        due = str(f.get("due_at") or "")[:10]
+        try:
+            d = dt.date.fromisoformat(due)
+        except ValueError:
+            continue
+        if today <= d <= end:
+            out.append({"id": f["id"], "text": f["content"], "date": d.isoformat(), "days": (d - today).days})
+    return sorted(out, key=lambda x: x["date"])
+
+
+# ---------------------------------------------------------------------------
 # HTTP API (dispatched from server.py): returns (status, payload) or None when the path isn't ours
 # ---------------------------------------------------------------------------
 def api(conn: sqlite3.Connection, method: str, path: str, qs: dict[str, list[str]], body: dict[str, Any]) -> tuple[int, Any] | None:
@@ -652,6 +852,13 @@ def api(conn: sqlite3.Connection, method: str, path: str, qs: dict[str, list[str
         if q:
             out["recall"] = recall(conn, q)
         return 200, out
+    if path == "/api/memory/remember" and method == "POST":
+        try:
+            return 200, remember(conn, str(body.get("text") or ""))
+        except ValueError as exc:
+            return 400, {"error": str(exc)}
+    if path == "/api/memory/queue" and method == "GET":
+        return 200, {"waiting": queue_count(conn), "upcoming": upcoming(conn)}
     if path == "/api/memory/proposals" and method == "GET":
         return 200, {"pending": list_pending(conn)}
     if path == "/api/memory/settings":

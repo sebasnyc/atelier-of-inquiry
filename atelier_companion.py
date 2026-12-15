@@ -133,7 +133,16 @@ def _get_json(url: str, timeout: float = 6) -> Any:
         return json.loads(r.read().decode("utf-8"))
 
 
+class WeatherUnreachable(Exception):
+    pass
+
+
+class UnknownCity(Exception):
+    pass
+
+
 def _geocode(city: str) -> tuple[float, float, str] | None:
+    """(lat, lon, label), or None when the service answered but doesn't know the city. Raises WeatherUnreachable."""
     key = city.lower().strip()
     if key in _geo_cache:
         return _geo_cache[key]
@@ -144,8 +153,8 @@ def _geocode(city: str) -> tuple[float, float, str] | None:
         if hits:
             h = hits[0]
             res = (float(h["latitude"]), float(h["longitude"]), h.get("name") or city)
-    except Exception:
-        return None
+    except Exception as exc:
+        raise WeatherUnreachable(str(exc)) from exc
     _geo_cache[key] = res
     return res
 
@@ -163,7 +172,7 @@ def weather(city: str | None = None) -> dict[str, Any]:
     try:
         geo = _geocode(city)
         if not geo:
-            raise ValueError("unknown city")
+            raise UnknownCity(f"I couldn't find a place called {city}.")
         lat, lon, label = geo
         q = urllib.parse.urlencode({
             "latitude": lat, "longitude": lon,
@@ -188,26 +197,41 @@ def weather(city: str | None = None) -> dict[str, Any]:
                 "rain_pct": int((day.get("precipitation_probability_max") or [0, 0])[-1] or 0),
             },
         }
-    except Exception as exc:
-        out = {"ok": False, "city": city, "reason": str(exc)[:120]}
+    except UnknownCity as exc:
+        out = {"ok": False, "city": city, "reason": str(exc)[:120], "unknown_city": True}
+    except Exception:
+        out = {"ok": False, "city": city, "reason": "The weather service is unreachable right now.", "unreachable": True}
     with _wx_lock:
         _wx_cache[key] = (time.time() if out["ok"] else time.time() - 480, out)
     return out
 
 
+_NO_VITALS = {"ok": False, "cpu_pct": None, "mem_pct": None, "mem_used_gb": None, "mem_total_gb": None}
+
+
 def vitals() -> dict[str, Any]:
+    """CPU/RAM. When the numbers can't be read, say so (None + ok False) instead of reporting zeros."""
     if psutil is None:
-        return {"cpu_pct": 0.0, "mem_pct": 0.0, "mem_used_gb": 0.0, "mem_total_gb": 0.0}
+        return dict(_NO_VITALS)
     try:
         vm = psutil.virtual_memory()
+        if not vm.total:
+            return dict(_NO_VITALS)
         return {
+            "ok": True,
             "cpu_pct": round(psutil.cpu_percent(interval=None), 1),
             "mem_pct": round(vm.percent, 1),
             "mem_used_gb": round((vm.total - vm.available) / 2**30, 1),
             "mem_total_gb": round(vm.total / 2**30, 1),
         }
     except Exception:
-        return {"cpu_pct": 0.0, "mem_pct": 0.0, "mem_used_gb": 0.0, "mem_total_gb": 0.0}
+        return dict(_NO_VITALS)
+
+
+def vitals_line(v: dict[str, Any]) -> str:
+    if not v.get("ok") or v.get("cpu_pct") is None:
+        return "System stats are unavailable right now."
+    return f"CPU at {v['cpu_pct']:.0f}%, memory {v['mem_used_gb']} of {v['mem_total_gb']} GB."
 
 
 def _reminders(conn: sqlite3.Connection) -> list[dict[str, Any]]:
@@ -442,8 +466,9 @@ def sk_weather(conn, text, low, m):
         city = mm.group(1).strip().title()
     w = weather(city)
     if not w.get("ok"):
-        where = city or w.get("city") or "your city"
-        return Out("weather", f"I can't reach the weather service for {where} just now.", ui_actions=[{"type": "refresh_ambient"}])
+        if w.get("unknown_city"):
+            return Out("weather", w.get("reason") or "I couldn't find that place.", ui_actions=[{"type": "refresh_ambient"}])
+        return Out("weather", "The weather service is unreachable right now.", ui_actions=[{"type": "refresh_ambient"}])
     if "tomorrow" in low and w.get("tomorrow"):
         tm = w["tomorrow"]
         reply = f"Tomorrow in {w['city']}: high {tm['high']}°, low {tm['low']}°, {tm['rain_pct']}% chance of rain."
@@ -469,7 +494,7 @@ def sk_status(conn, text, low, m):
     except Exception:
         vs = {"ears": "OFF", "voice": "OFF"}
     reply = (
-        f"All quiet. CPU at {v['cpu_pct']:.0f}%, memory {v['mem_used_gb']} of {v['mem_total_gb']} GB. "
+        f"All quiet. {vitals_line(v)} "
         f"Brain: {bs.get('label', 'OFFLINE')}{'' if bs.get('online') else ' (not reachable)'}. "
         f"Ears: {vs.get('ears')}. Voice: {vs.get('voice')}. "
         f"The library holds {lib['papers']} works in {lib['chunks']:,} passages, with {lib['notes']} notes."
@@ -481,7 +506,16 @@ def sk_remember(conn, text, low, m):
     fact = m.group("x").strip().rstrip(".")
     if len(fact) < 3:
         return Out("remember", "What should I keep?")
-    item = je.add_memory(conn, fact, category="fact")
+    # --- r2-health: offline memory (#28): dated facts parsed without the brain, secrets refused ---
+    try:
+        import atelier_memory
+
+        item = atelier_memory.remember(conn, fact)
+    except ValueError as exc:
+        return Out("remember", str(exc))
+    except Exception:
+        item = je.add_memory(conn, fact, category="fact")
+    # --- end r2-health ---
     return Out("remember", f"Kept: “{item['content']}”.", tool_events=[{"tool": "save_memory", "status": "ok", "summary": f"#{item['id']}"}],
                ui_actions=[{"type": "refresh_ambient"}])
 

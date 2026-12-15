@@ -27,3 +27,11 @@ site/search/
 
 # local secrets (FISH_API_KEY etc.)
 .env
+
+# r2-health: logs, exports, version snapshots and health/privacy/setup state (local only)
+logs/
+exports/
+versions/
+privacy.json
+setup_state.json
+safe_start.json
