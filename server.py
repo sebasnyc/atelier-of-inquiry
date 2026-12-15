@@ -333,6 +333,16 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         path = parsed.path
         qs = urllib.parse.parse_qs(parsed.query)
 
+        # --- r2-cmds: command palette + prompt templates (GET /api/palette?q=, GET /api/templates) ---
+        if path in ("/api/palette", "/api/templates"):
+            import atelier_commands
+
+            res = atelier_commands.api_get(path, qs)
+            if res is not None:
+                self._send_json(res[0], status=res[1])
+                return
+        # --- end r2-cmds ---
+
         if path == "/" or path == "/index.html":
             self._send_file(STATIC_DIR / "index.html", "text/html; charset=utf-8")
             return
@@ -838,6 +848,18 @@ class PaperDBHandler(BaseHTTPRequestHandler):
 
         if self._memory_api("POST", body if isinstance(body, dict) else {}):
             return
+
+        # --- r2-cmds: palette picks, prompt templates, fired-reminder snooze/done/undo ---
+        if self.path in ("/api/palette/pick", "/api/templates", "/api/companion/reminder-action"):
+            import atelier_commands
+
+            with db.get_connection() as conn:
+                atelier_scheduler.ensure(conn)
+                res = atelier_commands.api_post(conn, self.path, body if isinstance(body, dict) else {})
+            if res is not None:
+                self._send_json(res[0], status=res[1])
+                return
+        # --- end r2-cmds ---
 
         if self.path == "/api/fish/agent/session":
             status, d = atelier_voice.fish_agent_session()

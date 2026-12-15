@@ -20,6 +20,12 @@ import db
 import jarvis_engine as je
 import rag_engine
 
+try:  # r2-cmds: offline instant-command layer (templates, chains, snooze/undo, find file, palette)
+    import atelier_commands as _cmds
+except Exception as _exc:  # pragma: no cover - keep the companion alive if the module breaks
+    print(f"[companion] instant commands off: {_exc}")
+    _cmds = None
+
 try:
     import psutil
 
@@ -403,7 +409,8 @@ def sk_help(conn, text, low, m):
         "I keep the atelier. Ask me anything about the library or your notes, or try: "
         "“brief me”, “plan today: …”, “remind me to …”, “remember that …”, “set a timer for ten minutes”, "
         "“search the library for gyrokinetics”, “open the concept map”, “open paper 12”, “wrap up”, “remind me every monday at 8 to …”, "
-        "“what's new on arXiv”, or maths like “Debye length at 1e19 per cubic metre and 10 eV”. "
+        "“what's new on arXiv”, “pause the music”, “volume 30”, “25 minute timer and play music”, “snooze 10”, “undo that”, "
+        "“find the gauntlet STL”, “/templates”, or maths like “Debye length at 1e19 per cubic metre and 10 eV”. "
         "Say “that's all” when you'd like me to rest."
     )
     return Out("help", reply, speak="I keep the atelier. Ask about the library or your notes, plan the day, set reminders and timers, or have me open any room.")
@@ -521,11 +528,17 @@ def sk_recall(conn, text, low, m):
 
 def sk_remind(conn, text, low, m):
     raw = m.group("x").strip().rstrip(".")
+    if _cmds is not None:
+        anc = _cmds.anchored_reminder(conn, raw)
+        if anc is not None:
+            return anc
     p = sched.parse_when(raw)
     item_txt = (p["text"] or raw).strip().rstrip(".")
     if len(item_txt) < 2:
         return Out("reminder_add", "Remind you of what?")
     r = sched.add_reminder(conn, item_txt, p["due"], p["repeat"])
+    if _cmds is not None:
+        _cmds.note_reminder(conn, r, relative=bool(re.search(r"\bin\s+(?:\d|an?\b|half|a few|a couple)", raw, re.I)))
     reply = (f"I'll remind you to {r['text']} {r['when']}." if r["when"] and not re.match(r"(?:that|about)\b", item_txt, re.I)
              else f"I'll remind you: “{r['text']}” — {r['when']}." if r["when"]
              else f"Noted — I'll keep “{r['text']}” on your list.")
@@ -571,12 +584,26 @@ def sk_timer(conn, text, low, m):
     mi, se = divmod(rem, 60)
     span = _fmt_list([f"{h} hour{'s' * (h != 1)}" if h else "", f"{mi} minute{'s' * (mi != 1)}" if mi else "", f"{se} second{'s' * (se != 1)}" if se else ""])
     t = sched.add_timer(conn, secs, label)
+    if _cmds is not None:
+        _cmds.note_timer(conn, t)
     return Out("timer", f"Timer set: {span}{'' if label == 'timer' else ' for ' + label}.",
                ui_actions=[{"type": "timer", "seconds": secs, "label": label, "id": t["id"], "server": True}],
                tool_events=[{"tool": "set_timer", "status": "ok", "summary": f"#{t['id']} · {secs}s"}])
 
 
 def sk_cancel_timer(conn, text, low, m):
+    lab = (m.group("x") or "").strip() if m is not None else ""
+    if lab and not re.fullmatch(r"(?:the|my|all|every|this|that|current|running|active)", lab):
+        lab = re.sub(r"^(?:the|my)\s+", "", lab)
+        ts = sched.list_timers(conn)
+        hit = [t for t in ts if (t["text"] or "").lower() == lab] or [t for t in ts if lab in (t["text"] or "").lower()]
+        if not hit:
+            names = _fmt_list([t["text"] for t in ts if t["text"] and t["text"] != "timer"])
+            return Out("timer_cancel", f"No {lab} timer running." + (f" Running: {names}." if names else ""))
+        for t in hit:
+            sched.cancel_timer(conn, t["id"])
+        return Out("timer_cancel", f"{lab.capitalize()} timer cancelled.",
+                   ui_actions=[{"type": "cancel_timer", "id": t["id"], "label": t["text"]} for t in hit])
     n = sched.cancel_timer(conn)
     return Out("timer_cancel", "Timer cancelled." if n == 1 else f"{n} timers cancelled." if n else "No timers running.",
                ui_actions=[{"type": "cancel_timer"}])
@@ -857,8 +884,8 @@ def sk_theme(conn, text, low, m):
 def sk_arxiv(conn, text, low, m):
     aid = m.group("id")
     pa = tools.arxiv_pending(aid)
-    dom = pa["params"]["domain"]
-    return Out("arxiv", f"Staged arXiv:{aid} for {dom} — confirm below and I'll fetch it.", pending_actions=[pa])
+    dom = pa["params"].get("domain")  # missing when arXiv can't be reached (offline): the shelf is picked at fetch time
+    return Out("arxiv", f"Staged arXiv:{aid}{' for ' + dom if dom else ''} — confirm below and I'll fetch it.", pending_actions=[pa])
 
 
 def sk_arxiv_news(conn, text, low, m):
@@ -906,11 +933,11 @@ _SKILL_DEFS: list[tuple[str, re.Pattern[str], Callable[..., Any]]] = [
     ("mail", re.compile(r"^(?:(?:do i have |any )?(?:new |unread )?(?:e-?mails?|mail)(?: today)?|check (?:my )?(?:e-?mail|mail|inbox)|(?:how many )?unread (?:e-?mails?|mail|messages)|what'?s in my inbox|(?:any|do i have) (?:new |unread )?(?:e-?mails?|mail))" + _E), sk_mail),
     ("reminder_list", re.compile(r"^(?:(?:what are|show(?: me)?|list|read(?: me)?|tell me)(?: my| the)? reminders|my reminders|reminders|what(?:'?s| is) on my (?:list|plate|to-?do(?: list)?)|do i have (?:any )?reminders|what do i (?:need|have) to do(?: today)?)" + _E), sk_reminders),
     ("reminder_done", re.compile(r"^(?:mark|tick|check)(?: off)? (?:the )?(?:reminder )?(?:to |about )?(?P<x>.+?)(?: as)?(?: done| complete| completed| finished| off)?" + _E + r"|^(?:(?:clear|remove|delete|complete|finish|cross off|cross out)(?: the)? reminder(?: to| about)? (?P<x2>.+?))" + _E), sk_done),
-    ("reminder_add", re.compile(r"^(?:remind me (?:to |that |about (?=.*\b(?:at|on|by|tomorrow|tonight|later|today|this|next|every|in \d)\b)|(?=(?:tomorrow|tonight|later|today|every|each|next|at \d|at noon|on \w+day|in (?:\d|an?\b|half|one|two|three|five|ten|fifteen|twenty|thirty|a few|a couple))\b))|add (?:a )?reminder[:\s]+(?:to |that )?|set (?:a )?reminder (?:to |for |that )|don'?t let me forget (?:to |that |about )?|note to self[:,]?\s+)(?P<x>.+?)" + _E), sk_remind),
+    ("reminder_add", re.compile(r"^(?:remind me (?:to |that |about (?=.*\b(?:at|on|by|tomorrow|tonight|later|today|this|next|every|in \d|after|before)\b)|(?=(?:tomorrow|tonight|later|today|every|each|next|at noon|on \w+day|in (?:an?|half|one|two|three|four|five|six|ten|fifteen|twenty|thirty|forty|forty-five|ninety|a few|a couple))\b|at \d|in \d|(?:after|before|when) ))|add (?:a )?reminder[:\s]+(?:to |that )?|set (?:a )?reminder (?:to |for |that )|don'?t let me forget (?:to |that |about )?|note to self[:,]?\s+)(?P<x>.+?)" + _E), sk_remind),
     ("remember", re.compile(r"^(?:remember|note|keep in mind|don'?t forget|save (?:this|that)(?: to memory)?|memorize|commit to memory)(?: that)?[:,]?\s+(?P<x>(?!(?:when|what|how|why|where|who|if)\b).{3,})" + _E), sk_remember),
     ("recall", re.compile(r"^(?:what do you (?:remember|recall)(?: about (?P<x>.+?))?|do you remember (?P<x3>.+?)|what do you know about (?P<x2>me|myself|us)|what have i told you(?: about (?P<x4>.+?))?|what did i (?:say|tell you) about (?P<x5>.+?)|what are you keeping|show(?: me)? (?:my )?memor(?:y|ies))" + _E), sk_recall),
     ("private", re.compile(r"^(?:(?:let'?s )?(?:go|keep (?:this|it)|this is|this'?s|stay) (?:off|on) the record|off the record|on the record|don'?t remember (?:this|any of this)(?: conversation)?|you can remember (?:this|again))" + _E), sk_private),
-    ("timer_cancel", re.compile(r"^(?:cancel|stop|clear|kill)(?: the| my)? timers?" + _E), sk_cancel_timer),
+    ("timer_cancel", re.compile(r"^(?:cancel|stop|clear|kill|end|delete|remove)(?: the| my| all(?: the| my)?)?(?: (?P<x>(?!timers?\b)[a-z][a-z' -]{0,30}?))? timers?" + _E), sk_cancel_timer),
     ("timer", re.compile(r"^(?:(?:set|start|make|put)(?: me)?(?: a| an| the)?(?: .{0,30}?)? timer\b.*|timer (?:for )?.+|.{0,30}\btimer for\b.+|(?:set|start)(?: a| an)? (?:\d+|half an?|an?|one|two|three|five|ten|fifteen|twenty|thirty|forty-five|sixty)[- ](?:second|sec|minute|min|hour|hr)s?(?: timer)?.*)$"), sk_timer),
     ("room_close", re.compile(r"^(?:close|hide|dismiss|exit|leave)(?: the| this)? (?:room|browser|panel|window|library|archive|graph|concept map|notes|website|site|that|it)|^(?:back|go back)(?: to (?:the )?(?:orb|studio|companion))?" + _E), sk_close_room),
     ("open_paper", re.compile(r"^(?:open|show(?: me)?|pull up|bring up|read)(?: up)? (?:paper|book|textbook|item|work|number)?\s*#?\s*(?P<id>\d{1,5})\b(?:,? (?:at |to )?page \d+)?" + _E), sk_open_paper),
@@ -924,7 +951,7 @@ _SKILL_DEFS: list[tuple[str, re.Pattern[str], Callable[..., Any]]] = [
     ("wrap_up", re.compile(r"^(?:let'?s )?(?:wrap (?:it |things |the day )?up|wrap-?up|end of (?:the )?day|close (?:out )?(?:the|my) day|(?:that'?s|it'?s) a wrap|i'?m done for (?:the day|today|tonight)|evening (?:review|wrap)|day'?s done)(?:\s*[:,-]\s*(?P<x>.+?))?" + _E), sk_wrap),
     ("theme", re.compile(r"^(?:switch|change|set|go|turn|use)(?: (?:to|on|the theme to))? (?:the )?(?:light|dark|ivory|plum|solarcore|solar|daylight ivory|deep plum)(?: mode| theme)?(?: on)?|(?:light|dark) (?:mode|theme)(?: (?:on|please))?|(?:daylight ivory|deep plum|solarcore)" + _E), sk_theme),
     ("arxiv_news", re.compile(r"^(?:what(?:'?s| is| has been) new (?:on|from) arxiv|(?:any )?new (?:arxiv )?papers(?: on arxiv| today)?|arxiv (?:updates|news|digest)|check arxiv)" + _E), sk_arxiv_news),
-    ("arxiv", re.compile(r"^(?:add|ingest|fetch|import|grab|get)(?: the)?(?: arxiv)?(?: paper)?:?\s*(?:arxiv:?\s*)?(?P<id>[a-z-]+/\d{7}|\d{4}\.\d{4,5})(?:v\d+)?(?: (?:to|into) the library)?" + _E), sk_arxiv),
+    ("arxiv", re.compile(r"^(?:add|ingest|fetch|import|grab|get)(?: the)?(?: arxiv)?(?: paper)?:?\s*(?:arxiv:?\s*)?(?P<id>[a-z-]+/\d{7}|\d{4}\.\d{4,5})(?:v\d+)?(?: (?:to|into) (?:the |my |our )?(?:library|collection|atelier))?" + _E), sk_arxiv),
     ("index_folder", re.compile(r"^(?:index|scan|ingest)\s+(?:the\s+|my\s+)?(?:folder|vault|notes|markdowns?)\s+(?:at\s+|in\s+)?(?P<x>[\"']?(?:[A-Za-z]:\\|/).+)$"), sk_index_folder),
     ("rebuild_site", re.compile(r"^(?:rebuild|regenerate|re-?export)(?: the)? (?:static|public)(?: site| website)?" + _E), sk_rebuild),
 ]
@@ -944,20 +971,54 @@ class _M:
         return {**self.m.groupdict(), "x": self.x}
 
 
-def route(conn: sqlite3.Connection, message: str) -> Out | None:
-    text, had_wake = strip_wake(message)
-    if not text:
-        return sk_wake(conn, "", "", None) if had_wake else None
+def _forms(text: str) -> tuple[str, str, str]:
     norm = re.sub(r"\s+", " ", text).strip()
     core = norm.rstrip(" ?!.")
-    low = core.lower()
+    return norm, core, core.lower()
+
+
+def skill_matches(text: str) -> str | None:
+    """Name of the regex skill whose pattern fits `text` (nothing is run)."""
+    norm, core, _ = _forms(text)
+    for name, pat, _fn in SKILLS:
+        if pat.match(core) or pat.match(norm):
+            return name
+    return None
+
+
+def route_one(conn: sqlite3.Connection, text: str) -> Out | None:
+    """One command: instant templates first, then the regex skill table."""
+    norm, core, low = _forms(text)
+    if not core:
+        return None
+    if _cmds is not None:
+        res = _cmds.instant(conn, core, "early")
+        if res is not None:
+            return res
     for _name_, pat, fn in SKILLS:
         m = pat.match(core) or pat.match(norm)
         if m:
             res = fn(conn, text, low, _M(m))
             if res is not None:
                 return res
+    if _cmds is not None:
+        for phase in ("late", "fuzzy"):
+            res = _cmds.instant(conn, core, phase)
+            if res is not None:
+                return res
     return None
+
+
+def route(conn: sqlite3.Connection, message: str) -> Out | None:
+    text, had_wake = strip_wake(message)
+    if not text:
+        return sk_wake(conn, "", "", None) if had_wake else None
+    if _cmds is not None:
+        res = _cmds.dispatch(conn, _forms(text)[1], lambda t: route_one(conn, t),
+                             lambda t: bool(_cmds.match(t, fuzzy=False) or skill_matches(t)))
+        if res is not None:
+            return res
+    return route_one(conn, text)
 
 
 # ---------------------------------------------------------------------------
@@ -1104,6 +1165,8 @@ def stream_turn(conn: sqlite3.Connection, session_id: int | None, message: str) 
         res = route(conn, message)
     except Exception as exc:
         res = Out("error", f"That went sideways on my end ({je._clip(str(exc), 120)}).")
+    if res is not None and res.get("rewrite"):
+        message, res = str(res["rewrite"]), None  # r2-cmds: a /template expanded into a prompt for the brain
     if res is not None:
         if res["skill"] == "briefing":
             try:

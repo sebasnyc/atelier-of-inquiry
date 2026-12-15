@@ -457,6 +457,101 @@ def cancel_for_memory(conn: sqlite3.Connection, mem_id: int, stop_repeat: bool =
     conn.commit()
 
 
+# --- r2-cmds: snooze / change / undo helpers -------------------------------
+SNOOZE_CHOICES = (5, 10, 30, 60)
+
+
+def get_row(conn: sqlite3.Connection, sid: int) -> dict[str, Any] | None:
+    ensure(conn)
+    r = conn.execute("SELECT * FROM companion_schedule WHERE id = ?", (int(sid),)).fetchone()
+    return _row(r) if r else None
+
+
+def snapshot_row(conn: sqlite3.Connection, sid: int | None, mem_id: int | None = None) -> dict[str, Any]:
+    """Enough state to put a reminder back exactly as it was (for undo)."""
+    out: dict[str, Any] = {"sid": sid, "mem_id": mem_id}
+    r = conn.execute("SELECT * FROM companion_schedule WHERE id = ?", (int(sid),)).fetchone() if sid else None
+    if r:
+        out.update(due_ts=r["due_ts"], status=r["status"], fired_ts=r["fired_ts"], repeat=r["repeat"])
+        out["mem_id"] = out["mem_id"] or r["mem_id"]
+    if out["mem_id"]:
+        m = conn.execute("SELECT status, due_at FROM jarvis_memory WHERE id = ?", (out["mem_id"],)).fetchone()
+        if m:
+            out.update(mem_status=m["status"], mem_due_at=m["due_at"])
+    return out
+
+
+def restore_row(conn: sqlite3.Connection, snap: dict[str, Any]) -> None:
+    if snap.get("sid") and "due_ts" in snap:
+        conn.execute("UPDATE companion_schedule SET due_ts = ?, status = ?, fired_ts = ? WHERE id = ?",
+                     (snap["due_ts"], snap["status"], snap.get("fired_ts"), snap["sid"]))
+    if snap.get("mem_id") and "mem_status" in snap:
+        conn.execute("UPDATE jarvis_memory SET status = ?, due_at = ?, updated_at = ? WHERE id = ?",
+                     (snap["mem_status"], snap.get("mem_due_at") or "", db._now_iso(), snap["mem_id"]))
+    conn.commit()
+
+
+def _touch_mem(conn: sqlite3.Connection, mem_id: int | None, due: dt.datetime, repeat: str = "") -> None:
+    if mem_id and not repeat:
+        conn.execute("UPDATE jarvis_memory SET status = 'active', due_at = ?, updated_at = ? WHERE id = ?",
+                     (due.isoformat(timespec="minutes"), db._now_iso(), mem_id))
+
+
+def set_due(conn: sqlite3.Connection, sid: int | None, due: dt.datetime, mem_id: int | None = None, text: str = "") -> dict[str, Any]:
+    """Move a reminder to `due` (reactivating it if it already fired). With no schedule row, make one for mem_id."""
+    ensure(conn)
+    r = conn.execute("SELECT * FROM companion_schedule WHERE id = ?", (int(sid),)).fetchone() if sid else None
+    if r is None:
+        if not mem_id:
+            raise ValueError("no reminder to move")
+        if not text:
+            m = conn.execute("SELECT content FROM jarvis_memory WHERE id = ?", (mem_id,)).fetchone()
+            text = m["content"] if m else "reminder"
+        cur = conn.execute("INSERT INTO companion_schedule (kind, text, due_ts, mem_id, created_ts) VALUES ('reminder', ?, ?, ?, ?)",
+                           (text, due.timestamp(), mem_id, time.time()))
+        sid = cur.lastrowid
+        repeat = ""
+    else:
+        conn.execute("UPDATE companion_schedule SET due_ts = ?, status = 'active' WHERE id = ?", (due.timestamp(), sid))
+        mem_id, repeat = mem_id or r["mem_id"], r["repeat"]
+    _touch_mem(conn, mem_id, due, repeat)
+    conn.commit()
+    return get_row(conn, sid)  # type: ignore[return-value]
+
+
+def snooze(conn: sqlite3.Connection, sid: int, seconds: int, now: float | None = None) -> dict[str, Any]:
+    """Snooze a reminder. A fired one (or a repeating one) gets a one-off copy `seconds` from now; a pending one is pushed back."""
+    ensure(conn)
+    now = now or time.time()
+    seconds = max(60, min(int(seconds), 7 * 86400))
+    r = conn.execute("SELECT * FROM companion_schedule WHERE id = ? AND kind = 'reminder'", (int(sid),)).fetchone()
+    if r is None:
+        raise ValueError(f"no reminder #{sid}")
+    if r["status"] == "active" and not r["fired_ts"] and not r["repeat"]:
+        due = dt.datetime.fromtimestamp(max(now, r["due_ts"]) + seconds).replace(microsecond=0)
+        conn.execute("UPDATE companion_schedule SET due_ts = ? WHERE id = ?", (due.timestamp(), sid))
+        _touch_mem(conn, r["mem_id"], due)
+        conn.commit()
+        return {**get_row(conn, sid), "created": False}  # type: ignore[dict-item]
+    if r["status"] == "cancelled":
+        raise ValueError("that reminder was cancelled")
+    due = dt.datetime.fromtimestamp(now + seconds).replace(microsecond=0)
+    cur = conn.execute("INSERT INTO companion_schedule (kind, text, due_ts, mem_id, created_ts) VALUES ('reminder', ?, ?, ?, ?)",
+                       (r["text"], due.timestamp(), r["mem_id"], now))
+    if r["mem_id"] and not r["repeat"]:
+        _touch_mem(conn, r["mem_id"], due)
+    conn.commit()
+    return {**get_row(conn, cur.lastrowid), "created": True, "snoozed_from": sid}  # type: ignore[dict-item]
+
+
+def reminder_actions(sid: int) -> list[dict[str, Any]]:
+    """Buttons a UI can show on a fired reminder; POST each to /api/companion/reminder-action."""
+    acts = [{"op": "snooze", "minutes": m, "schedule_id": sid,
+             "label": f"Snooze {m} min" if m < 60 else "Snooze 1 hour"} for m in SNOOZE_CHOICES]
+    return acts + [{"op": "done", "schedule_id": sid, "label": "Done"}]
+# --- end r2-cmds ------------------------------------------------------------
+
+
 def schedule_for(conn: sqlite3.Connection) -> dict[int, dict[str, Any]]:
     ensure(conn)
     return {r["mem_id"]: _row(r) for r in conn.execute(
@@ -736,7 +831,13 @@ class Scheduler:
             return
         when = dt.datetime.fromtimestamp(r["due_ts"]).strftime("%I:%M %p").lstrip("0")
         text = f"Reminder: {r['text']}." + (f" (It was due at {when}.)" if late else "")
-        publish("reminder", text, speak=True, reminder_id=r["mem_id"], schedule_id=r["id"], repeat=r["repeat"], late=late)
+        try:  # r2-cmds: "snooze 10" right after this targets it
+            db.set_meta(conn, "cmds.last_fired", json.dumps({"sid": r["id"], "mem_id": r["mem_id"], "text": r["text"], "ts": now}))
+            conn.commit()
+        except Exception:
+            pass
+        publish("reminder", text, speak=True, reminder_id=r["mem_id"], schedule_id=r["id"], repeat=r["repeat"], late=late,
+                actions=reminder_actions(r["id"]))
 
     def _daily(self, conn: sqlite3.Connection) -> None:
         s = _settings()
