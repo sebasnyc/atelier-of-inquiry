@@ -246,7 +246,8 @@ class TestRecall(Base):
         lines = M.recall_lines(self.conn, "tokamak lab report")
         self.assertTrue(any(l.startswith("(Earlier conversation") for l in lines))
         self.assertLessEqual(len(lines), 7)
-        with mock.patch.object(ac.brain, "persona_prompt", lambda ctx: "\n".join(ctx["memories"])), mock.patch.object(ac, "weather", lambda: {}):
+        with mock.patch.object(ac.brain, "persona_prompt", lambda ctx: "\n".join(ctx["memories"])), mock.patch.object(ac, "weather", lambda: {}), \
+                mock.patch.object(ac, "today_plan", lambda c: []):
             p = ac._persona(self.conn, False, "tokamak lab")
         self.assertIn("tokamak", p)
         self.assertNotIn("pasta", p)
