@@ -149,13 +149,15 @@
     MX.listen += ((mode === "listening" ? 1 : 0) - MX.listen) * k;
     MX.speak += ((mode === "speaking" ? 1 : 0) - MX.speak) * k;
     MX.sleep += ((mode === "sleep" ? 1 : 0) - MX.sleep) * Math.min(1, dt * 1.4);
-    const awake = 1 - 0.75 * MX.sleep, act = Math.min(1, MX.listen + MX.speak);
+    // r2-presence: mood (from the reply's mood tag) nudges spin speed and flare: excited quickens, sad and calm slow down
+    const md = s.mood, mSpin = md === "excited" ? 1.45 : md === "happy" ? 1.15 : md === "sad" ? 0.6 : md === "thinking" ? 1.2 : 1;
+    const awake = (1 - 0.75 * MX.sleep) * (s.sleepy ? 0.7 : 1) * mSpin, act = Math.min(1, MX.listen + MX.speak);
     CL.o += dt * (0.09 + 0.27 * MX.think) * awake; CL.s += dt * (0.06 + 0.2 * MX.think) * awake;
     CL.a += dt * (0.04 + 0.16 * MX.think) * awake; CL.b += dt * (0.12 + 0.38 * MX.think) * awake;
     CL.sp += dt * 0.4 * MX.think; CL.p += dt * (0.7 + 0.9 * MX.think + E * 0.6);
     const cx = pw / 2, cy = ph * (s.cy || 0.5), Rs = Math.min(pw, ph) * (s.scale || 0.38);
     const C = T.C;
-    const flare = 0.008 + 0.012 * MX.think + act * (0.012 + E * 0.07);
+    const flare = (0.008 + 0.012 * MX.think + act * (0.012 + E * 0.07)) * (md === "excited" ? 1.6 : md === "sad" ? 0.7 : 1);
     const Mo = mat(CL.o, 0.36 + Math.sin(t * 0.13) * 0.05, -0.12);
     const Ms = mat(-CL.s, 0.3, 0.05);
     const Ma = mat(-CL.a, 0.42, -0.2);

@@ -256,6 +256,8 @@
       <div class="hd">COMPANION</div>
       <button role="menuitem" id="mAvatar">Companion <small id="mAvatarV">archivist</small></button>
       <button role="menuitem" id="mRoam">Roam screen <small id="mRoamV">on</small></button>
+      <button role="menuitem" id="mPeek">Peek <small id="mPeekV">off</small></button><!-- r2-presence -->
+      <button role="menuitem" data-open="#presence">Presence <small>games · perch · avatar</small></button><!-- r2-presence -->
       <button role="menuitem" id="mReply">Replies <small id="mReplyV">both</small></button>
       <button role="menuitem" id="mVoice">Voice <small id="mVoiceV">on · M</small></button>
       <button role="menuitem" id="mMic">Mic mode <small id="mMicV">click on/off</small></button>
@@ -273,6 +275,7 @@
 <script src="/atelier_ferro.js"></script>
 <script src="/atelier_orb.js"></script>
 <script src="/atelier_girl.js"></script>
+<script src="/atelier_presence.js"></script><!-- r2-presence -->
 <script src="/atelier_wake.js"></script>
 <script src="/atelier_voicefx.js"></script>
 <script src="/atelier_speech.js"></script>
@@ -1320,6 +1323,7 @@
     return false;
   }
   function onPush(d) {
+    if (window.AtelierPresence && AtelierPresence.onPush && AtelierPresence.onPush(d)) return; // r2-presence: games, mood, Claude Code
     if (!d || !d.type || seen(d)) return;
     if (d.ts > EV.ts) EV.ts = d.ts;
     if (d.ts && Date.now() / 1000 - d.ts > 900 && d.type !== "timer") d = { ...d, speak: false }; // stale replay: show, don't speak
@@ -1458,18 +1462,23 @@
         w: window.outerWidth || 380,
         h: window.outerHeight || 680,
       };
-      const pose = girlActor.step(dt, t, {
+      const actOpts = {
         mode, energy: S.energy, lookX: S.lookX, lookY: S.lookY,
         roam: S.roam && !qs.get("demo"), canRoam: S.desktop === true,
         hovered: S.hover, dragging: false, busy, screen: scr, winPos,
         onMove: (nx, ny) => {
           if (now - lastMoveSent > 28) { lastMoveSent = now; winOp({ action: "move", x: nx, y: ny }); }
         }
-      });
-      AtelierGirl.render(ctx, cw, ch, t, girlImg, Object.assign({ theme: S.theme, mode, energy: S.energy, bands: S.smooth, dpr }, pose));
+      };
+      const PR = window.AtelierPresence && AtelierPresence.actorOpts && !qs.get("demo") ? AtelierPresence : null; // r2-presence
+      const pose = girlActor.step(dt, t, PR ? Object.assign(actOpts, PR.actorOpts(actOpts)) : actOpts);
+      AtelierGirl.render(ctx, cw, ch, t, girlImg, Object.assign({ theme: S.theme, mode, energy: S.energy, bands: S.smooth, dpr }, pose, PR ? PR.renderOpts() : null));
+      if (PR) PR.overlay(ctx, cw, ch, t, { avatar: "girl", theme: S.theme, dpr });
     } else if (window.AtelierOrb) {
       let td = null; if (src) { src.getByteTimeDomainData(tbuf); td = tbuf; }
-      AtelierOrb.render(ctx, cw, ch, t, { mode, energy: S.energy, bands: S.smooth, td, theme: S.theme, ivory: S.theme === "ivory", dpr, cy: 0.5, scale: 0.39, fx: fx() });
+      const PR = window.AtelierPresence && AtelierPresence.renderOpts && !qs.get("demo") ? AtelierPresence : null; // r2-presence
+      AtelierOrb.render(ctx, cw, ch, t, Object.assign({ mode, energy: S.energy, bands: S.smooth, td, theme: S.theme, ivory: S.theme === "ivory", dpr, cy: 0.5, scale: 0.39, fx: fx() }, PR ? PR.renderOpts() : null));
+      if (PR) PR.overlay(ctx, cw, ch, t, { avatar: "orb", theme: S.theme, dpr });
     }
     loop();
   }
@@ -1677,6 +1686,14 @@
     });
   }
   setInterval(() => { tickTimers(); maybeSleep(); }, 1000);
+  // --- r2-presence: desktop presence (games, perching, mood face, welcome back, Peek, Claude Code captions) ---
+  if (window.AtelierPresence && !qs.get("demo")) {
+    try {
+      AtelierPresence.attach({ S, TM, push: onPush, winOp, toast, relayout, loop, openMain, girlImg,
+        glitch: a => { if (girlActor && S.avatar === "girl") girlActor.triggerGlitch(a); } });
+    } catch (e) { console.warn("presence", e); }
+  }
+  // --- end r2-presence ---
   relayout();
   loop();
 })();

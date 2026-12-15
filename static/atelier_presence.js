@@ -81,7 +81,7 @@
     if (ms.length > 1 && gameMon != null) { const other = ms.findIndex((_, k) => k !== gameMon); if (other >= 0) i = other; }
     const m = ms[i]; if (!m) return null;
     const w = m.work;
-    return { x: Math.round(w[2] - winW + 40), y: Math.round(w[3] - winH - 4), mon: i };
+    return { x: Math.round(w[2] - winW), y: Math.round(w[3] - winH - 4), mon: i };  // inside the work area: the app clamps there anyway
   }
   function pickWeighted(items, rnd) {
     const tot = items.reduce((a, b) => a + b.w, 0); if (!tot) return null;
@@ -107,7 +107,8 @@
   function createRoamer(rand) {
     const R = rand || Math.random;
     let cur = null, plan = [], move = null, idle = 6 + R() * 6, face = 1, sitting = false, lastSent = null, settle = 0, cool = 0;
-    const standY = (ledgeY, h) => Math.round(ledgeY - h - 4);
+    let G = -4;  // feet gap: px between her feet and the window's bottom edge
+    const standY = (ledgeY, h) => Math.round(ledgeY - h + G);
     const yFor = (ledge, h, sit, drop) => standY(ledge.y, h) + (sit && ledge.kind === "window" ? Math.round(drop || 0) : 0);
     const floorOf = (ctx, mi) => (ctx.ledges || []).find(l => l.kind === "floor" && l.mon === mi) || floorFromScreen(ctx);
     function floorFromScreen(ctx) {
@@ -117,7 +118,7 @@
     function send(ctx, x, y) { lastSent = { x: Math.round(x), y: Math.round(y) }; ctx.onMove(lastSent.x, lastSent.y); }
     function startWalk(ctx, tx, speed) {
       const p = ctx.winPos; if (Math.abs(tx - p.x) < 6) return false;
-      move = { type: "walk", x: p.x, tx, speed: speed || 105 }; face = tx > p.x ? 1 : -1; sitting = false; return true;
+      move = { type: "walk", x: p.x, y: p.y, tx, speed: speed || 105 }; face = tx > p.x ? 1 : -1; sitting = false; return true;
     }
     function startHop(ctx, to, ledge, glitch) {
       const p = ctx.winPos, d = Math.hypot(to.x - p.x, to.y - p.y);
@@ -164,6 +165,7 @@
     function step(dt, ctx) {
       const out = { walk: 0, face, hop: 0, sit: sitting ? 1 : 0, glitch: 0, parked: false };
       const p = ctx.winPos; if (!p || !ctx.onMove) return out;
+      G = ctx.feetGap != null ? ctx.feetGap : -4;
       cool = Math.max(0, cool - dt);
       // parked for a game: go straight there, no walking over the game
       if (ctx.park) {
@@ -201,7 +203,9 @@
         const d = move.tx - move.x, stepPx = Math.sign(d) * Math.min(Math.abs(d), move.speed * dt);
         move.x += stepPx;
         const L = cur || floorOf(ctx, monitorOf(p.x + p.w / 2, p.y + p.h - 10, ctx.monitors));
-        send(ctx, move.x, standY(L.y, p.h)); out.walk = 1; out.face = face;
+        const ty = standY(L.y, p.h);  // standing up from a seat eases up instead of jumping
+        move.y += clamp(ty - move.y, -420 * dt, 420 * dt);
+        send(ctx, move.x, move.y); out.walk = 1; out.face = face;
         if (Math.abs(move.tx - move.x) < 1) { move = null; settle = 0.6; nextStep(ctx); }
         return out;
       }
@@ -240,7 +244,7 @@
   const R = {
     api: null, st: null, settings: {}, mood: "calm", moodAt: 0, held: [], heldIds: new Set(), peek: false, peekCall: null,
     quiet: false, game: { on: false }, roamer: createRoamer(), vis: { open: 0, wide: 0, round: 0 }, fbuf: null,
-    capT: 0, pollT: 0, seen: new Set(), lastGame: false, sitDrop: 100, bodyTop: 300, ignoreHotkey: 0, pack: null,
+    capT: 0, pollT: 0, seen: new Set(), lastGame: false, sitDrop: 100, bodyTop: 300, feetGap: -4, ignoreHotkey: 0, pack: null,
   };
   const now = () => performance.now();
   const $ = id => document.getElementById(id);
@@ -301,7 +305,8 @@
     return false;
   }
   function presence(d) {
-    const api = R.api, k = d.kind;
+    const api = R.api, k = d.kind, stale = d.ts && Date.now() / 1000 - d.ts > 120;
+    if (stale && ["welcome", "claude", "battery", "mood"].includes(k)) return;  // replayed after a reload: old news
     if (k === "mood") setMood(d.mood);
     else if (k === "game") { R.game.on = !!d.on; if (!d.on) releaseHeld(); poll(); }
     else if (k === "quiet") R.quiet = !!d.on;
@@ -353,9 +358,14 @@
     const S = R.api.S, m = S.mic;
     if (!m || !m.stream) return;
     const pause = R.game.on && R.settings.pause_mic_in_games !== false && !S.live && !(S.capture && S.capture.ptt);
-    for (const tr of m.stream.getAudioTracks()) if (tr.enabled === pause) tr.enabled = !pause;
+    for (const tr of m.stream.getAudioTracks()) {
+      if (pause && tr.enabled) { tr.enabled = false; MUTED.add(tr); }
+      else if (!pause && MUTED.has(tr)) { tr.enabled = true; MUTED.delete(tr); }
+    }
   }
-  function micOpen() { const m = R.api.S.mic; if (m && m.stream) for (const tr of m.stream.getAudioTracks()) tr.enabled = true; }
+  // only ever re-enable tracks this module muted, so other code's mute stays untouched
+  const MUTED = new WeakSet();
+  function micOpen() { const m = R.api.S.mic; if (m && m.stream) for (const tr of m.stream.getAudioTracks()) if (MUTED.has(tr)) { tr.enabled = true; MUTED.delete(tr); } }
 
   /* ---------- Peek: hidden until the talk key, hides again after answering ---------- */
   function peekHide(now_) {
@@ -382,14 +392,15 @@
     const r = cv.getBoundingClientRect(); if (!r.width) return;
     const L = root.AtelierGirl.layout(r.width, r.height);
     R.sitDrop = Math.round(L.sitDrop); R.bodyTop = Math.round(r.top + L.headTop);
+    R.feetGap = clamp(Math.round(window.innerHeight - (r.top + L.feet)), -4, 40);
   }
   function parkTarget(winPos) {
     const st = R.st, S = R.api.S;
     if (!st || !R.settings.park_in_games || !(R.game.on || st.fullscreen) || S.forced) return null;
     const mons = st.monitors || [];
-    const gameMon = st.game && st.game.on ? null : null;
     const cur = monitorOf(winPos.x + winPos.w / 2, winPos.y + winPos.h - 10, mons);
-    return parkSpot(mons, mons.length > 1 ? cur : gameMon, winPos.w, winPos.h, cur);
+    const gameMon = st.fg_center ? monitorOf(st.fg_center[0], st.fg_center[1], mons) : cur;
+    return parkSpot(mons, gameMon, winPos.w, winPos.h, cur);
   }
   function actorOpts(base) {
     const st = R.st || {}, S = R.api.S, s = R.settings || {};
@@ -402,7 +413,7 @@
         step: (dt, ctx) => R.roamer.step(dt, {
           ...ctx, monitors: st.monitors || [], ledges: st.ledges || [], cursor: st.cursor, park,
           roam: ctx.roam && !onBattery, avoid: s.avoid_cursor !== false, cross: s.cross_monitors !== false,
-          sitDrop: R.sitDrop, bodyTop: R.bodyTop - (ctx.winPos ? 0 : 0),
+          sitDrop: R.sitDrop, bodyTop: R.bodyTop, feetGap: R.feetGap,
         }),
       },
     };
@@ -484,14 +495,18 @@
     if (!root.AtelierGirl || !root.AtelierGirl.setSprite || !R.api.girlImg) return;
     if ((R.pack || "") === id) return;
     R.pack = id;
-    if (!id) { root.AtelierGirl.setSprite(null); R.api.girlImg.src = "/art/atelier_girl.png"; layout(); return; }
+    if (!id) {
+      if (!root.AtelierGirl.SPRITE.id) return;
+      R.api.girlImg.addEventListener("load", () => { root.AtelierGirl.setSprite(null); layout(); }, { once: true });
+      R.api.girlImg.src = "/art/atelier_girl.png"; return;
+    }
     try {
       const d = await (await fetch("/api/presence/avatars")).json();
       const p = (d.packs || []).find(x => x.id === id && x.ok);
       if (!p || !p.calibrated) { R.pack = ""; return; }
-      const im = new Image();
-      im.onload = () => { root.AtelierGirl.setSprite(root.AtelierGirl.spriteFromPack(p, im)); R.api.girlImg.src = im.src; layout(); if (R.api.loop) R.api.loop(); };
-      im.src = p.url;
+      const g = R.api.girlImg;
+      g.addEventListener("load", () => { root.AtelierGirl.setSprite(root.AtelierGirl.spriteFromPack(p, g)); layout(); if (R.api.loop) R.api.loop(); }, { once: true });
+      g.src = p.url;
     } catch { R.pack = ""; }
   }
 
@@ -502,7 +517,6 @@
     m.addEventListener("click", e => {
       const b = e.target.closest && e.target.closest("button"); if (!b) return;
       if (b.id === "mPeek") post("/api/presence/peek", { on: !R.peek }).then(r => { if (r) { R.peek = !!r.peek; syncMenu(); if (R.peek) { R.api.toast("Peek on. Your talk key brings me back."); setTimeout(() => peekHide(false), 1200); } } });
-      else if (b.id === "mPresence") R.api.openMain("#presence");
     });
   }
 

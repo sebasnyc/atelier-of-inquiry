@@ -607,10 +607,11 @@ def _overlaps(a: tuple, b: tuple) -> bool:
 
 
 def ledges(windows: list[dict[str, Any]], monitors: list[dict[str, Any]], *, own_pid: int | None = None,
-           min_width: int = 240, head_room: int = 300, limit: int = 6) -> list[dict[str, Any]]:
+           min_width: int = 240, head_room: int = 360, limit: int = 6) -> list[dict[str, Any]]:
     """Places to sit, in logical px. `windows` front-to-back with logical `rect`; `monitors` logical (monitor_logical).
     A window's top edge counts when it's wide enough, has room above it on its monitor, isn't maximised or
-    full-screen, and no window in front covers the seat strip. Each monitor's work-area bottom is a floor."""
+    full-screen, and no window in front covers the seat strip. Each monitor's work-area bottom is a floor.
+    head_room matches the companion window's own limit (its bottom stays 340 px below the work-area top)."""
     out: list[dict[str, Any]] = []
     for i, m in enumerate(monitors):
         wl, wt, wr, wb = m["work"]
@@ -1075,6 +1076,13 @@ class Monitor:
             "monitors": snap.get("monitors") or [],
             "cursor": snap.get("cursor"),
         }
+        fg = snap.get("fg") or {}
+        if fg.get("rect") and snap.get("monitors_native"):
+            try:
+                r = rect_logical(fg["rect"], snap["monitors_native"])
+                out["fg_center"] = [round((r[0] + r[2]) / 2), round((r[1] + r[3]) / 2)]
+            except Exception:
+                pass
         if with_ledges and snap.get("windows") is not None:
             out["ledges"] = ledges(snap["windows"], out["monitors"], own_pid=self.own_pid)
         return out
@@ -1097,7 +1105,7 @@ def ensure_started() -> None:
 # ---------------------------------------------------------------------------
 _WAVE_ANY = re.compile(r"\b(?:(?:stop|quit|no more|enough(?: with)?|pause|less|fewer)\s+(?:the\s+|those\s+|these\s+)?"
                        r"(?:check[- ]?ins?|checking in|welcome[- ]backs?|greetings)|don'?t (?:check (?:in|on me)|greet me))\b", re.I)
-_WAVE_SHORT = re.compile(r"^\s*(?:not now|no thanks|nah|go away|leave me alone|stop|quiet|shh+|later|not today|i'?m busy)\b", re.I)
+_WAVE_SHORT = re.compile(r"^\s*(?:not now|no thanks|nah|go away|leave me alone|later|not today|i'?m busy)\b", re.I)
 
 
 def is_wave_off(text: str, fresh: bool = False) -> bool:
