@@ -332,7 +332,17 @@ def _phrase(conn: sqlite3.Connection, instruction: str, facts: str, fallback: st
         return fallback
 
 
-def _persona(conn: sqlite3.Connection, agent_on: bool = False) -> str:
+def _recall(conn: sqlite3.Connection, query: str = "") -> list[str]:
+    """Memories for the prompt: the few most relevant to `query` (episodic memory), else the newest facts."""
+    try:
+        import atelier_memory
+
+        return atelier_memory.recall_lines(conn, query)
+    except Exception:
+        return _facts(conn)[:15]
+
+
+def _persona(conn: sqlite3.Connection, agent_on: bool = False, query: str = "") -> str:
     s = _settings()
     now = dt.datetime.now().astimezone()
     w = weather()
@@ -340,7 +350,7 @@ def _persona(conn: sqlite3.Connection, agent_on: bool = False) -> str:
     ctx = {
         "user_name": s.get("honorific") or s.get("user_name") or "",
         "now": now,
-        "memories": _facts(conn)[:15],
+        "memories": _recall(conn, query),
         "agenda": {"reminders": [_rtext(r) for r in _reminders(conn)[:10]], "today": today_plan(conn)},
         "library": _library_counts(conn),
         "ambient_line": amb,
@@ -699,8 +709,44 @@ def sk_wrap(conn, text, low, m):
     je.save_vault_note(conn, note["rel_path"], _set_section(note.get("content") or "", "Wrap-up", summary))
     tomorrow = [x for x in (plan + rs)][:2]
     speak = "Day's closed and filed in today's note." + (f" Tomorrow starts with {_fmt_list(tomorrow)}." if tomorrow else "")
+    pend = _memory_proposal(conn)
+    if pend:
+        speak += " I've also suggested what to remember from our conversation; nothing is kept unless you approve."
     return Out("wrap_up", f"{speak}\n\n---\n\n{summary}", speak=speak, card=summary, ui_actions=[{"type": "refresh_ambient"}],
-               tool_events=[{"tool": "write_wrap_up", "status": "ok", "summary": note["rel_path"]}])
+               tool_events=[{"tool": "write_wrap_up", "status": "ok", "summary": note["rel_path"]}], pending_actions=pend)
+
+
+def _memory_proposal(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    try:
+        import atelier_memory
+
+        ep = atelier_memory.propose_current(conn, source="wrap")
+        return atelier_memory.pending_actions(ep) if ep else []
+    except Exception:
+        return []
+
+
+def sk_private(conn, text, low, m):
+    try:
+        import atelier_memory
+
+        sid = atelier_memory.current_session(conn)
+        on = not re.search(r"\bon the record\b|you can remember", low)
+        if sid:
+            atelier_memory.set_private(conn, sid, on)
+    except Exception:
+        return Out("private", "I couldn't change that just now.")
+    return Out("private", "Off the record. I won't suggest keeping anything from this conversation." if on
+               else "Back on the record. I'll suggest what to keep from here on, and save nothing without your say-so.")
+
+
+def _study_line(conn) -> str:
+    try:
+        import atelier_study
+
+        return atelier_study.brief_line(conn)
+    except Exception:
+        return ""
 
 
 def sk_briefing(conn, text, low, m):
@@ -713,13 +759,88 @@ def sk_briefing(conn, text, low, m):
     wx = (f"{w['temp']}° and {w['condition'].lower()} in {w['city']}, high {w['high']}°, {w['rain_pct']}% chance of rain" if w.get("ok") else "weather unavailable")
     facts = (f"Time: {now:%A %B %d, %I:%M %p}\nWeather: {wx}\nPlan for today: {plan or 'none yet'}\n"
              f"Reminders ({len(rs)}): {rs[:8]}\nLibrary: {lib['papers']} works, {lib['notes']} notes")
+    study = _study_line(conn)
+    if study:
+        facts += f"\nStudy (mention briefly, cards due first): {study}"
     fallback = (f"{_greeting(now.astimezone())}{', ' + n if n else ''}. It's {now:%I:%M}".replace(" 0", " ") + f", {wx}. "
                 + (f"Today's plan: {_fmt_list(plan)}. " if plan else "No plan set yet — say “plan today” when ready. ")
                 + (f"{len(rs)} reminder{'s' * (len(rs) != 1)}: {_fmt_list(rs[:3])}." if rs else "Your list is clear."))
-    reply = _phrase(conn, "Give a spoken morning briefing in 3–4 sentences: greeting, weather, plan, reminders. End with one helpful next step.",
-                    facts, fallback, max_tokens=260)
-    body = "\n".join([f"- **Weather** — {wx}", f"- **Plan** — {', '.join(plan) or 'not set'}"] + [f"- [ ] {r}" for r in rs[:10]])
+    cxb = _connector_brief()
+    if cxb["facts"]:
+        facts += "\n" + cxb["facts"]
+    if cxb["line"]:
+        fallback += " " + cxb["line"]
+    if study:
+        fallback += f" Study: {study}"
+    hint = " Also mention today's calendar events and the unread mail count and senders, briefly." if cxb["facts"] else ""
+    reply = _phrase(conn, "Give a spoken morning briefing in 3–4 sentences: greeting, weather, plan, reminders. End with one helpful next step." + hint,
+                    facts, fallback, max_tokens=320 if hint else 260)
+    body = "\n".join([f"- **Weather** — {wx}", f"- **Plan** — {', '.join(plan) or 'not set'}"] + cxb["card"] + [f"- [ ] {r}" for r in rs[:10]])
+    if study:
+        body += f"\n- **Study** — {study}"
     return Out("briefing", reply, speak=_clean_md(reply), card=body, ui_actions=[{"type": "refresh_ambient"}])
+
+
+def _connector_brief() -> dict[str, Any]:
+    try:
+        import atelier_connectors as cx
+
+        s = _settings()
+        return cx.brief_facts(cal=bool(s.get("calendar_in_brief", True)), mail=bool(s.get("mail_in_brief", True)))
+    except Exception:
+        return {"facts": "", "line": "", "card": []}
+
+
+def sk_next_up(conn, text, low, m):
+    nx = sched.next_up(conn)
+    parts = []
+    if nx["event"]:
+        parts.append(f"Next on your calendar: {nx['event']['line']}.")
+    if nx["reminder"]:
+        parts.append(f"Next reminder: {nx['reminder']['text']}" + (f" ({nx['reminder']['when']})" if nx["reminder"]["when"] else "") + ".")
+    if nx["error"]:
+        parts.append(f"I couldn't read the calendar ({nx['error']}).")
+    if not parts:
+        parts.append("Nothing scheduled next." if nx["calendar"] else "Nothing scheduled next. Connect a calendar in Settings → Calendar & mail to see events.")
+    reply = " ".join(parts)
+    return Out("next_up", reply, speak=_clean_md(reply))
+
+
+def sk_calendar(conn, text, low, m):
+    import atelier_connectors as cx
+
+    if not cx.calendar_configured():
+        return Out("calendar", "No calendar connected yet — paste your private iCal link in Settings → Calendar & mail.")
+    now = dt.datetime.now().astimezone()
+    try:
+        if "week" in low:
+            evs, what = cx.upcoming(7, 25, now), "this week"
+        elif "tomorrow" in low:
+            d = now.date() + dt.timedelta(days=1)
+            evs, what = cx.events_between(cx._local_midnight(d), cx._local_midnight(d + dt.timedelta(days=1))), "tomorrow"
+        else:
+            evs, what = [e for e in cx.today(now) if e["all_day"] or e["end"] > now], "today"
+    except cx.ConnectorError as e:
+        return Out("calendar", f"I couldn't read your calendar: {e}.")
+    if not evs:
+        return Out("calendar", f"Nothing on your calendar {what}.")
+    body = "\n".join(f"- {cx.fmt_event(e, now)}" for e in evs)
+    spoken = f"{len(evs)} on your calendar {what}: " + _fmt_list([cx.fmt_event(e, now) for e in evs[:3]]) + ("." if len(evs) <= 3 else f", and {len(evs) - 3} more.")
+    return Out("calendar", f"{len(evs)} event{'s' * (len(evs) != 1)} {what}.\n\n---\n\n{body}", speak=spoken, card=body)
+
+
+def sk_mail(conn, text, low, m):
+    import atelier_connectors as cx
+
+    if not cx.mail_configured():
+        return Out("mail", "No mailbox connected yet — add your IMAP address and an app password in Settings → Calendar & mail.")
+    try:
+        u = cx.unread(10) or {"count": 0, "messages": [], "senders": []}
+    except cx.ConnectorError as e:
+        return Out("mail", f"I couldn't check your mail: {e}.")
+    line = cx.mail_line(u)
+    body = "\n".join(f"- **{x['from']}** — {x['subject']}" for x in u["messages"])
+    return Out("mail", line + (f"\n\n---\n\n{body}" if body else ""), speak=line, card=body or None)
 
 
 def sk_theme(conn, text, low, m):
@@ -777,11 +898,15 @@ _SKILL_DEFS: list[tuple[str, re.Pattern[str], Callable[..., Any]]] = [
         + r"|do i need (?:an? )?(?:umbrella|jacket|coat)" + _NOW + r")" + _E), sk_weather),
     ("status", re.compile(r"^(?:system status|status(?: report| update| check)?|how are (?:we|you|things)(?: doing| looking)?|how'?s (?:the )?(?:system|machine|computer|pc)(?: doing| holding up)?|diagnostics|run (?:a )?diagnostics?|vitals)" + _E), sk_status),
     ("briefing", re.compile(r"^(?:good morning|morning|brief me|briefing|(?:give me |run )?(?:the |my |a |today'?s )?(?:morning |daily |evening )?(?:briefing|brief|report|rundown|run-?down)|what'?s (?:on )?(?:my |the )?(?:agenda|schedule)(?: (?:for )?today)?|what'?s (?:up|happening) today|catch me up|what did i miss)" + _E), sk_briefing),
+    ("next_up", re.compile(r"^(?:what'?s next|what(?:'?s| is) (?:my |the )?next (?:event|meeting|class|appointment|thing)(?: on my calendar)?|what'?s coming up(?: next)?|when(?:'?s| is) my next (?:event|meeting|class|appointment))" + _E), sk_next_up),
+    ("calendar", re.compile(r"^(?:what(?:'?s| is) on my calendar(?: (?:for )?(?:today|tomorrow|this week))?|(?:show|read|check|open)(?: me)? my calendar(?: (?:for )?(?:today|tomorrow|this week))?|my calendar(?: (?:for )?(?:today|tomorrow|this week))?|(?:do i have )?any (?:meetings|events|classes) (?:today|tomorrow|this week))" + _E), sk_calendar),
+    ("mail", re.compile(r"^(?:(?:do i have |any )?(?:new |unread )?(?:e-?mails?|mail)(?: today)?|check (?:my )?(?:e-?mail|mail|inbox)|(?:how many )?unread (?:e-?mails?|mail|messages)|what'?s in my inbox|(?:any|do i have) (?:new |unread )?(?:e-?mails?|mail))" + _E), sk_mail),
     ("reminder_list", re.compile(r"^(?:(?:what are|show(?: me)?|list|read(?: me)?|tell me)(?: my| the)? reminders|my reminders|reminders|what(?:'?s| is) on my (?:list|plate|to-?do(?: list)?)|do i have (?:any )?reminders|what do i (?:need|have) to do(?: today)?)" + _E), sk_reminders),
     ("reminder_done", re.compile(r"^(?:mark|tick|check)(?: off)? (?:the )?(?:reminder )?(?:to |about )?(?P<x>.+?)(?: as)?(?: done| complete| completed| finished| off)?" + _E + r"|^(?:(?:clear|remove|delete|complete|finish|cross off|cross out)(?: the)? reminder(?: to| about)? (?P<x2>.+?))" + _E), sk_done),
     ("reminder_add", re.compile(r"^(?:remind me (?:to |that |about (?=.*\b(?:at|on|by|tomorrow|tonight|later|today|this|next|every|in \d)\b)|(?=(?:tomorrow|tonight|later|today|every|each|next|at \d|at noon|on \w+day|in (?:\d|an?\b|half|one|two|three|five|ten|fifteen|twenty|thirty|a few|a couple))\b))|add (?:a )?reminder[:\s]+(?:to |that )?|set (?:a )?reminder (?:to |for |that )|don'?t let me forget (?:to |that |about )?|note to self[:,]?\s+)(?P<x>.+?)" + _E), sk_remind),
     ("remember", re.compile(r"^(?:remember|note|keep in mind|don'?t forget|save (?:this|that)(?: to memory)?|memorize|commit to memory)(?: that)?[:,]?\s+(?P<x>(?!(?:when|what|how|why|where|who|if)\b).{3,})" + _E), sk_remember),
     ("recall", re.compile(r"^(?:what do you (?:remember|recall)(?: about (?P<x>.+?))?|do you remember (?P<x3>.+?)|what do you know about (?P<x2>me|myself|us)|what have i told you(?: about (?P<x4>.+?))?|what did i (?:say|tell you) about (?P<x5>.+?)|what are you keeping|show(?: me)? (?:my )?memor(?:y|ies))" + _E), sk_recall),
+    ("private", re.compile(r"^(?:(?:let'?s )?(?:go|keep (?:this|it)|this is|this'?s|stay) (?:off|on) the record|off the record|on the record|don'?t remember (?:this|any of this)(?: conversation)?|you can remember (?:this|again))" + _E), sk_private),
     ("timer_cancel", re.compile(r"^(?:cancel|stop|clear|kill)(?: the| my)? timers?" + _E), sk_cancel_timer),
     ("timer", re.compile(r"^(?:(?:set|start|make|put)(?: me)?(?: a| an| the)?(?: .{0,30}?)? timer\b.*|timer (?:for )?.+|.{0,30}\btimer for\b.+|(?:set|start)(?: a| an)? (?:\d+|half an?|an?|one|two|three|five|ten|fifteen|twenty|thirty|forty-five|sixty)[- ](?:second|sec|minute|min|hour|hr)s?(?: timer)?.*)$"), sk_timer),
     ("room_close", re.compile(r"^(?:close|hide|dismiss|exit|leave)(?: the| this)? (?:room|browser|panel|window|library|archive|graph|concept map|notes|website|site|that|it)|^(?:back|go back)(?: to (?:the )?(?:orb|studio|companion))?" + _E), sk_close_room),
@@ -907,7 +1032,7 @@ def _chat(conn: sqlite3.Connection, text: str, prior: list[dict[str, Any]]) -> I
         st = {"online": False, "detail": str(exc)}
     if st.get("online"):
         agent = _agent_ok()
-        msgs: list[dict[str, Any]] = [{"role": "system", "content": _persona(conn, agent)}]
+        msgs: list[dict[str, Any]] = [{"role": "system", "content": _persona(conn, agent, text)}]
         for h in prior:
             if h["role"] in ("user", "assistant") and h["content"].strip():
                 msgs.append({"role": h["role"], "content": je._clip(h["content"], 1500)})
@@ -926,7 +1051,7 @@ def _chat(conn: sqlite3.Connection, text: str, prior: list[dict[str, Any]]) -> I
                         ran.append(val)
                     yield (kind, val)
             except brain.ToolsUnsupported:
-                msgs[0] = {"role": "system", "content": _persona(conn, False)}
+                msgs[0] = {"role": "system", "content": _persona(conn, False, text)}
                 msgs = [m for m in msgs if m["role"] != "tool" and not m.get("tool_calls")]
             except Exception as exc:
                 if got or ran:
@@ -940,7 +1065,7 @@ def _chat(conn: sqlite3.Connection, text: str, prior: list[dict[str, Any]]) -> I
                 if got:
                     yield ("mode", f"agent:{label}")
                     return
-                msgs = [{"role": "system", "content": _persona(conn, False)}] + [m for m in msgs[1:] if m["role"] != "tool" and not m.get("tool_calls")]
+                msgs = [{"role": "system", "content": _persona(conn, False, text)}] + [m for m in msgs[1:] if m["role"] != "tool" and not m.get("tool_calls")]
     if st.get("online"):
         got = False
         try:

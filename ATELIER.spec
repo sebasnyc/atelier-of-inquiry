@@ -7,13 +7,15 @@ base = Path(SPECPATH)
 datas = [
     (str(base / "static"), "static"),
     (str(base / "site" / "knowledge_manifest.json"), "site"),
-    (str(base / "site" / "knowledge_bundle.json.gz"), "site"),
     (str(base / "portfolio.json"), "."),
     (str(base / "LICENSE.md"), "."),
     (str(base / "NOTICE.txt"), "."),
     (str(base / "models.json"), "."),
     (str(base / "data" / "semantic" / "glossary.json"), "data/semantic"),
-] + copy_metadata("PySide6") + copy_metadata("numpy") + copy_metadata("pypdf") + copy_metadata("keyring")
+] + (
+    # gitignored build output: bundled only when present (offline first-run seed); otherwise the app syncs from the website
+    [(str(base / "site" / "knowledge_bundle.json.gz"), "site")] if (base / "site" / "knowledge_bundle.json.gz").is_file() else []
+) + copy_metadata("PySide6") + copy_metadata("numpy") + copy_metadata("pypdf") + copy_metadata("keyring")
 
 a = Analysis(
     [str(base / "app.py")],
@@ -35,6 +37,11 @@ a = Analysis(
         "atelier_hub",
         "atelier_semantic",
         "atelier_backup",
+        "atelier_connectors",
+        "atelier_memory",
+        "atelier_study",
+        "atelier_wake",
+        "atelier_extract",
         "atelier_scheduler",
         "psutil",
         "keyring",

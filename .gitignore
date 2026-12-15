@@ -20,3 +20,7 @@ hub_settings.json
 hub_settings.json.tmp
 pc_actions_log.json
 backups/
+
+# Website search bundle & shards: built locally / at deploy time (see .github/workflows/pages.yml)
+site/knowledge_bundle.json.gz
+site/search/

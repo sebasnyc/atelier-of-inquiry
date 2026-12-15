@@ -70,9 +70,38 @@ listed as guesses and not ingested. A title containing a different volume number
 since they appear inside other books' first pages.
 
 `--apply` backs the database up first (`-prefill` snapshot, skip with `--no-backup`), copies each PDF into `papers\`,
-and indexes it with the same code the app uses (`rag_engine.index_paper`). A PDF with no extractable text (a scan)
-is rolled back and reported; OCR it first. If Ollama is running, new chunks get semantic vectors right away;
+and indexes it with the section-aware extractor below. A PDF with no extractable text (a scan)
+is rolled back and reported; OCR it first. The run ends with a summary: passages, pages and sections added, which
+extractor ran, what was skipped and why. OpenStax books are searchable like any other but stay out of training exports
+(`scripts/export_training.py`). If Ollama is running, new chunks get semantic vectors right away;
 otherwise run `python scripts/embed_library.py`. Nothing is downloaded.
+
+## PDF extraction and re-indexing
+
+`atelier_extract.py` turns a PDF into passages that stay inside one section, start with their heading trail
+("2 Methods › 2.1 Diagnostics") and keep the page they start on for citations. It tries, in order:
+
+1. GROBID, if you run its server and set `ATELIER_GROBID_URL` (or `"grobid_url"` in settings), e.g. `http://127.0.0.1:8070`
+2. Marker (`marker-pdf`), if installed: Markdown with LaTeX equations kept as `$$...$$`
+3. pymupdf4llm, if installed
+4. pypdf (always there), with running headers/footers and page numbers removed, line-break hyphens mended, and
+   headings taken from the PDF's bookmarks and from numbered/named heading lines
+
+Set `ATELIER_PDF_BACKENDS=pypdf` (or any comma list) to change the order, or `ATELIER_EXTRACT=legacy` to go back to
+the old page-by-page indexer. To re-extract what's already in the library:
+
+```
+python scripts/reindex_pdfs.py --ids 12,40 --dry-run
+python scripts/reindex_pdfs.py --domain "Plasma Physics"
+python scripts/reindex_pdfs.py --type textbook --embed
+python scripts/reindex_pdfs.py --all
+```
+
+It backs up first (`-reindex` snapshot), prints passages before -> after per resource, and can be stopped and run
+again: finished resources are skipped (`--force` redoes them). A PDF whose new extraction finds no text keeps its old
+passages. Replacing passages clears their old semantic vectors and concept links, and the keyword index is checked
+(and rebuilt if needed) at the end; fill the vectors with `--embed` or `python scripts/embed_library.py`, and refresh
+concepts with `--semantic` or `python scripts/build_semantic_layer.py`.
 
 ## Regenerating data/papers.csv
 

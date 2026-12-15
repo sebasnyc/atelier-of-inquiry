@@ -23,9 +23,12 @@ import queue
 import atelier_brain
 import atelier_companion
 import atelier_hub
+import atelier_memory
 import atelier_scheduler
+import atelier_study
 import atelier_tools
 import atelier_voice
+import atelier_wake
 import db
 import jarvis_engine
 import rag_engine
@@ -287,8 +290,27 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length)
         return json.loads(raw.decode("utf-8"))
 
+    def _memory_api(self, method: str, body: Any = None) -> bool:
+        parsed = urllib.parse.urlparse(self.path)
+        if not parsed.path.startswith("/api/memory"):
+            return False
+        if body is None and method in ("PATCH", "PUT", "DELETE"):
+            try:
+                body = self._read_json_body()
+            except json.JSONDecodeError:
+                self._send_json({"error": "Invalid JSON"}, status=400)
+                return True
+        with db.get_connection() as conn:
+            res = atelier_memory.api(conn, method, parsed.path, urllib.parse.parse_qs(parsed.query), body or {})
+        if res is None:
+            return False
+        self._send_json(res[1], status=res[0])
+        return True
+
     def do_GET(self) -> None:
         if not self._guard():
+            return
+        if self._memory_api("GET"):
             return
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
@@ -298,7 +320,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_file(STATIC_DIR / "index.html", "text/html; charset=utf-8")
             return
 
-        if path in ("/atelier_orb.js", "/atelier_ferro.js"):
+        if path in ("/atelier_orb.js", "/atelier_ferro.js", "/atelier_wake.js"):
             self._send_file(STATIC_DIR / path.lstrip("/"), "application/javascript; charset=utf-8")
             return
 
@@ -342,6 +364,12 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             else:
                 data = {}
             self._send_json(data)
+            return
+
+        if path.startswith("/api/study/"):
+            with db.get_connection() as conn:
+                res, code = atelier_study.api_get(conn, path, qs)
+            self._send_json(res, status=code)
             return
 
         if path == "/api/stats":
@@ -443,6 +471,17 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                 )
             except Exception as exc:
                 self._send_json({"error": f"Failed to extract PDF text: {exc}"}, status=500)
+            return
+
+        m_cit = re.match(r"^/api/papers/(\d+)/citations$", path)
+        if m_cit:
+            paper_id = int(m_cit.group(1))
+            lim = qs.get("limit", ["200"])[0]
+            with db.get_connection() as conn:
+                if not db.get_paper(conn, paper_id):
+                    self._send_json({"error": "Not found"}, status=404)
+                    return
+                self._send_json(db.get_citations(conn, paper_id, limit=int(lim) if lim.isdigit() else 200))
             return
 
         m_hl = re.match(r"^/api/papers/(\d+)/highlights$", path)
@@ -560,6 +599,10 @@ class PaperDBHandler(BaseHTTPRequestHandler):
 
         if path == "/api/companion/ambient":
             self._send_json(atelier_companion.ambient())
+            return
+
+        if path == "/api/jarvis/wake":
+            self._send_json(atelier_wake.detector().status())
             return
 
         if path == "/api/companion/settings":
@@ -681,6 +724,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
     def do_PATCH(self) -> None:
         if not self._guard():
             return
+        if self._memory_api("PATCH"):
+            return
         m_mem = re.match(r"^/api/jarvis/memory/(\d+)$", self.path)
         if m_mem:
             try:
@@ -741,6 +786,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
     def do_DELETE(self) -> None:
         if not self._guard():
             return
+        if self._memory_api("DELETE"):
+            return
         m_mem = re.match(r"^/api/jarvis/memory/(\d+)$", self.path)
         if m_mem:
             with db.get_connection() as conn:
@@ -762,6 +809,9 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             body = self._read_json_body()
         except json.JSONDecodeError:
             self._send_json({"error": "Invalid JSON"}, status=400)
+            return
+
+        if self._memory_api("POST", body if isinstance(body, dict) else {}):
             return
 
         if self.path == "/api/desktop/window":
@@ -944,6 +994,12 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json({"ok": r["ok"], "summary": r["summary"], "result": r["result"]}, status=201 if r["ok"] else 400)
             return
 
+        if self.path.startswith("/api/study/"):
+            with db.get_connection() as conn:
+                res, code = atelier_study.api_post(conn, self.path, body if isinstance(body, dict) else {})
+            self._send_json(res, status=code)
+            return
+
         if self.path == "/api/companion/wake":
             atelier_scheduler.wake()
             self._send_json({"ok": True})
@@ -1006,7 +1062,25 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json(atelier_voice.transcribe(raw_audio, suffix=body.get("suffix") or ".webm", mime=mime))
             return
 
+        if self.path == "/api/jarvis/wake":
+            b64 = str(body.get("audio_base64") or "") if isinstance(body, dict) else ""
+            if not b64:
+                self._send_json({"error": "audio_base64 is required"}, status=400)
+                return
+            try:
+                raw_audio = base64.b64decode(b64.partition(",")[2] if b64.startswith("data:") else b64)
+            except Exception:
+                self._send_json({"error": "Invalid base64 audio"}, status=400)
+                return
+            if len(raw_audio) > 512 * 1024:
+                self._send_json({"error": "Wake clip too large"}, status=413)
+                return
+            self._send_json(atelier_wake.detector().detect(raw_audio))
+            return
+
         if self.path == "/api/companion/settings":
+            if isinstance(body, dict) and "wake_model_path" in body:
+                atelier_wake.reset()
             try:
                 self._send_json(atelier_brain.save_settings(body if isinstance(body, dict) else {}))
             except ValueError as exc:
@@ -1064,8 +1138,15 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                                 detail += " [" + atelier_voice.fish_diagnose() + "]"
                             detail += " — using the browser voice for now"
                         self._send_json({"ok": vp in ("browser", "system"), "detail": f"{vs.get('voice')}: {detail}"})
+                elif target in ("calendar", "mail"):
+                    import atelier_connectors
+
+                    self._send_json(atelier_connectors.test_calendar() if target == "calendar" else atelier_connectors.test_mail())
+                elif target == "wake":
+                    ws = atelier_wake.detector().status()
+                    self._send_json({"ok": bool(ws.get("ready")), "detail": f"{ws.get('engine')}: {ws.get('detail')}"})
                 else:
-                    self._send_json({"error": "target must be brain, ears or voice"}, status=400)
+                    self._send_json({"error": "target must be brain, ears, voice, wake, calendar or mail"}, status=400)
             except Exception as exc:
                 self._send_json({"ok": False, "detail": str(exc)[:200]})
             return

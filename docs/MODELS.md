@@ -110,3 +110,7 @@ python scripts\eval_answers.py --compare runs\q25.json runs\q35.json
 ## Fine-tunes survive model upgrades
 
 A fine-tune is tied to its base model, but its recipe isn't. Every training run writes `training/runs/<name>-<time>/recipe.json`; when a better base comes out, `python training/recipe.py replay <run> --base <new preset>` trains the same recipe on it. Details in docs/TRAINING.md and docs/CLOUD_TRAINING.md.
+
+## Wake word
+
+Hands-free listens for "Atelier" on this PC before anything is transcribed: an optional openWakeWord model, or a lightweight fallback. Setup in docs/WAKE_WORD.md.

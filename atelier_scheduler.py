@@ -769,6 +769,14 @@ class Scheduler:
             conn.commit()
             if not self._wrapped(conn):
                 publish("bubble", "Evening. Shall I close out the day? Say “wrap up” and I'll file it in today's note.", speak=True, kind="wrap_nudge")
+        if "memory" not in self.busy:
+            try:
+                import atelier_memory
+
+                if atelier_memory.should_run():
+                    self._bg("memory", atelier_memory.quiet_job)
+            except ImportError:
+                pass
 
     def _wrapped(self, conn: sqlite3.Connection) -> bool:
         try:
@@ -820,6 +828,35 @@ def brief(push: bool = False) -> dict[str, Any]:
     return {"type": "brief", "text": text, "speak": True, "card": out.get("card")}
 
 
+def next_up(conn: sqlite3.Connection, now: dt.datetime | None = None) -> dict[str, Any]:
+    """What's next: the next timed calendar event (if a calendar is connected) and the next due reminder."""
+    now = (now or dt.datetime.now()).astimezone()
+    out: dict[str, Any] = {"event": None, "reminder": None, "calendar": False, "error": ""}
+    try:
+        import atelier_connectors as cx
+
+        out["calendar"] = cx.calendar_configured()
+        if out["calendar"]:
+            e = cx.next_event(now)
+            if e:
+                out["event"] = {**cx.event_json(e, now), "line": cx.fmt_event(e, now)}
+    except Exception as exc:
+        out["error"] = str(exc)[:160]
+    rs = [r for r in upcoming(conn, 10) if r["due_ts"] >= now.timestamp()]
+    if rs:
+        out["reminder"] = {"text": rs[0]["text"], "when": rs[0]["when"], "due_at": rs[0]["due_at"]}
+    return out
+
+
+def _connectors_status() -> dict[str, Any]:
+    try:
+        import atelier_connectors as cx
+
+        return cx.status()
+    except Exception:
+        return {}
+
+
 scheduler = Scheduler()
 
 
@@ -840,6 +877,7 @@ def snapshot(conn: sqlite3.Connection) -> dict[str, Any]:
             "arxiv_watch": {"on": bool(s.get("arxiv_watch", True)), "time": s.get("arxiv_time", "06:00"), "last": db.get_meta(conn, "companion.arxiv_date"),
                             "watches": watches(conn), "new_hits": len(hits(conn, "new", 200))},
         },
+        "connectors": _connectors_status(),
         "clients": hub.clients(),
         "running": bool(scheduler.thread and scheduler.thread.is_alive()),
     }

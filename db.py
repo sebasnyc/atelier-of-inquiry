@@ -673,6 +673,7 @@ def init_db(db_path: Path = DB_PATH) -> None:
     with get_connection(db_path) as conn:
         conn.executescript(SCHEMA_SQL)
         conn.executescript(SEMANTIC_SQL)
+        conn.executescript(CITATIONS_SQL)
         cols = {
             row[1]
             for row in conn.execute("PRAGMA table_info(papers)").fetchall()
@@ -1236,3 +1237,92 @@ def set_meta(conn: sqlite3.Connection, key: str, value: str) -> None:
         """,
         (key, str(value), _now_iso()),
     )
+
+
+# ---------------------------------------------------------------------------
+# Citation graph (filled by scripts/fetch_citations.py from OpenAlex)
+# ---------------------------------------------------------------------------
+CITATIONS_SQL = """
+CREATE TABLE IF NOT EXISTS citations (
+    paper_id INTEGER NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
+    direction TEXT NOT NULL CHECK (direction IN ('cites', 'cited_by')),
+    other_openalex TEXT NOT NULL,
+    other_paper_id INTEGER REFERENCES papers(id) ON DELETE SET NULL,
+    title TEXT NOT NULL DEFAULT '',
+    year INTEGER,
+    doi TEXT NOT NULL DEFAULT '',
+    fetched_at TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (paper_id, direction, other_openalex)
+);
+CREATE INDEX IF NOT EXISTS idx_citations_other ON citations(other_paper_id);
+
+CREATE TABLE IF NOT EXISTS citation_fetch_state (
+    paper_id INTEGER PRIMARY KEY REFERENCES papers(id) ON DELETE CASCADE,
+    openalex_id TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT '',
+    cites_n INTEGER NOT NULL DEFAULT 0,
+    cited_by_n INTEGER NOT NULL DEFAULT 0,
+    fetched_at TEXT NOT NULL DEFAULT ''
+);
+"""
+
+_CIT_DONE: set[str] = set()
+
+
+def ensure_citations_schema(conn: sqlite3.Connection) -> None:
+    """Create the citation tables if missing (idempotent)."""
+    try:
+        k = str(conn.execute("PRAGMA database_list").fetchone()[2])
+    except sqlite3.Error:
+        k = ""
+    if k and k in _CIT_DONE:
+        return
+    conn.executescript(CITATIONS_SQL)
+    if k:
+        _CIT_DONE.add(k)
+
+
+def get_citations(conn: sqlite3.Connection, paper_id: int, limit: int = 200) -> dict[str, Any]:
+    """Both directions for one paper, merged from its own edges and edges stored on other library papers."""
+    ensure_citations_schema(conn)
+    out: dict[str, list[dict[str, Any]]] = {"cites": [], "cited_by": []}
+    for d, back in (("cites", "cited_by"), ("cited_by", "cites")):
+        seen: set[str] = set()
+        rows = conn.execute(
+            "SELECT c.other_openalex AS oa, c.other_paper_id AS pid, c.title, c.year, c.doi FROM citations c "
+            "WHERE c.paper_id = ? AND c.direction = ?",
+            (paper_id, d),
+        ).fetchall()
+        rev = conn.execute(
+            "SELECT COALESCE(p.openalex_id, '') AS oa, p.id AS pid, p.title, p.year, COALESCE(p.doi, '') AS doi "
+            "FROM citations c JOIN papers p ON p.id = c.paper_id WHERE c.other_paper_id = ? AND c.direction = ?",
+            (paper_id, back),
+        ).fetchall()
+        items: list[dict[str, Any]] = []
+        for r in list(rows) + list(rev):
+            key = f"p{r['pid']}" if r["pid"] else (r["oa"] or "")
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            items.append({"title": r["title"] or "", "year": r["year"], "doi": r["doi"] or "",
+                          "openalex_id": r["oa"] or "", "paper_id": r["pid"]})
+        items.sort(key=lambda x: (x["paper_id"] is None, -(x["year"] or 0), x["title"].lower()))
+        out[d] = items[: max(1, limit)]
+    st = conn.execute("SELECT status, fetched_at FROM citation_fetch_state WHERE paper_id = ?", (paper_id,)).fetchone()
+    return {"paper_id": paper_id, **out, "fetched": bool(st and st["status"] == "ok"),
+            "fetched_at": st["fetched_at"] if st else ""}
+
+
+def citations_export(conn: sqlite3.Connection, per_side: int = 40) -> dict[str, Any]:
+    """Compact per-paper citation lists for the static site: {pid: {"c": [...], "b": [...]}} of [title, year, doi, pid]."""
+    ensure_citations_schema(conn)
+    ids = [r[0] for r in conn.execute(
+        "SELECT paper_id FROM citations UNION SELECT other_paper_id FROM citations WHERE other_paper_id IS NOT NULL"
+    ).fetchall()]
+    out: dict[str, Any] = {}
+    for pid in ids:
+        c = get_citations(conn, int(pid), limit=per_side)
+        if c["cites"] or c["cited_by"]:
+            out[str(pid)] = {s: [[x["title"], x["year"], x["doi"], x["paper_id"]] for x in c[k]]
+                             for s, k in (("c", "cites"), ("b", "cited_by"))}
+    return out

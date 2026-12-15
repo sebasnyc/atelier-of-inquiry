@@ -23,7 +23,7 @@ import rag_engine
 _REG: dict[str, dict[str, Any]] = {}
 CONFIRMED = {"open_external", "ingest_arxiv"}
 _HANDLERS: dict[str, Callable[[sqlite3.Connection, dict[str, Any]], dict[str, Any]]] = {}
-PLUGINS = ("atelier_pc", "atelier_screen", "atelier_hub", "atelier_semantic", "atelier_backup")
+PLUGINS = ("atelier_pc", "atelier_screen", "atelier_hub", "atelier_semantic", "atelier_backup", "atelier_memory", "atelier_connectors", "atelier_study")
 
 
 def confirm_handler(action: str) -> Callable:
@@ -159,6 +159,26 @@ def t_open_paper(conn, paper_id: int, page: int = 0) -> dict:
         return {"result": f"no paper #{paper_id}", "summary": "not found"}
     act = {"type": "open_paper", "paper_id": paper_id, **({"page": page} if page else {})}
     return {"result": f"opened #{paper_id} {row['title']}", "summary": f"#{paper_id}", "ui_actions": [act]}
+
+
+@tool("citations_for", "Read-only: what a library paper cites and what cites it (OpenAlex citation graph). Items with paper_id are in the library.",
+      {"paper": _s("Paper id, or part of its title"), "limit": _i("Max items per list (default 15)")}, ("paper",))
+def t_citations_for(conn, paper: str, limit: int = 15) -> dict:
+    ref = str(paper).strip().lstrip("#")
+    row = conn.execute("SELECT id, title FROM papers WHERE id = ?", (int(ref),)).fetchone() if ref.isdigit() else None
+    if row is None:
+        row = conn.execute("SELECT id, title FROM papers WHERE title LIKE ? ORDER BY length(title) LIMIT 1", (f"%{ref}%",)).fetchone()
+    if row is None:
+        return {"result": f"no paper matching {je._clip(ref, 60)}", "summary": "not found"}
+    c = db.get_citations(conn, row["id"], limit=max(1, min(limit, 50)))
+    if not c["fetched"] and not c["cites"] and not c["cited_by"]:
+        return {"result": f"no citation data for #{row['id']} yet (run scripts/fetch_citations.py)", "summary": "no data"}
+
+    def fmt(xs):
+        return [{k: v for k, v in (("paper_id", x["paper_id"]), ("title", je._clip(x["title"], 120)), ("year", x["year"]), ("doi", x["doi"])) if v}
+                for x in xs]
+    res = {"paper_id": row["id"], "title": row["title"], "cites": fmt(c["cites"]), "cited_by": fmt(c["cited_by"])}
+    return {"result": res, "summary": f"#{row['id']}: cites {len(c['cites'])}, cited by {len(c['cited_by'])}"}
 
 
 @tool("search_notes", "Search the user's notes vault, daily notes and margin notes on papers.", {"query": _s("What to look for")}, ("query",))

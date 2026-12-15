@@ -1104,6 +1104,11 @@
     .set-row input[type="range"] { accent-color: var(--violet); width: 100%; }
     .set-hint { font-size: 12px; color: var(--ink-dim); line-height: 1.45; margin: 0; }
     .set-hint a { color: var(--violet-light); }
+    .set-adv > summary { cursor: pointer; list-style: none; }
+    .set-adv > summary::-webkit-details-marker { display: none; }
+    .set-adv > summary h4 span::after { content: " ▸"; }
+    .set-adv[open] > summary h4 span::after { content: " ▾"; }
+    .set-adv-body { display: grid; gap: 8px; padding-top: 8px; }
     .set-sub { display: none; gap: 8px; }
     .set-sub.on { display: grid; }
     .set-test { font-family: var(--font-mono); font-size: 10px; color: var(--ink-dim); min-height: 13px; }
@@ -2603,6 +2608,19 @@
       .plate-bottom { flex-direction: column; align-items: flex-start; }
       .hud-search-bar { flex-wrap: wrap; }
     }
+    /* NOVA study mode */
+    .study-xp-track { height: 6px; border: 1px solid var(--rule-strong); margin: 8px 0 14px; }
+    .study-xp-fill { height: 100%; background: var(--violet); transition: width 0.4s; }
+    .study-card-face { font-family: var(--font-body); font-size: 17px; line-height: 1.55; color: var(--ink); white-space: pre-wrap; margin: 0 0 12px; }
+    .study-card-back { border-top: 1px dashed var(--rule); padding-top: 10px; color: var(--ink-soft); }
+    .study-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+    .study-q { margin-bottom: 12px; }
+    .study-q label { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; cursor: pointer; color: var(--ink-soft); }
+    .study-q label input { accent-color: var(--violet); width: auto; }
+    .study-q.ok { border-left-color: var(--sage); }
+    .study-q.miss { border-left-color: var(--rose); }
+    .study-cite { font-family: var(--font-mono); font-size: 10.5px; color: var(--violet); cursor: pointer; }
+    .study-cite:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -2703,6 +2721,7 @@
         <button type="button" class="primary-tab" data-section="graph">III. Concept Map</button>
         <button type="button" class="primary-tab studio-mutation" data-section="notes" title="Obsidian-Style Markdown Studio">IV. Notes Vault</button>
         <button type="button" class="primary-tab studio-mutation" data-section="jarvis" title="A.T.E.L.I.E.R. Console (Ctrl+J)">V. A.T.E.L.I.E.R.</button>
+        <button type="button" class="primary-tab studio-mutation" data-section="study" title="NOVA study mode: quizzes, review cards, quests">VI. Study</button>
       </div>
       <div class="nav-actions">
         <a class="text-btn" href="https://github.com/sebasnyc/atelier-of-inquiry/releases/latest" target="_blank" rel="noopener noreferrer" title="Download ATELIER-Setup.exe Windows Desktop Companion Installer">Install App ↗</a>
@@ -2751,7 +2770,7 @@
         <aside class="index-rail" id="indexRail">
           <h2 class="rail-head">Index &amp; Atlas</h2>
 
-          <div class="field-group">
+          <div class="field-group" hidden>
             <label for="resourceTypeFilter">Resource Type</label>
             <select id="resourceTypeFilter">
               <option value="">All Resources</option>
@@ -2795,7 +2814,7 @@
           </div>
 
           <button id="resetFilters" class="btn btn-primary" type="button" style="width:100%; justify-content:center;">
-            Reset Index
+            Clear Filters
           </button>
         </aside>
 
@@ -2807,11 +2826,11 @@
                   <circle cx="11" cy="11" r="7"></circle>
                   <path d="M20 20l-3.5-3.5"></path>
                 </svg>
-                <input id="searchInput" type="search" placeholder="Press / to search titles, authors, abstracts, or full PDF chunks..." />
+                <input id="searchInput" type="search" placeholder="Press / to search titles, authors, abstracts, or full PDF text..." />
               </div>
-              <select id="searchModeSelect" style="width:auto;" title="Choose Metadata FTS5 or Full-PDF Hybrid Chunk Search">
-                <option value="metadata">Metadata FTS5</option>
-                <option value="semantic">Semantic PDF Chunks</option>
+              <select id="searchModeSelect" style="width:auto;" title="Search titles, authors &amp; abstracts, or the full text inside PDFs">
+                <option value="metadata">Titles &amp; abstracts</option>
+                <option value="semantic">Full text (PDFs)</option>
               </select>
               <button type="button" class="btn btn-primary" id="openRagBtn">Ask Library</button>
               <button type="button" class="btn studio-mutation" id="openArxivBtn">+ arXiv</button>
@@ -2976,6 +2995,53 @@
       </div>
     </section>
 
+    <section id="studyView" class="studio-mutation" style="display:none;">
+      <div class="broadsheet">
+        <aside class="broadsheet-aside">
+          <div class="notes-label" style="margin-top:0;">NOVA · Study Ledger</div>
+          <h2 class="folio-head" id="studyLevel">Level 1</h2>
+          <div class="hl-sub" id="studyXpLine">0 XP</div>
+          <div class="study-xp-track"><div class="study-xp-fill" id="studyXpFill" style="width:0%;"></div></div>
+          <div class="ledger-block" id="studyLedger"></div>
+          <div class="notes-label">Daily Quests</div>
+          <div class="ledger-block" id="studyQuests"></div>
+          <div class="study-row" style="margin-top:14px;">
+            <button type="button" class="btn" id="studyImportBtn" title="Make review cards from your margin notes and clipped quotes">Cards from margin notes</button>
+          </div>
+        </aside>
+        <div class="broadsheet-main">
+          <section>
+            <div class="chapter-heading"><h2>Review <em>Cards</em></h2><span id="studyDueLabel">0 due</span></div>
+            <div id="studyReview" style="margin-top:14px;"></div>
+          </section>
+          <section>
+            <div class="chapter-heading"><h2>Quiz <em>Chamber</em></h2><span>Questions cite their source page</span></div>
+            <div style="margin-top:14px;">
+              <div class="mode-switch" id="studyScopeSwitch">
+                <button type="button" class="mode-btn active" data-scope="work">Paper / Textbook</button>
+                <button type="button" class="mode-btn" data-scope="topic">Topic</button>
+                <button type="button" class="mode-btn" data-scope="domain">Domain</button>
+              </div>
+              <div class="study-row">
+                <select id="studyWorkSel" aria-label="Paper or textbook"></select>
+                <input id="studyTopicInput" type="text" placeholder="e.g. tokamak edge-localized modes" style="display:none;" aria-label="Topic" />
+                <select id="studyDomainSel" style="display:none;" aria-label="Domain"></select>
+              </div>
+              <div class="study-row">
+                <select id="studyCountSel" style="width:auto;" aria-label="Number of questions"><option value="3">3 questions</option><option value="4" selected>4 questions</option><option value="6">6 questions</option></select>
+                <button type="button" class="btn btn-primary" id="studyStartBtn">Begin quiz</button>
+              </div>
+              <div id="studyQuiz"></div>
+            </div>
+          </section>
+          <section>
+            <div class="chapter-heading"><h2>Past <em>Trials</em></h2><span id="studyRecentCount"></span></div>
+            <div class="reading-highlights" id="studyRecent" style="margin-top:10px;"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+
     <section id="jarvisView" class="jarvis-shell studio-mutation" style="display:none;">
       <div class="hud-header-strip" id="hudHeaderStrip">
         <div style="display:flex;align-items:baseline;gap:8px;">
@@ -3088,6 +3154,20 @@
             </div>
             <div class="jarvis-list-box" id="jarvisMemoryList"></div>
           </details>
+
+          <details open class="hud-rail-block" id="episodicMemoryBlock" style="display:grid;gap:6px;">
+            <summary class="notes-label" style="margin-top:0;">Conversation Memory ▾</summary>
+            <div style="font-size:11.5px;color:var(--ink-dim);">When a conversation goes quiet, or you say “wrap up”, Atelier suggests what to keep. Nothing is saved until you approve.</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn" id="memProposeBtn" style="font-size:11px;padding:3px 8px;">Suggest from this conversation</button>
+              <label style="font-size:11.5px;display:flex;gap:4px;align-items:center;cursor:pointer;"><input type="checkbox" id="memPrivateChk" /> Off the record</label>
+              <label style="font-size:11.5px;display:flex;gap:4px;align-items:center;cursor:pointer;"><input type="checkbox" id="memEnabledChk" checked /> Suggest automatically</label>
+            </div>
+            <div id="memStatus" style="font-size:11.5px;color:var(--ink-dim);"></div>
+            <div id="memProposals" style="display:grid;gap:6px;"></div>
+            <input id="memFilterInput" type="text" placeholder="Filter or test recall…" style="font-size:12.5px;padding:5px 8px;" />
+            <div class="jarvis-list-box" id="memSavedList" style="max-height:220px;"></div>
+          </details>
         </aside>
 
         <div class="jarvis-chat-stage">
@@ -3135,6 +3215,7 @@
             <button type="button" class="room-tab" data-room="graph">Concept Map</button>
             <button type="button" class="room-tab" data-room="notes">Notes</button>
             <button type="button" class="room-tab" data-room="daily">Daily</button>
+            <button type="button" class="room-tab" data-room="study">Study</button>
             <button type="button" class="room-tab" data-room="website">Website</button>
           </div>
           <button type="button" class="btn" id="roomsFullBtn" title="Leave the companion and open this room full size" aria-label="Open full size">↗</button>
@@ -3261,6 +3342,19 @@
             </div>
 
             <div class="set-sec">
+              <h4>Calendar &amp; mail <span><button type="button" class="btn" data-test="calendar">Test calendar</button> <button type="button" class="btn" data-test="mail">Test mail</button></span></h4>
+              <div class="set-row"><span>Calendar link</span><input type="password" data-secret="calendar_ics_url" data-ph="paste secret iCal address (https://…/basic.ics)" autocomplete="off" /></div>
+              <p class="set-hint">Google Calendar: Settings → your calendar → Integrate calendar → <em>Secret address in iCal format</em>. Read-only; the link is kept in your system keychain like an API key.</p>
+              <div class="set-test" data-test-out="calendar"></div>
+              <div class="set-row"><span>IMAP server</span><input type="text" data-k="imap_host" placeholder="imap.gmail.com" /></div>
+              <div class="set-row"><span>Mail user</span><input type="text" data-k="imap_user" placeholder="you@gmail.com" autocomplete="off" /></div>
+              <div class="set-row"><span>App password</span><input type="password" data-secret="imap_password" data-ph="paste app password" autocomplete="off" /></div>
+              <p class="set-hint">Optional. Uses IMAP over SSL with an app password (Gmail: Google Account → Security → App passwords). I only read the sender, subject and date of recent unread mail — nothing is marked read, sent, moved or deleted. Use “forget” to clear a saved link or password.</p>
+              <div class="set-row"><span>In the brief</span><div style="display:flex;gap:12px;flex-wrap:wrap;"><label class="atelier-toggle"><input type="checkbox" data-k="calendar_in_brief" /><span>today's events</span></label><label class="atelier-toggle"><input type="checkbox" data-k="mail_in_brief" /><span>unread mail</span></label></div></div>
+              <div class="set-test" data-test-out="mail"></div>
+            </div>
+
+            <div class="set-sec">
               <h4>Presence</h4>
               <div class="set-row"><span>Speak replies</span><label class="atelier-toggle"><input type="checkbox" data-k="speak_replies" /><span>read answers aloud</span></label></div>
               <div class="set-row"><span>Replies</span><div class="seg">
@@ -3274,8 +3368,29 @@
               </div></div>
               <div class="set-row"><span>Hands-free</span><label class="atelier-toggle"><input type="checkbox" data-k="hands_free" /><span>always listening for my name</span></label></div>
               <div class="set-row"><span>Wake word</span><input type="text" data-k="wake_word" placeholder="atelier" /></div>
-              <div class="set-row"><span>Website</span><input type="url" data-k="site_url" placeholder="https://sebasnyc.github.io/atelier-of-inquiry/" /></div>
-              <p class="set-hint">Hands-free keeps the microphone open and sends each phrase to your Ears provider to listen for the wake word — with a cloud provider, that audio leaves this PC.</p>
+              <div class="set-row"><span>Local wake</span><label class="atelier-toggle"><input type="checkbox" data-k="wake_word_enabled" /><span>hear the wake word before transcribing</span></label></div>
+              <div class="set-row"><span>Wake engine</span><select data-k="wake_engine"><option value="auto">Auto</option><option value="model">Local model (openWakeWord)</option><option value="fallback">Fallback (short window)</option></select></div>
+              <div class="set-row"><span>Sensitivity</span><input type="range" min="1" max="10" step="1" data-k="wake_sensitivity" /></div>
+              <div class="set-row"><span>Wake model</span><input type="text" data-k="wake_model_path" placeholder="path to atelier.onnx (optional)" /></div>
+              <div class="set-row"><span></span><div><button type="button" class="btn" data-test="wake">Test wake word</button></div></div>
+              <div class="set-test" data-test-out="wake"></div>
+              <p class="set-hint">Hands-free keeps the microphone open. With Local wake on, each phrase is checked on this PC first: a local openWakeWord model keeps everything here until you say “Atelier”; the fallback sends only a 1.5 s clip to your Ears provider (with a cloud provider, that clip leaves this PC). Only what follows the wake word is transcribed as a command. Setup: docs/WAKE_WORD.md.</p>
+            </div>
+
+            <div class="set-sec">
+              <details class="set-adv">
+                <summary><h4>Advanced <span>hotkeys · check-ins · website</span></h4></summary>
+                <div class="set-adv-body">
+                  <div class="set-row"><span>Orb hotkey</span><input type="text" data-k="hotkey" placeholder="Win+Alt+A" /></div>
+                  <div class="set-row"><span>Screen hotkey</span><input type="text" data-k="screen_hotkey" placeholder="Win+Alt+S" /></div>
+                  <div class="set-row"><span>Morning brief</span><div style="display:flex;gap:8px;align-items:center;"><label class="atelier-toggle"><input type="checkbox" data-k="morning_brief" /><span>at</span></label><input type="text" data-k="brief_time" placeholder="07:30" style="width:72px;" aria-label="Morning brief time" /></div></div>
+                  <div class="set-row"><span>Evening wrap-up</span><div style="display:flex;gap:8px;align-items:center;"><label class="atelier-toggle"><input type="checkbox" data-k="evening_nudge" /><span>nudge at</span></label><input type="text" data-k="wrap_time" placeholder="21:30" style="width:72px;" aria-label="Evening wrap-up time" /></div></div>
+                  <div class="set-row"><span>arXiv watch</span><div style="display:flex;gap:8px;align-items:center;"><label class="atelier-toggle"><input type="checkbox" data-k="arxiv_watch" /><span>check daily at</span></label><input type="text" data-k="arxiv_time" placeholder="06:00" style="width:72px;" aria-label="arXiv watch time" /></div></div>
+                  <div class="set-row"><span>Notifications</span><label class="atelier-toggle"><input type="checkbox" data-k="toasts" /><span>Windows toasts while the orb is hidden</span></label></div>
+                  <div class="set-row"><span>Website</span><input type="url" data-k="site_url" placeholder="https://sebasnyc.github.io/atelier-of-inquiry/" /></div>
+                  <p class="set-hint">Times are 24-hour. Hotkey changes take effect the next time Atelier starts.</p>
+                </div>
+              </details>
             </div>
           </div>
           <div class="drawer-foot"><span class="note" id="atelierSettingsNote">Keys are stored in your system keychain.</span><button type="button" class="btn btn-primary" id="atelierSettingsSave">Save</button></div>
@@ -4654,7 +4769,7 @@
       if (els.subtopicJumpBar) els.subtopicJumpBar.innerHTML = "";
       syncCollapseToggleVisibility();
       if (!hits.length) {
-        els.catalogueRoot.innerHTML = `<div class="empty-state">No matching PDF passages found in the full-text index.</div>`;
+        els.catalogueRoot.innerHTML = `<div class="empty-state">No passages inside the PDFs match that — try “Titles &amp; abstracts”.</div>`;
         return;
       }
       els.catalogueRoot.innerHTML = `
@@ -4745,7 +4860,132 @@
       return window.__STATIC_TIER1_PROMISE__;
     }
 
-    async function getStaticKnowledgeChunks(onStatus = null) {
+    /* ---- Sharded full-text index: ./search/index.json + shard-NNN.json, fetched on demand ---- */
+    const SEARCH_BASE = "./search/";
+    const shardStore = { index: null, indexPromise: null, loaded: new Map(), failed: new Set(), pending: new Map(), paperShard: new Map() };
+
+    async function getSearchIndex() {
+      if (shardStore.index !== null) return shardStore.index;
+      if (!shardStore.indexPromise) {
+        shardStore.indexPromise = (async () => {
+          try {
+            const r = await fetch(SEARCH_BASE + "index.json", { cache: "no-cache" });
+            if (r.ok) {
+              const idx = await r.json();
+              if (idx && Array.isArray(idx.shards) && idx.shards.length) {
+                idx.shards.forEach((sh, i) => (sh.p || []).forEach(pid => shardStore.paperShard.set(Number(pid), i)));
+                shardStore.index = idx;
+                return idx;
+              }
+            }
+          } catch {}
+          shardStore.index = false;
+          return false;
+        })();
+      }
+      return shardStore.indexPromise;
+    }
+
+    function expandShard(data) {
+      const meta = (data && data.papers) || {};
+      return ((data && data.chunks) || []).map(([chunk_id, paper_id, page_number, chunk_index, text]) => {
+        const m = meta[paper_id] || [];
+        return {
+          chunk_id, paper_id, page_number, chunk_index, text: text || "",
+          title: m[0] || "", domain: m[1] || "", subtopic: m[2] || "", resource_type: m[3] || "paper",
+          year: m[4] ?? null, arxiv_id: m[5] || null, abstract_only: m[6] || "",
+        };
+      });
+    }
+
+    function loadShard(i) {
+      if (shardStore.loaded.has(i)) return Promise.resolve(shardStore.loaded.get(i));
+      if (!shardStore.pending.has(i)) {
+        const idx = shardStore.index;
+        const url = `${SEARCH_BASE}${idx.shards[i].f}?v=${encodeURIComponent(idx.knowledge_hash || "")}`;
+        shardStore.pending.set(i, fetch(url)
+          .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+          .then(d => { const rows = expandShard(d); shardStore.loaded.set(i, rows); return rows; })
+          .catch(() => { shardStore.failed.add(i); return []; })
+          .finally(() => shardStore.pending.delete(i)));
+      }
+      return shardStore.pending.get(i);
+    }
+
+    async function loadShards(ids, onProgress = null, concurrency = 4) {
+      const queue = ids.filter(i => !shardStore.loaded.has(i) && !shardStore.failed.has(i));
+      const total = queue.length;
+      let done = 0;
+      const worker = async () => {
+        while (queue.length) {
+          await loadShard(queue.shift());
+          done++;
+          if (onProgress) onProgress(done, total);
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(concurrency, total) }, worker));
+    }
+
+    function shardsFor(domain) {
+      const idx = shardStore.index;
+      if (!idx) return [];
+      const out = [];
+      idx.shards.forEach((sh, i) => { if (!domain || (sh.d || []).includes(domain)) out.push(i); });
+      return out;
+    }
+
+    function prioritizeShards(ids, query) {
+      // shards holding papers whose catalogue entry matches the query are fetched first
+      const toks = (query || "").toLowerCase().split(/\W+/).filter(t => t.length > 2);
+      if (!toks.length) return ids;
+      const score = new Map();
+      for (const p of (state.allStaticPapers || [])) {
+        const hay = `${p.title || ""} ${p.abstract || ""}`.toLowerCase();
+        let n = 0;
+        for (const t of toks) if (hay.includes(t)) n++;
+        const si = shardStore.paperShard.get(p.id);
+        if (n && si != null) score.set(si, (score.get(si) || 0) + n);
+      }
+      return [...ids].sort((a, b) => (score.get(b) || 0) - (score.get(a) || 0));
+    }
+
+    function shardPool(tier1) {
+      const pool = [];
+      const covered = new Set();
+      for (const [i, rows] of shardStore.loaded) {
+        for (const r of rows) pool.push(r);
+        for (const pid of (shardStore.index.shards[i].p || [])) covered.add(Number(pid));
+      }
+      for (const c of (tier1 || [])) if (!covered.has(c.paper_id)) pool.push(c);
+      return pool;
+    }
+
+    async function staticPaperChunks(pid) {
+      if (window.__STATIC_FULL_CHUNKS__) {
+        return { fullReady: true, excerpts: window.__STATIC_FULL_CHUNKS__.filter(c => c.paper_id === pid) };
+      }
+      const idx = await getSearchIndex();
+      const si = idx ? shardStore.paperShard.get(pid) : undefined;
+      if (idx && si != null && shardStore.loaded.has(si)) {
+        return { fullReady: true, excerpts: shardStore.loaded.get(si).filter(c => c.paper_id === pid) };
+      }
+      const tier1 = (await getStaticTier1Chunks()).filter(c => c.paper_id === pid);
+      return { fullReady: Boolean(idx) && (si == null || shardStore.failed.has(si)), excerpts: tier1 };
+    }
+
+    async function ensurePaperChunks(pid) {
+      const idx = await getSearchIndex();
+      if (!idx) {
+        const full = await getStaticKnowledgeChunks();
+        return Boolean(full && full.length && window.__STATIC_FULL_CHUNKS__);
+      }
+      const si = shardStore.paperShard.get(pid);
+      if (si == null) return false;
+      await loadShard(si);
+      return true;
+    }
+
+    async function getLegacyBundleChunks(onStatus = null) {
       if (window.__STATIC_FULL_CHUNKS__) return window.__STATIC_FULL_CHUNKS__;
       if (!window.__STATIC_FULL_PROMISE__) {
         window.__STATIC_FULL_PROMISE__ = (async () => {
@@ -4769,10 +5009,31 @@
       return window.__STATIC_FULL_PROMISE__;
     }
 
+    async function getStaticKnowledgeChunks(onStatus = null, domain = "", query = "") {
+      if (window.__STATIC_FULL_CHUNKS__) return window.__STATIC_FULL_CHUNKS__;
+      const idx = await getSearchIndex();
+      if (!idx) return getLegacyBundleChunks(onStatus);
+      const ids = prioritizeShards(shardsFor(domain), query);
+      await loadShards(ids, onStatus ? (d, n) => onStatus(`Loading index shards ${d}/${n}…`) : null);
+      const pool = shardPool(await getStaticTier1Chunks());
+      if (shardStore.loaded.size === idx.shards.length) window.__STATIC_FULL_CHUNKS__ = pool;
+      return pool;
+    }
+
     async function clientSearchChunks(query, domain = "", topK = 12, onFullUpgrade = null) {
       let pool = window.__STATIC_FULL_CHUNKS__;
       let isFull = Boolean(pool);
-      if (!pool) {
+      const idx = pool ? null : await getSearchIndex();
+      if (idx) {
+        const missing = shardsFor(domain).filter(i => !shardStore.loaded.has(i) && !shardStore.failed.has(i));
+        pool = shardPool(await getStaticTier1Chunks());
+        isFull = !missing.length;
+        if (missing.length) {
+          // fetch the most promising shards first, then re-run the search as each batch lands
+          const batch = prioritizeShards(missing, query).slice(0, shardStore.loaded.size ? 8 : 4);
+          loadShards(batch).then(() => { if (onFullUpgrade) onFullUpgrade(); });
+        }
+      } else if (!pool) {
         const tier1 = await getStaticTier1Chunks();
         if (tier1.length) {
           pool = tier1;
@@ -4975,7 +5236,7 @@
       renderSubtopicJumpBar(byDomain);
 
       if (!state.papers.length) {
-        els.catalogueRoot.innerHTML = `<div class="empty-state">No entries match your selection.</div>`;
+        els.catalogueRoot.innerHTML = `<div class="empty-state">${state.q && state.searchMode !== "semantic" ? "Nothing matches that title or abstract — try “Full text (PDFs)” or clear a filter." : "Nothing matches these filters — clear one above to widen the shelf."}</div>`;
         return;
       }
 
@@ -5164,9 +5425,8 @@
 
       if (state.readerMode === "text") {
         if (state.staticMode) {
-          const fullReady = Boolean(window.__STATIC_FULL_CHUNKS__);
-          const allChunks = fullReady ? window.__STATIC_FULL_CHUNKS__ : await getStaticTier1Chunks();
-          const excerpts = (allChunks || []).filter(c => c.paper_id === p.id);
+          const { fullReady, excerpts } = await staticPaperChunks(p.id);
+          const abstractOnly = (excerpts[0] && excerpts[0].abstract_only) || "";
           if (excerpts.length) {
             const WINDOW_LIMIT = 120;
             let visibleExcerpts = excerpts;
@@ -5191,7 +5451,7 @@
             els.readerStage.innerHTML = `
               <div class="text-reader-page">
                 <h2 style="margin-top:0;">${escapeHtml(p.title)}</h2>
-                <p style="opacity:0.75;margin-bottom:20px;">Indexed Text (${excerpts.length} ${excerpts.length === 1 ? "passage" : "passages"}${windowNote}${fullReady ? "" : " · loading full PDF index…"})</p>
+                <p style="opacity:0.75;margin-bottom:20px;">Indexed Text (${excerpts.length} ${excerpts.length === 1 ? "passage" : "passages"}${windowNote}${fullReady ? "" : " · loading full PDF index…"})${abstractOnly ? ` · abstract only on the public site (license: ${escapeHtml(abstractOnly)})` : ""}</p>
                 ${visibleExcerpts.map(pg => `
                   <div class="text-page-block" data-page="${pg.page_number}" id="reader-static-pg-${pg.page_number}">
                     <span class="page-marker">Page ${pg.page_number}</span>
@@ -5226,8 +5486,8 @@
           }
           if (!fullReady) {
             const targetPid = p.id;
-            getStaticKnowledgeChunks().then((full) => {
-              if (full && full.length && state.readerPaper && state.readerPaper.id === targetPid && state.readerMode === "text" && els.readerBackdrop.classList.contains("open")) {
+            ensurePaperChunks(targetPid).then((ready) => {
+              if (ready && state.readerPaper && state.readerPaper.id === targetPid && state.readerMode === "text" && els.readerBackdrop.classList.contains("open")) {
                 renderReaderStage();
               }
             });
@@ -5281,6 +5541,7 @@
           ` : ""}
           <div class="notes-label">Abstract</div>
           <p>${escapeHtml(p.abstract)}</p>
+          <div id="paperCitationsMount"></div>
           <div id="paperHighlightsMount" style="margin-top:18px;">
             ${p.pdf_downloaded && !state.staticMode ? `<div class="notes-label">Scanning Figures, Tables &amp; Equations...</div>` : ""}
           </div>
@@ -5292,6 +5553,8 @@
           </div>
         </div>
       `;
+
+      renderCitations(p);
 
       if (p.pdf_downloaded && !state.staticMode) {
         try {
@@ -5323,6 +5586,52 @@
           }
         } catch {}
       }
+    }
+
+    /* ---- Citation graph (Cites / Cited by) ---- */
+    const citationCache = {};
+    async function fetchCitations(pid) {
+      if (citationCache[pid]) return citationCache[pid];
+      let data = null;
+      try {
+        if (state.staticMode) {
+          if (!window.__STATIC_CITATIONS_PROMISE__) {
+            window.__STATIC_CITATIONS_PROMISE__ = fetch(SEARCH_BASE + "citations.json")
+              .then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+          }
+          const e = (await window.__STATIC_CITATIONS_PROMISE__)[String(pid)];
+          const conv = a => (a || []).map(([title, year, doi, paper_id]) => ({ title, year, doi, paper_id }));
+          if (e) data = { cites: conv(e.c), cited_by: conv(e.b) };
+        } else {
+          const r = await fetch(`/api/papers/${pid}/citations?limit=60`);
+          if (r.ok) data = await r.json();
+        }
+      } catch {}
+      citationCache[pid] = { cites: (data && data.cites) || [], cited_by: (data && data.cited_by) || [] };
+      return citationCache[pid];
+    }
+
+    async function renderCitations(p) {
+      const c = await fetchCitations(p.id);
+      const mount = document.getElementById("paperCitationsMount");
+      if (!mount || !state.readerPaper || state.readerPaper.id !== p.id) return;
+      if (!c.cites.length && !c.cited_by.length) { mount.innerHTML = ""; return; }
+      const item = (x) => {
+        const yr = x.year ? ` (${x.year})` : "";
+        if (x.paper_id) {
+          return `<li><a href="#" class="cite-link" data-paper-id="${Number(x.paper_id)}">${escapeHtml(x.title || `Paper #${x.paper_id}`)}</a>${escapeHtml(yr)} <span style="font-family:var(--font-mono);font-size:10px;color:var(--violet);">IN LIBRARY</span></li>`;
+        }
+        const label = escapeHtml(x.title || x.doi || "Untitled work");
+        return `<li>${x.doi ? `<a href="https://doi.org/${escapeHtml(encodeURI(x.doi))}" target="_blank" rel="noopener">${label}</a>` : label}${escapeHtml(yr)}</li>`;
+      };
+      const list = (label, xs) => xs.length ? `
+        <div class="notes-label">${label} (${xs.length})</div>
+        <ul style="margin:6px 0 14px;padding-left:18px;font-size:13px;line-height:1.55;color:var(--ink-soft);">${xs.slice(0, 40).map(item).join("")}</ul>` : "";
+      mount.innerHTML = list("Cites", c.cites) + list("Cited by", c.cited_by);
+      mount.querySelectorAll(".cite-link").forEach(a => a.addEventListener("click", (e) => {
+        e.preventDefault();
+        openReader(Number(a.dataset.paperId), null, "summary");
+      }));
     }
 
     function renderNotesPane(p) {
@@ -5694,6 +6003,7 @@
     function switchSection(section) {
       if ((section === "jarvis" || section === "companion" || section === "notes" || section === "daily") && state.staticMode) section = "portfolio";
       const wantDaily = section === "daily";
+      if (section === "study" && state.staticMode) section = "portfolio";
       const isCompanion = section === "companion";
       if (wantDaily) section = "notes";
       document.body.classList.toggle("companion-hud-mode", isCompanion);
@@ -5706,6 +6016,9 @@
       if (notesEl) notesEl.style.display = section === "notes" ? "flex" : "none";
       const jarvisEl = document.getElementById("jarvisView");
       if (jarvisEl) jarvisEl.style.display = (section === "jarvis" || isCompanion) ? "block" : "none";
+      const studyEl = document.getElementById("studyView");
+      if (studyEl) studyEl.style.display = section === "study" ? "block" : "none";
+      if (section === "study") window.__INIT_STUDY__?.();
       const activeTab = isCompanion ? "jarvis" : section;
       document.querySelectorAll("#primarySwitch .primary-tab").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.section === activeTab);
@@ -6055,6 +6368,9 @@
       if (state.staticMode) {
         if (window.__STATIC_FULL_CHUNKS__) {
           statusEl.textContent = `Client-Side Search · ${window.__STATIC_FULL_CHUNKS__.length.toLocaleString()} indexed passages ready`;
+        } else if (await getSearchIndex()) {
+          const idx = shardStore.index;
+          statusEl.textContent = `Client-Side Search · ${Number(idx.chunk_count || 0).toLocaleString()} indexed passages in ${idx.shards.length} shards · fetched as you search`;
         } else {
           const tier1 = await getStaticTier1Chunks();
           statusEl.textContent = `Client-Side Search · ${tier1.length.toLocaleString()} quick excerpts ready · loading full PDF index…`;
@@ -8956,30 +9272,32 @@
       await initDataSource();
       await loadStats();
       await loadPortfolio();
-      const initVer = await refreshVersionStatus();
+      // the version check shells out to git: never hold the first view behind it
+      refreshVersionStatus().then(initVer => {
+        if (!state.staticMode && initVer && (initVer.ui_sig || initVer.knowledge_hash)) {
+          let notified = false;
+          setInterval(async () => {
+            if (document.hidden) return;
+            const v = await refreshVersionStatus();
+            if (!v) return;
+            const uiChanged = Boolean(v.ui_sig && initVer.ui_sig && v.ui_sig !== initVer.ui_sig);
+            const kbChanged = Boolean(v.knowledge_hash && v.knowledge_hash !== initVer.knowledge_hash);
+            if (kbChanged && !uiChanged) {
+              initVer.knowledge_hash = v.knowledge_hash;
+              await loadStats(true);
+              if (state.archiveRendered) await loadPapers();
+              refreshCompanionPulse();
+              showToast("Library refreshed from the website");
+            } else if ((uiChanged || kbChanged) && !notified) {
+              notified = true;
+              const rb = document.getElementById("reloadUpdateBtn");
+              if (rb) rb.style.display = "inline-flex";
+              showToast("New update synced — click Reload in footer");
+            }
+          }, 45000);
+        }
+      });
       if (!state.staticMode) refreshCompanionPulse();
-      if (!state.staticMode && initVer && (initVer.ui_sig || initVer.knowledge_hash)) {
-        let notified = false;
-        setInterval(async () => {
-          if (document.hidden) return;
-          const v = await refreshVersionStatus();
-          if (!v) return;
-          const uiChanged = Boolean(v.ui_sig && initVer.ui_sig && v.ui_sig !== initVer.ui_sig);
-          const kbChanged = Boolean(v.knowledge_hash && v.knowledge_hash !== initVer.knowledge_hash);
-          if (kbChanged && !uiChanged) {
-            initVer.knowledge_hash = v.knowledge_hash;
-            await loadStats(true);
-            if (state.archiveRendered) await loadPapers();
-            refreshCompanionPulse();
-            showToast(`Knowledge bundle synced (${v.knowledge_hash})`);
-          } else if ((uiChanged || kbChanged) && !notified) {
-            notified = true;
-            const rb = document.getElementById("reloadUpdateBtn");
-            if (rb) rb.style.display = "inline-flex";
-            showToast("New update synced — click Reload in footer");
-          }
-        }, 45000);
-      }
       document.getElementById("hudOpenNotesBtn")?.addEventListener("click", () => switchSection("notes"));
       document.getElementById("hudOpenArchiveBtn")?.addEventListener("click", () => switchSection("archive"));
       document.getElementById("hudOpenFullBtn")?.addEventListener("click", () => switchSection("jarvis"));
@@ -9025,6 +9343,7 @@
         else if (h === "#graph") switchSection("graph");
         else if (h === "#notes" && !state.staticMode) switchSection("notes");
         else if (h === "#daily" && !state.staticMode) switchSection("daily");
+        else if (h === "#study" && !state.staticMode) switchSection("study");
         else if (h === "#companion" && !state.staticMode) switchSection("companion");
         else if ((h === "#jarvis" || h === "#atelier") && !state.staticMode) switchSection("jarvis");
         else return false;
@@ -9034,6 +9353,7 @@
       window.addEventListener("hashchange", () => routeHash(window.location.hash));
     })();
   </script>
+  <script src="/atelier_wake.js"></script>
   <script>
     /* ============================================================
        A.T.E.L.I.E.R. COMPANION — orb, voice loop, rooms, settings
@@ -9057,6 +9377,9 @@
       };
       const SLEEP_MS = 10 * 60 * 1000, JSON_H = { "Content-Type": "application/json" };
       const TARGET_SR = 16000;
+      // local wake word: hands-free phrases are checked on-device first (see docs/WAKE_WORD.md)
+      const WK = window.AtelierWake ? window.AtelierWake.create() : null;
+      const wakeGate = () => !!(WK && WK.active() && S.handsFree && !S.win && S.ears !== "browser" && S.ears !== "off");
       const calm = () => document.body.classList.contains("calm-motion") || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
       const visible = () => { const v = $("jarvisView"); return v && v.style.display !== "none"; };
       const toast = m => (typeof showToast === "function" ? showToast(m) : console.log(m));
@@ -9388,6 +9711,7 @@
         const cap = S.capture;
         if (cap) {
           cap.chunks.push(pcm); cap.len += pcm.length;
+          if (cap.probe && !cap.wakeP && cap.len >= WK.samples()) WK.probe(cap).then(d => { if (S.capture === cap && d.hit === true) { cap.woke = true; setMode("listening"); } });
           const thr = Math.max(0.012, S.vad.floor * 3.2);
           if (rms > thr) { cap.voiced += frameMs; cap.quiet = 0; } else cap.quiet += frameMs;
           const secs = cap.len / TARGET_SR;
@@ -9398,11 +9722,11 @@
           } else if (secs > 20) finishCapture();
           return;
         }
-        if (!S.handsFree || S.transcribing || S.mode === "thinking" || S.mode === "speaking") { S.vad.hot = 0; return; }
+        if (!S.handsFree || S.transcribing || S.wakeBusy || S.mode === "thinking" || S.mode === "speaking") { S.vad.hot = 0; return; }
         const thr = Math.max(0.014, S.vad.floor * 3.4);
         if (rms > thr) {
           S.vad.hot += frameMs;
-          if (S.vad.hot >= 90) { S.vad.hot = 0; startCapture({ ptt: false, auto: false, fromVad: true }); }
+          if (S.vad.hot >= 90) { S.vad.hot = 0; startCapture({ ptt: false, auto: false, fromVad: true, probe: wakeGate() }); }
         } else {
           S.vad.hot = 0;
           S.vad.floor = S.vad.floor * 0.97 + rms * 0.03;
@@ -9429,7 +9753,7 @@
         const pre = opts.fromVad ? S.preroll.slice() : [];
         S.capture = { ...opts, chunks: pre, len: pre.reduce((a, c) => a + c.length, 0), voiced: opts.fromVad ? 120 : 0, quiet: 0 };
         if (!opts.fromVad) chime("wake");
-        setMode("listening");
+        if (!opts.probe) setMode("listening"); // a wake probe stays quiet until the wake word is heard
       }
       function cancelCapture(msg) {
         S.capture = null;
@@ -9443,6 +9767,14 @@
         const secs = cap.len / TARGET_SR;
         if (!S.handsFree) releaseMic();
         if (secs < 0.35 || cap.voiced < (cap.ptt ? 60 : 200)) { setMode(S.win ? "listening" : "rest"); return; }
+        if (cap.probe) {
+          S.wakeBusy = true; const d = await WK.probe(cap); S.wakeBusy = false;
+          if (d.hit === false) { setMode("rest"); return; } // not for me: nothing transcribed
+          if (d.hit === true) {
+            cap.woke = true;
+            if (WK.short(cap)) { if (WK.words(d.rest) >= 2) send(d.rest); else wakeYes(); return; }
+          } // hit null: the detector is unavailable, use the old transcribe-and-match path
+        }
         S.transcribing = true; setMode("thinking", "transcribing…");
         let text = "", err = "";
         try {
@@ -9493,7 +9825,9 @@
         clearTimeout(S.winTimer);
         S.winTimer = setTimeout(() => { if (S.win === kind && !S.capture && !S.transcribing) { S.win = null; setMode("rest"); } }, ms + 50);
       }
+      function wakeYes() { chime("wake"); aiLine("Yes?"); openWindow("command", 8000); }
       function handleUtterance(text, cap) {
+        if (cap && cap.woke) { const w = matchWake(text), cmd = w.hit ? w.rest : text; if (WK.words(cmd) >= 2) send(cmd); else { youLine(text); wakeYes(); } return; }
         const inWin = S.win && performance.now() < S.winUntil + 1500;
         if (cap && (cap.ptt || cap.auto)) { const w = matchWake(text); send(w.hit && w.rest ? w.rest : text); return; }
         if (inWin) { S.win = null; const w = matchWake(text); send(w.hit && w.rest ? w.rest : text); return; }
@@ -9537,6 +9871,7 @@
 
       /* ---------- ui actions ---------- */
       const ROOM_ALIASES = { archive: "library", library: "library", papers: "library", graph: "graph", concept: "graph", map: "graph", concept_map: "graph", notes: "notes", vault: "notes", daily: "daily", today: "daily", website: "website", site: "website", web: "website" };
+      Object.assign(ROOM_ALIASES, { study: "study", quiz: "study", review: "study", nova: "study" });
       A.applyUiActions = function (list) {
         for (const ua of list || []) {
           if (!ua || !ua.type) continue;
@@ -9638,7 +9973,7 @@
         const fresh = !d.ts || Date.now() / 1000 - d.ts < 900;
         const tell = (text, speak) => { if (!text) return; wakeUp(); aiLine(speechText(text)); if (speak && fresh && S.speak && S.voice !== "off" && !orbAlive()) { S.pushQ.push(text); drainPush(); } };
         switch (d.type) {
-          case "say": case "brief": case "bubble": tell(d.text, d.type !== "bubble" && d.speak); if (d.type === "brief" && d.card) showCard(d.card); break;
+          case "say": case "brief": case "bubble": tell(d.text, d.type !== "bubble" && d.speak); if (d.type === "brief" && d.card) showCard(d.card); if (d.kind === "memory_proposal") window.atelierMemRefresh?.(); break;
           case "reminder": raiseAlert(9000, "reminder"); if (!orbAlive()) chime("timer"); toast("⏰ " + String(d.text || "Reminder").slice(0, 80)); tell(d.text, d.speak); loadAmbient(); break;
           case "timer": {
             const id = String(d.timer_id ?? d.id ?? ""), t = S.timers.find(x => x.id === id);
@@ -9669,6 +10004,7 @@
 
       /* ---------- rooms (in-app browser) ---------- */
       function roomUrl(room, url) {
+        if (room === "study") return "/?room=1#study";
         if (room === "website") return url || S.siteUrl || "https://sebasnyc.github.io/atelier-of-inquiry/";
         return "/?room=1" + ({ library: "#archive", graph: "#graph", notes: "#notes", daily: "#daily" }[room] || "#archive");
       }
@@ -9709,6 +10045,7 @@
         if (!st) return;
         S.settings = { ...S.settings, ...st };
         if (st.wake_word) S.wake = st.wake_word;
+        if (WK && ("wake_word_enabled" in st || "wake_engine" in st || "ears_provider" in st)) WK.refresh();
         if (st.ears_provider) S.ears = st.ears_provider;
         if (st.voice_provider) S.voice = st.voice_provider;
         if (st.site_url) S.siteUrl = st.site_url;
@@ -9885,7 +10222,7 @@
         f.querySelectorAll("[data-secret]").forEach(el => {
           const has = !!st["has_" + el.dataset.secret];
           el.value = ""; delete el.dataset.clear;
-          el.placeholder = has ? "saved — type to replace" : "paste key";
+          el.placeholder = has ? "saved — type to replace" : (el.dataset.ph || "paste key");
           let fg = el.parentElement.querySelector(".forget");
           if (has && !fg) {
             fg = document.createElement("button"); fg.type = "button"; fg.className = "btn forget"; fg.textContent = "forget";
@@ -10226,6 +10563,284 @@
         requestLoop();
       };
       window.ATELIER = A;
+    })();
+  </script>
+  <script>
+    /* Conversation memory: proposals (approve/edit/dismiss), saved facts & summaries (edit/delete), privacy. */
+    (() => {
+      const $ = id => document.getElementById(id);
+      if (!$("episodicMemoryBlock")) return;
+      const H = { "Content-Type": "application/json" };
+      const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const sid = () => { try { return (typeof jarvisState !== "undefined" && jarvisState.sessionId) || null; } catch { return null; } };
+      const api = async (url, method = "GET", body) => {
+        const r = await fetch(url, { method, headers: H, body: body ? JSON.stringify(body) : undefined });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || r.statusText);
+        return d;
+      };
+      const say = t => { $("memStatus").textContent = t || ""; };
+      let data = { facts: [], episodes: [], pending: [] }, lastSid = null;
+
+      function renderProposals() {
+        $("memProposals").innerHTML = (data.pending || []).map(ep => `
+          <div class="jarvis-confirm-card" data-ep="${ep.id}" style="display:grid;gap:6px;">
+            <div style="font-size:12px;"><strong>Keep from this conversation?</strong></div>
+            <textarea class="mem-sum" rows="2" style="font-size:12px;width:100%;">${esc(ep.summary)}</textarea>
+            ${(ep.facts || []).filter(f => f.status === "pending").map(f => `
+              <label style="display:flex;gap:6px;align-items:center;font-size:12px;">
+                <input type="checkbox" class="mem-keep" data-id="${f.id}" checked />
+                <span class="hl-badge">${esc(f.category)}</span>
+                <input type="text" class="mem-txt" data-id="${f.id}" value="${esc(f.content)}" style="flex:1;font-size:12px;padding:3px 6px;" />
+              </label>`).join("")}
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-primary mem-ok" style="font-size:11px;padding:3px 8px;">Approve</button>
+              <button type="button" class="btn mem-no" style="font-size:11px;padding:3px 8px;">Dismiss</button>
+            </div>
+          </div>`).join("");
+      }
+      function renderSaved() {
+        const q = $("memFilterInput").value.trim().toLowerCase();
+        const rows = [
+          ...(data.recall ? data.recall.map(r => ({ kind: r.kind, id: r.id, text: r.text, tag: r.kind === "episode" ? "summary" : r.category, score: r.score }))
+            : [...(data.facts || []).map(f => ({ kind: "fact", id: f.id, text: f.content, tag: f.category })),
+               ...(data.episodes || []).map(e => ({ kind: "episode", id: e.id, text: e.summary, tag: "summary " + String(e.created_at || "").slice(0, 10) }))])
+        ].filter(r => r.text && (data.recall || !q || r.text.toLowerCase().includes(q)));
+        $("memSavedList").innerHTML = rows.length ? rows.map(r => `
+          <div class="jarvis-list-row">
+            <div style="flex:1;"><span class="hl-badge">${esc(r.tag)}</span>${esc(r.text)}${r.score != null ? ` <span style="font-size:10px;color:var(--ink-dim);">(${Number(r.score).toFixed(2)})</span>` : ""}</div>
+            <button type="button" class="btn mem-edit" data-kind="${r.kind}" data-id="${r.id}" style="padding:1px 6px;font-size:10px;">Edit</button>
+            <button type="button" class="btn mem-del" data-kind="${r.kind}" data-id="${r.id}" style="padding:1px 6px;font-size:10px;">×</button>
+          </div>`).join("")
+          : `<div style="font-size:12.5px;color:var(--ink-dim);">${q ? "Nothing relevant remembered." : "No saved facts or conversation summaries yet."}</div>`;
+      }
+      async function refresh() {
+        try {
+          const q = $("memFilterInput").value.trim();
+          data = await api("/api/memory" + (q.length > 2 ? "?q=" + encodeURIComponent(q) : ""));
+          $("memEnabledChk").checked = !!(data.settings || {}).enabled;
+          const s = sid();
+          if (s !== lastSid) { lastSid = s; $("memPrivateChk").checked = s ? !!(await api("/api/memory/private?session_id=" + s)).private : false; }
+          if (!document.activeElement || !$("memProposals").contains(document.activeElement)) renderProposals();
+          renderSaved();
+        } catch (e) { say("Memory unavailable: " + e.message); }
+      }
+      window.atelierMemRefresh = refresh;
+
+      $("memProposals").addEventListener("click", async e => {
+        const card = e.target.closest("[data-ep]"); if (!card) return;
+        const id = card.dataset.ep;
+        try {
+          if (e.target.classList.contains("mem-ok")) {
+            const facts = [...card.querySelectorAll(".mem-keep")].map(c => ({ id: Number(c.dataset.id), keep: c.checked, text: card.querySelector(`.mem-txt[data-id="${c.dataset.id}"]`).value }));
+            const r = await api(`/api/memory/proposals/${id}/approve`, "POST", { summary: card.querySelector(".mem-sum").value, facts });
+            say(`Kept ${r.facts_saved} fact${r.facts_saved === 1 ? "" : "s"}${r.summary_kept ? " and the summary" : ""}.`);
+          } else if (e.target.classList.contains("mem-no")) {
+            await api(`/api/memory/proposals/${id}/dismiss`, "POST", {});
+            say("Dismissed. Nothing kept.");
+          } else return;
+        } catch (err) { say(err.message); }
+        refresh(); if (typeof refreshJarvisSidebar === "function") refreshJarvisSidebar();
+      });
+      $("memSavedList").addEventListener("click", async e => {
+        const b = e.target.closest("button[data-id]"); if (!b) return;
+        const { kind, id } = b.dataset;
+        try {
+          if (b.classList.contains("mem-del")) {
+            if (!confirm("Forget this?")) return;
+            await api(`/api/memory/${kind}/${id}`, "DELETE");
+          } else {
+            const cur = b.closest(".jarvis-list-row").querySelector("div").childNodes[1]?.textContent || "";
+            const t = prompt("Edit memory", cur); if (t == null || !t.trim()) return;
+            await api(`/api/memory/${kind}/${id}`, "PATCH", { text: t.trim() });
+          }
+        } catch (err) { say(err.message); }
+        refresh(); if (typeof refreshJarvisSidebar === "function") refreshJarvisSidebar();
+      });
+      $("memProposeBtn").addEventListener("click", async () => {
+        say("Thinking about what's worth keeping…");
+        try {
+          const r = await api("/api/memory/propose", "POST", { session_id: sid() });
+          say(r.ok ? "Review the suggestion below." : r.reason || "Nothing to suggest.");
+        } catch (err) { say(err.message); }
+        refresh();
+      });
+      $("memPrivateChk").addEventListener("change", async e => {
+        const s = sid();
+        if (!s) { e.target.checked = false; say("Start a conversation first."); return; }
+        try { await api("/api/memory/private", "POST", { session_id: s, private: e.target.checked }); say(e.target.checked ? "Off the record: nothing from this conversation will be suggested." : "Back on the record."); }
+        catch (err) { say(err.message); }
+        refresh();
+      });
+      $("memEnabledChk").addEventListener("change", async e => {
+        try { await api("/api/memory/settings", "POST", { enabled: e.target.checked }); } catch (err) { say(err.message); }
+      });
+      let ft; $("memFilterInput").addEventListener("input", () => { clearTimeout(ft); ft = setTimeout(refresh, 300); });
+      refresh();
+      setInterval(() => { if (!document.hidden) refresh(); }, 30000);
+    })();
+
+    /* ============================================================
+       NOVA STUDY MODE — quizzes, spaced-repetition cards, XP & quests
+       ============================================================ */
+    (function () {
+      const $ = id => document.getElementById(id);
+      const esc = v => (typeof escapeHtml === "function" ? escapeHtml(v) : String(v ?? ""));
+      const toast = m => (typeof showToast === "function" ? showToast(m) : null);
+      const N = { scope: "work", cards: [], shown: false, quiz: null, loaded: false };
+      async function api(path, body) {
+        const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+        return j;
+      }
+      const cite = c => c ? `<span class="study-cite" data-paper="${c.paper_id}" data-page="${c.page || ""}">${esc(c.title)} · p. ${esc(c.page)}</span>` : "";
+
+      function renderStats(st) {
+        $("studyLevel").innerHTML = `Level ${st.level} <em>${esc(st.title)}</em>`;
+        $("studyXpLine").textContent = `${st.xp} XP · ${st.next_level_xp - st.xp} to level ${st.level + 1}`;
+        $("studyXpFill").style.width = `${Math.round((st.progress || 0) * 100)}%`;
+        const row = (k, v) => `<div class="ledger-item"><span>${esc(k)}</span><span>${esc(v)}</span></div>`;
+        $("studyLedger").innerHTML = row("Streak", `${st.streak} day${st.streak === 1 ? "" : "s"}`) + row("Best streak", st.best_streak)
+          + row("XP today", st.today.xp) + row("Cards due", st.due) + row("Cards in deck", st.cards) + row("Quizzes taken", st.quizzes_taken);
+        $("studyQuests").innerHTML = (st.quests || []).map(q => `<div class="ledger-item"><span>${q.done ? "✓" : "○"} ${esc(q.text)}</span><span>${q.done ? `+${q.xp} XP` : `${q.progress}/${q.target}`}</span></div>`).join("");
+        $("studyDueLabel").textContent = `${st.due} due`;
+        const rec = st.recent || [];
+        $("studyRecentCount").textContent = rec.length ? `${rec.length} recent` : "";
+        $("studyRecent").innerHTML = rec.length ? rec.map((q, i) => `
+          <div class="highlight-line" style="cursor:default;"><span class="hl-id">Q.${String(q.id).padStart(2, "0")}</span>
+            <div><div class="hl-title">${esc(q.title)}</div><div class="hl-sub">${esc(q.domain || "")} · ${esc((q.finished_at || "").slice(0, 10))}</div></div>
+            <span class="hl-id">${Math.round((q.score || 0) * 100)}%</span></div>`).join("")
+          : `<p class="hl-sub">No quizzes yet. Begin one above.</p>`;
+      }
+
+      function renderCard() {
+        const c = N.cards[0];
+        const box = $("studyReview");
+        if (!c) {
+          box.innerHTML = `<p class="hl-sub">Nothing due. Miss a quiz question or clip a quote in the reader and it will return here.</p>`;
+          return;
+        }
+        const src = c.paper_id ? cite({ paper_id: c.paper_id, page: c.page || "", title: c.title || `Paper #${c.paper_id}` }) : "";
+        box.innerHTML = `<div class="hl-item"><span class="hl-badge">${esc(c.kind)}</span>${src}
+            <p class="study-card-face" style="margin-top:8px;">${esc(c.front)}</p>
+            ${N.shown ? `<div class="study-card-face study-card-back">${esc(c.back || "—")}</div>` : ""}</div>
+          <div class="study-row">${N.shown
+            ? `<button type="button" class="btn" data-grade="1">Again</button><button type="button" class="btn" data-grade="3">Hard</button>
+               <button type="button" class="btn btn-primary" data-grade="4">Good</button><button type="button" class="btn" data-grade="5">Easy</button>`
+            : `<button type="button" class="btn btn-primary" id="studyShowBtn">Show answer</button>`}
+            <span class="hl-sub">${N.cards.length} in this round</span></div>`;
+      }
+
+      async function refresh() {
+        try {
+          const [st, due] = await Promise.all([api("/api/study/stats"), api("/api/study/due?limit=30")]);
+          renderStats(st); N.cards = due.cards || []; N.shown = false; renderCard();
+        } catch (e) { $("studyReview").innerHTML = `<p class="hl-sub">Study ledger unavailable: ${esc(e.message)}</p>`; }
+      }
+
+      async function loadScopes() {
+        try {
+          const sc = await api("/api/study/scopes");
+          $("studyWorkSel").innerHTML = (sc.works || []).map(w => `<option value="${w.id}">${esc(w.domain)} · ${esc(w.title)}${w.resource_type === "textbook" ? " (textbook)" : ""}</option>`).join("")
+            || `<option value="">No indexed PDFs yet</option>`;
+          $("studyDomainSel").innerHTML = (sc.domains || []).map(d => `<option>${esc(d)}</option>`).join("");
+        } catch {}
+      }
+
+      function renderQuiz(q, res) {
+        N.quiz = q;
+        const byI = {}; (res?.results || []).forEach(r => { byI[r.i] = r; });
+        const items = q.questions.map(x => {
+          const r = byI[x.i];
+          const cls = r ? (r.correct ? " ok" : " miss") : "";
+          const body = x.type === "mc"
+            ? x.choices.map((c, j) => `<label><input type="radio" name="sq${x.i}" value="${j}" ${r ? "disabled" : ""} ${r && r.given === j ? "checked" : ""}/> ${String.fromCharCode(65 + j)}. ${esc(c)}</label>`).join("")
+            : `<textarea rows="2" data-short="${x.i}" ${r ? "disabled" : ""} placeholder="Your answer">${r ? esc(r.given || "") : ""}</textarea>`;
+          const fb = r ? `<div class="hl-sub" style="margin-top:6px;">${r.correct ? "Correct" : "Answer"}: ${esc(r.answer)}${r.feedback ? ` — ${esc(r.feedback)}` : ""}${x.type === "short" ? ` (${Math.round(r.score * 100)}%)` : ""}</div>` : "";
+          return `<div class="hl-item study-q${cls}"><span class="hl-badge">${x.type === "mc" ? "Choice" : "Short answer"}</span>${cite(x.cite)}
+            <p class="study-card-face" style="margin:6px 0;">${x.i + 1}. ${esc(x.question)}</p>${body}${fb}</div>`;
+        }).join("");
+        const foot = res
+          ? `<p class="hl-sub">${res.correct}/${res.total} correct · +${res.xp} XP${res.cards_made ? ` · ${res.cards_made} card${res.cards_made === 1 ? "" : "s"} added to review` : ""}${(res.quests_completed || []).length ? ` · Quest complete: ${esc(res.quests_completed.join(", "))}` : ""}</p>`
+          : `<div class="study-row"><button type="button" class="btn btn-primary" id="studySubmitBtn">Submit answers</button><span class="hl-sub">${esc(q.title)}</span></div>`;
+        $("studyQuiz").innerHTML = `<div style="margin-top:14px;">${items}${foot}</div>`;
+      }
+
+      async function startQuiz() {
+        const n = Number($("studyCountSel").value) || 4;
+        const body = { n };
+        if (N.scope === "work") body.paper_id = Number($("studyWorkSel").value) || 0;
+        if (N.scope === "topic") body.topic = $("studyTopicInput").value.trim();
+        if (N.scope === "domain") body.domain = $("studyDomainSel").value;
+        if (!body.paper_id && !body.topic && !body.domain) { toast("Pick a paper, topic or domain first"); return; }
+        $("studyStartBtn").disabled = true;
+        $("studyQuiz").innerHTML = `<p class="hl-sub">Atelier is drafting questions from the passages…</p>`;
+        try { renderQuiz(await api("/api/study/quiz", body)); }
+        catch (e) { $("studyQuiz").innerHTML = `<p class="hl-sub">${esc(e.message)}</p>`; }
+        finally { $("studyStartBtn").disabled = false; }
+      }
+
+      async function submitQuiz() {
+        const q = N.quiz; if (!q) return;
+        const answers = {};
+        q.questions.forEach(x => {
+          if (x.type === "mc") { const el = document.querySelector(`input[name="sq${x.i}"]:checked`); if (el) answers[x.i] = Number(el.value); }
+          else answers[x.i] = (document.querySelector(`[data-short="${x.i}"]`)?.value || "").trim();
+        });
+        const btn = $("studySubmitBtn"); if (btn) { btn.disabled = true; btn.textContent = "Grading…"; }
+        try { const res = await api("/api/study/grade", { quiz_id: q.quiz_id, answers }); renderQuiz(q, res); refresh(); }
+        catch (e) { toast(e.message); if (btn) { btn.disabled = false; btn.textContent = "Submit answers"; } }
+      }
+
+      async function grade(g) {
+        const c = N.cards[0]; if (!c) return;
+        try {
+          const r = await api("/api/study/review", { card_id: c.id, grade: g });
+          N.cards.shift(); N.shown = false;
+          if (g < 3) N.cards.push(c);
+          (r.quests_completed || []).forEach(t => toast(`Quest complete: ${t}`));
+          renderCard();
+          renderStats(await api("/api/study/stats"));
+        } catch (e) { toast(e.message); }
+      }
+
+      function wire() {
+        $("studyScopeSwitch").addEventListener("click", e => {
+          const b = e.target.closest("[data-scope]"); if (!b) return;
+          N.scope = b.dataset.scope;
+          document.querySelectorAll("#studyScopeSwitch .mode-btn").forEach(x => x.classList.toggle("active", x === b));
+          $("studyWorkSel").style.display = N.scope === "work" ? "" : "none";
+          $("studyTopicInput").style.display = N.scope === "topic" ? "" : "none";
+          $("studyDomainSel").style.display = N.scope === "domain" ? "" : "none";
+        });
+        $("studyStartBtn").addEventListener("click", startQuiz);
+        $("studyTopicInput").addEventListener("keydown", e => { if (e.key === "Enter") startQuiz(); });
+        $("studyImportBtn").addEventListener("click", async () => {
+          try { const r = await api("/api/study/import-notes", {}); toast(r.made ? `${r.made} new card${r.made === 1 ? "" : "s"} from margin notes` : "No new highlights to turn into cards"); refresh(); }
+          catch (e) { toast(e.message); }
+        });
+        $("studyView").addEventListener("click", e => {
+          if (e.target.id === "studyShowBtn") { N.shown = true; renderCard(); return; }
+          if (e.target.id === "studySubmitBtn") { submitQuiz(); return; }
+          const g = e.target.closest("[data-grade]"); if (g) { grade(Number(g.dataset.grade)); return; }
+          const c = e.target.closest(".study-cite");
+          if (c && typeof openReader === "function") openReader(Number(c.dataset.paper), c.dataset.page ? Number(c.dataset.page) : null, "text");
+        });
+        document.addEventListener("keydown", e => {
+          if ($("studyView").style.display === "none" || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+          if (!N.cards.length || document.querySelector(".reader-backdrop.open")) return;
+          if (e.key === "Enter" && !N.shown) { e.preventDefault(); N.shown = true; renderCard(); }
+          else if (N.shown && { "1": 1, "2": 3, "3": 4, "4": 5 }[e.key]) grade({ "1": 1, "2": 3, "3": 4, "4": 5 }[e.key]);
+        });
+      }
+
+      window.__INIT_STUDY__ = async function () {
+        if (!$("studyView")) return;
+        if (!N.loaded) { N.loaded = true; wire(); loadScopes(); }
+        await refresh();
+        try { const q = await api("/api/study/quiz"); if (q && q.questions && (!N.quiz || N.quiz.quiz_id !== q.quiz_id)) renderQuiz(q); } catch {}
+      };
     })();
   </script>
 </body>

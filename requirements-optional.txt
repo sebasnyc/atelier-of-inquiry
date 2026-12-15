@@ -6,3 +6,9 @@ faster-whisper>=1.0.0      # built-in speech-to-text
 winrt-Windows.Media.Ocr; sys_platform == "win32"           # OCR for screen context when no vision model
 winrt-Windows.Graphics.Imaging; sys_platform == "win32"
 winrt-Windows.Storage.Streams; sys_platform == "win32"
+openwakeword>=0.6.0         # local wake word ("Atelier") before transcription; needs a custom model file, see docs/WAKE_WORD.md
+# Better PDF extraction (atelier_extract.py tries these in order, then falls back to pypdf):
+# marker-pdf>=1.0          # Markdown with headings and LaTeX equations; large models, a GPU helps
+# pymupdf4llm>=0.0.17      # lighter Markdown per page (AGPL licensed)
+# GROBID needs no package: run its server yourself and set ATELIER_GROBID_URL (or "grobid_url" in settings),
+#   e.g. http://127.0.0.1:8070
