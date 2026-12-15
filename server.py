@@ -332,7 +332,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_file(STATIC_DIR / "index.html", "text/html; charset=utf-8")
             return
 
-        if path in ("/atelier_orb.js", "/atelier_ferro.js", "/atelier_wake.js"):
+        if path in ("/atelier_orb.js", "/atelier_ferro.js", "/atelier_wake.js", "/atelier_voicefx.js"):
             self._send_file(STATIC_DIR / path.lstrip("/"), "application/javascript; charset=utf-8")
             return
 
@@ -1128,6 +1128,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", mime)
             self.send_header("Content-Length", str(len(audio)))
             self.send_header("Cache-Control", "no-store")
+            s = atelier_brain.load_settings()
+            self.send_header("X-Atelier-FX", json.dumps({k: s.get(k) for k in ("voice_fx", "voice_fx_amount", "voice_pitch", "voice_room")}))
             self.end_headers()
             self._write_all(audio)
             return

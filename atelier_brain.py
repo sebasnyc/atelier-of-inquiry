@@ -57,6 +57,10 @@ DEFAULTS: dict[str, Any] = {
     "voice_provider": "system",
     "system_voice": "",
     "voice_rate": 0,
+    "voice_fx": "original",
+    "voice_fx_amount": 6,
+    "voice_pitch": 0,
+    "voice_room": 0,
     "fish_model": "s2-pro",
     "fish_voice": "",
     "fish_agent_id": "072b3e124f3c4c679db657843c4ced72",
@@ -103,12 +107,14 @@ _ENUMS = {
     "brain_provider": ("local", "openrouter", "cloud", "offline"),
     "ears_provider": ("builtin", "local", "ollama", "groq", "openai", "openrouter", "browser", "off"),
     "voice_provider": ("system", "fish", "browser", "off"),
+    "voice_fx": ("original", "studio", "helmet", "radio", "android", "deep", "hall", "ethereal"),
     "fish_model": ("s2.1-pro-free", "s3-pro-free", "s2.1-pro", "s2-pro", "s3-pro"),
     "units": ("F", "C"),
     "reply_mode": ("both", "voice", "bubbles"),
     "mic_mode": ("toggle", "push"),
     "wake_engine": ("auto", "model", "fallback"),
 }
+_INTS = {"voice_rate": (-5, 5), "wake_sensitivity": (1, 10), "voice_fx_amount": (0, 10), "voice_pitch": (-6, 6), "voice_room": (0, 10)}
 _BOOLS = ("openrouter_free_only", "speak_replies", "hands_free", "agent_tools", "morning_brief", "evening_nudge", "arxiv_watch", "toasts",
           "screen_context_enabled", "daily_backup", "calendar_in_brief", "mail_in_brief", "wake_word_enabled",
           "fish_agent_enabled", "fish_agent_on_site")
@@ -331,16 +337,12 @@ def save_settings(patch: dict[str, Any]) -> dict[str, Any]:
                 v = _clean_profiles(v)
             elif k in _LISTS:
                 v = _clean_list(k, v)
-            elif k == "voice_rate":
+            elif k in _INTS:
+                lo, hi = _INTS[k]
                 try:
-                    v = max(-5, min(5, int(v)))
+                    v = max(lo, min(hi, int(v)))
                 except (TypeError, ValueError) as e:
-                    raise ValueError("voice_rate must be a number from -5 to 5.") from e
-            elif k == "wake_sensitivity":
-                try:
-                    v = max(1, min(10, int(v)))
-                except (TypeError, ValueError) as e:
-                    raise ValueError("wake_sensitivity must be a number from 1 to 10.") from e
+                    raise ValueError(f"{k} must be a number from {lo} to {hi}.") from e
             else:
                 if not isinstance(v, str):
                     raise ValueError(f"{k} must be text.")

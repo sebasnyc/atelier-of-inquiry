@@ -267,6 +267,7 @@
 <script src="/atelier_ferro.js"></script>
 <script src="/atelier_orb.js"></script>
 <script src="/atelier_wake.js"></script>
+<script src="/atelier_voicefx.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -716,11 +717,13 @@
     let r; try { r = await fetch("/api/companion/tts", { method: "POST", headers: JSON_H, body: JSON.stringify({ text }) }); } catch { return null; }
     if (r.status !== 200) return null;
     try {
+      let fx = S.settings; try { fx = JSON.parse(r.headers.get("X-Atelier-FX") || "null") || fx; } catch {}
       const buf = await ac.decodeAudioData(await r.arrayBuffer());
       await applySpeaker();
       return await new Promise(res => {
-        const src = ac.createBufferSource(); src.buffer = buf; src.connect(S.out);
-        const fin = ok => { if (S.playing && S.playing.src === src) S.playing = null; res(ok); };
+        const src = ac.createBufferSource(); src.buffer = buf;
+        const fxOff = window.AtelierFX ? AtelierFX.connect(ac, src, S.out, fx) : (src.connect(S.out), null);
+        const fin = ok => { if (fxOff) fxOff(); if (S.playing && S.playing.src === src) S.playing = null; res(ok); };
         src.onended = () => fin(true); S.playing = { src, done: fin }; src.start();
       });
     } catch { return null; }

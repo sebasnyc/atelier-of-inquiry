@@ -3327,6 +3327,11 @@
                 <div class="set-row"><span>Voice ID</span><input type="text" data-k="fish_voice" placeholder="reference id (optional)" /></div>
                 <div class="set-row"><span>API key</span><input type="password" data-secret="fish_api_key" autocomplete="off" /></div>
               </div>
+              <div class="set-row"><span>Effect</span><select data-k="voice_fx"><option value="original">Original</option><option value="studio">Studio (fuller, clearer)</option><option value="helmet">Helmet (metal mask)</option><option value="radio">Radio (comms)</option><option value="android">Android (synthetic)</option><option value="deep">Deep</option><option value="hall">Hall (big echo)</option><option value="ethereal">Ethereal (shimmer)</option></select></div>
+              <div class="set-row"><span>Strength</span><input type="range" min="0" max="10" step="1" data-k="voice_fx_amount" /></div>
+              <div class="set-row"><span>Pitch</span><input type="range" min="-6" max="6" step="1" data-k="voice_pitch" title="Semitones. Also changes speed slightly." /></div>
+              <div class="set-row"><span>Room</span><input type="range" min="0" max="10" step="1" data-k="voice_room" /></div>
+              <div class="set-row"><span></span><div style="display:flex;gap:8px;align-items:center;"><button type="button" class="btn" id="atelierFxPreview">Preview</button><span class="set-hint" style="margin:0;">Fish and System voices only. Original with Pitch and Room at 0 is untouched.</span></div></div>
               <div class="set-row"><span>Voice agent</span><div style="display:flex;gap:8px;align-items:center;"><label class="atelier-toggle"><input type="checkbox" data-k="fish_agent_enabled" /><span>Talk to my Fish Audio agent</span></label></div></div>
               <div class="set-row"><span>Agent ID</span><input type="text" data-k="fish_agent_id" placeholder="Fish Audio agent ID" /></div>
               <div class="set-row"><span>On website</span><label class="atelier-toggle"><input type="checkbox" data-k="fish_agent_on_site" /><span>Show the agent on the public site (calls use your Fish credit)</span></label></div>
@@ -9357,6 +9362,7 @@
     })();
   </script>
   <script src="/atelier_wake.js"></script>
+  <script src="/atelier_voicefx.js"></script>
   <script>
     /* ============================================================
        A.T.E.L.I.E.R. COMPANION — orb, voice loop, rooms, settings
@@ -9633,11 +9639,13 @@
         } catch { return null; }
         if (r.status !== 200) return null;
         try {
+          let fx = S.settings; try { fx = JSON.parse(r.headers.get("X-Atelier-FX") || "null") || fx; } catch {}
           const buf = await ac.decodeAudioData(await r.arrayBuffer());
           await applySpeaker();
           return await new Promise(res => {
-            const src = ac.createBufferSource(); src.buffer = buf; src.connect(S.out);
-            const fin = ok => { if (S.playing && S.playing.src === src) S.playing = null; res(ok); };
+            const src = ac.createBufferSource(); src.buffer = buf;
+            const fxOff = window.AtelierFX ? AtelierFX.connect(ac, src, S.out, fx) : (src.connect(S.out), null);
+            const fin = ok => { if (fxOff) fxOff(); if (S.playing && S.playing.src === src) S.playing = null; res(ok); };
             src.onended = () => fin(true);
             S.playing = { src, done: fin };
             src.start();
@@ -10527,6 +10535,10 @@
         $("atelierSettingsSave").addEventListener("click", saveForm);
         form().addEventListener("change", syncSubs);
         form().querySelectorAll("[data-test]").forEach(b => b.addEventListener("click", () => runTest(b.dataset.test)));
+        $("atelierFxPreview")?.addEventListener("click", async () => {
+          if (!(await saveForm())) return;
+          stopSpeaking(); say("This is how I sound with this effect.").then(() => { if (S.mode === "speaking") setMode("rest"); });
+        });
         $("atelierDevRefresh").addEventListener("click", () => { DEV.unlocked = false; refreshDevices(); });
         $("atelierMicTest").addEventListener("click", testMic);
         $("atelierSpeakerTest").addEventListener("click", testSpeaker);
