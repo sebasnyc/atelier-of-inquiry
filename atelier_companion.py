@@ -1085,6 +1085,7 @@ def _chat(conn: sqlite3.Connection, text: str, prior: list[dict[str, Any]]) -> I
     lib_n = _library_counts(conn)["papers"]
     ans = je._offline_answer(text, query, papers, notes, lib_n, why)
     ans = ans.replace("My language model isn't running right now", "My brain is offline")
+    yield ("hush", None)  # tells the client not to read the offline digest aloud as it streams
     for tok in re.findall(r"\S+\s*", ans):
         yield ("token", tok)
     yield ("mode", "offline")
@@ -1160,6 +1161,8 @@ def stream_turn(conn: sqlite3.Connection, session_id: int | None, message: str) 
             notes = notes + [n for n in val.get("vault_sources") or [] if n.get("rel_path") not in seen_n]
         elif kind == "mode":
             mode = val
+        elif kind == "hush":
+            yield ("hush", {})
     if tev:
         yield ("meta", {"session_id": sid, "skill": "agent", "retrieval_query": "", "paper_sources": papers[:8], "vault_sources": notes[:6],
                         "tool_events": tev, "pending_actions": pend, "ui_actions": ui})

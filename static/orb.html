@@ -268,6 +268,7 @@
 <script src="/atelier_orb.js"></script>
 <script src="/atelier_wake.js"></script>
 <script src="/atelier_voicefx.js"></script>
+<script src="/atelier_speech.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -280,7 +281,11 @@
     desktop: null, lastSize: "", lastZone: "", expH: 0, pendingWake: false, typing: false,
     micMode: "toggle", live: false, liveStarting: false,
     toolAt: -1e9, toolAmp: 0, alertUntil: 0, alert: 0, lastActive: performance.now(), hover: false, pushQ: [], turnTools: 0,
+    turn: 0, chatAbort: null, bargeOn: true, bargeBusy: false, pendingConfirm: null, nowSaying: "",
   };
+  const SP = window.AtelierSpeech;
+  const BG = SP ? SP.barge() : null;
+  let Q = null; // speech queue, set up with the audio helpers below
   let ctx = null, cw = 0, ch = 0, dpr = 1, raf = 0, lastFrame = 0, idleT = 0;
   // local wake word: in hands-free (mic not toggled on, no follow-up window) phrases are checked on-device first
   const WK = window.AtelierWake ? window.AtelierWake.create() : null;
@@ -381,6 +386,7 @@
       S.replyMode = ["both", "voice", "bubbles"].includes(s.reply_mode) ? s.reply_mode : ls.get("reply_mode", "both");
       S.handsFree = !!s.hands_free; S.wake = s.wake_word || "atelier"; S.ears = s.ears_provider || "builtin"; S.voice = s.voice_provider || "system";
       S.muted = s.speak_replies === false;
+      S.bargeOn = s.barge_in !== false;
       setMicMode(s.mic_mode === "push" ? "push" : "toggle");
       if (WK) WK.refresh();
       applySpeaker();
@@ -413,6 +419,8 @@
   }
   const speakOn = () => S.replyMode !== "bubbles" && !S.muted && S.voice !== "off";
   const bubblesOn = () => S.replyMode !== "voice";
+  // the user stops the voice; a reply still streaming keeps writing, silently
+  function hush() { S.silenced = S.turn; stopSpeaking(); if (S.busy) { setMode("thinking"); return true; } return false; }
   function setMuted(m) { S.muted = !!m; if (S.muted) stopSpeaking(); syncMenu(); saveSetting({ speak_replies: !S.muted }); }
 
   /* ---------- state machine ----------
@@ -689,6 +697,7 @@
     });
   }
   function stopSpeaking() {
+    if (Q) Q.reset();
     const p = S.playing; S.playing = null;
     if (p && p.src) { try { p.src.onended = null; p.src.stop(); } catch {} }
     if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch {}
@@ -712,26 +721,47 @@
       } catch { res(false); }
     });
   }
-  async function serverSpeak(text) {
+  async function fetchTTS(text) {
     const ac = ensureAudio(); if (!ac) return null;
     let r; try { r = await fetch("/api/companion/tts", { method: "POST", headers: JSON_H, body: JSON.stringify({ text }) }); } catch { return null; }
     if (r.status !== 200) return null;
     try {
       let fx = S.settings; try { fx = JSON.parse(r.headers.get("X-Atelier-FX") || "null") || fx; } catch {}
-      const buf = await ac.decodeAudioData(await r.arrayBuffer());
+      return { buf: await ac.decodeAudioData(await r.arrayBuffer()), fx };
+    } catch { return null; }
+  }
+  async function playBuf(a) {
+    const ac = ensureAudio(); if (!ac || !a) return null;
+    try {
       await applySpeaker();
       return await new Promise(res => {
-        const src = ac.createBufferSource(); src.buffer = buf;
-        const fxOff = window.AtelierFX ? AtelierFX.connect(ac, src, S.out, fx) : (src.connect(S.out), null);
+        const src = ac.createBufferSource(); src.buffer = a.buf;
+        const fxOff = window.AtelierFX ? AtelierFX.connect(ac, src, S.out, a.fx) : (src.connect(S.out), null);
         const fin = ok => { if (fxOff) fxOff(); if (S.playing && S.playing.src === src) S.playing = null; res(ok); };
         src.onended = () => fin(true); S.playing = { src, done: fin }; src.start();
       });
     } catch { return null; }
   }
+  async function serverSpeak(text) { const a = await fetchTTS(text); return a ? playBuf(a) : null; }
+  // speak-as-it-thinks: sentences are voiced in order while the reply is still streaming
+  Q = SP ? SP.queue({
+    fetch: fetchTTS, play: playBuf, fallback: browserSpeak, useServer: () => S.voice !== "browser",
+    onStart(t) { S.nowSaying = t; if (!(S.capture && S.capture.barge)) duck(false); if (S.mode !== "speaking") { if (BG) BG.reset(); setMode("speaking"); } },
+    onIdle() { if (S.busy && S.mode === "speaking") setMode("thinking"); },
+  }) : null;
+  function duck(on) { if (S.bus && S.ac) try { S.bus.gain.setTargetAtTime(on ? 0.22 : 1, S.ac.currentTime, 0.05); } catch {} }
+  let outBuf = null;
+  function outRms() {
+    if (!S.out || !S.playing || !S.playing.src) return 0;
+    if (!outBuf) outBuf = new Float32Array(S.out.fftSize);
+    S.out.getFloatTimeDomainData(outBuf);
+    let s = 0; for (let i = 0; i < outBuf.length; i++) s += outBuf[i] * outBuf[i];
+    return Math.sqrt(s / outBuf.length);
+  }
   async function say(text) {
     const t = speechText(text);
     if (!t || !speakOn()) return false;
-    stopSpeaking(); setMode("speaking");
+    stopSpeaking(); S.nowSaying = t; if (BG) BG.reset(); if (!(S.capture && S.capture.barge)) duck(false); setMode("speaking");
     let ok = null;
     if (S.voice !== "browser") ok = await serverSpeak(t);
     if (ok === null) ok = await browserSpeak(t);
@@ -740,7 +770,7 @@
   function afterReply() {
     if (S.mode === "speaking") setMode("rest");
     if (S.replyMode === "voice") captionDone();
-    if (S.handsFree && S.mic && !S.live) openWindow("followup", 6000);
+    if (S.handsFree && S.mic && !S.live) openWindow("followup", S.pendingConfirm ? 10000 : 6000);
     else if (S.mode !== "listening") setMode("rest");
   }
 
@@ -782,13 +812,24 @@
     if (cap) {
       cap.chunks.push(pcm); cap.len += pcm.length;
       if (cap.probe && !cap.wakeP && cap.len >= WK.samples()) probeEarly(cap);
-      const thr = Math.max(0.012, S.vad.floor * 3.2);
+      const thr = Math.max(0.012, S.vad.floor * 3.2, cap.barge && BG ? BG.echo(outRms()) * 2 : 0);
       if (rms > thr) { cap.voiced += frameMs; cap.quiet = 0; } else cap.quiet += frameMs;
       const secs = cap.len / TARGET_SR;
+      if (cap.barge) {
+        if ((cap.voiced > 300 && cap.quiet > 800) || secs > 12) finishCapture();
+        else if (cap.voiced < 200 && secs > 2.5) { S.capture = null; duck(false); } // just noise: carry on speaking
+        return;
+      }
       if (!cap.ptt) {
         if ((cap.voiced > 300 && cap.quiet > (cap.auto ? 1300 : cap.live ? 900 : 750)) || secs > (cap.auto ? 14 : cap.live ? 20 : 12)) finishCapture();
         else if (cap.auto && cap.voiced < 120 && secs > 7) cancelCapture("I didn't catch anything.");
       } else if (secs > 20) finishCapture();
+      return;
+    }
+    // talk over it: with the mic open, speaking over Atelier ducks the voice and listens
+    if (S.mode === "speaking" && S.playing && (S.handsFree || S.live) && S.bargeOn && BG && !S.bargeBusy && !S.transcribing && S.ears !== "browser" && S.ears !== "off") {
+      S.vad.hot = 0;
+      if (BG.frame(rms, outRms(), frameMs, S.vad.floor)) startBarge();
       return;
     }
     if ((!S.handsFree && !S.live) || S.transcribing || S.wakeBusy || S.busy || S.mode === "thinking" || S.mode === "speaking") { S.vad.hot = 0; return; }
@@ -826,10 +867,43 @@
     if (!S.handsFree && !S.live) releaseMic();
     setMode("rest");
   }
+  async function transcribe(cap) {
+    try {
+      const audio_base64 = await dataUrl(wav(cap.chunks, cap.len));
+      const r = await fetch("/api/jarvis/transcribe", { method: "POST", headers: JSON_H, body: JSON.stringify({ audio_base64, suffix: ".wav", mime: "audio/wav" }) });
+      const d = r.ok ? await r.json() : { error: `HTTP ${r.status}` };
+      return { text: (d.text || "").trim(), err: d.error || "" };
+    } catch (e) { return { text: "", err: e.message }; }
+  }
+  function startBarge() {
+    BG.reset(); duck(true);
+    const pre = S.preroll.slice();
+    S.capture = { ptt: false, auto: false, fromVad: true, live: S.live, barge: true, chunks: pre, len: pre.reduce((a, c) => a + c.length, 0), voiced: 120, quiet: 0 };
+  }
+  // stop the reply in progress: the stream and the voice
+  function interrupt() {
+    if (S.busy) { S.turn++; S.busy = false; try { if (S.chatAbort) S.chatAbort.abort(); } catch {} }
+    S.chatAbort = null;
+    stopSpeaking();
+  }
+  async function finishBarge(cap) {
+    if (cap.len / TARGET_SR < 0.4 || cap.voiced < 250) { duck(false); return; }
+    S.bargeBusy = true;
+    const { text } = await transcribe(cap);
+    S.bargeBusy = false;
+    const w = matchWake(text), cmd = (w.hit && w.rest ? w.rest : text).trim();
+    const talking = !!(S.playing || (Q && Q.busy()));
+    const n = cmd.split(/\s+/).filter(Boolean).length;
+    if (!cmd || (talking && SP.selfEcho(cmd, S.nowSaying)) || (talking && n < 2 && !SP.isStop(cmd))) { duck(false); return; }
+    interrupt(); duck(false);
+    if (SP.isStop(cmd)) { caption("Okay."); afterReply(); return; }
+    send(cmd, true);
+  }
   async function finishCapture() {
     const cap = S.capture; if (!cap) return;
     S.capture = null;
     if (cap.browser) { cap.browser.stop(); return; }
+    if (cap.barge) { finishBarge(cap); return; }
     const secs = cap.len / TARGET_SR;
     if (!S.handsFree && !S.live) releaseMic();
     if (secs < 0.35 || cap.voiced < (cap.ptt ? 60 : 200)) { setMode(S.win ? "listening" : "rest"); return; }
@@ -842,13 +916,7 @@
       } // hit null: the detector is unavailable, use the old transcribe-and-match path
     }
     S.transcribing = true; setMode("thinking");
-    let text = "", err = "";
-    try {
-      const audio_base64 = await dataUrl(wav(cap.chunks, cap.len));
-      const r = await fetch("/api/jarvis/transcribe", { method: "POST", headers: JSON_H, body: JSON.stringify({ audio_base64, suffix: ".wav", mime: "audio/wav" }) });
-      const d = r.ok ? await r.json() : { error: `HTTP ${r.status}` };
-      text = (d.text || "").trim(); err = d.error || "";
-    } catch (e) { err = e.message; }
+    const { text, err } = await transcribe(cap);
     S.transcribing = false;
     if (!text) {
       if (cap.fromVad && !S.win) {
@@ -916,13 +984,21 @@
     S.win = null; clearTimeout(S.winTimer);
     text = String(text || "").trim();
     if (!text) { setMode("rest"); return; }
+    if (answerPending(text, spoken)) return;
     if (S.busy) return;
+    const turn = ++S.turn;
     S.busy = true; stopSpeaking(); wake(); S.turnTools = 0;
+    const ctl = window.AbortController ? new AbortController() : null; S.chatAbort = ctl;
     S.history.push({ kind: "you", text });
     if (bubblesOn()) bubble("you", esc(text), { done: true });
     else caption((spoken ? "“" : "") + text + (spoken ? "”" : ""));
     setMode("thinking");
     let ai = null, full = "", meta = null, done = null, paintT = 0;
+    // speak as it thinks: chat and agent replies are voiced sentence by sentence while they stream
+    const fd = SP && Q ? SP.feeder(speechText) : null;
+    let stream = !!fd;
+    const voiceOk = () => speakOn() && S.silenced !== turn && turn === S.turn;
+    const feed = (final, lim) => { if (!stream || !voiceOk() || S.pendingWake) return; for (const c of fd.take(full, final, lim)) Q.push(c); };
     const paint = () => {
       paintT = 0;
       if (!bubblesOn()) { const t = speechText(full); if (t) caption(t.length > 140 ? "…" + t.slice(-140) : t); return; }
@@ -931,13 +1007,19 @@
       ai.querySelector(".body").innerHTML = md(full.replace(/\n\s*-{3,}\s*\n[\s\S]*$/, "")) || TYPING;
       $("bubbles").scrollTop = $("bubbles").scrollHeight; relayout();
     };
+    const abandon = () => { // talked over: keep what was written, end quietly
+      clearTimeout(paintT);
+      if (ai) { ai.querySelector(".body").innerHTML = md(full.replace(/\n\s*-{3,}\s*\n[\s\S]*$/, "")) || "<p>…</p>"; finishBubble(ai); relayout(); }
+      if (full) S.history.push({ kind: "ai", text: full });
+    };
     if (bubblesOn()) ai = bubble("ai", TYPING);
     try {
-      const r = await fetch("/api/jarvis/chat", { method: "POST", headers: JSON_H, body: JSON.stringify({ message: text, session_id: S.sid }) });
+      const r = await fetch("/api/jarvis/chat", { method: "POST", headers: JSON_H, body: JSON.stringify({ message: text, session_id: S.sid }), signal: ctl ? ctl.signal : undefined });
       if (!r.ok || !r.body) throw new Error("HTTP " + r.status);
       const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "";
       for (;;) {
         const { value, done: end } = await rd.read(); if (end) break;
+        if (turn !== S.turn) { try { rd.cancel(); } catch {} break; }
         buf += dec.decode(value, { stream: true });
         let i;
         while ((i = buf.indexOf("\n\n")) >= 0) {
@@ -950,63 +1032,116 @@
             meta = p;
             if (p.session_id) { S.sid = p.session_id; try { sessionStorage.setItem("atelier.orb.sid", String(p.session_id)); } catch {} }
             S.pendingWake = p.skill === "wake";
+            if (!full && p.skill && p.skill !== "chat" && p.skill !== "agent") stream = false; // skills have their own short spoken line
             applyUi(p.ui_actions || []);
+          } else if (ev === "hush") {
+            stream = false; // the offline digest is shown, not read out
           } else if (ev === "tool") {
             S.turnTools++; chip(p);
           } else if (ev === "token") {
             full += p.delta || "";
             S.synthPulse = Math.min(1, S.synthPulse + 0.25);
             if (!paintT && !S.pendingWake) paintT = setTimeout(paint, 60);
+            feed(false, { count: 2 });
           } else if (ev === "done") { done = p; applyUi(p.ui_actions || []); }
           else if (ev === "error") throw new Error(p.message || "error");
         }
       }
     } catch (e) {
+      if (turn !== S.turn) { abandon(); return; }
       clearTimeout(paintT);
+      stopSpeaking();
       const msg = "I couldn't reach the studio just now.";
       if (ai) { ai.querySelector(".body").innerHTML = `<p>${esc(msg)}</p>`; finishBubble(ai); } else caption(msg);
-      S.busy = false; setMode("rest"); return;
+      S.busy = false; S.chatAbort = null; setMode("rest"); return;
     }
+    if (turn !== S.turn) { abandon(); return; }
     clearTimeout(paintT);
-    S.busy = false;
+    S.busy = false; S.chatAbort = null;
     if (meta && !S.turnTools) for (const te of meta.tool_events || []) chip({ name: te.tool || te.name, status: te.status === "error" ? "error" : "done", summary: te.summary, args: te.args });
-    if (S.pendingWake) { S.pendingWake = false; if (ai) ai.remove(); relayout(); chime("wake"); replyYes(); return; }
+    if (S.pendingWake) { S.pendingWake = false; stopSpeaking(); if (ai) ai.remove(); relayout(); chime("wake"); replyYes(); return; }
     const reply = (done && done.reply) || full || "";
     const card = done && done.card ? (typeof done.card === "string" ? done.card : done.card.body_md || "") : null;
-    const spokenText = (done && done.speak) || (reply.length > 320 ? firstSentences(reply) : speechText(reply));
+    const acts = (meta && meta.pending_actions) || [];
+    const ask = acts.length ? (acts.length > 1 ? " Say yes to run them, or no to cancel." : " Say yes to go ahead, or no to cancel.") : "";
+    let spokenText = (done && done.speak) || (reply.length > 320 ? firstSentences(reply) : speechText(reply));
     S.history.push({ kind: "ai", text: reply });
     if (bubblesOn()) {
       if (!ai) ai = bubble("ai", "");
       ai.querySelector(".body").innerHTML = md(reply.replace(/\n\s*-{3,}\s*\n/, "\n---\n")) || "<p>…</p>";
-      if (meta && (meta.pending_actions || []).length) addActions(ai, meta.pending_actions);
+      if (acts.length) addActions(ai, acts);
       finishBubble(ai); relayout();
     } else {
       caption(spokenText || speechText(reply), card);
-      if (meta && (meta.pending_actions || []).length) addActions(bubble("ai", `<p>${esc(spokenText)}</p>`), meta.pending_actions);
+      if (acts.length) addActions(bubble("ai", `<p>${esc(spokenText)}</p>`), acts);
     }
-    if (spokenText && speakOn()) { await say(spokenText); afterReply(); }
+    if (fd && stream && fd.count && voiceOk()) {
+      // the first sentences are already being spoken: add the rest of the spoken part, then the question
+      feed(true, { chars: (spokenText || "").length });
+      if (ask) Q.push(ask.trim());
+      await Q.idle();
+      if (turn !== S.turn) return;
+      afterReply(); return;
+    }
+    if (ask && spokenText) spokenText += ask;
+    if (spokenText && speakOn() && S.silenced !== turn) { await say(spokenText); if (turn !== S.turn) return; afterReply(); }
     else afterReply();
   }
+  // staged PC actions: Confirm/Cancel rows, and a spoken (or typed) yes / no while they wait
   function addActions(el, list) {
     const box = document.createElement("div"); box.className = "acts";
+    const rows = [];
     list.forEach(pa => {
       const row = document.createElement("div"); row.className = "acts";
       row.innerHTML = `<span class="lbl">${esc(pa.label || pa.action)}</span><button class="btn pri" type="button">Confirm</button><button class="btn" type="button">Cancel</button>`;
       const [ok, no] = row.querySelectorAll("button");
-      ok.onclick = async () => {
-        ok.disabled = no.disabled = true; ok.textContent = "Running…";
+      const item = { settled: false, label: pa.label || pa.action };
+      item.run = async () => {
+        if (item.settled) return { ok: true, skipped: true };
+        item.settled = true; ok.disabled = no.disabled = true; ok.textContent = "Running…";
+        let res;
         try {
           const r = await fetch("/api/jarvis/confirm-action", { method: "POST", headers: JSON_H, body: JSON.stringify({ action: pa.action, params: pa.params }) });
           const d = await r.json();
-          row.innerHTML = `<span class="lbl">${d.ok ? "✓ Done — " : "✗ "}${esc(d.ok ? pa.label : d.error || "failed")}</span>`;
-        } catch (e) { row.innerHTML = `<span class="lbl">✗ ${esc(e.message)}</span>`; }
-        relayout();
+          res = { ok: !!d.ok, error: d.error || "failed" };
+          row.innerHTML = `<span class="lbl">${d.ok ? "✓ Done — " : "✗ "}${esc(d.ok ? item.label : d.error || "failed")}</span>`;
+        } catch (e) { res = { ok: false, error: e.message }; row.innerHTML = `<span class="lbl">✗ ${esc(e.message)}</span>`; }
+        relayout(); return res;
       };
-      no.onclick = () => { row.innerHTML = `<span class="lbl">Cancelled.</span>`; relayout(); };
+      item.cancel = () => { if (item.settled) return; item.settled = true; row.innerHTML = `<span class="lbl">Cancelled.</span>`; relayout(); };
+      ok.onclick = () => item.run();
+      no.onclick = () => item.cancel();
+      rows.push(item);
       box.appendChild(row);
     });
     el.querySelector(".body").appendChild(box);
+    S.pendingConfirm = { at: performance.now(), rows };
     el._pinned = true; relayout();
+  }
+  function answerPending(text, spoken) {
+    const pc = S.pendingConfirm; if (!pc || !SP) return false;
+    const open = pc.rows.filter(r => !r.settled);
+    if (!open.length || performance.now() - pc.at > 60000) { S.pendingConfirm = null; return false; }
+    const a = SP.answer(text); if (!a) return false;
+    S.pendingConfirm = null; stopSpeaking(); wake();
+    if (bubblesOn()) bubble("you", esc(text), { done: true }); else caption((spoken ? "“" : "") + text + (spoken ? "”" : ""));
+    S.history.push({ kind: "you", text });
+    (async () => {
+      let msg;
+      if (a === "no") { open.forEach(r => r.cancel()); msg = open.length > 1 ? "Okay, I've cancelled them." : "Okay, I won't."; }
+      else {
+        setMode("thinking"); S.busy = true;
+        const bad = [];
+        for (const r of open) { const res = await r.run(); if (!res.ok) bad.push(res.error); }
+        S.busy = false;
+        msg = !bad.length ? (open.length > 1 ? "Done, all of them." : "Done.") : `That didn't work: ${bad[0]}.`;
+      }
+      S.history.push({ kind: "ai", text: msg });
+      if (bubblesOn()) bubble("ai", `<p>${esc(msg)}</p>`, { done: true }); else caption(msg);
+      if (speakOn()) await say(msg);
+      afterReply();
+    })();
+    return true;
   }
 
   /* ---------- ui actions ---------- */
@@ -1316,7 +1451,7 @@
   /* mic: settings.mic_mode "toggle" (default) = click/Space turns continuous listening on until clicked again;
      "push" = hold the mic button / Space to talk (push-to-talk) */
   const mic = $("micBtn");
-  const micDown = e => { e.preventDefault(); if (S.micMode !== "push") return; ensureAudio(); wake(); if (S.mode === "speaking") { stopSpeaking(); afterReply(); return; } startCapture({ ptt: true }); };
+  const micDown = e => { e.preventDefault(); if (S.micMode !== "push") return; ensureAudio(); wake(); if (S.mode === "speaking") { if (!hush()) afterReply(); return; } startCapture({ ptt: true }); };
   const micUp = () => { if (S.capture && S.capture.ptt) finishCapture(); };
   mic.addEventListener("pointerdown", micDown);
   mic.addEventListener("pointerup", micUp);
@@ -1344,7 +1479,7 @@
       return;
     }
     if (S.ears === "off") { toast("Ears are off — pick a transcription option in Settings."); return; }
-    if (S.mode === "speaking") { S.pushQ = []; stopSpeaking(); }
+    if (S.mode === "speaking") { S.pushQ = []; hush(); }
     S.win = null; clearTimeout(S.winTimer);
     if (S.capture) { if (S.capture.browser) S.capture.browser.abort(); S.capture = null; }
     if (S.ears === "browser") { S.live = true; chime("wake"); browserRecognize(true); paintMic(); return; }
@@ -1357,11 +1492,11 @@
   function toggleTalk() {
     ensureAudio(); wake(); clearAlert();
     if (S.micMode !== "push") {
-      if (S.mode === "speaking") { S.pushQ = []; stopSpeaking(); afterReply(); return; } // click = barge in
+      if (S.mode === "speaking") { S.pushQ = []; if (!hush()) afterReply(); return; } // click = barge in
       setLive(!S.live); return;
     }
     if (S.capture) { if (S.capture.browser) S.capture.browser.stop(); else finishCapture(); return; }
-    if (S.mode === "speaking") { stopSpeaking(); afterReply(); return; }
+    if (S.mode === "speaking") { if (!hush()) afterReply(); return; }
     startCapture({ ptt: false, auto: true });
   }
   // global hotkey (Win+Alt+A by default) from the desktop app: "listen" when the orb was hidden, else "toggle"
@@ -1384,7 +1519,7 @@
     if (e.key === "Escape") {
       if ($("menu").classList.contains("on")) { toggleMenu(false); return; }
       if (S.alertUntil > performance.now()) clearAlert();
-      if (S.mode === "speaking") { S.pushQ = []; stopSpeaking(); setMode("rest"); return; }
+      if (S.mode === "speaking") { S.pushQ = []; if (!hush()) setMode("rest"); return; }
       if (S.capture) { if (S.capture.browser) S.capture.browser.abort(); cancelCapture(); return; }
       if (S.live) { setLive(false); return; }
       if (S.win) { S.win = null; setMode("rest"); return; }

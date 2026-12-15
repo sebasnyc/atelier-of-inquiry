@@ -332,7 +332,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_file(STATIC_DIR / "index.html", "text/html; charset=utf-8")
             return
 
-        if path in ("/atelier_orb.js", "/atelier_ferro.js", "/atelier_wake.js", "/atelier_voicefx.js"):
+        if path in ("/atelier_orb.js", "/atelier_ferro.js", "/atelier_wake.js", "/atelier_voicefx.js", "/atelier_speech.js"):
             self._send_file(STATIC_DIR / path.lstrip("/"), "application/javascript; charset=utf-8")
             return
 

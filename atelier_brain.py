@@ -60,7 +60,7 @@ DEFAULTS: dict[str, Any] = {
     "voice_fx": "original",
     "voice_fx_amount": 6,
     "voice_pitch": 0,
-    "voice_room": 0,
+    "voice_room": 0, "barge_in": True,
     "fish_model": "s2-pro",
     "fish_voice": "",
     "fish_agent_id": "072b3e124f3c4c679db657843c4ced72",
@@ -115,7 +115,7 @@ _ENUMS = {
     "wake_engine": ("auto", "model", "fallback"),
 }
 _INTS = {"voice_rate": (-5, 5), "wake_sensitivity": (1, 10), "voice_fx_amount": (0, 10), "voice_pitch": (-6, 6), "voice_room": (0, 10)}
-_BOOLS = ("openrouter_free_only", "speak_replies", "hands_free", "agent_tools", "morning_brief", "evening_nudge", "arxiv_watch", "toasts",
+_BOOLS = ("barge_in", "openrouter_free_only", "speak_replies", "hands_free", "agent_tools", "morning_brief", "evening_nudge", "arxiv_watch", "toasts",
           "screen_context_enabled", "daily_backup", "calendar_in_brief", "mail_in_brief", "wake_word_enabled",
           "fish_agent_enabled", "fish_agent_on_site")
 _LISTS = ("pc_apps", "pc_folders", "screen_sensitive_keywords")
