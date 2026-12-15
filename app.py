@@ -727,7 +727,29 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
         hk_spec = str(atelier_brain.load_settings().get("hotkey") or "Win+Alt+A")
     except Exception:
         hk_spec = "Win+Alt+A"
-    hotkey = GlobalHotkey(hk_spec, lambda: bridge.call.emit(_hotkey_fire))
+    # --- r2-voice: hold-to-talk (#13): hold the orb hotkey to talk from any app, let go to send ---
+    def _hotkey_hold(action: str) -> None:
+        if action == "hold" and not orb.isVisible():
+            show_orb()
+        orb.view.page().runJavaScript(
+            "window.dispatchEvent(new CustomEvent('atelier:hotkey', {detail: {action: %s}}));" % json.dumps(action))
+
+    def _hotkey_pressed() -> None:
+        try:
+            hold = bool(atelier_brain.load_settings().get("hold_to_talk", True))
+            parsed = parse_hotkey(hk_spec)
+        except Exception:
+            hold, parsed = False, None
+        if not hold or not parsed:
+            bridge.call.emit(_hotkey_fire)
+            return
+        import atelier_holdkey
+        atelier_holdkey.start(parsed[1], lambda: bridge.call.emit(_hotkey_fire),
+                              lambda: bridge.call.emit(lambda: _hotkey_hold("hold")),
+                              lambda: bridge.call.emit(lambda: _hotkey_hold("release")))
+
+    hotkey = GlobalHotkey(hk_spec, _hotkey_pressed)
+    # --- end r2-voice ---
     hotkey_ok = hotkey.start()
     qapp.aboutToQuit.connect(hotkey.stop)
 
