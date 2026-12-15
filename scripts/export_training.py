@@ -255,7 +255,7 @@ def main() -> int:
     ap.add_argument("--eval-frac", type=float, default=0.05)
     ap.add_argument("--neg-frac", type=float, default=0.12, help="sft: share of 'not in context' examples")
     ap.add_argument("--ctx", type=int, default=3, help="sft: passages per prompt")
-    ap.add_argument("--cite-style", default="title", choices=["title", "id"])
+    ap.add_argument("--cite-style", default="id", choices=["title", "id"])
     ap.add_argument("--include-vault", action="store_true", help="also use your vault notes (private)")
     ap.add_argument("--include-chats", action="store_true", help="sft: also use good past Jarvis exchanges (private)")
     ap.add_argument("--model", default=os.environ.get("ATELIER_TRAIN_LLM_MODEL", "qwen2.5:7b"))

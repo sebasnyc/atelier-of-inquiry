@@ -3,7 +3,16 @@
 Atelier can turn its own database into training data and fine-tune two local models:
 
 1. **Embedder** (the search model). Learns your library's vocabulary so the right passages come back. Biggest win, cheapest to train.
-2. **Chat LLM** (small QLoRA fine-tune). Learns Atelier's habits: answer only from retrieved passages, cite `(Title, p. N)`, and say "not in the passages" instead of guessing.
+2. **Chat LLM** (small QLoRA fine-tune). Learns Atelier's habits: answer only from retrieved passages, cite `[Paper #ID, p. N]`, and say "not in the passages" instead of guessing.
+
+## Sebastian's laptop (RTX 5060, 8 GB VRAM, Ryzen 7 260, 16 GB RAM)
+
+- **Run every day:** `qwen2.5:7b` (about 4.7 GB, fits fully on the GPU, supports tool calls) plus `nomic-embed-text`. `scripts\setup_local_ai.ps1` sets both up and embeds the library.
+- **Embedder fine-tune:** yes, comfortably on the GPU.
+- **LLM fine-tune:** `qwen3-4b` QLoRA is the default and fits; batch size drops to 1 with 8x accumulation automatically on 8 GB. 8B models are too tight with a display attached.
+- **Two GPUs:** the laptop also has a Radeon 780M. Ollama and torch only use the NVIDIA card through CUDA; keep the laptop plugged in so the RTX runs at full power, and check `nvidia-smi` shows `ollama` while it answers.
+- **Torch:** RTX 50-series needs the cu128 build (below). `hw.py` warns if the wrong one is installed.
+- **RAM is the tight part.** 16 GB in a single stick, and Windows already uses most of it. Before export or training: `ollama stop qwen2.5:7b` (frees VRAM), close browsers and games. A second 16 GB SODIMM would also switch the RAM to dual channel, which speeds up anything that spills off the GPU.
 
 ## Why RAG first
 
@@ -27,8 +36,8 @@ Check what your machine can do first: `python training/hw.py` (both fine-tune sc
 cd $HOME\atelier-of-inquiry
 py -3.12 -m venv .venv-train
 .\.venv-train\Scripts\Activate.ps1
-# NVIDIA GPU: CUDA build of torch (pick the index matching your driver at pytorch.org)
-pip install torch --index-url https://download.pytorch.org/whl/cu124
+# NVIDIA GPU: CUDA build of torch. RTX 50-series (Blackwell) needs cu128 or newer
+pip install torch --index-url https://download.pytorch.org/whl/cu128
 # no NVIDIA GPU: pip install torch
 pip install -r training\requirements-train.txt
 python training\hw.py

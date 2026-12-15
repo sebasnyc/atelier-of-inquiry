@@ -97,8 +97,8 @@ def main() -> int:
     ap.add_argument("--lr", type=float, default=2e-4)
     ap.add_argument("--rank", type=int, default=16)
     ap.add_argument("--seq", type=int, default=2048)
-    ap.add_argument("--bs", type=int, default=2)
-    ap.add_argument("--accum", type=int, default=4)
+    ap.add_argument("--bs", type=int, default=0, help="0 = auto (1 on <=8 GB, else 2)")
+    ap.add_argument("--accum", type=int, default=0, help="0 = auto (8 on <=8 GB, else 4)")
     ap.add_argument("--quant", default="q4_k_m")
     ap.add_argument("--ctx", type=int, default=8192, help="num_ctx written to the Modelfile")
     ap.add_argument("--name", default="atelier-tuned", help="Ollama model name")
@@ -110,6 +110,9 @@ def main() -> int:
     a = ap.parse_args()
 
     d = hw.show()
+    small = d["vram"] and d["vram"] < 9
+    a.bs = a.bs or (1 if small else 2)
+    a.accum = a.accum or (8 if small else 4)
     hf, uid, fam0, pb = PRESETS.get(a.base, (a.base, a.base, a.family, a.params))
     fam0 = a.family or fam0
     cap = hw.max_llm_b(d["vram"], d["unsloth"] and not a.no_unsloth)

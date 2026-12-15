@@ -5,6 +5,8 @@ import importlib.util as iu
 import os
 import platform
 import sys
+import json
+import urllib.request
 
 # (min VRAM GB, largest model in billions for 4-bit QLoRA with Unsloth)
 TIERS = [(0, 0), (4, 1.5), (5.5, 3), (7, 4), (8, 8), (11, 14), (20, 32)]
@@ -20,13 +22,26 @@ def has(m: str) -> bool:
 def probe() -> dict:
     d = {"os": platform.system(), "py": sys.version.split()[0], "torch": None, "cuda": False, "gpu": "", "vram": 0.0,
          "bf16": False, "mps": False, "cpus": os.cpu_count() or 1, "unsloth": has("unsloth"),
-         "bnb": has("bitsandbytes"), "st": has("sentence_transformers"), "trl": has("trl"), "peft": has("peft")}
+         "bnb": has("bitsandbytes"), "st": has("sentence_transformers"), "trl": has("trl"), "peft": has("peft"),
+         "cc": 0, "tcuda": "", "ram": 0.0, "ram_free": 0.0, "ollama": []}
+    try:
+        import psutil
+        vm = psutil.virtual_memory()
+        d["ram"], d["ram_free"] = round(vm.total / 1024**3, 1), round(vm.available / 1024**3, 1)
+    except Exception:
+        pass
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:11434/api/ps", timeout=1.5) as r:
+            d["ollama"] = [m.get("name", "") for m in json.load(r).get("models", []) if m.get("size_vram")]
+    except Exception:
+        pass
     try:
         import torch
         d["torch"] = torch.__version__
         if torch.cuda.is_available():
             p = torch.cuda.get_device_properties(0)
-            d.update(cuda=True, gpu=p.name, vram=round(p.total_memory / 1024**3, 1), bf16=torch.cuda.is_bf16_supported())
+            d.update(cuda=True, gpu=p.name, vram=round(p.total_memory / 1024**3, 1), bf16=torch.cuda.is_bf16_supported(), cc=p.major)
+        d["tcuda"] = torch.version.cuda or ""
         d["mps"] = bool(getattr(torch.backends, "mps", None) and torch.backends.mps.is_available())
     except Exception:
         pass
@@ -55,6 +70,12 @@ def advice(d: dict) -> list[str]:
         return out
     b = max_llm_b(d["vram"], d["unsloth"])
     out.append(f"GPU: {d['gpu']} with {d['vram']} GB VRAM.")
+    if d["cc"] >= 12 and d["tcuda"] and tuple(int(x) for x in d["tcuda"].split(".")[:2]) < (12, 8):
+        out.append(f"RTX 50-series needs a CUDA 12.8+ torch build (you have {d['tcuda']}): pip install --force-reinstall torch --index-url https://download.pytorch.org/whl/cu128")
+    if d["ollama"]:
+        out.append("Ollama is holding VRAM (" + ", ".join(d["ollama"]) + "). Free it before training: " + "; ".join(f"ollama stop {m}" for m in d["ollama"]))
+    if d["ram"] and d["ram"] <= 16:
+        out.append(f"RAM {d['ram']} GB ({d['ram_free']} GB free): close browsers and games before training; under ~6 GB free, loading the model can stall.")
     out.append("Embedder fine-tune: yes (estimate: 5-20 min per 10k pairs).")
     if b == 0:
         out.append("LLM fine-tune: under 4 GB VRAM is too little. Use Colab.")

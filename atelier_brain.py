@@ -80,7 +80,7 @@ _ENUMS = {
 }
 _BOOLS = ("openrouter_free_only", "speak_replies", "hands_free", "agent_tools", "morning_brief", "evening_nudge", "arxiv_watch", "toasts")
 _HOTKEY_RE = re.compile(r"(?:(?:win|ctrl|alt|shift)\+){1,4}(?:[a-z0-9]|f(?:[1-9]|1[0-2])|space)", re.I)
-_PREFERRED = ("llama3.1", "llama3.2", "qwen2.5", "qwen3", "gemma3", "gemma2", "mistral", "phi4", "phi3")
+_PREFERRED = ("qwen2.5", "llama3.1", "qwen3", "llama3.2", "gemma3", "gemma2", "mistral", "phi4", "phi3")
 _LOCK = threading.Lock()
 _STATUS_CACHE: dict[str, Any] = {"at": 0.0, "key": None, "val": None}
 
