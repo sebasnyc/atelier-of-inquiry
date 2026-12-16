@@ -22,8 +22,11 @@ import queue
 
 import atelier_brain
 import atelier_companion
+import atelier_hearing  # r2-voice
+import atelier_health_api  # r2-health
 import atelier_hub
 import atelier_memory
+import atelier_presence  # r2-presence
 import atelier_scheduler
 import atelier_study
 import atelier_tools
@@ -62,6 +65,20 @@ def start_companion_services() -> None:
     except Exception as exc:
         print(f"[server] scheduler tables: {exc}")
     atelier_scheduler.start()
+    try:  # r2-agent: wake its own brain at login (start Ollama hidden, preload the model)
+        import atelier_wakebrain
+
+        atelier_wakebrain.ensure_brain_async()
+    except Exception as exc:
+        print(f"[server] wake brain: {exc}")
+    atelier_health_api.install()  # r2-health: scrubber, local-only guard, error log, upkeep thread
+    # --- r2-desk: phone push listens to reminders/timers/brief (sends nothing unless configured) ---
+    try:
+        import atelier_push
+        atelier_push.attach()
+    except Exception as exc:
+        print(f"[server] push: {exc}")
+    # --- end r2-desk ---
 
 
 def _timer_op(body: dict[str, Any]) -> tuple[dict[str, Any], int]:
@@ -110,7 +127,7 @@ def _rag_ask(body: dict[str, Any]) -> dict[str, Any]:
                 except Exception:
                     pass
         return rag_engine.ask_library(conn, question, top_k=top_k, domain=domain,
-                                      ollama_model=body.get("ollama_model", "llama3.2"), ollama_url=body.get("ollama_url", "http://127.0.0.1:11434"))
+                                      ollama_model=body.get("ollama_model") or "", ollama_url=body.get("ollama_url", "http://127.0.0.1:11434"))
 
 
 def _hostname(value: str) -> str:
@@ -172,6 +189,18 @@ def _desktop_window(body: dict[str, Any]) -> dict[str, Any]:
     except Exception as exc:
         return {"ok": False, "error": str(exc)[:160]}
     return {"ok": True}
+
+
+# --- r2-presence: chat wrapper (mood tags, waving off a check-in) ---
+def _presence_chat(events: Any, msg: str, session_id: Any) -> Any:
+    try:
+        quick = atelier_presence.wave_off_reply(msg, session_id)
+        if quick is not None:
+            return iter(quick)
+        return atelier_presence.wrap_chat(events, msg, atelier_scheduler.publish)
+    except Exception:
+        return events
+# --- end r2-presence ---
 
 
 class PaperDBHandler(BaseHTTPRequestHandler):
@@ -307,6 +336,20 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length)
         return json.loads(raw.decode("utf-8"))
 
+    # --- r2-agent: /api/agent/* (task, stop, asides, approvals, trust, timeline + undo, wake brain) ---
+    def _agent_api(self, method: str, body: Any = None) -> bool:
+        parsed = urllib.parse.urlparse(self.path)
+        if not parsed.path.startswith("/api/agent/"):
+            return False
+        import atelier_agent_api
+
+        res = atelier_agent_api.api(method, parsed.path, urllib.parse.parse_qs(parsed.query), body or {})
+        if res is None:
+            return False
+        self._send_json(res[1], status=res[0])
+        return True
+    # --- end r2-agent ---
+
     def _memory_api(self, method: str, body: Any = None) -> bool:
         parsed = urllib.parse.urlparse(self.path)
         if not parsed.path.startswith("/api/memory"):
@@ -324,22 +367,101 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         self._send_json(res[1], status=res[0])
         return True
 
+    # --- r2-voice ---
+    def _voice_api(self, method: str, body: Any) -> bool:
+        parsed = urllib.parse.urlparse(self.path)
+        res = atelier_hearing.api(method, parsed.path, urllib.parse.parse_qs(parsed.query), body)
+        if res is None:
+            return False
+        self._send_json(res[1], status=res[0])
+        return True
+    # --- end r2-voice ---
+    # --- r2-health: Doctor, privacy, setup, About me, report card ---
+    def _health_api(self, method: str, body: Any = None) -> bool:
+        parsed = urllib.parse.urlparse(self.path)
+        if not atelier_health_api.handles(parsed.path):
+            return False
+        local = atelier_hub.is_loopback(self.client_address[0])
+        res = atelier_health_api.api(method, parsed.path, urllib.parse.parse_qs(parsed.query), body or {},
+                                     port=self.server.server_address[1], local=local)
+        if res is None:
+            return False
+        self._send_json(res[1], status=res[0])
+        return True
+    # --- end r2-health ---
+
     def do_GET(self) -> None:
         if not self._guard():
             return
         if self._memory_api("GET"):
             return
+        if self._agent_api("GET"):  # r2-agent
+            return
+        if self._health_api("GET"):  # r2-health
+            return
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         qs = urllib.parse.parse_qs(parsed.query)
+        # --- r2-voice: hearing log, trust light, wake samples, stock phrases ---
+        if path == "/atelier_hearing.js":
+            self._send_file(STATIC_DIR / "atelier_hearing.js", "application/javascript; charset=utf-8")
+            return
+        if self._voice_api("GET", {}):
+            return
+        # --- end r2-voice ---
+
+        # --- r2-cmds: command palette + prompt templates (GET /api/palette?q=, GET /api/templates) ---
+        if path in ("/api/palette", "/api/templates"):
+            import atelier_commands
+
+            res = atelier_commands.api_get(path, qs)
+            if res is not None:
+                self._send_json(res[0], status=res[1])
+                return
+        # --- end r2-cmds ---
+
+        # --- r2-desk: palette page and the local-only desk API ---
+        if path == "/palette.html":
+            self._send_file(STATIC_DIR / path.lstrip("/"), "text/html; charset=utf-8")
+            return
+        if path.startswith("/api/desk/"):
+            if not self._local():
+                return
+            import atelier_desk
+            res, code = atelier_desk.api_get(path, qs)
+            self._send_json(res, status=code)
+            return
+        # --- end r2-desk ---
 
         if path == "/" or path == "/index.html":
             self._send_file(STATIC_DIR / "index.html", "text/html; charset=utf-8")
             return
 
-        if path in ("/atelier_orb.js", "/atelier_ferro.js", "/atelier_girl.js", "/atelier_wake.js", "/atelier_voicefx.js", "/atelier_speech.js"):
+        if path in ("/atelier_orb.js", "/atelier_ferro.js", "/atelier_girl.js", "/atelier_wake.js", "/atelier_voicefx.js", "/atelier_speech.js", "/atelier_library2.js"):
             self._send_file(STATIC_DIR / path.lstrip("/"), "application/javascript; charset=utf-8")
             return
+
+        # --- r2-presence: presence page, avatar packs, presence API ---
+        if path == "/atelier_presence.js":
+            self._send_file(STATIC_DIR / "atelier_presence.js", "application/javascript; charset=utf-8")
+            return
+        if path in ("/presence", "/presence.html"):
+            self._send_file(STATIC_DIR / "presence.html", "text/html; charset=utf-8")
+            return
+        if path.startswith("/avatars/"):
+            parts = urllib.parse.unquote(path[len("/avatars/"):]).split("/")
+            hit = atelier_presence.pack_file(parts[0], parts[1]) if len(parts) == 2 else None
+            if hit is None:
+                self.send_error(HTTPStatus.NOT_FOUND, "Avatar file not found")
+            else:
+                self._send_file(hit[0], hit[1])
+            return
+        if path.startswith("/api/presence/"):
+            res = atelier_presence.api_get(path, qs)
+            if res is not None:
+                self._send_json(res[0], status=res[1])
+                return
+        # --- end r2-presence ---
 
         if path == "/vendor/fish-agent/widget-1.2.1.js":
             self._send_file(STATIC_DIR / "vendor" / "fish-agent" / "widget-1.2.1.js", "application/javascript; charset=utf-8")
@@ -396,6 +518,23 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                 res, code = atelier_study.api_get(conn, path, qs)
             self._send_json(res, status=code)
             return
+
+        # --- r2-library: /api/lib2/* (honest search, courses, read anything, trail, XP, arXiv, ...) ---
+        if path.startswith("/api/lib2/"):
+            import atelier_lib2
+
+            with db.get_connection() as conn:
+                res, code = atelier_lib2.api_get(conn, path, qs)
+            self._send_json(res, status=code)
+            return
+        if path.startswith("/read/"):  # pinned-answer links: open the studio reader at the cited page
+            m_rd = re.match(r"^/read/(\d+)$", path)
+            pg = qs.get("page", [""])[0]
+            self.send_response(HTTPStatus.FOUND)
+            self.send_header("Location", f"/?read={m_rd.group(1) if m_rd else ''}&page={pg if pg.isdigit() else ''}")
+            self.end_headers()
+            return
+        # --- end r2-library ---
 
         if path == "/api/stats":
             with db.get_connection() as conn:
@@ -465,6 +604,17 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             return
 
         m_txt = re.match(r"^/api/papers/(\d+)/text$", path)
+        if m_txt:  # r2-library: serve pages from the page-text cache (fast reopen of big textbooks)
+            try:
+                import atelier_reader
+
+                with db.get_connection() as conn:
+                    cached = atelier_reader.cached_pages(conn, int(m_txt.group(1)))
+                if cached:
+                    self._send_json(cached)
+                    return
+            except Exception:
+                pass
         if m_txt:
             paper_id = int(m_txt.group(1))
             with db.get_connection() as conn:
@@ -578,6 +728,15 @@ class PaperDBHandler(BaseHTTPRequestHandler):
 
         if path == "/api/app/version":
             self._send_json(updater.get_app_version())
+            return
+
+        if path == "/atelier_setup.js":  # r2-health
+            self._send_file(STATIC_DIR / "atelier_setup.js", "application/javascript; charset=utf-8")
+            return
+
+        if path == "/api/update/settings":  # r2-health: GET returned 404 before
+            if self._local():
+                self._send_json({"ok": True, "auto_update": atelier_hub.load()["auto_update"]})
             return
 
         if path == "/api/update/status":
@@ -813,6 +972,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             return
         if self._memory_api("DELETE"):
             return
+        if self._voice_api("DELETE", {}):  # r2-voice
+            return
         m_mem = re.match(r"^/api/jarvis/memory/(\d+)$", self.path)
         if m_mem:
             with db.get_connection() as conn:
@@ -838,11 +999,58 @@ class PaperDBHandler(BaseHTTPRequestHandler):
 
         if self._memory_api("POST", body if isinstance(body, dict) else {}):
             return
+        if self._agent_api("POST", body):  # r2-agent
+            return
+
+        # --- r2-cmds: palette picks, prompt templates, fired-reminder snooze/done/undo ---
+        if self.path in ("/api/palette/pick", "/api/palette/run", "/api/templates", "/api/companion/reminder-action"):
+            import atelier_commands
+
+            with db.get_connection() as conn:
+                atelier_scheduler.ensure(conn)
+                res = atelier_commands.api_post(conn, self.path, body if isinstance(body, dict) else {})
+            if res is not None:
+                self._send_json(res[0], status=res[1])
+                return
+        # --- end r2-cmds ---
+        if self._voice_api("POST", body):  # r2-voice
+            return
+        if self._health_api("POST", body if isinstance(body, dict) else {}):  # r2-health
+            return
+
+        # --- r2-desk: local-only desk API ---
+        if self.path.startswith("/api/desk/"):
+            if not self._local():
+                return
+            import atelier_desk
+            res, code = atelier_desk.api_post(self.path.split("?", 1)[0], body if isinstance(body, dict) else {})
+            self._send_json(res, status=code)
+            return
+        # --- end r2-desk ---
 
         if self.path == "/api/fish/agent/session":
             status, d = atelier_voice.fish_agent_session()
             self._send_json(d, status=status)
             return
+
+        # --- r2-presence: Claude Code hook events (watch only) and presence API ---
+        if self.path.startswith("/api/presence/"):
+            ppath = urllib.parse.urlsplit(self.path).path
+            if ppath == "/api/presence/claude":
+                import atelier_claudecode
+                pset = atelier_presence.load_settings()
+                if pset.get("claude_code"):
+                    atelier_presence.ensure_started()
+                    atelier_claudecode.handle(body if isinstance(body, dict) else {}, atelier_scheduler.publish, pset)
+                self.send_response(HTTPStatus.NO_CONTENT)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            res = atelier_presence.api_post(ppath, body if isinstance(body, dict) else {}, self.server.server_address[1])
+            if res is not None:
+                self._send_json(res[0], status=res[1])
+                return
+        # --- end r2-presence ---
 
         if self.path == "/api/desktop/window":
             self._send_json(_desktop_window(body if isinstance(body, dict) else {}))
@@ -945,13 +1153,14 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self.end_headers()
             try:
                 with db.get_connection() as conn:
-                    for ev_name, payload in jarvis_engine.stream_chat_events(
+                    for ev_name, payload in _presence_chat(jarvis_engine.stream_chat_events(  # r2-presence: mood tags
                         conn,
                         session_id=int(session_id) if session_id else None,
                         message=msg,
                         ollama_model=ollama_model,
                         ollama_url=ollama_url,
-                    ):
+                        approvals=bool(body.get("approvals")),  # r2-agent: client shows approval cards
+                    ), msg, session_id):
                         chunk = f"event: {ev_name}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n".encode("utf-8")
                         self.wfile.write(chunk)
                         self.wfile.flush()
@@ -1036,6 +1245,14 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json(res, status=code)
             return
 
+        if self.path.startswith("/api/lib2/"):  # r2-library
+            import atelier_lib2
+
+            with db.get_connection() as conn:
+                res, code = atelier_lib2.api_post(conn, self.path, body if isinstance(body, dict) else {})
+            self._send_json(res, status=code)
+            return
+
         if self.path == "/api/companion/wake":
             atelier_scheduler.wake()
             self._send_json({"ok": True})
@@ -1075,7 +1292,14 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                         result = atelier_tools.execute_confirmed(conn, action, params)
                     else:
                         result = jarvis_engine.execute_confirmed_action(conn, action, params)
-                self._send_json({"ok": True, "action": action, "result": result})
+                extra: dict[str, Any] = {}
+                try:  # r2-agent: timeline + "always allow" after the first yes
+                    import atelier_trust
+
+                    extra = atelier_trust.after_confirm(action, params, result, always=bool(body.get("always")))
+                except Exception:
+                    pass
+                self._send_json({"ok": True, "action": action, "result": result, **extra})
             except Exception as exc:
                 self._send_json({"ok": False, "error": str(exc)}, status=400)
             return

@@ -372,6 +372,15 @@ def main() -> None:
     static_html = template.replace("  <script>", inject_tag, 1)
     (site_dir / "index.html").write_text(static_html, encoding="utf-8")
     (site_dir / ".nojekyll").write_text("", encoding="utf-8")
+    # --- r2-library: public research notebook (only notes/annotations marked #public / public: true) ---
+    try:
+        import atelier_notebook
+
+        with db.get_connection() as nb_conn:
+            n_pub = atelier_notebook.write_site(nb_conn, site_dir)
+        print(f"Public notebook: {n_pub} entr{'y' if n_pub == 1 else 'ies'} -> {site_dir / 'notebook.html'}")
+    except Exception as exc:  # noqa: BLE001
+        print(f"Public notebook skipped: {exc}")
     mode_lbl = "public (private notes & studio UI stripped)" if args.public else "full"
     print(
         f"Built standalone static website at {site_dir / 'index.html'} "

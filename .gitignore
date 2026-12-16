@@ -19,6 +19,9 @@ papers_db.sqlite-shm
 hub_settings.json
 hub_settings.json.tmp
 pc_actions_log.json
+agent_trust.json
+agent_trust.tmp
+agent_timeline.sqlite
 backups/
 
 # Website search bundle & shards: built locally / at deploy time (see .github/workflows/pages.yml)
@@ -27,3 +30,18 @@ site/search/
 
 # local secrets (FISH_API_KEY etc.)
 .env
+
+# r2-health: logs, exports, version snapshots and health/privacy/setup state (local only)
+logs/
+exports/
+versions/
+privacy.json
+setup_state.json
+safe_start.json
+# Desk tools (r2-desk): clipboard history, focus ledger, push topic, MCP servers (local only)
+desk_settings.json
+.desk_secrets.json
+desk_local.sqlite
+desk_local.sqlite-wal
+desk_local.sqlite-shm
+mcp_servers.json

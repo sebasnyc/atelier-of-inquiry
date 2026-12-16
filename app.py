@@ -15,10 +15,94 @@ import urllib.request
 import webbrowser
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 
 ROOT_DIR = Path(__file__).resolve().parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
+
+
+# --- r2-health: a failed start is never silent, even when an import below breaks ---
+_R2 = {"in_main": False}
+
+
+def _r2_crash(exc: BaseException, where: str) -> None:
+    """Write a scrubbed crash report, count the failed start, and tell the user where the report is."""
+    path = None
+    try:
+        import atelier_doctor
+
+        path = atelier_doctor.write_crash(exc, where)
+    except Exception:
+        try:
+            import traceback
+
+            d = ROOT_DIR / "logs"
+            d.mkdir(parents=True, exist_ok=True)
+            path = d / f"crash-{time.strftime('%Y%m%d-%H%M%S')}.txt"
+            path.write_text("".join(traceback.format_exception(type(exc), exc, exc.__traceback__)), encoding="utf-8")
+        except Exception:
+            path = None
+    extra, tell = "", None
+    try:
+        import atelier_safestart
+
+        st = atelier_safestart.failed(where)
+        tell = atelier_safestart.tell_native
+        if st.get("offer_rollback"):
+            extra = "\n\n" + st["message"] + " Start Atelier again and it will offer to roll back."
+    except Exception:
+        pass
+    msg = f"Atelier couldn't start ({type(exc).__name__}: {str(exc)[:200]})."
+    try:
+        import atelier_secrets
+
+        msg = atelier_secrets.scrub(msg)
+    except Exception:
+        pass
+    msg += f"\n\nA crash report was saved to:\n{path}" if path else ""
+    msg += "\n\nOpen Doctor (Settings → Health) and press Copy for Claude to get help." + extra
+    if tell:
+        tell("Atelier", msg)
+    else:
+        print(msg, file=sys.stderr)
+
+
+def _r2_hook(t, v, tb) -> None:  # type: ignore[no-untyped-def]
+    if issubclass(t, KeyboardInterrupt):
+        sys.__excepthook__(t, v, tb)
+        return
+    if not _R2["in_main"]:
+        _r2_crash(v, "import")
+    else:
+        try:
+            import atelier_doctor
+
+            atelier_doctor.log_error("unhandled: " + repr(v))
+        except Exception:
+            pass
+    sys.__excepthook__(t, v, tb)
+
+
+sys.excepthook = _r2_hook
+
+
+def _r2_safe_start(args: Any) -> None:
+    """Count this start; after two failed starts of a new version, offer to go back to the last one that worked."""
+    try:
+        import atelier_safestart as ss
+    except Exception:
+        return
+    st = ss.begin()
+    if st.get("offer_rollback") and ss.ask_rollback_native(st):
+        res = ss.rollback()
+        ss.tell_native("Atelier", res.get("message", ""))
+        if res.get("ok"):
+            subprocess.Popen([sys.executable, *sys.argv], cwd=str(ROOT_DIR))
+            raise SystemExit(0)
+    if ss.updates_on_hold():
+        args.no_auto_update = True
+# --- end r2-health ---
 
 import atelier_brain  # noqa: E402
 import atelier_scheduler  # noqa: E402
@@ -727,7 +811,29 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
         hk_spec = str(atelier_brain.load_settings().get("hotkey") or "Win+Alt+A")
     except Exception:
         hk_spec = "Win+Alt+A"
-    hotkey = GlobalHotkey(hk_spec, lambda: bridge.call.emit(_hotkey_fire))
+    # --- r2-voice: hold-to-talk (#13): hold the orb hotkey to talk from any app, let go to send ---
+    def _hotkey_hold(action: str) -> None:
+        if action == "hold" and not orb.isVisible():
+            show_orb()
+        orb.view.page().runJavaScript(
+            "window.dispatchEvent(new CustomEvent('atelier:hotkey', {detail: {action: %s}}));" % json.dumps(action))
+
+    def _hotkey_pressed() -> None:
+        try:
+            hold = bool(atelier_brain.load_settings().get("hold_to_talk", True))
+            parsed = parse_hotkey(hk_spec)
+        except Exception:
+            hold, parsed = False, None
+        if not hold or not parsed:
+            bridge.call.emit(_hotkey_fire)
+            return
+        import atelier_holdkey
+        atelier_holdkey.start(parsed[1], lambda: bridge.call.emit(_hotkey_fire),
+                              lambda: bridge.call.emit(lambda: _hotkey_hold("hold")),
+                              lambda: bridge.call.emit(lambda: _hotkey_hold("release")))
+
+    hotkey = GlobalHotkey(hk_spec, _hotkey_pressed)
+    # --- end r2-voice ---
     hotkey_ok = hotkey.start()
     qapp.aboutToQuit.connect(hotkey.stop)
 
@@ -748,6 +854,67 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
     screen_hotkey = GlobalHotkey(shk_spec, lambda: bridge.call.emit(_screen_fire))
     screen_hotkey_ok = screen_hotkey.start()
     qapp.aboutToQuit.connect(screen_hotkey.stop)
+
+    # --- r2-presence: presence monitor, Claude Code hook port, Quick Tools wheel (hold Alt+Q) ---
+    try:
+        import atelier_presence
+
+        atelier_presence.ensure_started()
+        _pset = atelier_presence.load_settings()
+        _own_port = int(base_url.rsplit(":", 1)[1])
+        if _pset.get("claude_code"):
+            import atelier_claudecode
+            _st = atelier_claudecode.installed()
+            if _st.get("installed") and _st.get("port") != _own_port:
+                atelier_claudecode.install(_own_port)  # Atelier moved port: point our hooks at it
+        if _pset.get("peek"):
+            QTimer.singleShot(1200, orb.hide)
+    except Exception as exc:
+        _pset = {}
+        print(f"[app] presence: {exc}")
+
+    quick_hotkey = None
+    if os.name == "nt" and _pset.get("quick_tools", True):
+        try:
+            import atelier_pc
+            import atelier_quick
+
+            qctx = atelier_quick.Ctx()
+            qctx.orb_visible = orb.isVisible
+            qctx.peek_on = lambda: bool(atelier_presence.load_settings().get("peek"))
+            qctx.quiet_on = atelier_presence.is_quiet
+            qctx.game_on = lambda: atelier_presence.MON.game.active
+            qctx.gamebar_on = atelier_quick.gamebar_capture_on
+            qctx.send_keys = atelier_quick.send_combo
+            qctx.media_key = lambda name: atelier_pc.t_media(None, name)
+            qctx.set_quiet = lambda on: atelier_presence.set_quiet(on, 60)
+            qctx.hide_orb = orb.hide
+            qctx.show_orb = show_orb
+            qctx.set_peek = atelier_presence.set_peek
+
+            def _break_timer(secs: int, label: str) -> None:
+                with db.get_connection() as conn:
+                    atelier_scheduler.add_timer(conn, secs, label)
+
+            qctx.start_timer = _break_timer
+            q_spec = str(_pset.get("quick_hotkey") or "Alt+Q")
+            wheel = atelier_quick.make_wheel(qctx, lambda vk: bool(ctypes.windll.user32.GetAsyncKeyState(vk) & 0x8000),
+                                             atelier_quick.vk_for(q_spec))
+            quick_hotkey = GlobalHotkey(q_spec, lambda: bridge.call.emit(wheel.open))
+            if quick_hotkey.start():
+                qapp.aboutToQuit.connect(quick_hotkey.stop)
+        except Exception as exc:
+            print(f"[app] quick tools: {exc}")
+    # --- end r2-presence ---
+    # --- r2-desk: command palette (Ctrl+Space), text actions (Win+Alt+T), clipboard history, focus ledger ---
+    desk_tools: dict = {}
+    try:
+        import atelier_deskqt
+        desk_tools = atelier_deskqt.install(qapp, base_url, bridge, GlobalHotkey,
+                                            lambda parent: _AtelierPage(web_profile, parent), _bring_hwnd_front)
+    except Exception as exc:
+        print(f"[app] desk tools: {exc}")
+    # --- end r2-desk ---
 
     def route(h: str) -> None:
         h = (h or "").strip()
@@ -866,6 +1033,7 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
         tray.activated.connect(_activated)
         tray.show()
         taken = [s for s, ok in ((hk_spec, hotkey_ok), (shk_spec, screen_hotkey_ok)) if not ok]
+        taken += desk_tools.get("taken", [])  # r2-desk
         if os.name == "nt" and taken:
             keys = " and ".join(taken)
             QTimer.singleShot(4000, lambda: tray.showMessage(
@@ -931,6 +1099,7 @@ def _load_dotenv() -> None:
 
 
 def main() -> None:
+    _R2["in_main"] = True  # r2-health
     _load_dotenv()
     parser = argparse.ArgumentParser(description="Launch A.T.E.L.I.E.R. Desktop Companion & Research Library.")
     parser.add_argument("--host", default="127.0.0.1")
@@ -965,6 +1134,7 @@ def main() -> None:
     # If a desktop companion is already running, focus it immediately and exit
     if _notify_running_instance(args.hash):
         return
+    _r2_safe_start(args)  # r2-health
 
     db.init_db()
     with db.get_connection() as conn:
@@ -1020,4 +1190,19 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    # --- r2-health: crash log on any startup exception ---
+    try:
+        main()
+    except (SystemExit, KeyboardInterrupt):
+        raise
+    except BaseException as _exc:
+        _r2_crash(_exc, "startup")
+        raise SystemExit(1)
+    else:
+        try:
+            import atelier_safestart
+
+            atelier_safestart.clean_exit()
+        except Exception:
+            pass
+    # --- end r2-health ---

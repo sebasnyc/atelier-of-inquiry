@@ -24,6 +24,7 @@ _REG: dict[str, dict[str, Any]] = {}
 CONFIRMED = {"open_external", "ingest_arxiv"}
 _HANDLERS: dict[str, Callable[[sqlite3.Connection, dict[str, Any]], dict[str, Any]]] = {}
 PLUGINS = ("atelier_pc", "atelier_screen", "atelier_hub", "atelier_semantic", "atelier_backup", "atelier_memory", "atelier_connectors", "atelier_study")
+PLUGINS = PLUGINS + ("atelier_web", "atelier_agent")  # r2-agent: web lookup tool; agent loop's "run a tool set to Ask" handler
 
 
 def confirm_handler(action: str) -> Callable:
@@ -316,7 +317,9 @@ def t_get_time(conn) -> dict:
 @tool("get_weather", "Current weather and today's/tomorrow's forecast.", {"city": _s("Optional city; default is the user's")})
 def t_get_weather(conn, city: str = "") -> dict:
     w = _ac().weather(city or None)
-    return {"result": w, "summary": f"{w.get('temp')}° {w.get('condition', '')}".strip() if w.get("ok") else "unavailable"}
+    if not w.get("ok"):
+        return {"result": {"ok": False, "error": w.get("reason") or "The weather service is unreachable right now."}, "summary": "unavailable"}
+    return {"result": w, "summary": f"{w.get('temp')}° {w.get('condition', '')}".strip()}
 
 
 @tool("system_status", "PC vitals (CPU, memory), brain/voice status and library size.")
@@ -331,7 +334,7 @@ def t_system_status(conn) -> dict:
     v = ac.vitals()
     return {"result": {"vitals": v, "brain": bs.get("label"), "library": ac._library_counts(conn),
                        "timers": len(sched.list_timers(conn)), "scheduler_clients": sched.hub.clients()},
-            "summary": f"CPU {v['cpu_pct']:.0f}%"}
+            "summary": f"CPU {v['cpu_pct']:.0f}%" if v.get("cpu_pct") is not None else "stats unavailable"}
 
 
 # ---------------------------------------------------------------------------

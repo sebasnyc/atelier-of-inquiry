@@ -100,6 +100,52 @@ def voiced_span(pcm: array.array, mult: float = 3.0, min_rms: float = 0.008, max
 
 
 # ---------------------------------------------------------------------------
+# Phonetic match (#45): "a tell ya", "Atalia", "at Elie" -> atelier
+# ---------------------------------------------------------------------------
+_LEADS = ("okay", "hey", "ok", "hi", "yo", "oh")
+_CLS = {**{c: "t" for c in "t"}, "d": "d", **{c: "k" for c in "kgcq"}, **{c: "p" for c in "pb"}, **{c: "f" for c in "fv"},
+        **{c: "s" for c in "sz"}, **{c: "n" for c in "mn"}}
+
+
+def sound(text: str) -> str:
+    """A coarse sound skeleton: vowel runs -> V, h dropped, look-alike consonants merged, doubles collapsed."""
+    t = re.sub(r"[^a-z]", "", (text or "").lower())
+    t = t.replace("ph", "f").replace("ck", "k").replace("sh", "j").replace("ch", "j").replace("th", "T").replace("qu", "kw")
+    out: list[str] = []
+    for i, ch in enumerate(t):
+        if ch == "h":
+            continue
+        c = "V" if ch in "aeiou" or (ch == "y" and i > 0) else _CLS.get(ch, ch)
+        if out and out[-1] == c:
+            continue
+        out.append(c)
+    return "".join(out)
+
+
+def _first_vowel(text: str) -> str:
+    m = re.search(r"[aeiou]", text)
+    return {"a": "ae", "e": "ae", "i": "i", "o": "ou", "u": "ou"}.get(m.group(0) if m else "", "")
+
+
+def sounds_like(cand: str, word: str = "atelier") -> bool:
+    cand = re.sub(r"[^a-z]", "", (cand or "").lower())
+    word = re.sub(r"[^a-z]", "", (word or "").lower())
+    for lead in _LEADS:
+        if cand.startswith(lead) and len(cand) - len(lead) >= 4 and not word.startswith(lead):
+            cand = cand[len(lead):]
+            break
+    if len(cand) < 4 or len(word) < 3:
+        return False
+    a, w = sound(cand), sound(word)
+    ok = a == w or (w.endswith("Vr") and a == w[:-1]) or a == w + "s"
+    if not ok:
+        return False
+    if word[0] in "aeiou":  # a leading vowel must be the same kind ("Italy" is not "Atelier")
+        return _first_vowel(cand) == _first_vowel(word)
+    return True
+
+
+# ---------------------------------------------------------------------------
 # Fuzzy text match
 # ---------------------------------------------------------------------------
 def match_text(text: str, word: str = "atelier", ratio: float = 0.78) -> dict[str, Any]:
@@ -116,6 +162,8 @@ def match_text(text: str, word: str = "atelier", ratio: float = 0.78) -> dict[st
                     continue
             sc = 1.0 if cand == word or any(a.match(spaced) or a.match(cand) for a in alts) else \
                 difflib.SequenceMatcher(None, cand, word).ratio()
+            if sc < 0.9 and sounds_like(cand, word):
+                sc = 0.9
             if sc > best[0] + 1e-9:
                 best = (sc, i, j)
     sc, i, j = best
@@ -137,7 +185,7 @@ def _settings() -> dict[str, Any]:
 
 def _transcribe(audio: bytes) -> dict[str, Any]:
     import atelier_voice
-    return atelier_voice.transcribe(audio, suffix=".wav", mime="audio/wav")
+    return atelier_voice.transcribe(audio, suffix=".wav", mime="audio/wav", purpose="wake")
 
 
 class WakeDetector:

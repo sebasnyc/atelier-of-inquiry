@@ -43,6 +43,25 @@ a = Analysis(
         "atelier_wake",
         "atelier_extract",
         "atelier_scheduler",
+        "atelier_mcp",
+        # r2-cmds
+        "atelier_commands",
+        # r2-voice
+        "atelier_hearing", "atelier_holdkey",
+        # r2-presence
+        "atelier_presence", "atelier_claudecode", "atelier_quick",
+        # r2-health
+        "atelier_doctor", "atelier_health_api", "atelier_me", "atelier_privacy",
+        "atelier_report", "atelier_safestart", "atelier_secrets", "atelier_setup",
+        # r2-library
+        "atelier_lib2", "atelier_fsrs", "atelier_honest", "atelier_courses", "atelier_decks",
+        "atelier_reader", "atelier_explain", "atelier_mathcheck", "atelier_handouts",
+        "atelier_feedback", "atelier_buddy", "atelier_arxiv_new", "atelier_notebook",
+        # r2-agent
+        "atelier_agent", "atelier_agent_api", "atelier_agent_guard", "atelier_query", "atelier_toolpick",
+        "atelier_trust", "atelier_wakebrain", "atelier_web",
+        # r2-desk
+        "atelier_desk", "atelier_uia", "atelier_clipboard", "atelier_focus", "atelier_push", "atelier_mcpc", "atelier_deskqt",
         "psutil",
         "faster_whisper",
         "ctranslate2",

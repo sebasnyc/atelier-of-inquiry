@@ -118,6 +118,105 @@
   }
   function getOutfit(name) { return OUTFITS[normOutfit(name)]; }
 
+  // Presence & custom avatar pack geometry (r2-presence)
+  const SPRITE = {
+    width: 400, height: 600, pad: 80, axis: 198,
+    neck: { x: 198, y: 128 }, face: { x: 199, y: 95 },
+    eyeL: { x: 184, y: 86 }, eyeR: { x: 215, y: 86 }, mouth: { x: 201, y: 114 },
+    hip: 240, knee: 408,
+    shoulderL: { x: 150, y: 152 }, shoulderR: { x: 246, y: 158 },
+    mane: { x: 199, y: 74 }, sitHip: 316, kneeLX: 166, kneeRX: 234, feet: 584,
+    rk: 1, eyeK: 1, rig: { arms: 1, legs: 1, hair: 1 }, skin: "#fce0cd",
+    lids: [[-12, -34], [18, -35]], mouthOff: [3, -14], id: "", version: 0,
+  };
+  const BUILTIN = JSON.parse(JSON.stringify(SPRITE));
+
+  // Skin colour for lids / mouth covers, sampled from a custom pack image at its "skin" point
+  function skinAt(img, p) {
+    if (!img || !p || !img.complete || !img.naturalWidth) return null;
+    try {
+      const c = document.createElement("canvas"); c.width = c.height = 1;
+      const g = c.getContext("2d"); g.drawImage(img, Math.round(p.x), Math.round(p.y), 1, 1, 0, 0, 1, 1);
+      const d = g.getImageData(0, 0, 1, 1).data;
+      return d[3] > 200 ? "#" + [d[0], d[1], d[2]].map(n => n.toString(16).padStart(2, "0")).join("") : null;
+    } catch { return null; }
+  }
+
+  // Bring-your-own avatar pack -> sprite geometry. Points are in the pack image's pixels.
+  function spriteFromPack(p, img) {
+    const P = p.points || {}, W = p.width || (img && img.naturalWidth) || 400, H = p.height || (img && img.naturalHeight) || 600;
+    const pt = (k, d) => {
+      const v = P[k]; if (!v) return d;
+      const x = Array.isArray(v) ? v[0] : v.x, y = Array.isArray(v) ? v[1] : v.y;
+      return isFinite(x) && isFinite(y) ? { x: +x, y: +y } : d;
+    };
+    const neck = pt("neck", { x: W / 2, y: H * 0.21 }), hipP = pt("hip", { x: neck.x, y: neck.y + H * 0.19 });
+    const rk = Math.max(0.2, (hipP.y - neck.y) / (BUILTIN.hip - BUILTIN.neck.y));
+    const eyeL = pt("eyeL", { x: neck.x - 14 * rk, y: neck.y - 42 * rk }), eyeR = pt("eyeR", { x: neck.x + 17 * rk, y: neck.y - 42 * rk });
+    const mouth = pt("mouth", { x: neck.x + 3 * rk, y: neck.y - 14 * rk });
+    const face = pt("face", { x: (eyeL.x + eyeR.x) / 2, y: (eyeL.y + eyeR.y) / 2 + 9 * rk });
+    const knee = pt("knee", { x: neck.x, y: hipP.y + 168 * rk });
+    const axis = neck.x, rig = Object.assign({ arms: 0, legs: 1, hair: 1 }, p.rig || {});
+    const eyeK = Math.max(0.3, Math.hypot(eyeR.x - eyeL.x, eyeR.y - eyeL.y) / 31);
+    return {
+      width: W, height: H, pad: Math.round(Math.max(W, H * 2 / 3) * 0.2), axis,
+      neck, face, eyeL, eyeR, mouth, hip: hipP.y, knee: knee.y,
+      shoulderL: pt("shoulderL", { x: neck.x - 48 * rk, y: neck.y + 24 * rk }),
+      shoulderR: pt("shoulderR", { x: neck.x + 48 * rk, y: neck.y + 30 * rk }),
+      mane: { x: face.x, y: face.y - 21 * rk }, sitHip: hipP.y + 76 * rk,
+      kneeLX: axis - 32 * rk, kneeRX: axis + 36 * rk, feet: H - 4,
+      rk, eyeK, rig: { arms: rig.arms ? 1 : 0, legs: rig.legs ? 1 : 0, hair: rig.hair ? 1 : 0 },
+      skin: skinAt(img, pt("skin", null)) || BUILTIN.skin,
+      lids: [[eyeL.x - neck.x, eyeL.y - neck.y + 8 * rk], [eyeR.x - neck.x, eyeR.y - neck.y + 8 * rk]],
+      mouthOff: [mouth.x - neck.x, mouth.y - neck.y], id: p.id || "pack",
+    };
+  }
+
+  function setSprite(sp) {
+    const v = SPRITE.version + 1;
+    Object.assign(SPRITE, JSON.parse(JSON.stringify(sp || BUILTIN)));
+    SPRITE.version = v;
+    return SPRITE;
+  }
+
+  // Build an outfit-compatible rig object when a custom avatar pack is active
+  function rigFromSprite(sp) {
+    const rk = sp.rk || 1, K = sp.eyeK || 1;
+    const eL = sp.lids[0], eR = sp.lids[1];
+    return {
+      label: sp.id || "custom",
+      width: sp.width, height: sp.height, pad: sp.pad,
+      axis: sp.axis, neck: [sp.neck.x, sp.neck.y], face: [sp.face.x, sp.face.y],
+      shL: [sp.shoulderL.x, sp.shoulderL.y], shR: [sp.shoulderR.x, sp.shoulderR.y],
+      hipY: sp.hip, sitHip: sp.sitHip, kneeY: sp.knee,
+      legSplitX: sp.axis + 2 * rk, kneeLx: sp.kneeLX, kneeRx: sp.kneeRX,
+      legMinY: sp.knee - 8 * rk, legSpanX: sp.width,
+      armEnable: sp.rig && sp.rig.arms ? 1 : 0,
+      armLRect: [sp.shoulderL.y - 16 * rk, sp.shoulderL.y + 176 * rk, sp.shoulderL.x + 6 * rk, sp.shoulderL.y + 53 * rk, -0.20, sp.shoulderL.x - 30 * rk],
+      armRRect: [sp.shoulderR.y - 12 * rk, sp.shoulderR.y + 200 * rk, sp.shoulderR.x - 3 * rk, sp.shoulderR.y + 74 * rk, 0.14, sp.shoulderR.x + 20 * rk],
+      armDirL: [-0.76, 0.65], armDirR: [0.32, 0.947],
+      rk, rigFlags: [sp.rig.arms ? 1 : 0, sp.rig.legs ? 1 : 0, sp.rig.hair ? 1 : 0],
+      faceOff: {
+        eyeL: eL, eyeR: eR,
+        browL: [eL[0], eL[1] - 11 * K], browR: [eR[0], eR[1] - 11 * K],
+        cheekL: [eL[0] - 2 * rk, eL[1] + 11 * K], cheekR: [eR[0] + 2 * rk, eR[1] + 11 * K],
+        mouth: sp.mouthOff, skin: sp.skin || "#fce0cd", eyeK: K, rk,
+      },
+    };
+  }
+
+  // Where things land on a stage of W x H css px (same fit as render): for seating her on window ledges
+  function layout(W, H) {
+    const viewW = SPRITE.width + SPRITE.pad * 2, viewH = SPRITE.height + SPRITE.pad * 2;
+    const fit = Math.min(W / viewW, H / viewH) * 0.96, oy = (H - viewH * fit) * 0.5;
+    const y = v => oy + (SPRITE.pad + v) * fit;
+    return {
+      fit, headTop: y(SPRITE.mane.y - 40 * SPRITE.rk), feet: y(SPRITE.feet),
+      seat: y(SPRITE.sitHip + 8 * SPRITE.rk),
+      sitDrop: (SPRITE.feet - SPRITE.sitHip - 8 * SPRITE.rk) * fit,
+    };
+  }
+
   const VERT = `
 attribute vec2 aPos;
 uniform vec2 uView;
@@ -141,12 +240,14 @@ uniform float uArmL, uArmR, uLongL, uLongR, uArmEnable;
 uniform float uSit, uBend, uKickL, uKickR, uWalkL, uWalkR, uKneeL, uKneeR;
 uniform vec2 uSmear, uEcho, uMisreg;
 uniform float uGlitch, uGlitchSeed, uSplit, uCollapse, uDissolve;
+uniform float uFerroWarp, uWarpDir;
 uniform float uSparkle, uGrade, uAlpha, uPx;
 uniform vec4 uSil;
 uniform vec3 uRim, uAccent;
 
 uniform vec2 uNeck, uFace, uShL, uShR, uArmDirL, uArmDirR;
-uniform float uAxis, uHipY, uSitHip, uKneeY, uLegSplit, uKneeLx, uKneeRx, uLegMinY, uLegSpanX;
+uniform float uAxis, uHipY, uSitHip, uKneeY, uLegSplit, uKneeLx, uKneeRx, uLegMinY, uLegSpanX, uRk;
+uniform vec3 uRig;
 uniform vec4 uArmLBox1, uArmRBox1;
 uniform vec2 uArmBox2, uArmBox3;
 
@@ -161,6 +262,31 @@ float vnoise(vec2 p) {
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
              mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// Flat-top hexagonal nanite grid: returns vec4(centerDist, edgeDist[0..0.5], id.x, id.y)
+vec4 hexCell(vec2 p) {
+  const vec2 s = vec2(1.0, 1.7320508);
+  vec2 h = s * 0.5;
+  vec2 a = mod(p, s) - h;
+  vec2 b = mod(p - h, s) - h;
+  vec2 gv = dot(a, a) < dot(b, b) ? a : b;
+  vec2 id = p - gv;
+  vec2 av = abs(gv);
+  float ed = max(av.x, av.x * 0.5 + av.y * 0.8660254);
+  return vec4(length(gv), ed, id.x, id.y);
+}
+
+// Rosensweig-style ferrofluid wave + organic spike field (centered near 0)
+float ferroField(vec2 p, float t, float dir) {
+  float invRk = 1.0 / max(uRk, 0.25);
+  vec2 sp = p * invRk;
+  float flowY = sp.y * 0.022 + t * 2.6 * dir;
+  float n1 = vnoise(vec2(sp.x * 0.055, flowY));
+  float n2 = vnoise(vec2(sp.x * 0.115 - t * 0.9, flowY * 1.7 + 4.3));
+  float spikeRaw = sin(sp.x * 0.17 + n1 * 4.2 + t * 1.8) * 0.5 + 0.5;
+  float spikes = pow(max(spikeRaw, 0.0001), 2.4) * (0.55 + 0.45 * n2);
+  return (n1 * 0.52 + n2 * 0.26 + spikes * 0.48) - 0.52;
 }
 
 vec2 rot(vec2 p, vec2 c, float a) {
@@ -245,31 +371,31 @@ vec2 armLeft(vec2 q)  { return stretchArm(rot(q, uShL, -uArmL), uShL, uArmDirL, 
 vec2 armRight(vec2 q) { return stretchArm(rot(q, uShR, uArmR),  uShR, uArmDirR, uLongR); }
 
 bool legsRigged() {
-  return uSit > 0.001 || abs(uKickL) > 0.001 || abs(uKickR) > 0.001 || abs(uWalkL) > 0.001 || abs(uWalkR) > 0.001 || abs(uKneeL) > 0.001 || abs(uKneeR) > 0.001;
+  return uRig.y > 0.5 && (uSit > 0.001 || abs(uKickL) > 0.001 || abs(uKickR) > 0.001 || abs(uWalkL) > 0.001 || abs(uWalkR) > 0.001 || abs(uKneeL) > 0.001 || abs(uKneeR) > 0.001);
 }
 
 vec2 hips(vec2 q) {
   // Decoupled Live2D chest breathing lift & subtle shoulder shrug
-  vec2 chestC = vec2(uAxis, uNeck.y + 44.0);
-  float chestW = smoothstep(82.0, 12.0, length((q - chestC) * vec2(0.85, 1.0)));
+  vec2 chestC = vec2(uAxis, uNeck.y + 44.0 * uRk);
+  float chestW = smoothstep(82.0 * uRk, 12.0 * uRk, length((q - chestC) * vec2(0.85, 1.0)));
   if (abs(uBreath) > 0.0005) {
-    q.y += uBreath * 2.4 * chestW;
+    q.y += uBreath * 2.4 * uRk * chestW;
     q.x = uAxis + (q.x - uAxis) / (1.0 + uBreath * 0.016 * chestW);
   }
   if (abs(uShrug) > 0.0005) {
-    float shW = smoothstep(195.0, 138.0, q.y) * smoothstep(22.0, 56.0, abs(q.x - uAxis));
-    q.y += uShrug * 5.2 * shW;
+    float shW = smoothstep(uNeck.y + 67.0 * uRk, uNeck.y + 10.0 * uRk, q.y) * smoothstep(22.0 * uRk, 56.0 * uRk, abs(q.x - uAxis));
+    q.y += uShrug * 5.2 * uRk * shW;
   }
   if (abs(uBend) > 0.0005) {
-    q = rot(q, vec2(uAxis, uHipY), -uBend * smoothstep(uHipY - 18.0, uHipY + 14.0, q.y));
+    q = rot(q, vec2(uAxis, uHipY), -uBend * smoothstep(uHipY - 18.0 * uRk, uHipY + 14.0 * uRk, q.y));
   }
-  if (abs(uCoatSway) > 0.001 && q.y > uHipY + 8.0) {
-    float cw = smoothstep(uHipY + 8.0, uKneeY + 42.0, q.y);
-    q.x -= uCoatSway * cw;
+  if (abs(uCoatSway) > 0.001 && q.y > uHipY + 8.0 * uRk) {
+    float cw = smoothstep(uHipY + 8.0 * uRk, uKneeY + 42.0 * uRk, q.y);
+    q.x -= uCoatSway * uRk * cw;
   }
-  if (uBreeze > 0.001 && q.y > uNeck.y + 18.0 && q.y < uKneeY + 10.0) {
-    float hemW = smoothstep(uNeck.y + 18.0, uSitHip, q.y) * smoothstep(20.0, 62.0, abs(q.x - uAxis));
-    q.x -= uBreeze * hemW * (3.2 + 2.4 * sin(q.y * 0.065 - uTime * 5.2));
+  if (uBreeze > 0.001 && q.y > uNeck.y + 18.0 * uRk && q.y < uKneeY + 10.0 * uRk) {
+    float hemW = smoothstep(uNeck.y + 18.0 * uRk, uSitHip, q.y) * smoothstep(20.0 * uRk, 62.0 * uRk, abs(q.x - uAxis));
+    q.x -= uBreeze * uRk * hemW * (3.2 + 2.4 * sin(q.y * 0.065 / uRk - uTime * 5.2));
   }
   return q;
 }
@@ -298,30 +424,31 @@ vec4 torso(vec2 q) {
 }
 
 vec2 bend(vec2 q) {
-  float headMask = smoothstep(144.0, 118.0, q.y);
-  float tips = smoothstep(24.0, 42.0, abs(q.x - uAxis)) * smoothstep(178.0, 136.0, q.y);
+  float headMask = smoothstep(uNeck.y + 16.0 * uRk, uNeck.y - 10.0 * uRk, q.y);
+  float tips = smoothstep(24.0 * uRk, 42.0 * uRk, abs(q.x - uAxis)) * smoothstep(uNeck.y + 50.0 * uRk, uNeck.y + 8.0 * uRk, q.y);
   q = rot(q, uNeck, -uHead * max(headMask, tips));
 
   // Live2D-style 3D head parallax (face shifts softly vs back hair!)
   if (abs(uHeadTurn) > 0.001 || abs(uHeadNod) > 0.001) {
-    float faceCore = smoothstep(42.0, 12.0, length(q - uFace)) * headMask;
-    float hairOuter = smoothstep(20.0, 48.0, length(q - uFace)) * headMask;
-    q.x -= uHeadTurn * (faceCore * 3.8 - hairOuter * 1.4);
-    q.y -= uHeadNod * (faceCore * 3.2 - hairOuter * 0.9);
+    float faceCore = smoothstep(42.0 * uRk, 12.0 * uRk, length(q - uFace)) * headMask;
+    float hairOuter = smoothstep(20.0 * uRk, 48.0 * uRk, length(q - uFace)) * headMask;
+    q.x -= uHeadTurn * uRk * (faceCore * 3.8 - hairOuter * 1.4);
+    q.y -= uHeadNod * uRk * (faceCore * 3.2 - hairOuter * 0.9);
   }
+  if (uRig.z < 0.5) return q;
 
   if (uMane != 0.0) {
-    vec2 maneC = vec2(uFace.x, uFace.y - 20.0);
+    vec2 maneC = vec2(uFace.x, uFace.y - 20.0 * uRk);
     vec2 d = q - maneC;
     float spikes = 0.65 + 0.7 * vnoise(vec2(atan(d.y, d.x) * 3.0, 3.0));
-    float w = smoothstep(172.0, 46.0, q.y) * smoothstep(22.0, 42.0, distance(q, uFace));
+    float w = smoothstep(uNeck.y + 44.0 * uRk, uNeck.y - 82.0 * uRk, q.y) * smoothstep(22.0 * uRk, 42.0 * uRk, distance(q, uFace));
     q = maneC + d / (1.0 + uMane * w * 0.24 * spikes);
   }
 
-  float hw = smoothstep(162.0, 14.0, q.y) * smoothstep(22.0, 39.0, distance(q, uFace));
-  float breezeHair = uBreeze * 5.2 * (0.6 + 0.4 * sin(q.y * 0.08 - uTime * 6.4));
-  q.x -= (uHair + breezeHair) * hw * (0.65 + 0.35 * sin(q.y * 0.048));
-  q.y -= uHair * 0.18 * hw * sin(q.x * 0.045);
+  float hw = smoothstep(uNeck.y + 34.0 * uRk, uNeck.y - 114.0 * uRk, q.y) * smoothstep(22.0 * uRk, 39.0 * uRk, distance(q, uFace));
+  float breezeHair = uBreeze * 5.2 * (0.6 + 0.4 * sin(q.y * 0.08 / uRk - uTime * 6.4));
+  q.x -= (uHair + breezeHair) * uRk * hw * (0.65 + 0.35 * sin(q.y * 0.048 / uRk));
+  q.y -= uHair * uRk * 0.18 * hw * sin(q.x * 0.045 / uRk);
   return q;
 }
 
@@ -331,7 +458,7 @@ vec4 rig(vec2 q) {
   vec4 r = armR(qR) > 0.0 ? cel(qR) : vec4(0.0);
   vec4 arms = l + r * (1.0 - l.a);
   vec4 b = torso(bend(q));
-  bool joint = distance(q, uShL) < 20.0 || distance(q, uShR) < 20.0;
+  bool joint = uRig.x > 0.5 && (distance(q, uShL) < 20.0 * uRk || distance(q, uShR) < 20.0 * uRk);
   if (joint || uArmEnable < 0.5) return b + arms * (1.0 - b.a);
   return arms + b * (1.0 - arms.a);
 }
@@ -341,7 +468,7 @@ float rigAlpha(vec2 q) { return rig(q).a; }
 vec2 settle(vec2 p) {
   vec2 q = p;
   q.x = uAxis + (q.x - uAxis) / max(1.0 - uCollapse, 0.025);
-  q.y = 300.0 + (q.y - 300.0) / (1.0 + uCollapse * 0.4);
+  q.y = uSize.y * 0.5 + (q.y - uSize.y * 0.5) / (1.0 + uCollapse * 0.4);
   if (uGlitch > 0.0) {
     float bh = mix(6.0, 28.0, hash(vec2(uGlitchSeed, 7.0)));
     float band = floor(q.y / bh);
@@ -353,11 +480,25 @@ vec2 settle(vec2 p) {
 }
 
 void main() {
+  if (uFerroWarp >= 0.995) discard;
   vec2 p = vPx;
   if (uDissolve > 0.0) {
-    vec2 g = rot(p, vec2(uAxis, 300.0), 0.55);
+    vec2 g = rot(p, vec2(uAxis, uSize.y * 0.5), 0.55);
     vec2 cell = floor(g / vec2(18.0, 11.0));
     if (hash(cell + floor(uGlitchSeed)) < uDissolve) discard;
+  }
+  if (uFerroWarp > 0.60) {
+    float pinch = smoothstep(0.60, 0.98, uFerroWarp);
+    float p2 = pinch * pinch;
+    float safeRk = max(uRk, 0.25);
+    vec2 core = vec2(uAxis, uHipY);
+    vec2 d = p - core;
+    float dir = uWarpDir < 0.0 ? -1.0 : 1.0;
+    float xScale = max(1.0 - p2 * 0.72, 0.24);
+    float yScale = mix(1.0 + pinch * 0.16, 0.68, smoothstep(0.80, 1.0, uFerroWarp));
+    float ripple = sin(d.y * 0.055 / safeRk - uTime * 9.0 * dir) * 3.5 * safeRk * pinch;
+    p.x = core.x + (d.x + ripple) / xScale;
+    p.y = core.y + d.y / max(yScale, 0.25);
   }
   vec2 q = settle(p);
   vec4 c = rig(q);
@@ -390,6 +531,72 @@ void main() {
   float rim = rigAlpha(q - uMisreg) * (1.0 - a);
   col += uRim * rim * 0.78;
   a += rim * 0.78;
+  if (uFerroWarp > 0.001 && a > 0.001) {
+    float w = clamp(uFerroWarp, 0.0, 1.0);
+    float dir = uWarpDir < 0.0 ? -1.0 : 1.0;
+    float safeRk = max(uRk, 0.25);
+    float invRk = 1.0 / safeRk;
+
+    // Screen-space crisp hex nanites + organic ferrofluid wave
+    vec4 hx = hexCell(vPx * (0.068 * invRk));
+    float cellRnd = hash(floor(hx.zw * vec2(2.0, 1.1547005) + 0.5));
+    float hexLine = smoothstep(0.40, 0.485, hx.y);
+
+    float f0 = ferroField(vPx, uTime, dir);
+    float distort = (f0 * 0.14 + (cellRnd - 0.5) * 0.075) * smoothstep(0.0, 0.06, w);
+
+    // Bottom-to-top sweep in both directions (yUp = 0 at feet, 1 at head)
+    float yUp = 1.0 - clamp(p.y / max(uSize.y, 1.0), 0.0, 1.0);
+    float front = mix(-0.26, 1.26, dir < 0.0 ? w : (1.0 - w));
+    float sd = (dir < 0.0 ? (yUp - front) : (front - yUp)) + distort;
+
+    float keepMask = smoothstep(-0.012, 0.014, sd) * (1.0 - smoothstep(0.90, 0.985, w));
+    if (keepMask <= 0.001) {
+      col = vec3(0.0);
+      a = 0.0;
+    } else {
+      // Finite-difference liquid-metal normal + 3D body curvature (matches atelier_ferro.js)
+      float eps = 2.6 * safeRk;
+      float fx = ferroField(vPx + vec2(eps, 0.0), uTime, dir);
+      float fy = ferroField(vPx + vec2(0.0, eps), uTime, dir);
+      float bodyCurveX = clamp((vPx.x - uAxis) / max(uSize.x * 0.32, 1.0), -0.85, 0.85);
+      vec3 nrm = normalize(vec3((f0 - fx) * 3.8 + bodyCurveX * 0.55, (f0 - fy) * 3.8, 0.72));
+      vec3 viewDir = vec3(0.0, 0.0, 1.0);
+      float ndv = clamp(dot(nrm, viewDir), 0.0, 1.0);
+      vec3 refDir = reflect(-viewDir, nrm);
+
+      // Glossy obsidian-mercury reflection with studio softboxes & tight specular
+      float up = smoothstep(-0.7, 0.85, refDir.y);
+      vec3 obsidianBase = mix(vec3(0.025, 0.020, 0.042), vec3(0.14, 0.12, 0.20), up);
+      float keySpec = pow(max(dot(refDir, normalize(vec3(-0.45, 0.55, 0.70))), 0.0001), 48.0);
+      float sharpSpec = pow(max(dot(refDir, normalize(vec3(-0.42, 0.58, 0.69))), 0.0001), 180.0);
+      float stripSpec = smoothstep(0.55, 0.92, abs(refDir.x)) * (1.0 - smoothstep(0.35, 0.85, abs(refDir.y)));
+      float fresnel = 0.06 + 0.94 * pow(max(1.0 - ndv, 0.0001), 3.6);
+
+      vec3 ferroRgb = obsidianBase * (0.45 + 0.55 * fresnel);
+      ferroRgb += uRim * (fresnel * 0.82 + stripSpec * 0.55);
+      ferroRgb += uAccent * (keySpec * 0.75 + stripSpec * 0.25);
+      ferroRgb += vec3(1.0, 0.97, 1.05) * sharpSpec * 1.45;
+      float hexEtch = hexLine * smoothstep(0.01, 0.14, sd) * (1.0 - smoothstep(0.11, 0.21, sd));
+      ferroRgb += mix(uRim, uAccent, 0.55) * hexEtch * 0.95;
+      ferroRgb = 1.0 - exp(-ferroRgb * 1.35);
+
+      // Unpremultiply safely, blend outfit -> ferrofluid -> plasma meniscus, re-premultiply
+      vec3 baseRgb = col / max(a, 0.0001);
+      float metalMix = 1.0 - smoothstep(0.038, 0.155, sd);
+      metalMix = max(metalMix, smoothstep(0.68, 0.88, w) * 0.92);
+      float ed = (sd - 0.012) * 28.0;
+      float edgeBand = exp(-ed * ed);
+      float preHexGlow = hexLine * (1.0 - smoothstep(0.09, 0.22, sd)) * smoothstep(0.02, 0.09, sd);
+
+      vec3 finalRgb = mix(baseRgb, ferroRgb, clamp(metalMix, 0.0, 1.0));
+      finalRgb += mix(uRim, uAccent, 0.48) * (edgeBand * 1.15 + preHexGlow * 0.65);
+
+      float outA = a * keepMask;
+      col = finalRgb * outA;
+      a = outA;
+    }
+  }
   gl_FragColor = vec4(col, a) * uAlpha;
 }`;
 
@@ -399,9 +606,10 @@ void main() {
     "uArmL", "uArmR", "uLongL", "uLongR", "uArmEnable",
     "uSit", "uBend", "uKickL", "uKickR", "uWalkL", "uWalkR", "uKneeL", "uKneeR",
     "uSmear", "uEcho", "uGlitch", "uGlitchSeed", "uSplit", "uCollapse", "uDissolve",
+    "uFerroWarp", "uWarpDir",
     "uSparkle", "uGrade", "uSil", "uMisreg", "uRim", "uAccent", "uAlpha", "uPx",
     "uNeck", "uFace", "uShL", "uShR", "uArmDirL", "uArmDirR",
-    "uAxis", "uHipY", "uSitHip", "uKneeY", "uLegSplit", "uKneeLx", "uKneeRx", "uLegMinY", "uLegSpanX",
+    "uAxis", "uHipY", "uSitHip", "uKneeY", "uLegSplit", "uKneeLx", "uKneeRx", "uLegMinY", "uLegSpanX", "uRk", "uRig",
     "uArmLBox1", "uArmRBox1", "uArmBox2", "uArmBox3"
   ];
 
@@ -441,24 +649,30 @@ void main() {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(prog, "aPos"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const u = {}; UNIFORMS.forEach(k => u[k] = gl.getUniformLocation(prog, k));
-    return { glc, gl, u, textures: new WeakMap() };
+    return { glc, gl, u, textures: new WeakMap(), texKeys: new WeakMap() };
   }
 
   let glState = null;
 
   function ensureTexture(state, image) {
+    const key = (image.src || "") + "#" + SPRITE.version;
     let tex = state.textures.get(image);
+    const prevKey = state.texKeys.get(image);
+    const { gl } = state;
     if (!tex) {
-      const { gl } = state;
       tex = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       state.textures.set(image, tex);
+    }
+    if (prevKey !== key && image.complete && image.naturalWidth) {
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      state.texKeys.set(image, key);
     }
     return tex;
   }
@@ -685,174 +899,649 @@ void main() {
     ctx.restore();
   }
 
-  /* ---------- 12-Expression Anime Face Overlay ---------- */
+  /* ---------- Ferrofluid / Nanotech Teleport VFX (Deterministic 2D Canvas Layers) ---------- */
+  const smoothstepJS = (e0, e1, x) => {
+    const u = clamp((x - e0) / (e1 - e0), 0, 1);
+    return u * u * (3 - 2 * u);
+  };
+
+  function makeFerroRng(seed) {
+    return () => {
+      seed |= 0;
+      seed = (seed + 0x6d2b79f5) | 0;
+      let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+      return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const FERRO_VFX = (() => {
+    const R = makeFerroRng(42071);
+    const drops = Array.from({ length: 22 }, (_, i) => {
+      const yFrac = 0.08 + (i / 21) * 0.84 + (R() - 0.5) * 0.04;
+      const bodyW = yFrac < 0.24 ? 54 : yFrac < 0.52 ? 78 : yFrac < 0.82 ? 96 : 58;
+      const side = i % 2 === 0 ? -1 : 1;
+      return {
+        yFrac: clamp(yFrac, 0.06, 0.94),
+        xOff: side * (16 + R() * bodyW),
+        r: 2.6 + R() * 3.8,
+        phase: R() * TAU,
+        swirl: (0.9 + R() * 1.1) * (R() < 0.5 ? 1 : -1),
+        arcAmp: 18 + R() * 34,
+        jitter: (R() - 0.5) * 0.10,
+        gold: i % 3 === 0,
+      };
+    });
+    const hexes = Array.from({ length: 16 }, (_, i) => {
+      const yFrac = 0.09 + (i / 15) * 0.82;
+      const side = i % 2 === 0 ? 1 : -1;
+      return {
+        yFrac,
+        xOff: side * (22 + R() * 88),
+        r: 4.5 + R() * 5.2,
+        phase: R() * TAU,
+        rotSpd: (0.8 + R() * 1.4) * (R() < 0.5 ? 1 : -1),
+        jitter: (R() - 0.5) * 0.09,
+        gold: i % 2 === 0,
+      };
+    });
+    const spikes = Array.from({ length: 18 }, (_, i) => ({
+      ang: (i / 18) * TAU,
+      ph: R() * TAU,
+      freq: 5.5 + R() * 4.5,
+      amp: 0.72 + R() * 0.52,
+    }));
+    const sats = Array.from({ length: 5 }, (_, i) => ({
+      ang: (i / 5) * TAU + R() * 0.4,
+      spd: (1.5 + R() * 1.1) * (i % 2 ? -1 : 1),
+      dist: 1.52 + R() * 0.42,
+      r: 0.14 + R() * 0.09,
+      ph: R() * TAU,
+    }));
+    return { drops, hexes, spikes, sats };
+  })();
+
+  function ferroPalette(th) {
+    if (th.iv) {
+      return {
+        orbStops: ["#887aa3", "#362b4f", "#181226", "#0d0a16"],
+        poolStops: ["rgba(34,25,56,0.82)", "rgba(22,16,38,0.70)", "rgba(22,16,38,0)"],
+        dropHi: "#5a4d78", dropLo: "#120d1e",
+        spec: "rgba(255,250,242,0.96)",
+        add: false,
+      };
+    }
+    if (th.rim[0] < 0.5) {
+      return {
+        orbStops: ["#76d4eb", "#183b54", "#091a2b", "#030b14"],
+        poolStops: ["rgba(10,34,50,0.92)", "rgba(4,16,26,0.86)", "rgba(4,16,26,0)"],
+        dropHi: "#397a99", dropLo: "#05121d",
+        spec: "rgba(234,252,255,0.97)",
+        add: true,
+      };
+    }
+    return {
+      orbStops: ["#7762a3", "#251a40", "#0d0818", "#05030b"],
+      poolStops: ["rgba(24,15,42,0.92)", "rgba(10,6,18,0.88)", "rgba(10,6,18,0)"],
+      dropHi: "#4c3b73", dropLo: "#090612",
+      spec: "rgba(248,242,255,0.97)",
+      add: true,
+    };
+  }
+
+  function drawHexWire(ctx, x, y, r, rot) {
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = rot + (i / 6) * TAU;
+      const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+
+  function drawFerroWarpBack(ctx, rig, ox, oy, fitScale, t, s, th) {
+    const fw = clamp(s.ferroWarp || 0, 0, 1);
+    if (fw <= 0.001 || fw >= 0.999 || s.alpha <= 0.005) return;
+    const dir = (s.warpDir != null && s.warpDir > 0) ? 1 : -1;
+    const rk = rig.rk || 1;
+    const pal = ferroPalette(th);
+
+    const coreX = ox + (rig.pad + rig.axis) * fitScale;
+    const coreY = oy + (rig.pad + rig.hipY) * fitScale;
+    const feetY = lerp(rig.height - 18 * rk, rig.sitHip + 24 * rk, clamp(s.sit || 0, 0, 1));
+    const poolY = oy + (rig.pad + feetY) * fitScale;
+
+    const poolEnv = Math.pow(Math.sin(fw * Math.PI), 0.72);
+    const rx = (84 + 34 * poolEnv) * rk * fitScale * (0.35 + 0.65 * poolEnv);
+    const ry = rx * 0.25;
+
+    ctx.save();
+    ctx.globalAlpha = clamp(s.alpha, 0, 1);
+
+    const mg = ctx.createRadialGradient(coreX, poolY, rx * 0.1, coreX, poolY, rx * 1.55);
+    mg.addColorStop(0, `rgba(${th.glow},${(pal.add ? 0.36 : 0.22) * poolEnv})`);
+    mg.addColorStop(0.55, `rgba(${th.gold},${(pal.add ? 0.14 : 0.10) * poolEnv})`);
+    mg.addColorStop(1, `rgba(${th.glow},0)`);
+    ctx.fillStyle = mg;
+    ctx.beginPath();
+    ctx.ellipse(coreX, poolY, rx * 1.55, ry * 2.1, 0, 0, TAU);
+    ctx.fill();
+
+    const N = 28;
+    ctx.beginPath();
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * TAU;
+      const lobe = 1 + 0.075 * Math.sin(a * 7 + t * 4.2 * dir) + 0.045 * Math.cos(a * 11 - t * 6.0);
+      const px = coreX + Math.cos(a) * rx * lobe;
+      const py = poolY + Math.sin(a) * ry * lobe;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    const pg = ctx.createRadialGradient(coreX - rx * 0.18, poolY - ry * 0.22, rx * 0.05, coreX, poolY, rx * 1.08);
+    pg.addColorStop(0, pal.poolStops[0]);
+    pg.addColorStop(0.72, pal.poolStops[1]);
+    pg.addColorStop(1, pal.poolStops[2]);
+    ctx.fillStyle = pg;
+    ctx.fill();
+
+    ctx.strokeStyle = pal.spec;
+    ctx.globalAlpha = clamp(s.alpha, 0, 1) * 0.42 * poolEnv;
+    ctx.lineWidth = Math.max(1.0, 1.5 * s.dpr);
+    ctx.beginPath();
+    ctx.ellipse(coreX - rx * 0.12, poolY - ry * 0.12, rx * 0.62, ry * 0.48, -0.05, Math.PI * 1.08, Math.PI * 1.72);
+    ctx.stroke();
+
+    ctx.save();
+    if (pal.add) ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = clamp(s.alpha, 0, 1) * (0.85 * poolEnv);
+    ctx.strokeStyle = `rgba(${th.glow},0.82)`;
+    ctx.lineWidth = Math.max(1.0, 1.4 * s.dpr);
+    ctx.beginPath();
+    ctx.ellipse(coreX, poolY, rx * 1.06, ry * 1.12, 0, 0, TAU);
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(${th.gold},0.78)`;
+    ctx.lineWidth = Math.max(0.85, 1.1 * s.dpr);
+    ctx.setLineDash([5 * s.dpr, 5 * s.dpr]);
+    ctx.lineDashOffset = -t * 28 * dir * s.dpr;
+    ctx.beginPath();
+    ctx.ellipse(coreX, poolY, rx * 1.24, ry * 1.32, 0, 0, TAU);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU + t * 1.15 * dir;
+      const nx = coreX + Math.cos(a) * rx * 1.24;
+      const ny = poolY + Math.sin(a) * ry * 1.32;
+      ctx.fillStyle = `rgba(${i % 2 ? th.gold : th.glow},0.92)`;
+      ctx.beginPath();
+      ctx.arc(nx, ny, 2.0 * s.dpr, 0, TAU);
+      ctx.fill();
+    }
+
+    if (dir > 0 && fw > 0.42 && fw < 0.96) {
+      const sp = clamp((0.96 - fw) / 0.54, 0, 1);
+      const swRx = rx * (0.7 + sp * 1.45);
+      const swRy = ry * (0.7 + sp * 1.55);
+      ctx.strokeStyle = `rgba(${th.gold},${(1 - sp) * 0.72})`;
+      ctx.lineWidth = Math.max(1.0, (2.2 - sp * 1.4) * s.dpr);
+      ctx.beginPath();
+      ctx.ellipse(coreX, poolY, swRx, swRy, 0, 0, TAU);
+      ctx.stroke();
+    }
+
+    const colEnv = smoothstepJS(0.30, 0.65, fw) * (1 - smoothstepJS(0.88, 0.985, fw));
+    if (colEnv > 0.01) {
+      const colW = (34 - 16 * smoothstepJS(0.65, 0.95, fw)) * rk * fitScale;
+      const cg = ctx.createLinearGradient(coreX, poolY, coreX, coreY - 120 * rk * fitScale);
+      cg.addColorStop(0, `rgba(${th.glow},${0.28 * colEnv})`);
+      cg.addColorStop(0.55, `rgba(${th.gold},${0.20 * colEnv})`);
+      cg.addColorStop(1, `rgba(${th.glow},0)`);
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.moveTo(coreX - colW * 1.15, poolY);
+      ctx.quadraticCurveTo(coreX - colW * 0.42, coreY, coreX, coreY - 118 * rk * fitScale);
+      ctx.quadraticCurveTo(coreX + colW * 0.42, coreY, coreX + colW * 1.15, poolY);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawFerroWarpFront(ctx, rig, ox, oy, fitScale, t, s, th) {
+    const fw = clamp(s.ferroWarp || 0, 0, 1);
+    if (fw <= 0.001 || fw >= 0.999 || s.alpha <= 0.005) return;
+    const dir = (s.warpDir != null && s.warpDir > 0) ? 1 : -1;
+    const rk = rig.rk || 1;
+    const pal = ferroPalette(th);
+
+    const coreX = ox + (rig.pad + rig.axis) * fitScale;
+    const coreY = oy + (rig.pad + rig.hipY - 8 * rk * smoothstepJS(0.55, 0.92, fw)) * fitScale;
+    const baseAlpha = clamp(s.alpha, 0, 1);
+    const prog = dir < 0 ? fw : (1 - fw);
+
+    ctx.save();
+
+    for (let i = 0; i < FERRO_VFX.drops.length; i++) {
+      const d = FERRO_VFX.drops[i];
+      const yUp = 1 - d.yFrac;
+      const startP = clamp(yUp * 0.56 + d.jitter, 0.02, 0.62);
+      const u = clamp((prog - startP) / 0.36, 0, 1);
+      if (u <= 0.005 || u >= 0.995) continue;
+
+      const bodyX = coreX + d.xOff * rk * fitScale;
+      const bodyY = oy + (rig.pad + d.yFrac * rig.height) * fitScale;
+      const k = dir < 0 ? (u * u * (3 - 2 * u)) : Math.pow(1 - u, 2.2);
+      const spiralEnv = Math.sin(u * Math.PI);
+      const spiralAng = d.phase + u * 4.2 * d.swirl + t * 2.2 * dir;
+      const sx = lerp(bodyX, coreX, k) + Math.cos(spiralAng) * d.arcAmp * rk * fitScale * spiralEnv * 0.45;
+      const sy = lerp(bodyY, coreY, k) + Math.sin(spiralAng) * d.arcAmp * rk * fitScale * spiralEnv * 0.25;
+
+      const rad = d.r * rk * fitScale * (0.45 + 0.72 * spiralEnv) * (1 - 0.35 * k);
+      if (rad < 0.6) continue;
+
+      const vx = (dir < 0 ? (coreX - bodyX) : (bodyX - coreX));
+      const vy = (dir < 0 ? (coreY - bodyY) : (bodyY - coreY));
+      const ang = Math.atan2(vy, vx);
+
+      ctx.save();
+      ctx.globalAlpha = baseAlpha * Math.min(1, spiralEnv * 1.65);
+      ctx.translate(sx, sy);
+      ctx.rotate(ang);
+      ctx.scale(1 + 0.42 * spiralEnv, 1 - 0.16 * spiralEnv);
+
+      const dg = ctx.createRadialGradient(-rad * 0.32, -rad * 0.32, rad * 0.1, 0, 0, rad);
+      dg.addColorStop(0, pal.dropHi);
+      dg.addColorStop(0.55, pal.dropLo);
+      dg.addColorStop(1, "#030208");
+      ctx.fillStyle = dg;
+      ctx.beginPath();
+      ctx.arc(0, 0, rad, 0, TAU);
+      ctx.fill();
+
+      ctx.strokeStyle = `rgba(${d.gold ? th.gold : th.glow},0.88)`;
+      ctx.lineWidth = Math.max(0.75, 0.95 * s.dpr);
+      ctx.stroke();
+
+      ctx.fillStyle = pal.spec;
+      ctx.beginPath();
+      ctx.arc(-rad * 0.30, -rad * 0.30, Math.max(0.7, rad * 0.26), 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.save();
+    if (pal.add) ctx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < FERRO_VFX.hexes.length; i++) {
+      const h = FERRO_VFX.hexes[i];
+      const yUp = 1 - h.yFrac;
+      const startP = clamp(yUp * 0.58 + h.jitter, 0.01, 0.64);
+      const u = clamp((prog - startP) / 0.32, 0, 1);
+      if (u <= 0.01 || u >= 0.99) continue;
+
+      const bodyX = coreX + h.xOff * rk * fitScale;
+      const bodyY = oy + (rig.pad + h.yFrac * rig.height) * fitScale;
+      const k = dir < 0 ? (u * u * 0.78) : ((1 - u) * (1 - u) * 0.78);
+      const env = Math.sin(u * Math.PI);
+      const hx = lerp(bodyX, coreX, k) + Math.sin(t * 3.4 + h.phase) * 10 * rk * fitScale * env;
+      const hy = lerp(bodyY, coreY, k) - (dir < 0 ? u : (1 - u)) * 18 * rk * fitScale;
+      const hr = h.r * rk * fitScale * (0.55 + 0.65 * env);
+
+      ctx.globalAlpha = baseAlpha * env * 0.88;
+      drawHexWire(ctx, hx, hy, hr, h.phase + t * h.rotSpd);
+      ctx.fillStyle = `rgba(${h.gold ? th.gold : th.glow},0.14)`;
+      ctx.fill();
+      ctx.strokeStyle = `rgba(${h.gold ? th.gold : th.glow},0.92)`;
+      ctx.lineWidth = Math.max(0.8, 1.05 * s.dpr);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    const coreEnv = smoothstepJS(0.42, 0.72, fw) * (1 - smoothstepJS(0.84, 0.975, fw));
+    if (coreEnv > 0.005) {
+      const baseR = (10 + 30 * coreEnv) * rk * fitScale;
+      const rot = t * 1.15 * dir;
+
+      ctx.save();
+      if (pal.add) ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = baseAlpha * coreEnv * 0.85;
+      const hg = ctx.createRadialGradient(coreX, coreY, baseR * 0.35, coreX, coreY, baseR * 2.55);
+      hg.addColorStop(0, `rgba(${th.glow},${pal.add ? 0.55 : 0.34})`);
+      hg.addColorStop(0.48, `rgba(${th.gold},${pal.add ? 0.22 : 0.14})`);
+      hg.addColorStop(1, `rgba(${th.glow},0)`);
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(coreX, coreY, baseR * 2.55, 0, TAU);
+      ctx.fill();
+
+      if (dir > 0 && fw > 0.54 && fw < 0.94) {
+        const bp = clamp((0.94 - fw) / 0.40, 0, 1);
+        ctx.strokeStyle = `rgba(${th.gold},${(1 - bp) * 0.85})`;
+        ctx.lineWidth = Math.max(1.0, (2.4 - bp * 1.6) * s.dpr);
+        ctx.beginPath();
+        ctx.arc(coreX, coreY, baseR * (1.05 + bp * 2.2), 0, TAU);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalAlpha = baseAlpha * coreEnv;
+      for (let i = 0; i < FERRO_VFX.sats.length; i++) {
+        const st = FERRO_VFX.sats[i];
+        const a = st.ang + t * st.spd * dir;
+        const dist = baseR * (st.dist + 0.18 * Math.sin(t * 3.8 + st.ph));
+        const sx = coreX + Math.cos(a) * dist;
+        const sy = coreY + Math.sin(a) * dist;
+        const sr = Math.max(1.6, baseR * st.r);
+
+        if (dist < baseR * 1.82) {
+          const mx = (coreX + sx) * 0.5, my = (coreY + sy) * 0.5;
+          const nx = -Math.sin(a), ny = Math.cos(a);
+          const w0 = sr * 0.72, wMid = sr * 0.22;
+          ctx.fillStyle = pal.dropLo;
+          ctx.beginPath();
+          ctx.moveTo(coreX + Math.cos(a) * baseR * 0.78 + nx * w0, coreY + Math.sin(a) * baseR * 0.78 + ny * w0);
+          ctx.quadraticCurveTo(mx + nx * wMid, my + ny * wMid, sx + nx * sr * 0.55, sy + ny * sr * 0.55);
+          ctx.lineTo(sx - nx * sr * 0.55, sy - ny * sr * 0.55);
+          ctx.quadraticCurveTo(mx - nx * wMid, my - ny * wMid, coreX + Math.cos(a) * baseR * 0.78 - nx * w0, coreY + Math.sin(a) * baseR * 0.78 - ny * w0);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        const sg = ctx.createRadialGradient(sx - sr * 0.3, sy - sr * 0.3, sr * 0.1, sx, sy, sr);
+        sg.addColorStop(0, pal.dropHi);
+        sg.addColorStop(0.6, pal.dropLo);
+        sg.addColorStop(1, "#030208");
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = pal.spec;
+        ctx.beginPath();
+        ctx.arc(sx - sr * 0.28, sy - sr * 0.28, Math.max(0.7, sr * 0.28), 0, TAU);
+        ctx.fill();
+      }
+
+      const spk = FERRO_VFX.spikes;
+      const nSpk = spk.length;
+      const pts = [];
+      for (let i = 0; i < nSpk; i++) {
+        const aTip = spk[i].ang + rot;
+        const aVal = aTip + (TAU / nSpk) * 0.5;
+        const osc = 0.5 + 0.5 * Math.sin(t * spk[i].freq + spk[i].ph);
+        const rTip = baseR * (1.14 + (0.24 + 0.26 * osc) * spk[i].amp * (0.55 + 0.45 * coreEnv));
+        const rVal = baseR * (0.83 + 0.05 * Math.cos(t * 3.2 + spk[i].ph));
+        pts.push([coreX + Math.cos(aTip) * rTip, coreY + Math.sin(aTip) * rTip]);
+        pts.push([coreX + Math.cos(aVal) * rVal, coreY + Math.sin(aVal) * rVal]);
+      }
+
+      ctx.beginPath();
+      const total = pts.length;
+      const last = pts[total - 1], first = pts[0];
+      ctx.moveTo((last[0] + first[0]) * 0.5, (last[1] + first[1]) * 0.5);
+      for (let i = 0; i < total; i++) {
+        const curP = pts[i], nxtP = pts[(i + 1) % total];
+        ctx.quadraticCurveTo(curP[0], curP[1], (curP[0] + nxtP[0]) * 0.5, (curP[1] + nxtP[1]) * 0.5);
+      }
+      ctx.closePath();
+
+      ctx.shadowColor = `rgba(${th.glow},0.78)`;
+      ctx.shadowBlur = 14 * s.dpr * coreEnv;
+      const og = ctx.createRadialGradient(coreX - baseR * 0.34, coreY - baseR * 0.36, baseR * 0.08, coreX, coreY, baseR * 1.48);
+      og.addColorStop(0.0, pal.orbStops[0]);
+      og.addColorStop(0.32, pal.orbStops[1]);
+      og.addColorStop(0.72, pal.orbStops[2]);
+      og.addColorStop(1.0, pal.orbStops[3]);
+      ctx.fillStyle = og;
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = `rgba(${th.glow},${0.88 * coreEnv})`;
+      ctx.lineWidth = Math.max(1.0, 1.35 * s.dpr);
+      ctx.stroke();
+
+      const ig = ctx.createRadialGradient(coreX, coreY, 0, coreX, coreY, baseR * 0.65);
+      ig.addColorStop(0, `rgba(${th.gold},${0.32 * coreEnv})`);
+      ig.addColorStop(0.55, `rgba(${th.glow},${0.18 * coreEnv})`);
+      ig.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = ig;
+      ctx.beginPath();
+      ctx.arc(coreX, coreY, baseR * 0.65, 0, TAU);
+      ctx.fill();
+
+      ctx.fillStyle = pal.spec;
+      ctx.globalAlpha = baseAlpha * coreEnv * 0.92;
+      ctx.beginPath();
+      ctx.ellipse(coreX - baseR * 0.34, coreY - baseR * 0.36, baseR * 0.23, baseR * 0.11, -0.58, 0, TAU);
+      ctx.fill();
+
+      ctx.strokeStyle = `rgba(${th.gold},${0.68 * coreEnv})`;
+      ctx.lineWidth = Math.max(1.0, 1.5 * s.dpr);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(coreX, coreY, baseR * 0.72, -0.35, 0.45);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (fw > 0.86 && fw < 0.998) {
+      const sp = Math.sin(clamp((fw - 0.86) / 0.138, 0, 1) * Math.PI);
+      const sr = (6 + 22 * sp) * rk * fitScale;
+      ctx.save();
+      if (pal.add) ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = baseAlpha * sp;
+      const sg = ctx.createRadialGradient(coreX, coreY, 0, coreX, coreY, sr * 1.9);
+      sg.addColorStop(0, pal.spec);
+      sg.addColorStop(0.35, `rgba(${th.gold},0.85)`);
+      sg.addColorStop(0.7, `rgba(${th.glow},0.35)`);
+      sg.addColorStop(1, `rgba(${th.glow},0)`);
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(coreX, coreY, sr * 1.9, 0, TAU);
+      ctx.fill();
+      drawStarburst(ctx, coreX, coreY, sr * 0.95, pal.spec);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  /* ---------- 12-Expression Anime Face Overlay + Presence Moods & Visemes ---------- */
   function drawFaceOverlay(ctx, s, th, F, t) {
-    const expr = s.expr || "calm";
+    const mood = s.sleepy && s.mode === "rest" ? "sleepy" : (s.mood || "calm");
+    const expr = (s.expr && s.expr !== "calm") ? s.expr : (mood === "excited" ? "delighted" : mood);
     const skin = F.skin || "#fce0cd";
+    const K = F.eyeK || 1;
     const bl = clamp(s.blink, 0, 1);
 
     // 1. Dynamic rosy cheek blush + shy hatching lines
     const baseBlush =
       expr === "shy" ? 0.95 :
-      expr === "delighted" ? 0.72 :
-      expr === "happy" || expr === "care" ? 0.56 :
+      expr === "delighted" || mood === "excited" ? 0.72 :
+      expr === "happy" || expr === "care" || mood === "happy" ? 0.56 :
       expr === "pout" ? 0.62 :
       expr === "tease" || expr === "smug" ? 0.36 : 0;
     const blush = Math.max(s.blush || 0, baseBlush);
     if (blush > 0.04) {
       for (const [cx, cy] of [F.cheekL, F.cheekR]) {
-        const rg = ctx.createRadialGradient(cx, cy, 1, cx, cy, 11.5);
+        const rg = ctx.createRadialGradient(cx, cy, 1, cx, cy, 11.5 * K);
         rg.addColorStop(0, `rgba(238,118,148,${0.46 * blush})`);
         rg.addColorStop(1, "rgba(238,118,148,0)");
         ctx.fillStyle = rg;
-        ctx.beginPath(); ctx.ellipse(cx, cy, 11.5, 6.4, 0, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx, cy, 11.5 * K, 6.4 * K, 0, 0, TAU); ctx.fill();
         if (expr === "shy" || blush > 0.78) {
           ctx.strokeStyle = `rgba(225,96,128,${0.45 * blush})`;
-          ctx.lineWidth = 0.85; ctx.lineCap = "round";
+          ctx.lineWidth = 0.85 * K; ctx.lineCap = "round";
           ctx.beginPath();
           for (let k = -1; k <= 1; k++) {
-            ctx.moveTo(cx + k * 3.4 - 1.0, cy + 1.8);
-            ctx.lineTo(cx + k * 3.4 + 1.1, cy - 1.6);
+            ctx.moveTo(cx + (k * 3.4 - 1.0) * K, cy + 1.8 * K);
+            ctx.lineTo(cx + (k * 3.4 + 1.1) * K, cy - 1.6 * K);
           }
           ctx.stroke();
         }
       }
     }
 
-    // 2. Expressive eyes (12 emotions + smooth eyelid closure + micro-saccades + starlight catchlights)
+    // 2. Expressive eyes (12 emotions + presence sad/thinking/sleepy + smooth eyelid closure + micro-saccades + starlight catchlights)
     if (expr === "happy" || expr === "care") {
       for (const [ex, ey] of [F.eyeL, F.eyeR]) {
         ctx.fillStyle = skin;
-        ctx.beginPath(); ctx.ellipse(ex, ey, 10.6, 6.2, 0, 0, TAU); ctx.fill();
-        ctx.strokeStyle = "#181224"; ctx.lineWidth = 2.0; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.ellipse(ex, ey, 10.6 * K, 6.2 * K, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = "#181224"; ctx.lineWidth = 2.0 * K; ctx.lineCap = "round";
         ctx.beginPath();
         if (expr === "care") {
-          ctx.moveTo(ex - 8.2, ey + 1.4);
-          ctx.quadraticCurveTo(ex, ey - 4.0, ex + 8.2, ey + 1.4);
+          ctx.moveTo(ex - 8.2 * K, ey + 1.4 * K);
+          ctx.quadraticCurveTo(ex, ey - 4.0 * K, ex + 8.2 * K, ey + 1.4 * K);
         } else {
-          ctx.moveTo(ex - 8.6, ey + 2.2);
-          ctx.quadraticCurveTo(ex, ey - 5.2, ex + 8.6, ey + 2.2);
+          ctx.moveTo(ex - 8.6 * K, ey + 2.2 * K);
+          ctx.quadraticCurveTo(ex, ey - 5.2 * K, ex + 8.6 * K, ey + 2.2 * K);
         }
         ctx.stroke();
       }
     } else if (expr === "smug" || expr === "tease") {
       for (const [ex, ey, side] of [[F.eyeL[0], F.eyeL[1], -1], [F.eyeR[0], F.eyeR[1], 1]]) {
         if (expr === "tease" && side < 0) {
-          // Open playful left eye with twinkling glint
-          const gx = clamp(s.lookX, -1, 1) * 1.4, gy = clamp(s.lookY, -1, 1) * 0.9;
+          const gx = clamp(s.lookX, -1, 1) * 1.4 * K, gy = clamp(s.lookY, -1, 1) * 0.9 * K;
           ctx.fillStyle = "rgba(255,254,248,0.85)";
-          ctx.beginPath(); ctx.arc(ex - 2.2 + gx, ey - 1.8 + gy, 1.45, 0, TAU); ctx.fill();
+          ctx.beginPath(); ctx.arc(ex - 2.2 * K + gx, ey - 1.8 * K + gy, 1.45 * K, 0, TAU); ctx.fill();
           continue;
         }
         if (expr === "smug") {
-          // Half-lidded confident upper lid
           ctx.fillStyle = skin;
-          ctx.beginPath(); ctx.ellipse(ex, ey - 2.6, 10.4, 3.6, 0, 0, TAU); ctx.fill();
-          ctx.strokeStyle = "#181224"; ctx.lineWidth = 1.9; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.ellipse(ex, ey - 2.6 * K, 10.4 * K, 3.6 * K, 0, 0, TAU); ctx.fill();
+          ctx.strokeStyle = "#181224"; ctx.lineWidth = 1.9 * K; ctx.lineCap = "round";
           ctx.beginPath();
-          ctx.moveTo(ex - 8.4, ey - 1.2);
-          ctx.quadraticCurveTo(ex, ey - 0.2, ex + 8.4, ey - 1.8);
+          ctx.moveTo(ex - 8.4 * K, ey - 1.2 * K);
+          ctx.quadraticCurveTo(ex, ey - 0.2 * K, ex + 8.4 * K, ey - 1.8 * K);
           ctx.stroke();
         } else {
-          // Playful right-eye wink!
           ctx.fillStyle = skin;
-          ctx.beginPath(); ctx.ellipse(ex, ey, 10.4, 6.0, 0, 0, TAU); ctx.fill();
-          ctx.strokeStyle = "#181224"; ctx.lineWidth = 1.95; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.ellipse(ex, ey, 10.4 * K, 6.0 * K, 0, 0, TAU); ctx.fill();
+          ctx.strokeStyle = "#181224"; ctx.lineWidth = 1.95 * K; ctx.lineCap = "round";
           ctx.beginPath();
-          ctx.moveTo(ex - 8.0, ey + 1.6); ctx.quadraticCurveTo(ex, ey - 3.6, ex + 8.0, ey + 1.6);
+          ctx.moveTo(ex - 8.0 * K, ey + 1.6 * K); ctx.quadraticCurveTo(ex, ey - 3.6 * K, ex + 8.0 * K, ey + 1.6 * K);
           ctx.stroke();
         }
+      }
+    } else if (expr === "sad" && bl <= 0.14) {
+      for (const [ex, ey, side] of [[F.eyeL[0], F.eyeL[1], -1], [F.eyeR[0], F.eyeR[1], 1]]) {
+        const h = 5.5 * 0.38 * K;
+        ctx.save(); ctx.translate(ex, ey); ctx.rotate(-side * 0.22);
+        ctx.fillStyle = skin;
+        ctx.beginPath(); ctx.ellipse(0, -h * 0.9, 10.5 * K, h * 1.1, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = "#181224"; ctx.lineWidth = 1.7 * K; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(-8.5 * K, h * 0.1); ctx.quadraticCurveTo(0, h * 0.35, 8.5 * K, h * 0.1); ctx.stroke();
+        ctx.restore();
       }
     } else if (expr === "sleepy" || bl > 0.14) {
       const amt = expr === "sleepy" ? Math.max(bl, 0.72) : bl;
       for (const [ex, ey] of [F.eyeL, F.eyeR]) {
         ctx.fillStyle = skin;
-        ctx.beginPath(); ctx.ellipse(ex, ey - (1 - amt) * 1.5, 10.6, 5.6 * amt, 0, 0, TAU); ctx.fill();
-        ctx.strokeStyle = "#181224"; ctx.lineWidth = 1.9; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.ellipse(ex, ey - (1 - amt) * 1.5 * K, 10.6 * K, 5.6 * amt * K, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = "#181224"; ctx.lineWidth = 1.9 * K; ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.moveTo(ex - 8.5, ey - 0.3);
-        ctx.quadraticCurveTo(ex, ey + 3.0 * amt, ex + 8.5, ey - 0.3);
+        ctx.moveTo(ex - 8.5 * K, ey - 0.3 * K);
+        ctx.quadraticCurveTo(ex, ey + 3.0 * amt * K, ex + 8.5 * K, ey - 0.3 * K);
         ctx.stroke();
       }
     } else {
       // Awake eyes: smooth cursor + micro-saccade iris highlights & starlight sparkle!
-      const gx = clamp(s.lookX, -1, 1) * 1.7 + (expr === "shy" ? 2.1 : 0);
-      const gy = clamp(s.lookY, -1, 1) * 1.1;
+      const gx = clamp(s.lookX, -1, 1) * 1.7 * K + (expr === "shy" ? 2.1 * K : 0);
+      const gy = clamp(s.lookY, -1, 1) * 1.1 * K;
       const tw = 0.85 + 0.15 * Math.sin(t * 5.0);
-      for (const [ex, ey] of [F.eyeL, F.eyeR]) {
-        if (expr === "focused" || expr === "pout") {
+      for (const [ex, ey, side] of [[F.eyeL[0], F.eyeL[1], -1], [F.eyeR[0], F.eyeR[1], 1]]) {
+        if (expr === "focused" || expr === "pout" || (expr === "thinking" && side > 0)) {
           ctx.fillStyle = skin;
-          ctx.beginPath(); ctx.ellipse(ex, ey - 3.6, 9.8, 2.3, 0, 0, TAU); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(ex, ey - 3.6 * K, 9.8 * K, 2.3 * K, 0, 0, TAU); ctx.fill();
         }
         ctx.fillStyle = "rgba(255,254,248,0.82)";
-        ctx.beginPath(); ctx.arc(ex - 2.3 + gx, ey - 1.9 + gy, 1.45 * tw, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(ex - 2.3 * K + gx, ey - 1.9 * K + gy, 1.45 * tw * K, 0, TAU); ctx.fill();
         ctx.fillStyle = "rgba(255,254,248,0.55)";
-        ctx.beginPath(); ctx.arc(ex + 2.0 + gx * 0.7, ey + 1.4 + gy * 0.6, 0.85, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(ex + 2.0 * K + gx * 0.7, ey + 1.4 * K + gy * 0.6, 0.85 * K, 0, TAU); ctx.fill();
         if (expr === "delighted") {
-          drawStarburst(ctx, ex + gx * 0.5, ey + gy * 0.4, 3.0 * tw, "rgba(255,244,196,0.92)");
+          drawStarburst(ctx, ex + gx * 0.5, ey + gy * 0.4, 3.0 * tw * K, "rgba(255,244,196,0.92)");
         }
       }
     }
 
     // 3. Expressive eyebrow accents
     if (expr === "curious" || expr === "smug" || expr === "alert" || expr === "pout" || expr === "shy" || expr === "focused") {
-      ctx.strokeStyle = "#221832"; ctx.lineWidth = 1.35; ctx.lineCap = "round";
+      ctx.strokeStyle = "#221832"; ctx.lineWidth = 1.35 * K; ctx.lineCap = "round";
       ctx.beginPath();
       if (expr === "pout" || expr === "focused") {
-        // Soft furrowed inner-dip brows
-        ctx.moveTo(F.browL[0] - 5.5, F.browL[1] - 0.8); ctx.lineTo(F.browL[0] + 5.5, F.browL[1] + 1.4);
-        ctx.moveTo(F.browR[0] - 5.5, F.browR[1] + 1.4); ctx.lineTo(F.browR[0] + 5.5, F.browR[1] - 0.8);
+        ctx.moveTo(F.browL[0] - 5.5 * K, F.browL[1] - 0.8 * K); ctx.lineTo(F.browL[0] + 5.5 * K, F.browL[1] + 1.4 * K);
+        ctx.moveTo(F.browR[0] - 5.5 * K, F.browR[1] + 1.4 * K); ctx.lineTo(F.browR[0] + 5.5 * K, F.browR[1] - 0.8 * K);
       } else if (expr === "shy") {
-        // Worried/bashful upturned inner brows
-        ctx.moveTo(F.browL[0] - 5.5, F.browL[1] + 1.4); ctx.quadraticCurveTo(F.browL[0], F.browL[1] - 0.4, F.browL[0] + 5.5, F.browL[1] - 1.6);
-        ctx.moveTo(F.browR[0] - 5.5, F.browR[1] - 1.6); ctx.quadraticCurveTo(F.browR[0], F.browR[1] - 0.4, F.browR[0] + 5.5, F.browR[1] + 1.4);
+        ctx.moveTo(F.browL[0] - 5.5 * K, F.browL[1] + 1.4 * K); ctx.quadraticCurveTo(F.browL[0], F.browL[1] - 0.4 * K, F.browL[0] + 5.5 * K, F.browL[1] - 1.6 * K);
+        ctx.moveTo(F.browR[0] - 5.5 * K, F.browR[1] - 1.6 * K); ctx.quadraticCurveTo(F.browR[0], F.browR[1] - 0.4 * K, F.browR[0] + 5.5 * K, F.browR[1] + 1.4 * K);
       } else {
-        const lift = expr === "alert" ? -2.8 : -2.0;
-        ctx.moveTo(F.browL[0] - 5.8, F.browL[1] + lift); ctx.quadraticCurveTo(F.browL[0], F.browL[1] + lift - 1.6, F.browL[0] + 5.8, F.browL[1] + lift * 0.4);
+        const lift = (expr === "alert" ? -2.8 : -2.0) * K;
+        ctx.moveTo(F.browL[0] - 5.8 * K, F.browL[1] + lift); ctx.quadraticCurveTo(F.browL[0], F.browL[1] + lift - 1.6 * K, F.browL[0] + 5.8 * K, F.browL[1] + lift * 0.4);
         if (expr === "alert") {
-          ctx.moveTo(F.browR[0] - 5.8, F.browR[1] + lift * 0.4); ctx.quadraticCurveTo(F.browR[0], F.browR[1] + lift - 1.6, F.browR[0] + 5.8, F.browR[1] + lift);
+          ctx.moveTo(F.browR[0] - 5.8 * K, F.browR[1] + lift * 0.4); ctx.quadraticCurveTo(F.browR[0], F.browR[1] + lift - 1.6 * K, F.browR[0] + 5.8 * K, F.browR[1] + lift);
         }
       }
       ctx.stroke();
     }
 
-    // 4. Vowel-shaped lip-sync mouth & nuanced closed expressions
-    const mo = clamp(s.mouthOpen, 0, 1);
+    // 4. Viseme & vowel-shaped lip-sync mouth + nuanced closed expressions
+    const v = s.viseme;
+    const mo = clamp(v ? Math.max(v.open, s.mouthOpen * 0.35) : s.mouthOpen, 0, 1);
     const vowel = clamp(s.vowelWide || 0, -1, 1); // -1 = round O/U, +1 = wide E/I
     const [mx, my] = F.mouth;
     if (mo > 0.07) {
-      const exprW = (expr === "happy" || expr === "care" || expr === "delighted") ? 1.2 : (expr === "alert" || expr === "sleepy" ? -1.1 : 0.3);
-      const mw = clamp(2.8 + (1 - mo * 0.25) * 1.4 + vowel * 1.3 + exprW, 1.9, 6.2);
-      const mh = clamp(0.95 + mo * 3.2 - vowel * 0.45, 0.9, 4.4);
+      let mw, mh;
+      if (v) {
+        const wide = v.wide || 0, round = v.round || 0;
+        mw = (3.2 + (1 - mo * 0.35) * 1.6) * (1 + wide * 0.55 - round * 0.38) * K;
+        mh = (1.0 + mo * 3.1) * (1 + round * 0.25 - wide * 0.3) * K;
+      } else {
+        const exprW = (expr === "happy" || expr === "care" || expr === "delighted") ? 1.2 : (expr === "alert" || expr === "sleepy" ? -1.1 : 0.3);
+        mw = clamp(2.8 + (1 - mo * 0.25) * 1.4 + vowel * 1.3 + exprW, 1.9, 6.2) * K;
+        mh = clamp(0.95 + mo * 3.2 - vowel * 0.45, 0.9, 4.4) * K;
+      }
       ctx.fillStyle = skin;
-      ctx.beginPath(); ctx.ellipse(mx, my, 6.6, 3.2, 0, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(mx, my, 6.6 * K, 3.2 * K, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = "#481c2f";
       ctx.beginPath(); ctx.ellipse(mx, my + 0.3, mw, mh, 0, 0, TAU); ctx.fill();
-      if (mh > 2.0) {
+      if (mh > 2.0 * K) {
         ctx.fillStyle = "#e08fa6";
         ctx.beginPath(); ctx.ellipse(mx, my + mh * 0.44, mw * 0.62, mh * 0.38, 0, 0, TAU); ctx.fill();
         ctx.fillStyle = "#fdf7f2";
         ctx.fillRect(mx - mw * 0.56, my - mh * 0.58, mw * 1.12, 0.95);
+      } else if (v && v.shape === "S") {
+        ctx.fillStyle = "#fdf7f2";
+        ctx.fillRect(mx - mw * 0.6, my - 0.4, mw * 1.2, 1.2);
       }
-      ctx.strokeStyle = "#22162e"; ctx.lineWidth = 1.0;
+      ctx.strokeStyle = "#22162e"; ctx.lineWidth = 1.0 * K;
       ctx.beginPath(); ctx.ellipse(mx, my + 0.3, mw, mh, 0, 0, TAU); ctx.stroke();
-    } else if (expr === "smug" || expr === "tease" || expr === "happy" || expr === "delighted" || expr === "pout" || expr === "shy" || expr === "curious") {
+    } else if (expr === "sleepy" && s.sleepy && s.mode === "rest") {
+      const yawn = Math.max(0, Math.sin(t * 0.21) - 0.92) / 0.08;
+      if (yawn > 0.05) {
+        ctx.fillStyle = skin; ctx.beginPath(); ctx.ellipse(mx, my, 6.2 * K, 3.0 * K, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = "#3c1728"; ctx.beginPath(); ctx.ellipse(mx, my + 0.5, 2.6 * K, (1 + yawn * 3.4) * K, 0, 0, TAU); ctx.fill();
+      }
+    } else if (expr === "smug" || expr === "tease" || expr === "happy" || expr === "delighted" || expr === "pout" || expr === "shy" || expr === "curious" || expr === "sad" || expr === "thinking") {
       ctx.fillStyle = skin;
-      ctx.beginPath(); ctx.ellipse(mx, my, 6.0, 2.5, 0, 0, TAU); ctx.fill();
-      ctx.strokeStyle = "#22162e"; ctx.lineWidth = 1.2; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.ellipse(mx, my, 6.0 * K, 2.5 * K, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "#22162e"; ctx.lineWidth = 1.2 * K; ctx.lineCap = "round";
       ctx.beginPath();
       if (expr === "smug" || expr === "tease") {
-        ctx.moveTo(mx - 4.0, my + 0.5); ctx.quadraticCurveTo(mx + 0.5, my + 1.5, mx + 5.0, my - 1.3);
+        ctx.moveTo(mx - 4.0 * K, my + 0.5 * K); ctx.quadraticCurveTo(mx + 0.5 * K, my + 1.5 * K, mx + 5.0 * K, my - 1.3 * K);
       } else if (expr === "pout") {
-        // Adorable tiny cat/pout curve
-        ctx.moveTo(mx - 3.6, my + 0.6); ctx.quadraticCurveTo(mx - 1.4, my - 1.2, mx, my + 0.4);
-        ctx.quadraticCurveTo(mx + 1.4, my - 1.2, mx + 3.6, my + 0.6);
+        ctx.moveTo(mx - 3.6 * K, my + 0.6 * K); ctx.quadraticCurveTo(mx - 1.4 * K, my - 1.2 * K, mx, my + 0.4 * K);
+        ctx.quadraticCurveTo(mx + 1.4 * K, my - 1.2 * K, mx + 3.6 * K, my + 0.6 * K);
       } else if (expr === "shy") {
-        ctx.moveTo(mx - 3.2, my + 0.4); ctx.quadraticCurveTo(mx, my - 0.8, mx + 3.2, my + 0.4);
+        ctx.moveTo(mx - 3.2 * K, my + 0.4 * K); ctx.quadraticCurveTo(mx, my - 0.8 * K, mx + 3.2 * K, my + 0.4 * K);
+      } else if (expr === "sad") {
+        ctx.moveTo(mx - 3.6 * K, my + 1.4 * K); ctx.quadraticCurveTo(mx, my - 1.6 * K, mx + 3.6 * K, my + 1.4 * K);
+      } else if (expr === "thinking") {
+        ctx.moveTo(mx - 2.6 * K, my + 0.8 * K); ctx.lineTo(mx + 3.2 * K, my - 0.6 * K);
       } else if (expr === "curious") {
-        ctx.arc(mx, my + 0.2, 1.6, 0, TAU);
+        ctx.arc(mx, my + 0.2, 1.6 * K, 0, TAU);
       } else {
-        ctx.moveTo(mx - 4.8, my - 0.7); ctx.quadraticCurveTo(mx, my + 2.3, mx + 4.8, my - 0.7);
+        ctx.moveTo(mx - 4.8 * K, my - 0.7 * K); ctx.quadraticCurveTo(mx, my + 2.3 * K, mx + 4.8 * K, my - 0.7 * K);
       }
       ctx.stroke();
     }
@@ -862,16 +1551,16 @@ void main() {
       ctx.save();
       ctx.globalAlpha = clamp(s.emotePop, 0, 1);
       if (expr === "care") {
-        drawWaterDrop(ctx, 37, -56, 3.6, `rgb(${th.sage})`);
-        drawStarburst(ctx, 45, -45, 3.0, `rgb(${th.gold})`);
+        drawWaterDrop(ctx, 37 * K, -56 * K, 3.6 * K, `rgb(${th.sage})`);
+        drawStarburst(ctx, 45 * K, -45 * K, 3.0 * K, `rgb(${th.gold})`);
       } else if (expr === "alert") {
-        drawStarburst(ctx, 37, -58, 5.4, `rgb(${th.gold})`);
+        drawStarburst(ctx, 37 * K, -58 * K, 5.4 * K, `rgb(${th.gold})`);
       } else if (expr === "shy" || expr === "delighted") {
-        drawTinyHeart(ctx, -33, -57, 4.6, `rgb(${th.rose})`);
-        drawStarburst(ctx, 37, -52, 3.8, `rgb(${th.gold})`);
+        drawTinyHeart(ctx, -33 * K, -57 * K, 4.6 * K, `rgb(${th.rose})`);
+        drawStarburst(ctx, 37 * K, -52 * K, 3.8 * K, `rgb(${th.gold})`);
       } else if (expr === "happy") {
-        drawStarburst(ctx, -33, -57, 4.2, `rgb(${th.gold})`);
-        drawStarburst(ctx, 37, -49, 3.4, `rgb(${th.rose})`);
+        drawStarburst(ctx, -33 * K, -57 * K, 4.2 * K, `rgb(${th.gold})`);
+        drawStarburst(ctx, 37 * K, -49 * K, 3.4 * K, `rgb(${th.rose})`);
       }
       ctx.restore();
     }
@@ -887,10 +1576,13 @@ void main() {
       sit: 0, bend: 0, kickL: 0, kickR: 0, walkL: 0, walkR: 0, kneeL: 0, kneeR: 0,
       bob: 0, sx: 1, sy: 1, tilt: 0,
       smear: [0, 0], echo: [0, 0], glitch: 0, glitchSeed: 1, split: 0, collapse: 0, dissolve: 0,
-      sparkle: 1.0, grade: 0.72, boil: 0.42, misreg: [2.0, 1.0], alpha: 1.0, dpr: 2, bands: []
+      sparkle: 1.0, grade: 0.72, boil: 0.42, misreg: [2.0, 1.0], alpha: 1.0, dpr: 2, bands: [],
+      mood: "calm", viseme: null, sleepy: false,
+      ferroWarp: 0, warpDir: -1, warpPhase: "idle", warpSeed: 1
     }, state || {});
 
-    const rig = getOutfit(s.outfit);
+    const rig = SPRITE.id ? rigFromSprite(SPRITE) : getOutfit(s.outfit);
+    const rk = rig.rk || 1;
     const th = THEMES[s.theme] || THEMES.plum;
     const pw = Math.round(W * s.dpr), ph = Math.round(H * s.dpr);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, pw, ph);
@@ -898,54 +1590,59 @@ void main() {
     const viewW = rig.width + rig.pad * 2, viewH = rig.height + rig.pad * 2;
     const fitScale = Math.min(pw / viewW, ph / viewH) * 0.96;
     const drawW = viewW * fitScale, drawH = viewH * fitScale;
-    const ox = (pw - drawW) * 0.5, oy = (ph - drawH) * 0.5 + s.bob * fitScale;
+    const ox = (pw - drawW) * 0.5, oy = (ph - drawH) * 0.5 + s.bob * rk * fitScale;
+    const fw = clamp(s.ferroWarp || 0, 0, 1);
+    const wd = (s.warpDir != null && s.warpDir > 0) ? 1 : -1;
+    const warpVis = 1 - clamp(fw * 1.8, 0, 1);
 
     // 1. Subtle holographic ATELIER astrolabe wheel behind upper shoulders
     const auraX = pw * 0.5, auraY = oy + (rig.pad + rig.neck[1]) * fitScale;
-    const auraR = 135 * fitScale * (1 + s.energy * 0.14);
+    const auraR = 135 * rk * fitScale * (1 + s.energy * 0.14) * (1 - fw * 0.42);
     const hg = ctx.createRadialGradient(auraX, auraY, auraR * 0.15, auraX, auraY, auraR * 1.45);
-    hg.addColorStop(0, `rgba(${th.glow},${(th.iv ? 0.10 : 0.22 + s.energy * 0.14) * s.alpha})`);
-    hg.addColorStop(0.65, `rgba(${th.sage},${(th.iv ? 0.04 : 0.07) * s.alpha})`);
+    hg.addColorStop(0, `rgba(${th.glow},${(th.iv ? 0.10 : 0.22 + s.energy * 0.14) * s.alpha * (1 - fw * 0.85)})`);
+    hg.addColorStop(0.65, `rgba(${th.sage},${(th.iv ? 0.04 : 0.07) * s.alpha * (1 - fw * 0.85)})`);
     hg.addColorStop(1, `rgba(${th.glow},0)`);
     ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(auraX, auraY, auraR * 1.45, 0, TAU); ctx.fill();
 
-    const ringAlpha = (s.mode === "rest" ? 0.24 : s.mode === "sleep" ? 0.10 : 0.54 + s.energy * 0.28) * s.alpha;
-    ctx.save();
-    if (!th.iv) ctx.globalCompositeOperation = "lighter";
-    ctx.translate(auraX, auraY);
-    ctx.rotate(t * (s.mode === "thinking" ? 0.45 : 0.12));
-    ctx.strokeStyle = `rgba(${th.glow},${ringAlpha * 0.72})`;
-    ctx.lineWidth = 1.0 * s.dpr;
-    ctx.beginPath(); ctx.arc(0, 0, auraR * 0.92, 0, TAU); ctx.stroke();
-    ctx.setLineDash([4 * s.dpr, 5 * s.dpr]);
-    ctx.strokeStyle = `rgba(${th.gold},${ringAlpha * 0.65})`;
-    ctx.beginPath(); ctx.arc(0, 0, auraR * 1.02, 0, TAU); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.beginPath();
-    for (let i = 0; i < 48; i++) {
-      const a = (i / 48) * TAU, maj = i % 6 === 0;
-      const bVal = s.bands && s.bands.length ? (s.bands[i % 48] || 0) * s.energy * 12 * s.dpr : 0;
-      const r0 = auraR * 0.92, r1 = auraR * (maj ? 1.06 : 0.98) + bVal;
-      ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
-      ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+    const ringAlpha = (s.mode === "rest" ? 0.24 : s.mode === "sleep" ? 0.10 : 0.54 + s.energy * 0.28) * s.alpha * Math.max(0, 1 - fw * 0.9);
+    if (ringAlpha > 0.005) {
+      ctx.save();
+      if (!th.iv) ctx.globalCompositeOperation = "lighter";
+      ctx.translate(auraX, auraY);
+      ctx.rotate(t * (s.mode === "thinking" ? 0.45 : 0.12) + fw * (wd < 0 ? 1.4 : -1.4));
+      ctx.strokeStyle = `rgba(${th.glow},${ringAlpha * 0.72})`;
+      ctx.lineWidth = 1.0 * s.dpr;
+      ctx.beginPath(); ctx.arc(0, 0, auraR * 0.92, 0, TAU); ctx.stroke();
+      ctx.setLineDash([4 * s.dpr, 5 * s.dpr]);
+      ctx.strokeStyle = `rgba(${th.gold},${ringAlpha * 0.65})`;
+      ctx.beginPath(); ctx.arc(0, 0, auraR * 1.02, 0, TAU); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      for (let i = 0; i < 48; i++) {
+        const a = (i / 48) * TAU, maj = i % 6 === 0;
+        const bVal = s.bands && s.bands.length ? (s.bands[i % 48] || 0) * s.energy * 12 * s.dpr : 0;
+        const r0 = auraR * 0.92, r1 = auraR * (maj ? 1.06 : 0.98) + bVal;
+        ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+        ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+      }
+      ctx.strokeStyle = `rgba(${th.gold},${ringAlpha * 0.68})`; ctx.lineWidth = 0.85 * s.dpr; ctx.stroke();
+      ctx.restore();
     }
-    ctx.strokeStyle = `rgba(${th.gold},${ringAlpha * 0.68})`; ctx.lineWidth = 0.85 * s.dpr; ctx.stroke();
-    ctx.restore();
 
     // 1b. Orbiting origami cranes & archival note slips (+ playful crane swoop!)
-    const fSc = Math.max(0.55, fitScale * 1.32);
-    if (s.dissolve < 0.4 && s.collapse < 0.4) {
-      const sleepDim = s.mode === "sleep" ? 0.28 : 0.86;
+    const fSc = Math.max(0.55, fitScale * rk * 1.32);
+    if (fw < 0.45 && s.dissolve < 0.4 && s.collapse < 0.4) {
+      const sleepDim = (s.mode === "sleep" ? 0.28 : 0.86) * warpVis;
       const speed = s.mode === "thinking" || s.mode === "speaking" ? 1.55 : 0.85;
       const sw = clamp(s.craneSwoop || 0, 0, 1);
-      const c1x = ox + (rig.pad + lerp(44 + Math.sin(t * speed) * 8, 128 + Math.sin(t * 3.8) * 10, sw)) * fitScale;
-      const c1y = oy + (rig.pad + lerp(195 + Math.cos(t * speed * 1.3) * 10, 118 + Math.cos(t * 4.4) * 8, sw)) * fitScale;
-      const c2x = ox + (rig.pad + 78 + Math.cos(t * speed * 0.9 + 1.1) * 7) * fitScale;
-      const c2y = oy + (rig.pad + 150 + Math.sin(t * speed * 1.2 + 0.8) * 8) * fitScale;
-      const m1x = ox + (rig.pad + 334 + Math.sin(t * speed * 0.7 + 2.0) * 6) * fitScale;
-      const m1y = oy + (rig.pad + 204 + Math.cos(t * speed * 1.1) * 9) * fitScale;
-      const m2x = ox + (rig.pad + 312 + Math.cos(t * speed * 0.8) * 5) * fitScale;
-      const m2y = oy + (rig.pad + 244 + Math.sin(t * speed * 1.0 + 1.7) * 7) * fitScale;
+      const c1x = ox + (rig.pad + lerp(44 + Math.sin(t * speed) * 8, 128 + Math.sin(t * 3.8) * 10, sw) * rk) * fitScale;
+      const c1y = oy + (rig.pad + lerp(195 + Math.cos(t * speed * 1.3) * 10, 118 + Math.cos(t * 4.4) * 8, sw) * rk) * fitScale;
+      const c2x = ox + (rig.pad + (78 + Math.cos(t * speed * 0.9 + 1.1) * 7) * rk) * fitScale;
+      const c2y = oy + (rig.pad + (150 + Math.sin(t * speed * 1.2 + 0.8) * 8) * rk) * fitScale;
+      const m1x = ox + (rig.pad + (334 + Math.sin(t * speed * 0.7 + 2.0) * 6) * rk) * fitScale;
+      const m1y = oy + (rig.pad + (204 + Math.cos(t * speed * 1.1) * 9) * rk) * fitScale;
+      const m2x = ox + (rig.pad + (312 + Math.cos(t * speed * 0.8) * 5) * rk) * fitScale;
+      const m2y = oy + (rig.pad + (244 + Math.sin(t * speed * 1.0 + 1.7) * 7) * rk) * fitScale;
       drawOrigamiCrane(ctx, c1x, c1y, fSc * (1 + sw * 0.16), t * (speed + sw * 1.4), 0.2, th, sleepDim * s.alpha);
       drawOrigamiCrane(ctx, c2x, c2y, fSc * 0.78, t * speed, 2.3, th, sleepDim * 0.82 * s.alpha);
       drawManuscriptSlip(ctx, m1x, m1y, fSc * 0.88, t * speed, 0.5, th, sleepDim * 0.78 * s.alpha);
@@ -953,13 +1650,18 @@ void main() {
     }
 
     // 1c. Stargaze constellation behind/above her head
-    if (s.prop === "constellation" && s.propAlpha > 0.03) {
-      drawConstellation(ctx, auraX, oy + (rig.pad + 46) * fitScale, fSc * 1.1, t, th, s.propAlpha * s.alpha);
+    if (fw < 0.35 && s.prop === "constellation" && s.propAlpha > 0.03) {
+      drawConstellation(ctx, auraX, oy + (rig.pad + 46 * rk) * fitScale, fSc * 1.1, t, th, s.propAlpha * warpVis * s.alpha);
+    }
+
+    // 1d. Background ferrofluid ground pool, magnetic field rings & plasma column
+    if (fw > 0.001) {
+      drawFerroWarpBack(ctx, rig, ox, oy, fitScale, t, s, th);
     }
 
     // 2. WebGL Live2D skeletal cutout pass
     if (!glState) glState = setupGL();
-    if (glState && image) {
+    if (glState && image && fw < 0.992) {
       const { glc, gl, u } = glState;
       const tex = ensureTexture(glState, image);
       const gw = Math.max(64, Math.ceil(drawW)), gh = Math.max(64, Math.ceil(drawH));
@@ -987,6 +1689,9 @@ void main() {
       gl.uniform1f(u.uKneeRx, rig.kneeRx);
       gl.uniform1f(u.uLegMinY, rig.legMinY);
       gl.uniform1f(u.uLegSpanX, rig.legSpanX || 100);
+      gl.uniform1f(u.uRk, rig.rk || 1.0);
+      const rf = rig.rigFlags || [rig.armEnable, 1, 1];
+      gl.uniform3f(u.uRig, rf[0], rf[1], rf[2]);
       gl.uniform4f(u.uArmLBox1, rig.armLRect[0], rig.armLRect[1], rig.armLRect[2], rig.armLRect[3]);
       gl.uniform4f(u.uArmRBox1, rig.armRRect[0], rig.armRRect[1], rig.armRRect[2], rig.armRRect[3]);
       gl.uniform2f(u.uArmBox2, rig.armLRect[4], rig.armLRect[5]);
@@ -1026,6 +1731,8 @@ void main() {
       gl.uniform1f(u.uSplit, s.split);
       gl.uniform1f(u.uCollapse, s.collapse);
       gl.uniform1f(u.uDissolve, s.dissolve);
+      gl.uniform1f(u.uFerroWarp, fw);
+      gl.uniform1f(u.uWarpDir, wd);
       gl.uniform1f(u.uSparkle, s.sparkle);
       gl.uniform1f(u.uGrade, s.grade);
       gl.uniform4f(u.uSil, 0, 0, 0, 0);
@@ -1043,11 +1750,13 @@ void main() {
       ctx.translate(-pivX, -pivY);
       ctx.drawImage(glc, ox, oy, drawW, drawH);
 
-      // 3. Head-locked 12-Expression Anime Face Overlay (parallax-matched to uHeadTurn / uHeadNod!)
-      if (s.collapse < 0.25 && s.dissolve < 0.25 && s.glitch < 0.35 && Math.abs(s.sx) > 0.25) {
-        const nx = ox + (rig.pad + rig.neck[0] + s.headTurn * 3.4) * fitScale;
-        const ny = oy + (rig.pad + rig.neck[1] + s.headNod * 2.8) * fitScale;
+      // 3. Head-locked 12-Expression Anime Face Overlay (parallax-matched to uHeadTurn / uHeadNod, gated cleanly on warp)
+      if (fw <= 0.18 && s.collapse < 0.25 && s.dissolve < 0.25 && s.glitch < 0.35 && Math.abs(s.sx) > 0.25) {
+        const faceFade = fw > 0.08 ? 1 - (fw - 0.08) / 0.10 : 1;
+        const nx = ox + (rig.pad + rig.neck[0] + s.headTurn * 3.4 * rk) * fitScale;
+        const ny = oy + (rig.pad + rig.neck[1] + s.headNod * 2.8 * rk) * fitScale;
         ctx.save();
+        ctx.globalAlpha *= faceFade;
         ctx.translate(nx, ny);
         ctx.rotate(s.head);
         ctx.scale(fitScale, fitScale);
@@ -1057,29 +1766,34 @@ void main() {
       ctx.restore();
     }
 
+    // 3b. Foreground ferrofluid singularity orb, mercury droplets, hex nanites & starflare
+    if (fw > 0.001) {
+      drawFerroWarpFront(ctx, rig, ox, oy, fitScale, t, s, th);
+    }
+
     // 4. Foreground Interactive Studio Props & Micro-Scenes
-    if (s.dissolve < 0.3 && s.collapse < 0.3) {
+    if (fw < 0.35 && s.dissolve < 0.3 && s.collapse < 0.3) {
       if (s.prop === "tea" && s.propAlpha > 0.03) {
-        drawTeacup(ctx, ox + (rig.pad + 292) * fitScale, oy + (rig.pad + 216) * fitScale, fSc * 1.15, t, th, s.propAlpha * s.alpha);
+        drawTeacup(ctx, ox + (rig.pad + 292 * rk) * fitScale, oy + (rig.pad + 216 * rk) * fitScale, fSc * 1.15, t, th, s.propAlpha * warpVis * s.alpha);
       } else if (s.prop === "book" && s.propAlpha > 0.03) {
-        drawFloatingBook(ctx, ox + (rig.pad + 106) * fitScale, oy + (rig.pad + 210) * fitScale, fSc * 1.15, t, th, s.propAlpha * s.alpha);
+        drawFloatingBook(ctx, ox + (rig.pad + 106 * rk) * fitScale, oy + (rig.pad + 210 * rk) * fitScale, fSc * 1.15, t, th, s.propAlpha * warpVis * s.alpha);
       } else if (s.prop === "music" && s.propAlpha > 0.03) {
-        drawMusicNotes(ctx, ox + (rig.pad + 275) * fitScale, oy + (rig.pad + 92) * fitScale, fSc * 1.1, t, th, s.propAlpha * s.alpha);
+        drawMusicNotes(ctx, ox + (rig.pad + 275 * rk) * fitScale, oy + (rig.pad + 92 * rk) * fitScale, fSc * 1.1, t, th, s.propAlpha * warpVis * s.alpha);
       } else if ((s.prop === "sleepz" && s.propAlpha > 0.03) || s.mode === "sleep") {
         const za = s.mode === "sleep" ? 0.85 : s.propAlpha;
-        drawSleepZ(ctx, ox + (rig.pad + 258) * fitScale, oy + (rig.pad + 72) * fitScale, fSc * 1.05, t, th, za * s.alpha);
+        drawSleepZ(ctx, ox + (rig.pad + 258 * rk) * fitScale, oy + (rig.pad + 72 * rk) * fitScale, fSc * 1.05, t, th, za * warpVis * s.alpha);
       }
     }
 
     // 5. Floating sparkles on speaking, thinking, caring check-in, petting, or twirl
-    if (s.mode === "speaking" || s.mode === "thinking" || s.emotePop > 0.08) {
+    if (fw < 0.35 && (s.mode === "speaking" || s.mode === "thinking" || s.emotePop > 0.08)) {
       ctx.save();
       if (!th.iv) ctx.globalCompositeOperation = "lighter";
-      const hx = ox + (rig.pad + (s.sx < 0 ? 316 : 80)) * fitScale, hy = oy + (rig.pad + 266) * fitScale;
+      const hx = ox + (rig.pad + (s.sx < 0 ? 316 : 80) * rk) * fitScale, hy = oy + (rig.pad + 266 * rk) * fitScale;
       for (let i = 0; i < 6; i++) {
-        const ang = t * 1.9 + (i / 6) * TAU, rad = (14 + 10 * s.energy) * fitScale;
+        const ang = t * 1.9 + (i / 6) * TAU, rad = (14 + 10 * s.energy) * rk * fitScale;
         const px = hx + Math.cos(ang) * rad, py = hy + Math.sin(ang * 1.4) * rad * 0.6;
-        ctx.fillStyle = `rgba(${i % 2 ? th.gold : th.sage},${(0.55 + 0.35 * Math.sin(t * 4 + i)) * s.alpha})`;
+        ctx.fillStyle = `rgba(${i % 2 ? th.gold : th.sage},${(0.55 + 0.35 * Math.sin(t * 4 + i)) * warpVis * s.alpha})`;
         ctx.beginPath(); ctx.arc(px, py, 2.2 * s.dpr, 0, TAU); ctx.fill();
       }
       ctx.restore();
@@ -1098,6 +1812,9 @@ void main() {
     let movePhase = 0, moveDur = 0, moveFrom = null, moveTo = null;
     let stridePhase = 0, facingTarget = 1, facingCur = 1;
     let sitMode = 0, sitGoal = 0, kickPhase = 0, crouchBeat = 0, landBeat = 0;
+    let rWalkAmt = 0, rWalkPhase = 0, rHop = 0;
+    let rWarpActive = false, prevWarpPhase = "idle";
+    let soloWarp = null; // standalone ferrofluid teleport FSM: { phase, p, holdT, sent, to, origin, seed, sitAfter, fast, age }
 
     // Spring-damped secondary physics state (hair & coat inertia!)
     let hairPos = 0, hairVel = 0, coatPos = 0, coatVel = 0, prevHead = 0;
@@ -1123,7 +1840,8 @@ void main() {
       armL: 0, armR: 0, sit: 0, bend: 0,
       kickL: 0, kickR: 0, walkL: 0, walkR: 0, kneeL: 0, kneeR: 0,
       bob: 0, sx: 1, sy: 1, tilt: 0, smear: [0, 0],
-      glitch: 0, split: 0, echo: 0, mouthOpen: 0, vowelWide: 0, blink: 0, blush: 0, emotePop: 0
+      glitch: 0, split: 0, echo: 0, mouthOpen: 0, vowelWide: 0, blink: 0, blush: 0, emotePop: 0,
+      ferroWarp: 0, warpDir: 0, warpPhase: "idle", warpSeed: 1
     };
 
     function triggerGlitch(amount) { glitchPulse = Math.max(glitchPulse, amount || 0.35); }
@@ -1135,52 +1853,45 @@ void main() {
       if (emoteName === "happy" || emoteName === "wave" || emoteName === "startle") landBeat = 0.28;
       if (emoteName === "startle") glitchPulse = Math.max(glitchPulse, 0.25);
     }
+    function isWarping() { return pose.ferroWarp > 0.001 || rWarpActive || !!soloWarp; }
     function pet() {
+      if (pose.ferroWarp > 0.35 || rWarpActive || soloWarp) return;
       if (emoteName === "pet" && emoteTimer > 1.2) return;
       triggerEmote(Math.random() < 0.65 ? "pet" : "giggle", 2.5);
     }
-    function isMoving() { return moveKind !== "idle"; }
+    function isMoving() { return moveKind !== "idle" || isWarping(); }
 
-    function startRoam(sc, winPos) {
+    function startSoloWarp(sc, winPos) {
       const padX = 28;
       const minX = sc.wx + padX, maxX = Math.max(minX + 40, sc.wx + sc.ww - winPos.w - padX);
       const floorY = sc.wy + sc.wh - winPos.h - 4;
-      const roll = Math.random();
-      const doHop = roll < 0.26;
-      const doProwl = !doHop && roll < 0.46;
       let nx = Math.round(minX + Math.random() * (maxX - minX));
       if (Math.abs(nx - winPos.x) < 110) {
         nx = winPos.x > (minX + maxX) * 0.5 ? Math.round(minX + 30) : Math.round(maxX - 30);
       }
       const perchY = Math.random() < 0.30 ? Math.max(sc.wy + 20, floorY - Math.round(50 + Math.random() * 130)) : floorY;
-      moveFrom = { x: winPos.x, y: winPos.y };
-      moveTo = { x: nx, y: doHop ? perchY : floorY };
-      const dx = moveTo.x - moveFrom.x;
-      const dist = Math.hypot(dx, moveTo.y - moveFrom.y);
+      const dist = Math.hypot(nx - winPos.x, perchY - winPos.y);
       if (dist < 40) return;
 
-      facingTarget = dx > 12 ? -1 : 1;
-      movePhase = 0;
-      sitGoal = 0;
+      facingTarget = 1;
       idleAct = "breathe";
-      if (doHop || Math.abs(moveTo.y - moveFrom.y) > 45) {
-        moveKind = "hop";
-        moveDur = clamp(dist / 360, 0.72, 1.35);
-      } else if (doProwl) {
-        moveKind = "prowl";
-        moveDur = clamp(dist / 66, 1.5, 5.2);
-      } else {
-        moveKind = "walk";
-        moveDur = clamp(dist / 98, 1.1, 4.6);
-      }
+      soloWarp = {
+        phase: "out", p: 0, holdT: 0, sent: false,
+        to: { x: nx, y: perchY }, origin: { x: winPos.x, y: winPos.y },
+        seed: 1 + Math.floor(Math.random() * 999),
+        sitAfter: Math.random() < 0.35, fast: 1, age: 0
+      };
     }
 
     function step(dt, t, opts) {
       const o = Object.assign({
         mode: "rest", energy: 0, bands: null, lookX: 0, lookY: 0, roam: false,
         canRoam: false, hovered: false, dragging: false, busy: false, typing: false,
-        screen: null, winPos: null, onMove: null
+        screen: null, winPos: null, onMove: null,
+        mood: "calm", sleepy: false, parked: false, roamer: null
       }, opts || {});
+      const wdt = (typeof dt === "number" && isFinite(dt) && dt > 0) ? Math.min(dt, 0.1) : 0;
+      let rWalking = 0;
 
       // Natural blinking with occasional realistic double-blinks!
       blinkTimer -= dt;
@@ -1228,8 +1939,8 @@ void main() {
         else quietTime = 0;
       }
 
-      // Idle life director (16 distinct organic behaviors!)
-      if (moveKind === "idle" && o.mode === "rest" && !o.hovered && !o.dragging && !o.typing && !emoteName) {
+      // Idle life director (16 distinct organic behaviors, paused while warping!)
+      if (moveKind === "idle" && !isWarping() && o.mode === "rest" && !o.hovered && !o.dragging && !o.typing && !emoteName) {
         idleActTimer -= dt;
         if (idleActTimer <= 0) {
           if (idleAct !== "breathe") {
@@ -1252,7 +1963,7 @@ void main() {
             sitGoal = pick === "perch" ? 1 : 0;
           }
         }
-      } else if (o.mode !== "rest" || o.hovered || o.typing) {
+      } else if (o.mode !== "rest" || o.hovered || o.typing || isWarping()) {
         idleAct = "breathe";
         if (o.mode !== "rest") sitGoal = 0;
       }
@@ -1315,59 +2026,122 @@ void main() {
         pose.blink = lerp(pose.blink, bWave, Math.min(1, dt * 22));
       }
 
-      // Locomotion & Desktop Roam
+      // Locomotion & Ferrofluid Desktop Teleportation (window-aware presence roamer takes precedence when attached)
       let moveVx = 0;
-      if (o.canRoam && o.roam && o.screen && o.winPos && o.onMove && !o.dragging && !o.busy && (o.mode === "rest" || o.mode === "happy")) {
-        if (o.hovered && (moveKind === "walk" || moveKind === "prowl")) {
-          moveKind = "idle";
+      rHop = 0;
+      let warpActive = false, warpVal = 0, warpDir = 0, warpPhase = "idle", warpSeed = pose.warpSeed || 1;
+
+      if (o.roamer && o.canRoam && o.winPos && o.onMove) {
+        soloWarp = null;
+        moveKind = "idle";
+        crouchBeat = 0;
+        if (o.dragging) {
+          if (o.roamer.cancelWarp) o.roamer.cancelWarp(2.6);
           facingTarget = 1;
-          roamTimer = 4.5;
-        } else if (moveKind !== "idle" && moveFrom && moveTo) {
-          movePhase += dt / moveDur;
-          const p = clamp(movePhase, 0, 1);
-          if (moveKind === "walk" || moveKind === "prowl") {
-            const ramp = p < 0.1 ? (p / 0.1) : p > 0.9 ? ((1 - p) / 0.1) : 1.0;
-            const posX = lerp(moveFrom.x, moveTo.x, p);
-            const posY = lerp(moveFrom.y, moveTo.y, p);
-            moveVx = ((moveTo.x - moveFrom.x) / moveDur) * ramp;
-            o.onMove(Math.round(posX), Math.round(posY));
-            stridePhase += dt * ((moveKind === "prowl" ? 5.2 : 7.2) * (0.45 + 0.55 * ramp));
-          } else if (moveKind === "hop") {
-            if (p < 0.16) crouchBeat = p / 0.16;
-            else if (p < 0.84) {
-              crouchBeat = 0;
-              const fp = (p - 0.16) / 0.68;
-              const ease = fp < 0.5 ? 2 * fp * fp : 1 - Math.pow(-2 * fp + 2, 2) / 2;
-              const arcY = Math.sin(fp * Math.PI) * -46;
-              moveVx = (moveTo.x - moveFrom.x) / (moveDur * 0.68);
-              o.onMove(Math.round(lerp(moveFrom.x, moveTo.x, ease)), Math.round(lerp(moveFrom.y, moveTo.y, ease) + arcY));
-              if (Math.abs(moveTo.x - moveFrom.x) > 350) glitchPulse = Math.max(glitchPulse, Math.sin(fp * Math.PI) * 0.42);
-            } else {
-              landBeat = 1 - (p - 0.84) / 0.16;
-              o.onMove(Math.round(moveTo.x), Math.round(moveTo.y));
+        } else {
+          const r = o.roamer.step(dt, o) || {};
+          rWalking = r.walk ? 1 : 0;
+          if (r.walk || r.hop) facingTarget = r.face < 0 ? -1 : 1;
+          else facingTarget = 1;
+          rHop = r.hop || 0;
+          if (r.glitch) glitchPulse = Math.max(glitchPulse, r.glitch);
+          if (r.parked) sitGoal = 0.6;
+          else if (r.sit) sitGoal = 1;
+          else if (o.roam) sitGoal = 0;
+          if ((r.warp && r.warp > 0) || (r.warpPhase && r.warpPhase !== "idle")) {
+            warpActive = true;
+            warpVal = clamp(r.warp || 0, 0, 1);
+            warpDir = r.warpDir != null ? r.warpDir : 0;
+            warpPhase = r.warpPhase || "idle";
+            if (r.warpSeed) warpSeed = r.warpSeed;
+          }
+        }
+      } else if (o.canRoam && o.screen && o.winPos && o.onMove && !o.dragging && (o.roam || soloWarp)) {
+        const engaged = !!(o.busy || o.hovered || o.typing || (o.mode !== "rest" && o.mode !== "happy"));
+        moveKind = "idle";
+        crouchBeat = 0;
+        facingTarget = 1;
+        if (soloWarp) {
+          soloWarp.age += wdt;
+          if (soloWarp.age > 3.0) {
+            soloWarp = null;
+          } else {
+            const draggedNative = soloWarp.phase === "out" && Math.hypot(o.winPos.x - soloWarp.origin.x, o.winPos.y - soloWarp.origin.y) > 16;
+            if ((engaged || !o.roam || draggedNative) && soloWarp.phase === "out") {
+              soloWarp.phase = "cancel";
+              soloWarp.fast = Math.max(soloWarp.fast, 2.2);
+            } else if ((engaged || !o.roam) && soloWarp.phase === "in") {
+              soloWarp.fast = Math.max(soloWarp.fast, 2.0);
+            }
+            if (soloWarp.phase === "out") {
+              soloWarp.p = Math.min(1, soloWarp.p + (wdt / 0.46) * soloWarp.fast);
+              if (soloWarp.p >= 1) { soloWarp.phase = "hold"; soloWarp.holdT = 0; soloWarp.sent = false; }
+            } else if (soloWarp.phase === "cancel") {
+              soloWarp.p = Math.max(0, soloWarp.p - (wdt / 0.48) * soloWarp.fast);
+              if (soloWarp.p <= 0) { soloWarp = null; roamTimer = 5.0; }
+            } else if (soloWarp.phase === "hold") {
+              soloWarp.p = 1;
+              if (!soloWarp.sent) {
+                o.onMove(soloWarp.to.x, soloWarp.to.y, true);
+                soloWarp.sent = true;
+              }
+              soloWarp.holdT += wdt;
+              const arrived = Math.abs(o.winPos.x - soloWarp.to.x) <= 20 && Math.abs(o.winPos.y - soloWarp.to.y) <= 20;
+              if ((arrived && soloWarp.holdT >= 0.06) || soloWarp.holdT >= 0.14) {
+                soloWarp.phase = "in";
+                soloWarp.p = 1;
+              }
+            } else if (soloWarp.phase === "in") {
+              soloWarp.p = Math.max(0, soloWarp.p - (wdt / 0.48) * soloWarp.fast);
+              if (soloWarp.p <= 0) {
+                sitGoal = soloWarp.sitAfter ? 1 : 0;
+                idleAct = sitGoal ? "perch" : "breathe";
+                idleActTimer = 5.2;
+                roamTimer = 6.5 + Math.random() * 8.5;
+                soloWarp = null;
+              }
             }
           }
-          if (p >= 1) {
-            moveKind = "idle";
-            crouchBeat = 0;
-            sitGoal = Math.random() < 0.35 ? 1 : 0;
-            idleAct = sitGoal ? "perch" : "breathe";
-            idleActTimer = 5.2;
-            facingTarget = 1;
-            roamTimer = 6.5 + Math.random() * 8.5;
+          if (soloWarp) {
+            warpActive = true;
+            warpVal = clamp(soloWarp.p, 0, 1);
+            warpDir = soloWarp.phase === "out" ? -1 : soloWarp.phase === "hold" ? 0 : 1;
+            warpPhase = soloWarp.phase === "cancel" ? "in" : soloWarp.phase;
+            warpSeed = soloWarp.seed;
           }
-        } else if (!o.hovered) {
+        } else if (o.roam && !engaged) {
           roamTimer -= dt;
           if (roamTimer <= 0) {
             roamTimer = 7.0 + Math.random() * 8.0;
-            startRoam(o.screen, o.winPos);
+            startSoloWarp(o.screen, o.winPos);
           }
         }
       } else {
+        soloWarp = null;
         moveKind = "idle";
         facingTarget = 1;
         crouchBeat = 0;
       }
+
+      // Unconditional ferroWarp decay safety net (she can NEVER get stuck invisible!)
+      rWarpActive = warpActive;
+      if (warpActive) {
+        pose.ferroWarp = warpVal;
+        pose.warpDir = warpDir;
+        pose.warpPhase = warpPhase;
+        pose.warpSeed = warpSeed;
+      } else if (pose.ferroWarp > 0) {
+        pose.ferroWarp = Math.max(0, pose.ferroWarp - wdt * 4.5);
+        pose.warpDir = 1;
+        pose.warpPhase = pose.ferroWarp > 0.001 ? "in" : "idle";
+      } else {
+        pose.warpDir = 0;
+        pose.warpPhase = "idle";
+      }
+      if (prevWarpPhase === "in" && pose.warpPhase === "idle") {
+        landBeat = Math.max(landBeat, 0.22);
+      }
+      prevWarpPhase = pose.warpPhase;
 
       if (glitchPulse > 0) glitchPulse = Math.max(0, glitchPulse - dt * 1.9);
       if (landBeat > 0) landBeat = Math.max(0, landBeat - dt * 4.5);
@@ -1410,7 +2184,7 @@ void main() {
       let tBend = Math.sin(t * 0.8) * 0.024;
       let tBob = Math.sin(t * 1.55) * 2.0;
       let tWalkL = 0, tWalkR = 0, tKneeL = 0, tKneeR = 0;
-      let tScaleY = 1.0 + breathWave * 0.005, tScaleX = 1.0 - breathWave * 0.003, tTilt = 0;
+      let tScaleY = 1.0 + breathWave * 0.005, tScaleX = 1.0, tTilt = 0;
       let tSmearX = 0, tSmearY = 0;
       let tEcho = 0, tMouth = 0, tVowel = 0;
 
@@ -1547,8 +2321,52 @@ void main() {
         tArmL = 0.11; tBob += Math.sin(t * 4.2) * 1.5;
       }
 
-      // Perched sitting kicks
-      sitMode = lerp(sitMode, sitGoal, Math.min(1, dt * 4.5));
+      // Presence mood colouring (rest & speaking) + window-ledge roamer walk/hop kinematics
+      if (o.mode === "rest" || o.mode === "speaking") {
+        const m = o.mood;
+        if (m === "happy") { tBob *= 1.25; tArmR += 0.05; tMane += 0.08; }
+        else if (m === "excited") { tBob = tBob * 1.5 + Math.abs(Math.sin(t * 4.2)) * -2.0; tArmL += 0.14; tArmR += 0.10; tMane += 0.25; tHair *= 1.3; }
+        else if (m === "sad") { tHead += 0.07; tBob *= 0.6; tArmL *= 0.5; tArmR *= 0.5; tMane = 0; tBend -= 0.02; }
+        else if (m === "thinking") { tHead += 0.045; tArmL = Math.max(tArmL, 0.24); tEcho = Math.max(tEcho, 1.4); }
+        if (o.sleepy && o.mode === "rest" && !o.hovered) { tHead = 0.075 + Math.sin(t * 0.4) * 0.02; tBob = Math.sin(t * 0.9) * 1.4; tMane = 0; tHair *= 0.5; }
+      }
+
+      rWalkAmt = lerp(rWalkAmt, rWalking, Math.min(1, dt * 8));
+      if (rWalkAmt > 0.02) {
+        rWalkPhase += dt * 9.0;
+        const s = Math.sin(rWalkPhase), c = Math.cos(rWalkPhase);
+        tWalkL = s * 0.13 * rWalkAmt;
+        tWalkR = -s * 0.13 * rWalkAmt;
+        tKneeL = Math.max(0, c) * 0.22 * rWalkAmt;
+        tKneeR = Math.max(0, -c) * 0.22 * rWalkAmt;
+        tBob += -Math.abs(s) * 4.0 * rWalkAmt;
+        tArmL += s * 0.10 * rWalkAmt;
+        tArmR -= s * 0.08 * rWalkAmt;
+        tHair += Math.sin(rWalkPhase * 0.5) * 3.0 * rWalkAmt;
+        tCoat += 5.5 * rWalkAmt;
+        sitGoal = 0;
+      }
+      if (rHop > 0) {
+        tArmL += 0.22 * Math.sin(rHop * Math.PI);
+        tArmR += 0.16 * Math.sin(rHop * Math.PI);
+        tHair += Math.sin(t * 9.0) * 7.0;
+        tMane = 0.65;
+      }
+
+      // Subtle ferrofluid levitation & magnetic hair/coat lift during teleportation
+      if (pose.ferroWarp > 0.001) {
+        const fw = pose.ferroWarp;
+        const arc = Math.sin(fw * Math.PI);
+        tBob -= arc * 7.0;
+        tMane = Math.max(tMane, fw * 0.55);
+        tHair += Math.sin(t * 7.2) * 5.2 * fw;
+        tCoat += Math.cos(t * 6.0) * 6.4 * fw;
+        tBreeze = Math.max(tBreeze, fw * 1.15);
+      }
+
+      // Perched sitting kicks (snap sit posture invisibly at peak ferroWarp so she arrives ready!)
+      if (pose.ferroWarp >= 0.92) sitMode = sitGoal;
+      else sitMode = lerp(sitMode, sitGoal, Math.min(1, dt * 4.5));
       if (sitMode > 0.35) {
         kickPhase += dt * 3.2;
         pose.kickL = Math.max(0, Math.sin(kickPhase)) * 0.26 * sitMode;
@@ -1614,11 +2432,13 @@ void main() {
         lookX: effLookX, lookY: effLookY,
         echo: pose.echo > 0.3 ? [pose.echo, 0] : [0, 0],
         glitch: pose.glitch, glitchSeed: 1 + ((t * 17) % 97), split: pose.split,
+        mood: o.mood, sleepy: !!o.sleepy,
+        ferroWarp: pose.ferroWarp, warpDir: pose.warpDir, warpPhase: pose.warpPhase, warpSeed: pose.warpSeed,
       };
     }
 
-    return { step, triggerGlitch, triggerEmote, pet, isMoving };
+    return { step, triggerGlitch, triggerEmote, pet, isMoving, isWarping };
   }
 
-  window.AtelierGirl = { render, createActor, OUTFITS, getOutfit, normOutfit };
+  window.AtelierGirl = { render, createActor, SPRITE, OUTFITS, getOutfit, normOutfit, setSprite, spriteFromPack, layout, BUILTIN };
 })();

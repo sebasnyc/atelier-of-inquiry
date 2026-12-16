@@ -258,6 +258,8 @@
       <button role="menuitem" id="mOutfit">Outfit <small id="mOutfitV">starry nocturne</small></button>
       <button role="menuitem" id="mRoam">Roam screen <small id="mRoamV">on</small></button>
       <button role="menuitem" id="mCheckin">Check-ins <small id="mCheckinV">55m</small></button>
+      <button role="menuitem" id="mPeek">Peek <small id="mPeekV">off</small></button><!-- r2-presence -->
+      <button role="menuitem" data-open="#presence">Presence <small>games · perch · avatar</small></button><!-- r2-presence -->
       <button role="menuitem" id="mReply">Replies <small id="mReplyV">both</small></button>
       <button role="menuitem" id="mVoice">Voice <small id="mVoiceV">on · M</small></button>
       <button role="menuitem" id="mMic">Mic mode <small id="mMicV">click on/off</small></button>
@@ -275,9 +277,11 @@
 <script src="/atelier_ferro.js"></script>
 <script src="/atelier_orb.js"></script>
 <script src="/atelier_girl.js"></script>
+<script src="/atelier_presence.js"></script><!-- r2-presence -->
 <script src="/atelier_wake.js"></script>
 <script src="/atelier_voicefx.js"></script>
 <script src="/atelier_speech.js"></script>
+<script src="/atelier_hearing.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -307,6 +311,16 @@
   const ls = { get(k, d) { try { const v = localStorage.getItem("atelier." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
                set(k, v) { try { localStorage.setItem("atelier." + k, JSON.stringify(v)); } catch {} } };
   try { S.sid = Number(sessionStorage.getItem("atelier.orb.sid")) || null; } catch {}
+  // --- r2-voice: learned pauses, afterthought, conversation, late night, trust light ---
+  const PZ = SP && SP.pauses ? SP.pauses(ls.get("pauseMs", 0)) : null;
+  Object.assign(S, { inputs: 0, resume: null, pendingResume: null, lastSpoken: false, convoUntil: 0 });
+  const nightOn = () => !!(SP && SP.night && SP.night(S.settings));
+  const echoKey = () => "echoRatio." + ((S.settings && S.settings.speaker_device) || "default");
+  const AFT = SP && SP.afterthought ? SP.afterthought({ mark: () => S.inputs, deliver: t => deliverAfter(t) }) : null;
+  document.addEventListener("keydown", () => { S.inputs++; }, true);
+  document.addEventListener("pointerdown", () => { S.inputs++; }, true);
+  if (window.AtelierHearing) AtelierHearing.light();
+  // --- end r2-voice ---
   const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const clip = (s, n) => (s = String(s ?? ""), s.length > n ? s.slice(0, n - 1) + "…" : s);
   let toastT = 0;
@@ -343,6 +357,8 @@
     loop();
   }
   const girlImgs = {};
+  const customPackImg = new Image();
+  customPackImg.onload = () => { if (S.avatar === "girl") loop(); };
   function getGirlImg(outfit) {
     const key = window.AtelierGirl ? window.AtelierGirl.normOutfit(outfit) : "nocturne";
     if (!girlImgs[key]) {
@@ -412,7 +428,7 @@
     const out = [], pad = 16;
     const add = r => { if (r && r.width && r.height) out.push([Math.floor(r.left - pad), Math.floor(r.top - pad), Math.ceil(r.width + pad * 2), Math.ceil(r.height + pad * 2)]); };
     for (const k of $("col").children) if (getComputedStyle(k).display !== "none" && k.getClientRects().length) add(k.getBoundingClientRect());
-    for (const id of ["menu", "toast"]) { const e = $(id); if (e && e.classList.contains("on")) add(e.getBoundingClientRect()); }
+    for (const id of ["menu", "toast", "presCap"]) { const e = $(id); if (e && e.classList.contains("on")) add(e.getBoundingClientRect()); }
     return out.slice(0, 16);
   }
   window.__orbMask = orbMask;
@@ -446,6 +462,7 @@
       S.handsFree = !!s.hands_free; S.wake = s.wake_word || "atelier"; S.ears = s.ears_provider || "builtin"; S.voice = s.voice_provider || "system";
       S.muted = s.speak_replies === false;
       S.bargeOn = s.barge_in !== false;
+      if (BG && BG.seed) BG.seed(ls.get(echoKey(), NaN)); // r2-voice: saved echo ratio for this speaker
       if (s.companion_avatar && !qs.get("avatar")) { applyAvatar(s.companion_avatar, false); ls.set("avatar", S.avatar); }
       if (s.companion_outfit && !qs.get("outfit")) { applyOutfit(s.companion_outfit, false); ls.set("outfit", S.outfit); }
       if (typeof s.companion_roam === "boolean") { S.roam = s.companion_roam; ls.set("roam", S.roam); }
@@ -486,7 +503,7 @@
     $("mMicV").textContent = S.micMode === "push" ? "push-to-talk" : "click on/off";
   }
   const speakOn = () => S.replyMode !== "bubbles" && !S.muted && S.voice !== "off";
-  const bubblesOn = () => S.replyMode !== "voice";
+  const bubblesOn = () => S.replyMode !== "voice" || nightOn(); // late night: always captions
   // the user stops the voice; a reply still streaming keeps writing, silently
   function hush() { S.silenced = S.turn; stopSpeaking(); if (S.busy) { setMode("thinking"); return true; } return false; }
   function setMuted(m) { S.muted = !!m; if (S.muted) stopSpeaking(); syncMenu(); saveSetting({ speak_replies: !S.muted }); }
@@ -560,7 +577,7 @@
       .replace(/\bA\s*\.\s*T\s*\.\s*E\s*\.\s*L\s*\.\s*I\s*\.\s*E\s*\.\s*R\b\.?/g, "Atelier");
   }
   function speechText(t) {
-    let s = spokenName(String(t || "").split(/\n\s*-{3,}\s*\n/)[0]);
+    let s = spokenName(String(t || "").split("|||")[0].split(/\n\s*-{3,}\s*\n/)[0]);
     s = s.replace(/```[\s\S]*?```/g, " ").replace(/`[^`]*`/g, " ").replace(/\[(?:Paper|Vault)[^\]]*\]/gi, "")
       .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/https?:\/\/\S+/g, "").replace(/^#+\s*/gm, "").replace(/[*_#>|]/g, "")
       .replace(/\be\.g\./gi, "for example").replace(/\bi\.e\./gi, "that is").replace(/\s+/g, " ").trim();
@@ -760,7 +777,7 @@
     notes.forEach((f, i) => {
       const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.value = f;
       const st = t0 + i * 0.11;
-      g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(0.12, st + 0.015); g.gain.exponentialRampToValueAtTime(0.0008, st + 0.55);
+      g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(0.12 * (nightOn() ? 0.35 : 1), st + 0.015); g.gain.exponentialRampToValueAtTime(0.0008, st + 0.55);
       o.connect(g); g.connect(S.bus || ac.destination); o.start(st); o.stop(st + 0.6);
     });
   }
@@ -815,9 +832,9 @@
   Q = SP ? SP.queue({
     fetch: fetchTTS, play: playBuf, fallback: browserSpeak, useServer: () => S.voice !== "browser",
     onStart(t) { S.nowSaying = t; if (!(S.capture && S.capture.barge)) duck(false); if (S.mode !== "speaking") { if (BG) BG.reset(); setMode("speaking"); } },
-    onIdle() { if (S.busy && S.mode === "speaking") setMode("thinking"); },
+    onIdle() { if (S.busy && S.mode === "speaking") setMode("thinking"); if (BG && BG.learned > 20) ls.set(echoKey(), BG.ratio); },
   }) : null;
-  function duck(on) { if (S.bus && S.ac) try { S.bus.gain.setTargetAtTime(on ? 0.22 : 1, S.ac.currentTime, 0.05); } catch {} }
+  function duck(on) { const v = nightOn() ? 0.55 : 1; if (S.bus && S.ac) try { S.bus.gain.setTargetAtTime(on ? 0.22 * v : v, S.ac.currentTime, 0.05); } catch {} }
   let outBuf = null;
   function outRms() {
     if (!S.out || !S.playing || !S.playing.src) return 0;
@@ -838,7 +855,11 @@
   function afterReply() {
     if (S.mode === "speaking") setMode("rest");
     if (S.replyMode === "voice") captionDone();
-    if (S.handsFree && S.mic && !S.live) openWindow("followup", S.pendingConfirm ? 10000 : 6000);
+    // r2-voice: conversation mode keeps listening after a spoken turn until "thanks" / "that's all"
+    const convo = S.settings.conversation_mode !== false, spoke = S.lastSpoken; S.lastSpoken = false;
+    if (spoke) S.convoUntil = performance.now() + 60000;
+    if (S.handsFree && S.mic && !S.live) openWindow("followup", S.pendingConfirm ? 10000 : convo ? 8000 : 6000);
+    else if (convo && spoke && !S.live && S.micMode !== "push" && S.ears !== "browser" && S.ears !== "off" && !S.capture && !S.busy) startCapture({ ptt: false, auto: true, followup: true });
     else if (S.mode !== "listening") setMode("rest");
   }
 
@@ -884,6 +905,8 @@
       const echo = cap.barge && BG ? BG.echo(outRms()) * 2 : 0;
       const on = EARS ? EARS.voiced(rms, echo) : rms > Math.max(0.012, S.vad.floor * 3.2, echo);
       if (on) { cap.voiced += frameMs; cap.quiet = 0; } else cap.quiet += frameMs;
+      if (PZ && !cap.barge && !cap.ptt) PZ.frame(on, frameMs, quietLimit(cap)); // r2-voice: learn the user's pause length
+      if (on && !cap.counted && cap.voiced > 150) { cap.counted = true; S.inputs++; }
       const secs = cap.len / TARGET_SR;
       if (cap.barge) {
         if ((cap.voiced > 300 && cap.quiet > 800) || secs > 12) finishCapture();
@@ -891,8 +914,8 @@
         return;
       }
       if (!cap.ptt) {
-        if ((cap.voiced > 300 && cap.quiet > (cap.auto ? 1300 : cap.live ? 900 : 750)) || secs > (cap.auto ? 14 : cap.live ? 15 : 12)) finishCapture();
-        else if (cap.auto && cap.voiced < 120 && secs > 7) cancelCapture("I didn't catch anything.");
+        if ((cap.voiced > 300 && cap.quiet > quietLimit(cap)) || secs > (cap.auto ? 14 : cap.live ? 15 : 12)) finishCapture();
+        else if (cap.auto && cap.voiced < 120 && secs > (cap.followup ? 6 : 7)) cancelCapture(cap.followup ? "" : "I didn't catch anything.");
       } else if (secs > 20) finishCapture();
       return;
     }
@@ -908,6 +931,7 @@
     if (rms > thr) { S.vad.hot += frameMs; if (S.vad.hot >= 90) { S.vad.hot = 0; startCapture({ ptt: false, auto: false, fromVad: true, live: S.live, probe: wakeGate() }); } }
     else { S.vad.hot = 0; if (!EARS) S.vad.floor = S.vad.floor * 0.97 + rms * 0.03; }
   }
+  function quietLimit(cap) { const base = cap.auto ? 1300 : cap.live ? 900 : 750; return PZ ? PZ.limit(base) : base; }
   function wav(chunks, len) {
     const buf = new ArrayBuffer(44 + len * 2), v = new DataView(buf);
     const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
@@ -929,6 +953,7 @@
     const pre = opts.fromVad ? S.preroll.slice() : [];
     S.capture = { ...opts, chunks: pre, len: pre.reduce((a, c) => a + c.length, 0), voiced: opts.fromVad ? 120 : 0, quiet: 0 };
     if (EARS) EARS.begin();
+    if (PZ) PZ.begin();
     if (!opts.fromVad) chime("wake");
     if (!opts.probe) setMode("listening"); // a wake probe stays quiet until the wake word is heard
   }
@@ -965,7 +990,11 @@
     const w = matchWake(text), cmd = (w.hit && w.rest ? w.rest : text).trim();
     const talking = !!(S.playing || (Q && Q.busy()));
     const n = cmd.split(/\s+/).filter(Boolean).length;
-    if (!cmd || (talking && SP.selfEcho(cmd, S.nowSaying)) || (talking && n < 2 && !SP.isStop(cmd))) { duck(false); return; }
+    if (!cmd || (talking && SP.selfEcho(cmd, S.nowSaying))) { duck(false); return; }
+    // r2-voice: a yes / no for a waiting confirm, a backchannel ("mm-hmm"), or "wait"
+    if (S.pendingConfirm && SP.answer(cmd)) { interrupt(); duck(false); send(cmd, true); return; }
+    if (talking && ((SP.isBackchannel && SP.isBackchannel(cmd)) || (n < 2 && !SP.isStop(cmd)))) { duck(false); return; }
+    if (talking && SP.isWait && SP.isWait(cmd)) { duck(false); pauseForWait(); return; }
     interrupt(); duck(false);
     if (SP.isStop(cmd)) { caption("Okay."); afterReply(); return; }
     send(cmd, true);
@@ -976,6 +1005,7 @@
     if (cap.browser) { cap.browser.stop(); return; }
     if (cap.barge) { finishBarge(cap); return; }
     const secs = cap.len / TARGET_SR;
+    if (PZ && PZ.ema) ls.set("pauseMs", Math.round(PZ.ema));
     if (!S.handsFree && !S.live) releaseMic();
     if (secs < 0.35 || cap.voiced < (cap.ptt ? 60 : 200)) { setMode(S.win ? "listening" : "rest"); return; }
     if (cap.probe) {
@@ -983,7 +1013,8 @@
       if (d.hit === false) { setMode(S.mode === "sleep" ? "sleep" : "rest"); return; } // not for me: nothing transcribed
       if (d.hit === true) {
         cap.woke = true; wake();
-        if (WK.short(cap)) { if (WK.words(d.rest) >= 2) send(d.rest, true); else { chime("wake"); replyYes(); } return; }
+        // a model wake hit has no words: with a confirm waiting, transcribe the clip so "Atelier, yes" still confirms
+        if (WK.short(cap) && !(S.pendingConfirm && d.text == null)) { shortWake(d.rest || ""); return; }
       } // hit null: the detector is unavailable, use the old transcribe-and-match path
     }
     S.transcribing = true; setMode("thinking");
@@ -1022,7 +1053,7 @@
   }
   function matchWake(text) {
     const t = String(text || "").trim(), m = t.match(wakeRe());
-    if (!m) return { hit: false, rest: t };
+    if (!m) { const p = SP && SP.wakeMatch ? SP.wakeMatch(t, S.wake) : null; return p && p.hit ? p : { hit: false, rest: t }; } // r2-voice: sound-alikes
     return { hit: true, rest: (t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)).replace(/^[\s,.!?]+|\s+$/g, "").trim() };
   }
   function openWindow(kind, ms) {
@@ -1034,14 +1065,19 @@
     WK.probe(cap).then(d => { if (S.capture === cap && d.hit === true) { cap.woke = true; wake(); setMode("listening"); } });
   }
   function handleUtterance(text, cap) {
-    if (cap && cap.woke) { const w = matchWake(text), cmd = w.hit ? w.rest : text; if (WK.words(cmd) >= 2) send(cmd, true); else { chime("wake"); replyYes(); } return; }
+    if (cap && cap.woke) { const w = matchWake(text), cmd = w.hit ? w.rest : text; shortWake(cmd); return; }
     const inWin = S.win && performance.now() < S.winUntil + 1500;
     if (cap && (cap.ptt || cap.auto || cap.live)) { const w = matchWake(text); send(w.hit && w.rest ? w.rest : text, true); return; }
     if (inWin) { S.win = null; const w = matchWake(text); send(w.hit && w.rest ? w.rest : text, true); return; }
     const w = matchWake(text);
     if (!w.hit) { setMode(S.mode === "sleep" ? "sleep" : "rest"); return; }
     wake();
-    if (w.rest.split(/\s+/).filter(Boolean).length >= 2) { send(w.rest, true); return; }
+    shortWake(w.rest);
+  }
+  // r2-voice: after the wake word, a short reply that answers a waiting confirm ("Atelier, yes") goes through
+  function shortWake(cmd) {
+    const go = SP && SP.afterWake ? SP.afterWake(cmd, !!S.pendingConfirm || !!S.pendingResume) === "send" : WK.words(cmd) >= 2;
+    if (go) { send(cmd, true); return; }
     chime("wake"); replyYes();
   }
   function replyYes() {
@@ -1055,8 +1091,12 @@
     S.win = null; clearTimeout(S.winTimer);
     text = String(text || "").trim();
     if (!text) { setMode("rest"); return; }
+    S.inputs++; if (AFT) AFT.drop(); // r2-voice
     if (answerPending(text, spoken)) return;
+    if (answerResume(text, spoken)) return; // r2-voice
+    if (spoken && conversationEnd(text)) return; // r2-voice
     if (S.busy) return;
+    S.lastSpoken = !!spoken; // r2-voice
     const turn = ++S.turn;
     S.busy = true; stopSpeaking(); wake(); S.turnTools = 0;
     const ctl = window.AbortController ? new AbortController() : null; S.chatAbort = ctl;
@@ -1066,7 +1106,7 @@
     setMode("thinking");
     let ai = null, full = "", meta = null, done = null, paintT = 0;
     // speak as it thinks: chat and agent replies are voiced sentence by sentence while they stream
-    const fd = SP && Q ? SP.feeder(speechText) : null;
+    const fd = SP && Q ? SP.feeder(speechText, 14, { fast: true }) : null;
     let stream = !!fd;
     const voiceOk = () => speakOn() && S.silenced !== turn && turn === S.turn;
     const feed = (final, lim) => { if (!stream || !voiceOk() || S.pendingWake) return; for (const c of fd.take(full, final, lim)) Q.push(c); };
@@ -1075,12 +1115,12 @@
       if (!bubblesOn()) { const t = speechText(full); if (t) caption(t.length > 140 ? "…" + t.slice(-140) : t); return; }
       if (!ai) ai = bubble("ai", "");
       ai.classList.add("streaming");
-      ai.querySelector(".body").innerHTML = md(full.replace(/\n\s*-{3,}\s*\n[\s\S]*$/, "")) || TYPING;
+      ai.querySelector(".body").innerHTML = md(full.replace(/\|\|\|[\s\S]*$/, "").replace(/\n\s*-{3,}\s*\n[\s\S]*$/, "")) || TYPING;
       $("bubbles").scrollTop = $("bubbles").scrollHeight; relayout();
     };
     const abandon = () => { // talked over: keep what was written, end quietly
       clearTimeout(paintT);
-      if (ai) { ai.querySelector(".body").innerHTML = md(full.replace(/\n\s*-{3,}\s*\n[\s\S]*$/, "")) || "<p>…</p>"; finishBubble(ai); relayout(); }
+      if (ai) { ai.querySelector(".body").innerHTML = md(full.replace(/\|\|\|[\s\S]*$/, "").replace(/\n\s*-{3,}\s*\n[\s\S]*$/, "")) || "<p>…</p>"; finishBubble(ai); relayout(); }
       if (full) S.history.push({ kind: "ai", text: full });
     };
     if (bubblesOn()) ai = bubble("ai", TYPING);
@@ -1131,7 +1171,9 @@
     S.busy = false; S.chatAbort = null;
     if (meta && !S.turnTools) for (const te of meta.tool_events || []) chip({ name: te.tool || te.name, status: te.status === "error" ? "error" : "done", summary: te.summary, args: te.args });
     if (S.pendingWake) { S.pendingWake = false; stopSpeaking(); if (ai) ai.remove(); relayout(); chime("wake"); replyYes(); return; }
-    const reply = (done && done.reply) || full || "";
+    const split = SP && SP.splitAfter ? SP.splitAfter((done && done.reply) || full || "") : { main: (done && done.reply) || full || "", after: "" };
+    const reply = split.main; // r2-voice: the afterthought after ||| is held, not shown or said now
+    const finish = () => { afterReply(); if (AFT && split.after) AFT.hold(split.after); };
     const card = done && done.card ? (typeof done.card === "string" ? done.card : done.card.body_md || "") : null;
     const acts = (meta && meta.pending_actions) || [];
     const ask = acts.length ? (acts.length > 1 ? " Say yes to run them, or no to cancel." : " Say yes to go ahead, or no to cancel.") : "";
@@ -1146,17 +1188,74 @@
       caption(spokenText || speechText(reply), card);
       if (acts.length) addActions(bubble("ai", `<p>${esc(spokenText)}</p>`), acts);
     }
+    if (S.resume && S.resume.turn === turn) { // r2-voice: "wait" mid-reply: collect what wasn't said yet
+      const r = S.resume; S.resume = null;
+      const rest = r.queued.concat(fd && fd.count ? fd.take(full, true, { chars: (spokenText || "").length }) : []);
+      if (ask) rest.push(ask.trim());
+      offerResume(rest); return;
+    }
     if (fd && stream && fd.count && voiceOk()) {
       // the first sentences are already being spoken: add the rest of the spoken part, then the question
       feed(true, { chars: (spokenText || "").length });
       if (ask) Q.push(ask.trim());
       await Q.idle();
       if (turn !== S.turn) return;
-      afterReply(); return;
+      finish(); return;
     }
     if (ask && spokenText) spokenText += ask;
-    if (spokenText && speakOn() && S.silenced !== turn) { await say(spokenText); if (turn !== S.turn) return; afterReply(); }
-    else afterReply();
+    if (spokenText && speakOn() && S.silenced !== turn) { await say(spokenText); if (turn !== S.turn) return; finish(); }
+    else finish();
+  }
+  /* ---------- r2-voice: wait / resume, conversation end, afterthought ---------- */
+  function pauseForWait() {
+    const queued = Q ? Q.remaining() : [];
+    if (S.busy) { S.resume = { turn: S.turn, queued }; hush(); return; } // the rest is collected when the reply finishes
+    stopSpeaking(); offerResume(queued);
+  }
+  function offerResume(rest) {
+    const text = rest.join(" ").replace(/\s+/g, " ").trim();
+    if (!text) { afterReply(); return; }
+    S.pendingResume = { text, at: performance.now() };
+    if (S.mode === "speaking" || S.mode === "thinking") setMode("rest");
+    const mark = S.inputs;
+    setTimeout(async () => {
+      if (S.inputs !== mark || !S.pendingResume || S.busy || S.capture) return;
+      const q = "Want me to pick up where I stopped?";
+      if (bubblesOn()) bubble("ai", `<p>${esc(q)}</p>`, { done: true }); else caption(q);
+      if (speakOn()) await say(q);
+      S.lastSpoken = true; afterReply();
+    }, 2500);
+  }
+  function answerResume(text, spoken) {
+    const pr = S.pendingResume; if (!pr || !SP || !SP.isResume) return false;
+    S.pendingResume = null;
+    if (performance.now() - pr.at > 45000) return false;
+    const yes = SP.isResume(text), no = !yes && SP.answer(text) === "no";
+    if (!yes && !no) return false; // something new: handle it normally
+    stopSpeaking(); wake();
+    if (bubblesOn()) bubble("you", esc(text), { done: true }); else caption((spoken ? "“" : "") + text + (spoken ? "”" : ""));
+    if (no) { caption("Okay."); afterReply(); return true; }
+    S.lastSpoken = !!spoken;
+    if (speakOn()) say(pr.text).then(afterReply); else { if (!bubblesOn()) caption(pr.text); afterReply(); }
+    return true;
+  }
+  function conversationEnd(text) {
+    if (!SP || !SP.isCloser || !SP.isCloser(text) || !(S.live || S.convoUntil > performance.now())) return false;
+    S.convoUntil = 0; S.pendingResume = null; if (AFT) AFT.drop();
+    const msg = "Anytime.";
+    if (bubblesOn()) { bubble("you", esc(text), { done: true }); bubble("ai", `<p>${msg}</p>`, { done: true }); } else caption(msg);
+    S.history.push({ kind: "you", text }, { kind: "ai", text: msg });
+    const end = () => { if (S.live) setLive(false); else setMode("rest"); };
+    if (speakOn()) say(msg).then(end); else end();
+    return true;
+  }
+  function deliverAfter(text) {
+    if (S.busy || S.transcribing || S.playing || (S.capture && !(S.capture.followup && S.capture.voiced < 120))) return;
+    if (S.capture) { S.capture = null; } // a quiet follow-up window: say the afterthought, then listen again
+    S.history.push({ kind: "ai", text });
+    if (bubblesOn()) bubble("ai", `<p>${esc(text)}</p>`, { done: true }); else caption(text);
+    S.lastSpoken = true;
+    if (speakOn()) say(text).then(afterReply); else afterReply();
   }
   // staged PC actions: Confirm/Cancel rows, and a spoken (or typed) yes / no while they wait
   function addActions(el, list) {
@@ -1350,6 +1449,7 @@
     return false;
   }
   function onPush(d) {
+    if (window.AtelierPresence && AtelierPresence.onPush && AtelierPresence.onPush(d)) return; // r2-presence: games, mood, Claude Code
     if (!d || !d.type || seen(d)) return;
     if (d.ts > EV.ts) EV.ts = d.ts;
     if (d.ts && Date.now() / 1000 - d.ts > 900 && d.type !== "timer") d = { ...d, speak: false }; // stale replay: show, don't speak
@@ -1472,13 +1572,14 @@
     if (performance.now() - S.toolAt > 1600 && $("word").classList.contains("tool")) paintWord();
     if (S.alertUntil && S.alertUntil < performance.now() && $("word").classList.contains("alert")) { S.alertUntil = 0; paintWord(); }
     ctx.clearRect(0, 0, cw, ch);
-    const activeGirlImg = getGirlImg(S.outfit);
+    const activeGirlImg = (window.AtelierGirl && AtelierGirl.SPRITE && AtelierGirl.SPRITE.id && customPackImg.complete && customPackImg.naturalWidth > 0)
+      ? customPackImg : getGirlImg(S.outfit);
     if (S.avatar === "girl" && window.AtelierGirl && girlActor && activeGirlImg && activeGirlImg.complete && activeGirlImg.naturalWidth > 0) {
       if (S.toolAt > lastToolTrigger && performance.now() - S.toolAt < 400) {
         lastToolTrigger = S.toolAt;
         girlActor.triggerGlitch(0.32);
       }
-      const busy = !!(S.busy || S.typing || S.capture || S.live || S.playing || $("menu").classList.contains("on") || $("bubbles").childElementCount > 0 || S.forced);
+      const busy = !!(S.busy || S.typing || S.capture || S.live || S.playing || $("menu").classList.contains("on") || $("bubbles").childElementCount > 0 || ($("caption") && $("caption").classList.contains("on")) || ($("presCap") && $("presCap").classList.contains("on")) || S.forced);
       const scr = {
         wx: window.screen.availLeft || 0,
         wy: window.screen.availTop || 0,
@@ -1491,18 +1592,23 @@
         w: window.outerWidth || 380,
         h: window.outerHeight || 680,
       };
-      const pose = girlActor.step(dt, t, {
+      const actOpts = {
         mode, energy: S.energy, bands: S.smooth, lookX: S.lookX, lookY: S.lookY,
         roam: S.roam && !qs.get("demo"), canRoam: S.desktop === true,
         hovered: S.hover, dragging: false, busy, typing: S.typing, screen: scr, winPos,
-        onMove: (nx, ny) => {
-          if (now - lastMoveSent > 24) { lastMoveSent = now; winOp({ action: "move", x: nx, y: ny }); }
+        onMove: (nx, ny, force) => {
+          if (force || now - lastMoveSent > 24) { lastMoveSent = now; winOp({ action: "move", x: nx, y: ny }); }
         }
-      });
-      AtelierGirl.render(ctx, cw, ch, t, activeGirlImg, Object.assign({ theme: S.theme, outfit: S.outfit, mode, energy: S.energy, bands: S.smooth, dpr }, pose));
+      };
+      const PR = window.AtelierPresence && AtelierPresence.actorOpts && !qs.get("demo") ? AtelierPresence : null; // r2-presence
+      const pose = girlActor.step(dt, t, PR ? Object.assign(actOpts, PR.actorOpts(actOpts)) : actOpts);
+      AtelierGirl.render(ctx, cw, ch, t, activeGirlImg, Object.assign({ theme: S.theme, outfit: S.outfit, mode, energy: S.energy, bands: S.smooth, dpr }, pose, PR ? PR.renderOpts() : null));
+      if (PR) PR.overlay(ctx, cw, ch, t, { avatar: "girl", theme: S.theme, dpr });
     } else if (window.AtelierOrb) {
       let td = null; if (src) { src.getByteTimeDomainData(tbuf); td = tbuf; }
-      AtelierOrb.render(ctx, cw, ch, t, { mode, energy: S.energy, bands: S.smooth, td, theme: S.theme, ivory: S.theme === "ivory", dpr, cy: 0.5, scale: 0.39, fx: fx() });
+      const PR = window.AtelierPresence && AtelierPresence.renderOpts && !qs.get("demo") ? AtelierPresence : null; // r2-presence
+      AtelierOrb.render(ctx, cw, ch, t, Object.assign({ mode, energy: S.energy, bands: S.smooth, td, theme: S.theme, ivory: S.theme === "ivory", dpr, cy: 0.5, scale: 0.39, fx: fx() }, PR ? PR.renderOpts() : null));
+      if (PR) PR.overlay(ctx, cw, ch, t, { avatar: "orb", theme: S.theme, dpr });
     }
     loop();
   }
@@ -1517,8 +1623,8 @@
       const rx = (e.clientX - r.left) / r.width, ry = (e.clientY - r.top) / r.height;
       S.lookX = Math.max(-1, Math.min(1, (rx - 0.5) * 2));
       S.lookY = Math.max(-1, Math.min(1, (ry - 0.5) * 2));
-      // Gentle head-patting detection over her upper hair/head region!
-      if (S.avatar === "girl" && girlActor && ry > 0.04 && ry < 0.34 && rx > 0.25 && rx < 0.75) {
+      // Gentle head-patting detection over her upper hair/head region (guarded during ferrofluid teleport)
+      if (S.avatar === "girl" && girlActor && !(girlActor.isWarping && girlActor.isWarping()) && ry > 0.04 && ry < 0.34 && rx > 0.25 && rx < 0.75) {
         const now = performance.now();
         if (now - lastPatMs > 700) patStroke = 0;
         const dx = Math.abs(e.clientX - lastPatX);
@@ -1624,6 +1730,9 @@
   // global hotkey (Win+Alt+A by default) from the desktop app: "listen" when the orb was hidden, else "toggle"
   window.addEventListener("atelier:hotkey", e => {
     const act = (e.detail && e.detail.action) || "toggle";
+    // r2-voice: hold-to-talk from any app (Win+Alt+A held): listen while held, send on release
+    if (act === "hold") { ensureAudio(); wake(); clearAlert(); if (S.busy || S.mode === "speaking") interrupt(); if (S.capture && !S.capture.ptt) cancelCapture(); startCapture({ ptt: true, held: true }); return; }
+    if (act === "release") { if (S.capture && S.capture.ptt) finishCapture(); return; }
     if (S.micMode !== "push") { setLive(act === "listen" ? true : !S.live); return; }
     if (act === "listen" && S.capture) return;
     toggleTalk();
@@ -1679,6 +1788,10 @@
       return;
     }
     if (b.id === "mOutfit") {
+      if (window.AtelierGirl && AtelierGirl.SPRITE && AtelierGirl.SPRITE.id) {
+        AtelierGirl.setSprite(null);
+        if (window.AtelierPresence && AtelierPresence.state) AtelierPresence.state.pack = "";
+      }
       const order = window.AtelierGirl ? Object.keys(window.AtelierGirl.OUTFITS) : ["nocturne"];
       const next = order[(order.indexOf(S.outfit) + 1) % order.length];
       applyOutfit(next, true);
@@ -1732,6 +1845,14 @@
     });
   }
   setInterval(() => { tickTimers(); maybeSleep(); }, 1000);
+  // --- r2-presence: desktop presence (games, perching, mood face, welcome back, Peek, Claude Code captions) ---
+  if (window.AtelierPresence && !qs.get("demo")) {
+    try {
+      AtelierPresence.attach({ S, TM, push: onPush, winOp, toast, relayout, loop, openMain, girlImg: customPackImg,
+        glitch: a => { if (girlActor && S.avatar === "girl") girlActor.triggerGlitch(a); } });
+    } catch (e) { console.warn("presence", e); }
+  }
+  // --- end r2-presence ---
   relayout();
   loop();
 })();
