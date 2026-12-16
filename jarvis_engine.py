@@ -636,10 +636,11 @@ def _is_followup(message: str, terms: list[str]) -> bool:
 def _build_retrieval_query(message: str, history: list[dict[str, Any]]) -> str:
     import atelier_query  # r2-agent: "search for", "find me", "look up", "Atelier," never reach retrieval
 
+    raw = message
     message = atelier_query.strip_command_words(message)
     terms = _content_terms(message)
     prev_user = [h["content"] for h in history if h["role"] == "user"]
-    is_followup = _is_followup(message, terms)  # df-chat: "explain the bootstrap current" is a new question
+    is_followup = _is_followup(raw, _content_terms(raw)) or _is_followup(message, terms)  # df-chat: judge on the words as said
     if is_followup and prev_user:
         terms = _content_terms(prev_user[-1])[:10] + terms
     seen: set[str] = set()

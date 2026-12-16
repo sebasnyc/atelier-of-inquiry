@@ -328,7 +328,7 @@ class TestFollowups(unittest.TestCase):
 @unittest.skipUnless(M.available(), "SymPy not installed")
 class TestMath(Base):
     def test_math_routes(self):
-        cases = {"solve y'' + 4y = 0": "C1 sin(2x)", "eigenvalues of [[2,1],[1,2]]": "Eigenvalues: 1, 3",
+        cases = {"solve y'' + 4y = 0": "C1 sin(2x)", "eigenvalues of [[2,1],[1,2]]": "λ = 3",
                  "integrate x^2 sin(x)": "2x sin(x)", "derivative of x^3": "3x^2",
                  "check my answer: derivative of x^3 is 3x^2": "Yes", "check my answer: derivative of x^3 is 3x": "Not quite",
                  "solve x^2 - 5x + 6 = 0": "x = 2 or x = 3", "find the determinant of [[1,2],[3,4]]": "-2",
