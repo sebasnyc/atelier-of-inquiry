@@ -1,9 +1,13 @@
 A.T.E.L.I.E.R. — Desktop Companion & Research Vault
 Copyright (c) 2026 Atelier of Inquiry (@sebasnyc).
 
-All bundled software code is licensed under the MIT License (see LICENSE.md).
-Open textbooks (OpenStax, MIT Press / OpenCourseWare, LibreTexts, Runestone Academy,
-Think Python, OpenIntro, and sibling OER authors) and open-access research papers
-(arXiv / OpenAlex / DOE / Plasma Physics) retain their respective original licenses
-(CC BY / CC BY-SA / arXiv perpetual non-exclusive distribution / OER terms) and remain
-attributed directly inside the catalog and BibTeX exports.
+The software code in this repository is licensed under the MIT License (see LICENSE.md).
+The MIT License does not cover the papers and textbooks in the catalog.
+
+Each paper and textbook keeps its own license and copyright, set by its authors or
+publisher. Open textbooks (OpenStax, MIT OpenCourseWare, LibreTexts, Runestone Academy,
+Think Python, OpenIntro and others) are mostly CC BY, CC BY-SA or CC BY-NC-SA; the
+license shown on each catalog entry applies. Many arXiv papers carry only arXiv's
+default license, which lets arXiv distribute the paper but gives no one else a right
+to redistribute it. Follow each entry's abs_url to the source to see its license before
+reusing its text. Catalog metadata comes from the arXiv API and OpenAlex (CC0).

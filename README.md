@@ -54,7 +54,7 @@ Talking to it: click the orb or hold **Space** to talk, **Esc** stops speech. **
 
 ## Windows Installer
 
-Download `ATELIER-Setup.exe` from [GitHub Releases](https://github.com/sebasnyc/atelier-of-inquiry/releases/latest) or run from PowerShell:
+Download `ATELIER-<version>-Windows-x64-Setup.exe` (or the Portable zip) from [GitHub Releases](https://github.com/sebasnyc/atelier-of-inquiry/releases/latest) or run from PowerShell:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-ATELIER.ps1
@@ -69,6 +69,8 @@ python installer.py
 # Build standalone dist/ATELIER-Setup.exe via Windows IExpress
 python scripts/build_installer.py
 ```
+
+Releasing: the version lives only in `version.py`. Bump it, run `python scripts/stamp_version.py` (copies it into the installer files), commit, then push a matching tag `vX.Y.Z`. The release workflow fails a tag that doesn't match `version.py`. The in-app updater installs a new Setup.exe only if its SHA-256 matches the release's `SHA256SUMS.txt`.
 
 ## Quick Start
 

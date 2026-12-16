@@ -304,6 +304,15 @@ def _parse_semver(tag: str) -> tuple[int, ...]:
     return tuple(nums)
 
 
+def _parse_sums(raw: bytes) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for ln in raw.decode("utf-8", "replace").splitlines():
+        parts = ln.strip().split(None, 1)
+        if len(parts) == 2 and len(parts[0]) == 64:
+            out[parts[1].lstrip("*").strip()] = parts[0].lower()
+    return out
+
+
 def _check_frozen_release_update(*, apply: bool = True, timeout: int = 10) -> dict[str, Any]:
     """Check GitHub Releases for a newer Windows-x64-Setup.exe when running frozen ATELIER.exe."""
     ver = get_app_version()
@@ -316,19 +325,30 @@ def _check_frozen_release_update(*, apply: bool = True, timeout: int = 10) -> di
         if latest_tag and _parse_semver(latest_tag) > _parse_semver(cur_ver):
             setup_url = ""
             setup_name = ""
+            sums_url = ""
             for asset in rel.get("assets") or []:
                 nm = str(asset.get("name") or "")
-                if nm.lower().endswith("windows-x64-setup.exe"):
-                    setup_url = str(asset.get("browser_download_url") or "")
-                    setup_name = nm
-                    break
+                url = str(asset.get("browser_download_url") or "")
+                if nm.lower().endswith("windows-x64-setup.exe") and not setup_url:
+                    setup_url, setup_name = url, nm
+                elif nm == "SHA256SUMS.txt":
+                    sums_url = url
             res["status"] = "update_available"
             res["latest_version"] = latest_tag
             res["setup_url"] = setup_url
             is_portable = (db.ROOT_DIR.name == "AtelierData")
             if apply and setup_url and os.name == "nt" and not is_portable:
+                if not sums_url:
+                    raise ValueError("release has no SHA256SUMS.txt; not installing")
+                want = _parse_sums(_http_get_bytes(sums_url, timeout=timeout)).get(setup_name)
+                if not want:
+                    raise ValueError(f"SHA256SUMS.txt has no entry for {setup_name}")
+                data = _http_get_bytes(setup_url, timeout=max(timeout, 45))
+                if hashlib.sha256(data).hexdigest() != want:
+                    res["status"] = "verify_failed"
+                    raise ValueError(f"{setup_name} hash mismatch; not installing")
                 tmp_exe = db.ROOT_DIR / f"_update_{setup_name}"
-                tmp_exe.write_bytes(_http_get_bytes(setup_url, timeout=max(timeout, 45)))
+                tmp_exe.write_bytes(data)
                 subprocess.Popen(
                     [str(tmp_exe), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/ATELIERUPDATE=1"],
                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
