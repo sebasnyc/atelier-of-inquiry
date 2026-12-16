@@ -471,6 +471,27 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             return
         # --- end df-screens ---
 
+        # --- df-view: math rendering (vendored KaTeX), plot cards, last plot for the studio ---
+        if path == "/atelier_mathview.js":
+            self._send_file(STATIC_DIR / "atelier_mathview.js", "application/javascript; charset=utf-8")
+            return
+        if path.startswith("/vendor/katex/"):
+            m_kx = re.fullmatch(r"/vendor/katex/(katex\.min\.js|katex\.min\.css|contrib/auto-render\.min\.js|fonts/KaTeX_[A-Za-z0-9_-]{1,40}\.woff2|LICENSE|README\.txt)", path)
+            if not m_kx:
+                self.send_error(HTTPStatus.NOT_FOUND, "File not found")
+                return
+            name = m_kx.group(1)
+            ctype = {"js": "application/javascript; charset=utf-8", "css": "text/css; charset=utf-8",
+                     "woff2": "font/woff2"}.get(name.rsplit(".", 1)[-1], "text/plain; charset=utf-8")
+            self._send_file(STATIC_DIR / "vendor" / "katex" / name, ctype)
+            return
+        if path == "/api/math/plot/last":
+            import atelier_plot
+
+            self._send_json(atelier_plot.last())
+            return
+        # --- end df-view ---
+
         if path in ("/atelier_orb.js", "/atelier_ferro.js", "/atelier_girl.js", "/atelier_wake.js", "/atelier_voicefx.js", "/atelier_speech.js", "/atelier_library2.js"):
             self._send_file(STATIC_DIR / path.lstrip("/"), "application/javascript; charset=utf-8")
             return
@@ -1037,6 +1058,13 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             return
         if self._sync_api("POST", body):  # df-sync
             return
+        # --- df-view: POST /api/math/plot {"text", "seeds"?, "math"?} -> sampled plot data ---
+        if self.path == "/api/math/plot":
+            import atelier_plot
+
+            self._send_json(atelier_plot.api(body if isinstance(body, dict) else {}))
+            return
+        # --- end df-view ---
 
         # --- r2-cmds: palette picks, prompt templates, fired-reminder snooze/done/undo ---
         if self.path in ("/api/palette/pick", "/api/palette/run", "/api/templates", "/api/companion/reminder-action"):

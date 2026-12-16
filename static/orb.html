@@ -283,6 +283,7 @@
 <script src="/atelier_speech.js"></script>
 <script src="/atelier_hearing.js"></script>
 <script src="/atelier_screens.js"></script><!-- df-screens -->
+<script src="/atelier_mathview.js"></script><!-- df-view: typeset math, steps card, plots -->
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -578,6 +579,7 @@
       .replace(/\bA\s*\.\s*T\s*\.\s*E\s*\.\s*L\s*\.\s*I\s*\.\s*E\s*\.\s*R\b\.?/g, "Atelier");
   }
   function speechText(t) {
+    if (window.AtelierMath) t = AtelierMath.speakable(String(t || "")); // df-view: LaTeX read as words
     let s = spokenName(String(t || "").split("|||")[0].split(/\n\s*-{3,}\s*\n/)[0]);
     s = s.replace(/```[\s\S]*?```/g, " ").replace(/`[^`]*`/g, " ").replace(/\[(?:Paper|Vault)[^\]]*\]/gi, "")
       .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/https?:\/\/\S+/g, "").replace(/^#+\s*/gm, "").replace(/[*_#>|]/g, "")
@@ -602,7 +604,7 @@
     while (bx.childElementCount > (S.showHistory ? 20 : 6)) bx.firstElementChild.remove();
     el.addEventListener("mouseenter", () => { el._hover = true; el.classList.remove("fading"); });
     el.addEventListener("mouseleave", () => { el._hover = false; if (el._done) armFade(el); });
-    if (opts.done) { el._done = true; armFade(el); }
+    if (opts.done) { el._done = true; armFade(el); if (kind === "ai" && window.AtelierMath) AtelierMath.render(el.querySelector(".body")).then(relayout); } // df-view
     bx.scrollTop = bx.scrollHeight; relayout();
     return el;
   }
@@ -625,7 +627,7 @@
     const iv = setInterval(() => {
       i = Math.min(n, i + step); body.innerHTML = md(text.slice(0, i));
       $("bubbles").scrollTop = $("bubbles").scrollHeight;
-      if (i >= n) { clearInterval(iv); el.classList.remove("streaming"); relayout(); done && done(); }
+      if (i >= n) { clearInterval(iv); el.classList.remove("streaming"); if (window.AtelierMath) AtelierMath.render(body).then(relayout); relayout(); done && done(); } // df-view: typeset once fully shown
     }, 26);
   }
   $("bubbles").addEventListener("click", e => {
@@ -643,6 +645,7 @@
     const c = $("caption");
     c.innerHTML = esc(text) + (card ? ` <span class="more" role="button" tabindex="0" title="Show the detail">details ›</span>` : "");
     c.classList.add("on"); c._card = card || null;
+    if (window.AtelierMath) AtelierMath.render(c).then(relayout); // df-view
     clearTimeout(capT);
     if (S.mode !== "speaking") capT = setTimeout(() => { c.classList.remove("on"); relayout(); }, 9000);
     relayout();
@@ -1183,12 +1186,14 @@
     S.history.push({ kind: "ai", text: reply });
     if (bubblesOn()) {
       if (!ai) ai = bubble("ai", "");
-      ai.querySelector(".body").innerHTML = md(reply.replace(/\n\s*-{3,}\s*\n/, "\n---\n")) || "<p>…</p>";
+      ai.querySelector(".body").innerHTML = (window.AtelierMath ? AtelierMath.md(md, reply.replace(/\n\s*-{3,}\s*\n/, "\n---\n")) : md(reply.replace(/\n\s*-{3,}\s*\n/, "\n---\n"))) || "<p>…</p>"; // df-view: math kept whole
       if (acts.length) addActions(ai, acts);
+      if (window.AtelierMath) { AtelierMath.chatDone(ai.querySelector(".body"), done, meta, { text, compact: true, onOpen: () => openMain("#plot") }); AtelierMath.render(ai.querySelector(".body")).then(relayout); } // df-view
       finishBubble(ai); relayout();
     } else {
       caption(spokenText || speechText(reply), card);
       if (acts.length) addActions(bubble("ai", `<p>${esc(spokenText)}</p>`), acts);
+      if (window.AtelierMath) { const pk = AtelierMath.pick(done, meta); if (pk.plot || pk.math) { const b = bubble("ai", "", { done: true }); AtelierMath.chatDone(b.querySelector(".body"), done, meta, { text, compact: true, onOpen: () => openMain("#plot") }); relayout(); } } // df-view: cards need a bubble
     }
     if (S.resume && S.resume.turn === turn) { // r2-voice: "wait" mid-reply: collect what wasn't said yet
       const r = S.resume; S.resume = null;
