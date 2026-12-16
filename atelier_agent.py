@@ -70,7 +70,14 @@ class Job:
         doing = next((s["label"] for s in reversed(self.steps) if s["status"] in ("start", "waiting")), "")
         return {"id": self.id, "status": self.status, "seconds": round(time.monotonic() - self.started), "done": done, "failed": failed,
                 "doing": doing, "waiting": (self.waiting or {}).get("label", ""), "plan": [dict(p) for p in self.plan],
-                "steps": [dict(s) for s in self.steps[-6:]]}
+                "steps": [dict(s) for s in self.steps[-6:]], "approval": self._approval()}
+
+    def _approval(self) -> dict[str, Any] | None:  # df-screens: a waiting OK, for clients that poll /api/agent/job
+        w = self.waiting
+        if not w:
+            return None
+        left = max(0, round(getattr(self, "wait_until", 0.0) - time.monotonic()))
+        return {**{k: v for k, v in w.items() if k != "params"}, "seconds_left": left}
 
     def status_line(self) -> str:
         r = self.report()
@@ -205,6 +212,7 @@ def _wait_ok(job: Job, approval: dict[str, Any], seconds: float) -> dict[str, An
     job.waiting, job.answer = approval, None
     job.answered.clear()
     end = time.monotonic() + seconds
+    job.wait_until = end  # df-screens
     try:
         while time.monotonic() < end and not job.answered.is_set():
             job.answered.wait(0.2)
@@ -230,7 +238,8 @@ def _run_staged(conn, job: Job, name: str, pa: dict[str, Any], *, wait: float) -
             yield ("_outcome", {"state": "staged", "text": f"staged for the user's confirmation: {label}. Not done yet.", "pending": pa})
             return
         aid = f"{job.id}-{len(job.steps)}"
-        approval = {"id": aid, "job": job.id, "tool": name, "action": action, "label": label, "params": params, "offer": trust.offer(name, params)}
+        approval = {"id": aid, "job": job.id, "tool": name, "action": action, "label": label, "params": params, "offer": trust.offer(name, params),
+                    "card": trust.describe(action, params, label), "timeout_s": round(wait)}  # df-screens: plain words for the card
         yield ("approval", {k: v for k, v in approval.items() if k != "params"})
         ans = _wait_ok(job, approval, wait)
         if ans is None:

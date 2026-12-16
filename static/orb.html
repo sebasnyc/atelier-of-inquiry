@@ -282,6 +282,7 @@
 <script src="/atelier_voicefx.js"></script>
 <script src="/atelier_speech.js"></script>
 <script src="/atelier_hearing.js"></script>
+<script src="/atelier_screens.js"></script><!-- df-screens -->
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -1156,6 +1157,7 @@
             feed(false, { count: 2 });
           } else if (ev === "done") { done = p; applyUi(p.ui_actions || []); }
           else if (ev === "error") throw new Error(p.message || "error");
+          else if (window.AtelierScreens) AtelierScreens.onChatEvent(ev, p, {}); // df-screens: plan / step / job / approval
         }
       }
     } catch (e) {
@@ -1259,6 +1261,12 @@
   }
   // staged PC actions: Confirm/Cancel rows, and a spoken (or typed) yes / no while they wait
   function addActions(el, list) {
+    // --- df-screens: approval cards (Allow once / Always allow / Deny); rows keep the spoken-yes shape ---
+    if (window.AtelierScreens) {
+      const rows = AtelierScreens.approvalRows(el.querySelector(".body"), list, { timeout_s: 60 });
+      S.pendingConfirm = { at: performance.now(), rows }; el._pinned = true; relayout(); return;
+    }
+    // --- end df-screens ---
     const box = document.createElement("div"); box.className = "acts";
     const rows = [];
     list.forEach(pa => {
@@ -1457,7 +1465,7 @@
       case "say": wake(); deliver({ text: d.text, speak: d.speak, actions: d.pending_actions, emote: d.emote, kind: d.kind, label: d.label }); break;
       case "brief": wake(); deliver({ text: d.text + (d.card ? "\n\n---\n" + (typeof d.card === "string" ? d.card : d.card.body_md || "") : ""), speak: d.speak, label: "BRIEF" }); break;
       case "bubble": wake(); deliver({ text: d.text, speak: !!d.speak, actions: d.pending_actions, emote: d.emote, kind: d.kind, label: d.kind === "checkin" ? "CHECK-IN" : d.label }); break;
-      case "reminder": wake(); chime("alert"); raiseAlert(9000); if (girlActor) girlActor.triggerEmote("startle", 1.8); deliver({ text: d.text, speak: d.speak, label: "REMINDER", alert: true }); break;
+      case "reminder": wake(); chime("alert"); raiseAlert(9000); if (girlActor) girlActor.triggerEmote("startle", 1.8); deliver({ text: d.text, speak: d.speak, label: "REMINDER", alert: true }); if (window.AtelierScreens) AtelierScreens.reminder(d); /* df-screens: snooze buttons */ break;
       case "timer": wake(); onTimerEvent(d); break;
       case "state": {
         const m = String(d.state || d.text || "").toLowerCase();
@@ -1853,6 +1861,9 @@
     } catch (e) { console.warn("presence", e); }
   }
   // --- end r2-presence ---
+  // --- df-screens: approval cards, compact plan, reminder snooze (static/atelier_screens.js) ---
+  if (window.AtelierScreens && !qs.get("demo")) AtelierScreens.init({ host: "orb", relayout });
+  // --- end df-screens ---
   relayout();
   loop();
 })();

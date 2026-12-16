@@ -437,6 +437,12 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_file(STATIC_DIR / "index.html", "text/html; charset=utf-8")
             return
 
+        # --- df-screens: approval cards, plan view, trust page, reminder snooze (static/atelier_screens.js) ---
+        if path == "/atelier_screens.js":
+            self._send_file(STATIC_DIR / "atelier_screens.js", "application/javascript; charset=utf-8")
+            return
+        # --- end df-screens ---
+
         if path in ("/atelier_orb.js", "/atelier_ferro.js", "/atelier_girl.js", "/atelier_wake.js", "/atelier_voicefx.js", "/atelier_speech.js", "/atelier_library2.js"):
             self._send_file(STATIC_DIR / path.lstrip("/"), "application/javascript; charset=utf-8")
             return

@@ -27,6 +27,8 @@ def api(method: str, path: str, qs: dict[str, list[str]], body: Any) -> tuple[in
                 return 200, {"items": trust.timeline(int(lim) if lim.isdigit() else 50, qs.get("job", [""])[0])}
             if route == "brain":
                 return 200, wake.last() or {"ok": None, "say": ""}
+            if route == "trust-screen":  # df-screens: the trust settings page
+                return 200, trust.screen_state()
             return 404, {"error": "unknown agent endpoint"}
         if method != "POST":
             return 405, {"error": "use GET or POST"}
@@ -41,6 +43,11 @@ def api(method: str, path: str, qs: dict[str, list[str]], body: Any) -> tuple[in
             return (200 if ok else 409), {"ok": ok}
         if route == "trust":
             return 200, trust.update(b)
+        if route == "describe":  # df-screens: plain words + allow-always for approval cards
+            acts = b.get("actions") if isinstance(b.get("actions"), list) else []
+            cards = [trust.describe(str(a.get("action") or ""), a.get("params") if isinstance(a.get("params"), dict) else {}, str(a.get("label") or ""))
+                     for a in acts[:20] if isinstance(a, dict)]
+            return 200, {"cards": cards, "timeout_s": trust.APPROVAL_TIMEOUT_S}
         if route == "undo":
             import db
 
