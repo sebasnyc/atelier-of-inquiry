@@ -15,11 +15,26 @@ from typing import Any, Callable
 
 import db
 
-GAME_PROC = re.compile(r"overwatch|valorant|marvel ?rivals|marvel-win64|league of legends|leagueclient|cs2|csgo|fortnite|apex|"
-                       r"minecraft|javaw|rocketleague|dota2|r5apex|eldenring|genshin|robloxplayer|steamwebhelper|epicgameslauncher|"
-                       r"battle\.net|riotclient|helldivers|destiny2|cod|modernwarfare|warzone", re.I)
-GAME_TITLE = re.compile(r"\b(overwatch|valorant|marvel rivals|league of legends|counter-strike|fortnite|apex legends|minecraft|"
-                        r"rocket league|elden ring|roblox|steam|helldivers|destiny 2|call of duty|warzone)\b", re.I)
+# Whole process names (lowercase, no .exe) of games and game launchers. A substring never counts: "cod" is not "vscode".
+GAME_EXES = {
+    "overwatch": "Overwatch", "valorant": "Valorant", "valorant-win64-shipping": "Valorant", "marvel-win64-shipping": "Marvel Rivals",
+    "marvelrivals": "Marvel Rivals", "league of legends": "League of Legends", "leagueclient": "League of Legends",
+    "leagueclientux": "League of Legends", "cs2": "Counter-Strike 2", "csgo": "Counter-Strike", "fortniteclient-win64-shipping": "Fortnite",
+    "fortnitelauncher": "Fortnite", "r5apex": "Apex Legends", "r5apex_dx12": "Apex Legends", "rocketleague": "Rocket League",
+    "dota2": "Dota 2", "eldenring": "Elden Ring", "genshinimpact": "Genshin Impact", "robloxplayerbeta": "Roblox",
+    "minecraft": "Minecraft", "minecraftlauncher": "Minecraft", "minecraft.windows": "Minecraft", "helldivers2": "Helldivers 2",
+    "destiny2": "Destiny 2", "cod": "Call of Duty", "codhq": "Call of Duty", "modernwarfare": "Call of Duty", "blackops6": "Call of Duty",
+    "steam": "Steam", "steamwebhelper": "Steam", "epicgameslauncher": "Epic Games", "battle.net": "Battle.net",
+    "riotclientservices": "Riot Client", "riotclientux": "Riot Client",
+}
+# Game windows whose title *starts* with the game's name; used only when the process says nothing (e.g. javaw for Minecraft).
+GAME_TITLE = re.compile(r"^(overwatch|valorant|marvel rivals|league of legends|counter-strike|fortnite|apex legends|minecraft|"
+                        r"rocket league|elden ring|roblox|helldivers|destiny 2|call of duty)\b", re.I)
+_DOC_TITLE = re.compile(r"\.(?:pdf|docx?|pptx?|xlsx?|txt|md|tex|py|ipynb|png|jpe?g|epub|djvu|m|c|cpp|h|js|html?)\b"
+                        r"| - (?:adobe|acrobat|word|excel|powerpoint|notepad|obsidian|visual studio|google chrome|microsoft edge|"
+                        r"mozilla firefox|brave|sumatra|foxit|okular|zotero)", re.I)
+_NOT_GAME_APPS = {"atelier", "code", "chrome", "msedge", "firefox", "brave", "opera", "obsidian", "acrobat", "acrord32", "notion",
+                  "winword", "excel", "powerpnt", "sumatrapdf", "foxitpdfreader", "explorer", "matlab", "onenote", "zotero"}
 NUDGE_AFTER = 45     # seconds a game must hold focus before a nudge
 NUDGE_EVERY = 300    # min seconds between nudges
 XP_SESSION_PER_10 = 10
@@ -54,11 +69,18 @@ def set_foreground_provider(fn: Foreground) -> None:
 
 
 def is_game(info: dict[str, Any]) -> str:
-    proc, title = str(info.get("process") or ""), str(info.get("title") or "")
-    if re.search(r"atelier|code\.exe|chrome|msedge|firefox|obsidian|acrobat|notion|word|excel", proc, re.I) and not GAME_TITLE.search(title):
+    """The game holding focus ('' if none): a known game exe by its whole name, or a game window title for javaw and the like.
+    Document, browser and editor windows never count, whatever their title says ("Steam tables.pdf")."""
+    proc = re.sub(r"\.exe$", "", str(info.get("process") or "").strip().lower().replace("\\", "/").rsplit("/", 1)[-1])
+    title = str(info.get("title") or "").strip()
+    if proc in GAME_EXES:
+        return GAME_EXES[proc]
+    if proc in _NOT_GAME_APPS or _DOC_TITLE.search(title) or len(title) > 80:
         return ""
-    m = GAME_PROC.search(proc) or GAME_TITLE.search(title)
-    return (m.group(0).strip() if m else "")
+    if proc and proc not in ("javaw", "java", "applicationframehost", "gamebar"):
+        return ""  # some other known program: its title is a document, not a game
+    m = GAME_TITLE.match(title)
+    return m.group(1).title() if m else ""
 
 
 def _now() -> dt.datetime:
@@ -90,6 +112,34 @@ def start(conn: sqlite3.Connection, minutes: int = 25, course: str = "", goal: s
     return s | {"remaining": m * 60}
 
 
+def _span(s: dict[str, Any], last_t: dt.datetime, t: dt.datetime) -> int:
+    """Seconds to count since the last tick. Live ticks (<= 2 min apart) count in full; a longer silent gap counts only up to
+    the session's planned end, so a session left open overnight doesn't claim the night."""
+    gap = max(0, int((t - last_t).total_seconds()))
+    if gap <= 120:
+        return gap
+    plan_end = dt.datetime.fromisoformat(s["started"]) + dt.timedelta(minutes=s["planned_min"])
+    return max(0, min(gap, int((plan_end - last_t).total_seconds())))
+
+
+def _ledger(conn: sqlite3.Connection, a: dt.datetime, b: dt.datetime) -> tuple[int, dict[str, int]]:
+    """(away seconds, {game: seconds}) the focus ledger saw between a and b; zeros when there's no ledger."""
+    if b <= a or not conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'desk_focus'").fetchone():
+        return 0, {}
+    ta, tb = a.timestamp(), b.timestamp()
+    away, games = 0.0, {}
+    for st_, en, app, title, cat in conn.execute("SELECT start, end, app, title, cat FROM desk_focus WHERE end > ? AND start < ? "
+                                                  "AND cat IN ('away', 'game')", (ta, tb)).fetchall():
+        sec = max(0.0, min(en, tb) - max(st_, ta))
+        if cat == "away":
+            away += sec
+        else:
+            g = is_game({"process": app, "title": title})
+            if g:
+                games[g] = games.get(g, 0) + int(sec)
+    return int(away), games
+
+
 def tick(conn: sqlite3.Connection, *, now: dt.datetime | None = None, info: dict[str, Any] | None = None) -> dict[str, Any]:
     """Advance the active session. Returns {active, remaining, nudge?, done?}."""
     s = active(conn)
@@ -97,12 +147,22 @@ def tick(conn: sqlite3.Connection, *, now: dt.datetime | None = None, info: dict
         return {"active": False}
     t = now or _now()
     try:
-        dt_s = max(0, min(120, int((t - dt.datetime.fromisoformat(s["last_tick"] or s["started"])).total_seconds())))
+        last_t = dt.datetime.fromisoformat(s["last_tick"] or s["started"])
     except ValueError:
-        dt_s = 0
+        last_t = t
+    span = _span(s, last_t, t)
     fg = info if info is not None else _FG[0]()
     game = is_game(fg) if fg else ""
     dis = json.loads(s["distractions"] or "{}")
+    # Wall clock since the last tick, minus time the PC knows you were away. A long gap (studio closed, laptop asleep)
+    # is split by the focus ledger when it has spans for it; ticks never cap a session at a couple of minutes.
+    away, ledger_game = _ledger(conn, last_t, last_t + dt.timedelta(seconds=span)) if span > 120 else (0, {})
+    dt_s = max(0, span - away - sum(ledger_game.values()))
+    if ledger_game:
+        for g, sec in ledger_game.items():
+            dis[g] = dis.get(g, 0) + sec
+        conn.execute("UPDATE study_sessions SET game_secs = game_secs + ?, distractions = ? WHERE id = ?",
+                     (sum(ledger_game.values()), json.dumps(dis), s["id"]))
     nudge = ""
     if game:
         streak = s["game_streak"] + dt_s

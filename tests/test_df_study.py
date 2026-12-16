@@ -287,3 +287,48 @@ def test_deck_batches_keep_making_cards(conn):
     made = [K.build_deck(conn, paper_id=1, limit=10)["made"] for _ in range(4)]
     assert made == [10, 10, 5, 0]
     assert conn.execute("SELECT COUNT(*) FROM study_cards").fetchone()[0] == 25
+
+
+# ---- 4. buddy: wall-clock sessions, whole-name game matching ----
+def test_session_without_ticks_counts_wall_clock(conn):
+    import datetime as dt
+
+    import atelier_buddy as B
+
+    t = dt.datetime(2026, 12, 15, 14, 0)
+    B.start(conn, 30, course="ODE", now=t)
+    e = B.end(conn, now=t + dt.timedelta(minutes=25))
+    assert e["focus_min"] == 25
+    B.start(conn, 30, now=t + dt.timedelta(hours=1))
+    e = B.end(conn, now=t + dt.timedelta(hours=9))  # left open overnight: only the planned 30 min count
+    assert e["focus_min"] == 30
+
+
+def test_session_minus_known_idle(conn):
+    import datetime as dt
+
+    import atelier_buddy as B
+    import atelier_focus as F
+
+    t = dt.datetime(2026, 12, 15, 14, 0)
+    F.ensure(conn)
+    conn.execute("INSERT INTO desk_focus (start, end, app, title, cat) VALUES (?, ?, '', '', 'away')",
+                 ((t + dt.timedelta(minutes=5)).timestamp(), (t + dt.timedelta(minutes=15)).timestamp()))
+    conn.execute("INSERT INTO desk_focus (start, end, app, title, cat) VALUES (?, ?, 'Overwatch', 'Overwatch', 'game')",
+                 ((t + dt.timedelta(minutes=15)).timestamp(), (t + dt.timedelta(minutes=20)).timestamp()))
+    B.start(conn, 45, course="Calc III", now=t)
+    e = B.end(conn, now=t + dt.timedelta(minutes=40))
+    assert e["focus_min"] == 25 and e["game_min"] == 5 and "Overwatch" in e["recap"]
+
+
+@pytest.mark.parametrize("proc,title,want", [
+    ("vscode.exe", "main.py", ""), ("Code.exe", "decoder.py - Visual Studio Code", ""), ("javaw.exe", "JabRef", ""),
+    ("SumatraPDF.exe", "Steam tables.pdf", ""), ("AcroRd32.exe", "Steam tables.pdf - Adobe Acrobat Reader", ""),
+    ("chrome.exe", "Overwatch patch notes - Google Chrome", ""), ("apexsql.exe", "ApexSQL", ""), ("codex.exe", "Codex", ""),
+    ("cod.exe", "Call of Duty", "Call of Duty"), ("Overwatch.exe", "Overwatch", "Overwatch"), ("javaw.exe", "Minecraft 1.21", "Minecraft"),
+    ("C:\\Games\\VALORANT-Win64-Shipping.exe", "VALORANT", "Valorant"), ("steam.exe", "Steam", "Steam"),
+])
+def test_game_matching(proc, title, want):
+    import atelier_buddy as B
+
+    assert B.is_game({"process": proc, "title": title}) == want
