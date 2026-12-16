@@ -66,42 +66,74 @@ def annotate(hits: list[dict[str, Any]], q: str) -> list[dict[str, Any]]:
 
 # ---------------------------------------------------------------------------
 # Junk pages: contents, front matter, author lists, references, index
+# Only clear cases are junk. A page with real prose or worked equations is never junk, whatever its heading.
 # ---------------------------------------------------------------------------
-_JUNK_SECTION = re.compile(r"^(?:\d+(?:\.\d+)*\s+)?(references|bibliography|works cited|literature cited|contents|table of contents|"
-                           r"index|subject index|acknowledg(?:e)?ments?|about the authors?|copyright|list of (?:figures|tables))\b", re.I)
-_LEADER = re.compile(r"(?:\.\s?){4,}\s*\d{1,4}|\s\d{1,4}\s*$", re.M)
+_JUNK_WORDS = (r"references|bibliography|works cited|literature cited|contents|table of contents|index|subject index|author index|"
+               r"acknowledg(?:e)?ments?|about the authors?|copyright|list of (?:figures|tables|symbols)")
+_JUNK_SECTION = re.compile(rf"^(?:(?:chapter|appendix)\s+)?(?:[\dA-Z]{{1,3}}(?:\.\d+)*\.?\s+)?({_JUNK_WORDS})\s*:?\s*$", re.I)
+_DOTS = re.compile(r"(?:\.\s?){4,}\s*(?:\d{1,4}|[xivl]{1,6})\b", re.I)
+# "1.2 Definition of Plasma 3 1.3 Concept of ..." : a numbered title, its page number, then the next entry (lines may be joined)
+_TOC_ENTRY = re.compile(r"(?<![\w.])(?:(?:chapter|part|appendix)\s+)?(?:\d{1,2}(?:\.\d{1,2}){0,3}|[IVX]{1,5})\.?\s+[A-Z][A-Za-z,'’:()/\- ]{2,80}?"
+                        r"\s(?:\d{1,4}|[xivl]{1,5})(?=\s+(?:(?:chapter|part|appendix)\s+)?(?:\d{1,2}(?:\.\d{1,2}){0,3}|[IVX]{1,5})\.?\s+[A-Z]|\s*$)",
+                        re.M | re.I)
+# "Bohm diffusion, 190, 199" : a term, comma, page numbers, then the next term (lines may be joined)
+_INDEX_ENTRY = re.compile(r",\s*\d{1,4}(?:\s*[-–]\s*\d{1,4})?(?:\s*,\s*\d{1,4}(?:\s*[-–]\s*\d{1,4})?)*(?=\s+[A-Za-z]|\s*$)")
 _REF = re.compile(r"\[\d{1,3}\]|\bet al\.|\b(?:19|20)\d{2}[a-z]?\)|doi[:.]\s?10\.|arXiv:\s?\d{4}\.\d{4,5}|\bvol\.\s?\d+|\bpp\.\s?\d+", re.I)
-_FRONT = re.compile(r"\bISBN\b|all rights reserved|library of congress|printed in|cataloging-in-publication|this work is licensed|"
-                    r"creative commons attribution|permission of the publisher|published by\b", re.I)
+_REF_LINE = re.compile(r"^\s*(?:\[\d{1,3}\]|\d{1,3}\.\s+[A-Z]|[A-Z][A-Za-z'’-]+,\s+(?:[A-Z]\.\s?){1,3}[,&]|(?:[A-Z]\.\s?){1,3}[A-Z][a-z]+,)", re.M)
+_FRONT = re.compile(r"\bISBN\b|all rights reserved|library of congress|printed in (?:the )?[A-Z]|cataloging-in-publication|"
+                    r"(?:written )?permission (?:in writing )?(?:of|from) the publisher|©\s*(?:19|20)\d{2}|copyright\s*©?\s*(?:19|20)\d{2}", re.I)
 _AFFIL = re.compile(r"\buniversity\b|\binstitute\b|\blaborator(?:y|ies)\b|\bdepartment\b|@[\w.-]+\.\w+|[†‡∗⋆*]", re.I)
-_INDEX_LINE = re.compile(r"^[A-Za-z][\w ,'()-]{1,40},\s*\d{1,4}(?:\s*[-–,]\s*\d{1,4})*\s*$", re.M)
+_FUNC = frozenset("the of and is are a an in to that for by with we this which be as it its on can from at was were has have "
+                  "then so if when where these thus since into than our one".split())
+
+
+def _func_ratio(t: str) -> float:
+    w = re.findall(r"[a-z]+", t.lower())
+    return sum(x in _FUNC for x in w) / max(1, len(w))
+
+
+def _prose(t: str) -> int:
+    """Count real sentences: 8+ words, mostly lowercase, with a fair share of ordinary function words (not Title Case)."""
+    n = 0
+    for s in re.split(r"(?<=[.!?:;])\s+", t):
+        w = re.findall(r"[A-Za-z]+", s)
+        if len(w) >= 8 and sum(x.lower() in _FUNC for x in w) >= max(2, len(w) // 8) and sum(x.islower() for x in w) * 2 >= len(w):
+            n += 1
+    return n
 
 
 def junk_reason(text: str, section: str = "") -> str:
-    """Why a passage is not worth retrieving ('' if it's fine)."""
+    """Why a passage is not worth retrieving ('' if it's fine). Conservative: prose and worked equations always stay."""
     t = (text or "").strip()
-    if section and _JUNK_SECTION.match(section.split("›")[-1].strip()):
-        return "section:" + section.split("›")[-1].strip().lower()[:30]
-    head = t.split("\n", 1)[0].strip()
-    if _JUNK_SECTION.match(head) and len(head) < 40:
-        return "section:" + head.lower()[:30]
-    if len(t) < 40:
+    lines = [ln.strip() for ln in t.splitlines() if ln.strip()]
+    prose = _prose(t)
+    sec = (section or "").split("›")[-1].strip()
+    head = lines[0] if lines else ""
+    head = head.split("›")[-1].strip()
+    for h in (sec, head):
+        m = _JUNK_SECTION.match(h) if h else None
+        if m and prose < 3:
+            return "section:" + m.group(1).lower()[:30]
+    if len(t) < 40 or prose >= 3 and _func_ratio(t) >= 0.12:
         return ""
     words = max(1, len(t.split()))
-    lines = [ln for ln in t.splitlines() if ln.strip()]
-    if len(_LEADER.findall(t)) >= 5 and len(_LEADER.findall(t)) / max(1, len(lines)) > 0.4 and re.search(r"(?:\.\s?){4,}|chapter|\d+\.\d+\s+[A-Z]", t, re.I):
+    func = _func_ratio(t)
+    dots = len(_DOTS.findall(t))
+    if (dots >= 4 and prose <= 2) or (len(_TOC_ENTRY.findall(t)) >= 5 and prose <= 1):
         return "contents"
-    if len(_INDEX_LINE.findall(t)) >= 6:
+    idx = len(_INDEX_ENTRY.findall(t))
+    if idx >= 6 and idx * 8 >= words and func < 0.1 and prose == 0:
         return "index"
+    n = max(1, len(lines))
+    refl = len(_REF_LINE.findall(t))
     refs = len(_REF.findall(t))
-    if refs >= 6 and refs / words > 0.04:
+    if (refl >= 4 and refl / n >= 0.5 and func < 0.15) or (refs >= 6 and refs / words > 0.06 and func < 0.08):
         return "references"
-    if len(_FRONT.findall(t)) >= 2 or (_FRONT.search(t) and words < 120):
+    if len(_FRONT.findall(t)) >= 2 and prose <= 2:
         return "front matter"
     aff = len(_AFFIL.findall(t))
     caps = len(re.findall(r"\b[A-Z][a-z]+\s(?:[A-Z]\.\s)?[A-Z][a-z]+\b", t))
-    sentences = len(re.findall(r"[a-z]{3,}[.!?](?:\s|$)", t))
-    if aff >= 4 and caps >= 4 and sentences <= 2 and words < 160:
+    if aff >= 4 and caps >= 4 and prose <= 1 and words < 160:
         return "author list"
     return ""
 
