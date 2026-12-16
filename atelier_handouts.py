@@ -113,6 +113,26 @@ def tidy(text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
 
 
+def _taken(conn: sqlite3.Connection, rel: str) -> bool:
+    import jarvis_engine as je
+
+    if (je.VAULT_DIR / rel).exists():
+        return True
+    try:
+        return conn.execute("SELECT 1 FROM vault_docs WHERE lower(rel_path) = lower(?) LIMIT 1", (rel,)).fetchone() is not None
+    except sqlite3.Error:
+        return False
+
+
+def _free_name(conn: sqlite3.Connection, folder: str, name: str) -> str:
+    """name, or "name (2)", "name (3)" ... whichever isn't a note in folder yet."""
+    cand, n = name, 1
+    while _taken(conn, f"{folder}/{cand}.md") and n < 500:
+        n += 1
+        cand = f"{name} ({n})"
+    return cand
+
+
 def save_note(conn: sqlite3.Connection, text: str, *, title: str, course: str = "", source: str = "", engine: str = "") -> dict[str, Any]:
     import jarvis_engine as je
 
@@ -128,6 +148,7 @@ def save_note(conn: sqlite3.Connection, text: str, *, title: str, course: str = 
             cname = course
         folder = f"Courses/{re.sub(r'[^A-Za-z0-9 ._-]', '', cname).strip() or 'Course'}/Handouts"
     safe = re.sub(r"[^A-Za-z0-9 ._-]", "", title).strip()[:60] or f"Handout {dt.date.today().isoformat()}"
+    safe = _free_name(conn, folder, safe)  # df-study: a second handout with the same title gets "(2)", never overwrites
     head = [f"# {safe}", "", f"- Course: {cname}" if cname else "", f"- Scanned from: {source}" if source else "",
             f"- OCR: {engine}, {dt.date.today().isoformat()} (check numbers and symbols against the paper)", "", ""]
     note = je.save_vault_note(conn, f"{folder}/{safe}.md", "\n".join(x for x in head if x is not None) + tidy(text) + "\n")
