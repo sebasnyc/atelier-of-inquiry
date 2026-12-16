@@ -219,6 +219,7 @@
     btn("once").onclick = () => item.run();
     btn("always").onclick = () => go(true);
     btn("deny").onclick = () => item.cancel();
+    if (/^memory_(approve|dismiss)$/.test(pa.action)) { el.querySelector(".as-ap-head span").textContent = "Your call"; return item; } // a memory proposal waits, it isn't a risky action
     stop = countdown(el, Number(opts.timeout_s) || 60, () => { if (item.settled) return; item.settled = true; settle(el, "expired", "No answer in time, so I didn't do it. Ask again when you're ready."); });
     return item;
   }
