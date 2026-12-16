@@ -421,3 +421,116 @@ def test_answer_without_sympy(monkeypatch):
 
     monkeypatch.setattr(M, "available", lambda: False)
     assert "SymPy" in M.answer("integrate x^2") and "pip install sympy" in M.answer("integrate x^2")
+
+
+# ---- 6. vault notes filtered by relevance; works with only an abstract are findable ----
+def _note(title, text, rel=None, score=1.0):
+    return {"title": title, "rel_path": rel or f"{title}.md", "text": text, "heading": "", "score": score, "source_type": "vault"}
+
+
+def test_hub_notes_dropped_when_papers_asked():
+    import atelier_companion as ac
+
+    notes = [_note("Home", "Links: tokamak disruptions, gyrokinetics, ODE", score=9),
+             _note("Research Log", "2026-12-01 read about tokamak disruptions", score=8),
+             _note("2026-12-10", "skimmed tokamak disruptions", rel="Daily/2026-12-10.md", score=7),
+             _note("Disruption mitigation", "Tokamak disruptions: shattered pellet injection", score=1),
+             _note("Eigenvalues", "x' = Ax, find eigenvalues", score=5)]
+    got = [n["title"] for n in ac.relevant_notes(notes, "tokamak disruptions", works_asked=True)]
+    assert got == ["Disruption mitigation"]
+    got = [n["title"] for n in ac.relevant_notes(notes, "tokamak disruptions", notes_asked=True)]
+    assert got[0] == "Disruption mitigation" and "Eigenvalues" not in got and "Research Log" in got
+    assert [n["title"] for n in ac.relevant_notes(notes, "research log")] == ["Research Log"]
+
+
+def test_loose_notes_for_chat_questions():
+    import atelier_companion as ac
+
+    notes = [_note("Gyrokinetics", "Gyrokinetics averages over gyration; turbulence in tokamaks"), _note("Lab", "tokamak tour")]
+    q = "gyrokinetic turbulence ballooning modes stellarators"
+    assert ac.relevant_notes(notes, q) == []
+    assert [n["title"] for n in ac.relevant_notes(notes, q, loose=True)] == ["Gyrokinetics"]
+
+
+def test_relevant_works_prefers_full_matches_and_passages():
+    import atelier_companion as ac
+
+    hits = [{"paper_id": 1, "title": "LiDAR-Inertial Odometry with sensor fusion", "text": "", "source": "abstract", "relevance": 0.9},
+            {"paper_id": 2, "title": "Hot-spot ignition in inertial confinement fusion", "text": "", "source": "abstract", "relevance": 0.6},
+            {"paper_id": 3, "title": "Plasma Physics", "text": "Inertial confinement fusion compresses a pellet", "page_number": 40,
+             "resource_type": "textbook", "relevance": 0.5},
+            {"paper_id": 4, "title": "Unrelated", "text": "robots", "relevance": 1.0}]
+    got = [h["paper_id"] for h in ac.relevant_works(hits, "inertial confinement fusion")]
+    assert got == [3, 2]
+    hits = [{"paper_id": 5, "title": "Representation learning from reinforcement learning", "text": ""},
+            {"paper_id": 6, "title": "Tokamak feedback control with learning", "text": ""}]
+    assert [h["paper_id"] for h in ac.relevant_works(hits, "reinforcement learning tokamak control")][0] == 6
+
+
+def test_abstract_only_works_found_by_title_and_abstract(conn):
+    import rag_engine
+
+    now = "2026-12-16T00:00:00"
+    conn.execute("INSERT INTO papers (id, title, abstract, domain, created_at, updated_at) VALUES (3, 'Free energy cascade', "
+                 "'In gyrokinetic theory the nonlinearity drives turbulence.', 'Plasma Physics', ?, ?)", (now, now))
+    conn.execute("INSERT INTO papers (id, title, abstract, domain, created_at, updated_at) VALUES (4, 'Visual-inertial fusion', "
+                 "'Camera odometry.', 'Robotics', ?, ?)", (now, now))
+    conn.commit()
+    hits = rag_engine.hybrid_search(conn, "gyrokinetic turbulence", top_k=5)
+    assert hits and hits[0]["paper_id"] == 3 and hits[0]["source"] == "abstract" and hits[0]["chunk_id"] is None
+    assert hits[0]["relevance"] > 0.5
+    assert [h["paper_id"] for h in rag_engine.hybrid_search(conn, "tokamak disruptions", top_k=5)] == [2]
+
+
+# ---- 7. query cleanup keeps the topic, drops meta words ----
+@pytest.mark.parametrize("ask, topic", [
+    ("what does my library say about gyrokinetics", "gyrokinetics"),
+    ("find papers on tokamak disruptions", "tokamak disruptions"),
+    ("newest papers on ELM suppression", "ELM suppression"),
+    ("what do my notes say on bootstrap current", "bootstrap current"),
+    ("is there anything about RMP coils in my library", "RMP coils"),
+    ("tokamak papers", "tokamak"),
+    ("what is the Lawson criterion", "Lawson criterion"),
+    ("what does Chen say about Landau damping", "Chen Landau damping"),
+    ("how does a stellarator work?", "how does a stellarator"),
+    ("how does the work-energy theorem work", "how does the work-energy theorem"),
+    ("library science", "library science"),
+    ("paper chromatography", "paper chromatography"),
+])
+def test_strip_meta_words(ask, topic):
+    import atelier_query
+
+    assert atelier_query.strip_command_words(ask) == topic
+
+
+def test_rag_panel_badge_names_the_mode():
+    from pathlib import Path
+
+    html = (Path(__file__).resolve().parent.parent / "static" / "index.html").read_text(encoding="utf-8")
+    assert "Grounded Excerpts (no local LLM)" not in html
+    assert 'data.mode === "brain"' in html and "brain offline" in html
+
+
+# ---- 8. handouts with the same title are both kept ----
+def test_handouts_same_title_kept(conn):
+    import atelier_handouts as H
+
+    a = H.save_note(conn, "First sheet: Laplace transforms.", title="ODE Quiz")
+    b = H.save_note(conn, "Second sheet: series solutions.", title="ODE Quiz")
+    c = H.save_note(conn, "Third.", title="ODE Quiz")
+    assert a["rel_path"] == "Handouts/ODE Quiz.md" and b["rel_path"] == "Handouts/ODE Quiz (2).md" and c["title"] == "ODE Quiz (3)"
+    rows = conn.execute("SELECT rel_path FROM vault_docs WHERE rel_path LIKE 'Handouts/ODE Quiz%'").fetchall()
+    assert len(rows) == 3
+
+
+# ---- 9. only real follow-ups lean on the previous question ----
+@pytest.mark.parametrize("ask, follow", [
+    ("what about stellarators", True), ("more", True), ("tell me more about it", True), ("explain that", True),
+    ("why does it heat up?", True), ("give me an example", True),
+    ("why is the sky blue?", False), ("what is the Lawson criterion", False),
+    ("how does it compare to ITER confinement scaling laws", False), ("find papers on gyrokinetics", False),
+])
+def test_is_followup(ask, follow):
+    import atelier_query
+
+    assert atelier_query.is_followup(ask) is follow
