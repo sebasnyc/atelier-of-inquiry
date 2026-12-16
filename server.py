@@ -79,6 +79,13 @@ def start_companion_services() -> None:
     except Exception as exc:
         print(f"[server] push: {exc}")
     # --- end r2-desk ---
+    # --- df-sync: laptop/desktop sync (idle unless turned on in settings) ---
+    try:
+        import atelier_sync
+        atelier_sync.install()
+    except Exception as exc:
+        print(f"[server] sync: {exc}")
+    # --- end df-sync ---
 
 
 def _timer_op(body: dict[str, Any]) -> tuple[dict[str, Any], int]:
@@ -389,9 +396,30 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         self._send_json(res[1], status=res[0])
         return True
     # --- end r2-health ---
+    # --- df-sync: /api/sync/* (this PC only) and /atelier_sync.js ---
+    def _sync_api(self, method: str, body: Any = None) -> bool:
+        path = urllib.parse.urlparse(self.path).path
+        if method == "GET" and path == "/atelier_sync.js":
+            self._send_file(STATIC_DIR / "atelier_sync.js", "application/javascript; charset=utf-8")
+            return True
+        if not path.startswith("/api/sync/"):
+            return False
+        if not self._local():
+            return True
+        import atelier_sync
+
+        res = atelier_sync.api(method, path, body if isinstance(body, dict) else {})
+        if res is None:
+            self._send_json({"error": "Not found"}, status=404)
+        else:
+            self._send_json(res[1], status=res[0])
+        return True
+    # --- end df-sync ---
 
     def do_GET(self) -> None:
         if not self._guard():
+            return
+        if self._sync_api("GET"):  # df-sync
             return
         if self._memory_api("GET"):
             return
@@ -1000,6 +1028,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
         if self._memory_api("POST", body if isinstance(body, dict) else {}):
             return
         if self._agent_api("POST", body):  # r2-agent
+            return
+        if self._sync_api("POST", body):  # df-sync
             return
 
         # --- r2-cmds: palette picks, prompt templates, fired-reminder snooze/done/undo ---
