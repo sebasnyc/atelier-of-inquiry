@@ -3427,6 +3427,13 @@
               <p class="set-hint">Doctor checks brain, voice, ears, mic, GPU and ports, and copies a redacted summary for Claude. Privacy lists everything that leaves this PC and has a local-only switch.</p>
             </div>
             <!-- end r2-health -->
+            <!-- df-screens: trusted actions (page drawn by /atelier_screens.js) -->
+            <div class="set-sec" id="asTrustSec">
+              <h4>Trusted actions</h4>
+              <div id="asTrustMount"></div>
+              <p class="set-hint">Choose what I may do without asking, see what I did and undo it, and check the hearing log.</p>
+            </div>
+            <!-- end df-screens -->
 
             <div class="set-sec">
               <details class="set-adv">
@@ -9069,7 +9076,7 @@
               badges.push(`<button type="button" class="tag-btn" onclick="openReader(${ps.paper_id}, ${ps.page_number}, 'text')">Paper #${ps.paper_id} p.${ps.page_number}</button>`);
             }
             let html = badges.length ? `<div class="jarvis-meta-row">${badges.join("")}</div>` : "";
-            for (const pa of payload.pending_actions || []) {
+            for (const pa of window.AtelierScreens ? [] : payload.pending_actions || []) { // df-screens draws these below
               const pJson = escapeHtml(JSON.stringify(pa));
               html += `
                 <div class="jarvis-confirm-card">
@@ -9083,6 +9090,7 @@
             }
             metaEl.innerHTML = html;
             if (toolRow) metaEl.prepend(toolRow);
+            if (window.AtelierScreens && (payload.pending_actions || []).length) AtelierScreens.approvalRows(metaEl, payload.pending_actions, { timeout_s: 60 }); // df-screens
           } else if (evName === "tool") {
             window.ATELIER?.onTool(payload);
             let row = metaEl.querySelector(".jarvis-tool-row");
@@ -9115,6 +9123,8 @@
           } else if (evName === "error") {
             bodyEl.textContent = payload.message || "Something went wrong.";
             window.ATELIER?.onError(payload.message || "");
+          } else if (window.AtelierScreens) {
+            AtelierScreens.onChatEvent(evName, payload, { anchor: botDiv }); // df-screens: plan / step / job / approval
           }
         };
 
@@ -9422,6 +9432,7 @@
   <script src="/atelier_speech.js"></script>
   <script src="/atelier_hearing.js"></script>
   <script src="/atelier_setup.js"></script><!-- r2-health -->
+  <script src="/atelier_screens.js"></script><!-- df-screens: approval cards, plan view, trust page, reminder snooze -->
   <script src="/atelier_library2.js" defer></script>
   <script>
     /* ============================================================
@@ -10192,7 +10203,7 @@
         const tell = (text, speak) => { if (!text) return; wakeUp(); aiLine(speechText(text)); if (speak && fresh && S.speak && S.voice !== "off" && !orbAlive()) { S.pushQ.push(text); drainPush(); } };
         switch (d.type) {
           case "say": case "brief": case "bubble": tell(d.text, d.type !== "bubble" && d.speak); if (d.type === "brief" && d.card) showCard(d.card); if (d.kind === "memory_proposal") window.atelierMemRefresh?.(); break;
-          case "reminder": raiseAlert(9000, "reminder"); if (!orbAlive()) chime("timer"); toast("⏰ " + String(d.text || "Reminder").slice(0, 80)); tell(d.text, d.speak); loadAmbient(); break;
+          case "reminder": raiseAlert(9000, "reminder"); if (!orbAlive()) chime("timer"); toast("⏰ " + String(d.text || "Reminder").slice(0, 80)); tell(d.text, d.speak); loadAmbient(); window.AtelierScreens?.reminder(d); /* df-screens: snooze buttons */ break;
           case "timer": {
             const id = String(d.timer_id ?? d.id ?? ""), t = S.timers.find(x => x.id === id);
             if (/cancel/.test(String(d.status || ""))) { S.timers = S.timers.filter(x => x.id !== id); renderTimers(); }
@@ -10484,6 +10495,7 @@
       async function openSettings() {
         $("atelierSettingsBackdrop").classList.add("open");
         if (window.AtelierHearing) AtelierHearing.mountSettings($("atelierHearingPanel"), $("atelierWakeTeach")); // r2-voice
+        if (window.AtelierScreens) AtelierScreens.mountTrustSection($("asTrustMount")); // df-screens
         const note = $("atelierSettingsNote");
         try {
           const r = await fetch("/api/companion/settings");

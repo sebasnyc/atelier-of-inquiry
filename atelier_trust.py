@@ -97,6 +97,9 @@ def update(patch: dict[str, Any]) -> dict[str, Any]:
                 raise ValueError("mode must be auto, ask or chat")
             d["mode"] = patch["mode"]
         for k, v in (patch.get("levels") or {}).items():
+            if v in ("", "default", None):  # df-screens: back to the mode's default
+                d["levels"].pop(str(k), None)
+                continue
             if v not in LEVELS:
                 raise ValueError(f"level for {k} must be always, ask or never")
             if v == "always" and is_always_ask(str(k)):
@@ -420,6 +423,8 @@ def after_confirm(action: str, params: dict[str, Any], result: Any, always: bool
     eid = record(tool, params or {}, json.dumps(result, default=str)[:160] if not isinstance(result, str) else result[:160], ok, "approved",
                  undo=undo_for(tool, params or {}, result) if ok else None)
     out: dict[str, Any] = {"timeline_id": eid}
+    if action == "agent_run_tool":  # df-screens: "always allow" covers the tool the wrapper ran
+        tool, params = str((params or {}).get("tool") or ""), (params or {}).get("args") or {}
     off = offer(tool, params or {})
     if off and ok:
         if always:
@@ -428,3 +433,129 @@ def after_confirm(action: str, params: dict[str, Any], result: Any, always: bool
         elif not _scope_ok(tool, off["scope"], load()):
             out["offer_always"] = off
     return out
+
+
+# ---------------------------------------------------------------------------
+# df-screens: plain words for approval cards and the trust settings page
+# ---------------------------------------------------------------------------
+# Seconds an approval card stays answerable. Matches the spoken-yes window in orb.html / index.html (answerPending, 60 s).
+APPROVAL_TIMEOUT_S = 60
+
+TITLES = {
+    "open_app": "Open apps", "open_url": "Open web links", "open_path": "Open files and folders", "open_external": "Open links and files",
+    "set_clipboard": "Copy to the clipboard", "close_window": "Close apps", "lock_screen": "Lock the PC", "focus_mode": "Focus mode",
+    "end_focus_mode": "End focus mode", "media_control": "Play, pause, skip music", "set_volume": "Set the volume", "volume_step": "Turn the volume up or down",
+    "focus_window": "Switch windows", "window_controls": "Move, resize, minimise windows", "click_element": "Click buttons in apps",
+    "type_into": "Type into apps", "apply_update": "Install updates", "check_updates": "Check for updates", "backup_library": "Back up the library",
+    "forget_memory": "Forget memories", "edit_memory": "Change memories", "remember": "Remember things", "add_reminder": "Add reminders",
+    "complete_reminder": "Tick off reminders", "set_timer": "Set timers", "cancel_timer": "Cancel timers", "ingest_arxiv": "Download arXiv papers",
+    "rebuild_site": "Rebuild the public website", "index_notes_folder": "Scan a notes folder", "append_daily": "Write in the daily note",
+    "plan_today": "Plan the day", "arxiv_watch_add": "Watch arXiv topics", "web_lookup": "Look things up on the web",
+    "screen_context": "Read the screen", "get_clipboard": "Read the clipboard", "clipboard_history": "Read clipboard history",
+    "mail_unread": "Read unread mail", "calendar_today": "Read today's calendar", "calendar_next": "Read the next event",
+}
+# Tools that only read or look things up: listed apart on the settings page.
+_READS = re.compile(r"^(?:search_|read_|recall|list_|get_|citations_|system_|active_app|calc|arxiv_updates|new_on_arxiv|memory_search|"
+                    r"calendar_|mail_|cards_due|study_stats|reading_trail|course_shelf|ask_library|math_|explain_back|check_updates|screen_context)")
+
+
+def title_for(tool: str) -> str:
+    return TITLES.get(tool) or (tool or "action").replace("_", " ").capitalize()
+
+
+def _clip(s: Any, n: int = 60) -> str:
+    s = " ".join(str(s or "").split())
+    return s if len(s) <= n else s[: n - 1].rstrip() + "…"
+
+
+def plain(tool: str, params: dict[str, Any] | None, label: str = "") -> str:
+    """'Open Spotify', 'Lock your PC', 'Close the window “Chrome”' — what an action will do, in plain words."""
+    p = params or {}
+    if tool == "open_app" and p.get("name"):
+        return f"Open {_clip(p['name'], 50)}"
+    if tool in ("open_url", "open_external") and re.match(r"^https?://", str(p.get("url") or p.get("target") or ""), re.I):
+        h = _host(str(p.get("url") or p.get("target")))
+        return f"Open {h} in your browser" if h else "Open a web link"
+    if tool in ("open_path", "open_external") and (p.get("path") or p.get("target")):
+        name = Path(str(p.get("path") or p.get("target"))).name or str(p.get("path") or p.get("target"))
+        return f"Open {_clip(name, 50)}"
+    if tool == "set_clipboard":
+        n = len(str(p.get("text") or ""))
+        return f"Copy {n} character{'s' if n != 1 else ''} to your clipboard" if n else "Copy text to your clipboard"
+    if tool == "close_window":
+        return f"Close “{_clip(p.get('title'), 50)}”" if p.get("title") else "Close a window"
+    if tool == "lock_screen":
+        return "Lock your PC"
+    if tool == "focus_mode":
+        m = p.get("minutes")
+        return f"Start focus mode for {m} minutes" if m else "Start focus mode"
+    if tool == "apply_update":
+        return "Install the update and restart Atelier"
+    if tool == "forget_memory":
+        return "Forget a memory" + (f": {_clip(label.split(':', 1)[-1], 60)}" if ":" in label else "")
+    if tool == "edit_memory":
+        return "Change a memory"
+    if tool == "remember":
+        return "Save what I learned from this conversation" if "Keep nothing" not in label else "Keep nothing from this conversation"
+    if tool == "ingest_arxiv":
+        return f"Download and file arXiv:{p.get('arxiv_id')}" if p.get("arxiv_id") else "Download and file an arXiv paper"
+    if tool == "rebuild_site":
+        return "Rebuild the public website"
+    if tool == "index_notes_folder":
+        return f"Scan the notes folder {Path(str(p.get('folder') or '')).name or 'you picked'}"
+    if tool == "click_element":
+        return f"Click “{_clip(p.get('name') or p.get('element') or p.get('label'), 40)}”" if (p.get("name") or p.get("element") or p.get("label")) else "Click a button in an app"
+    if tool == "type_into":
+        return "Type into an app"
+    if label:
+        return _clip(label, 90)
+    return title_for(tool)
+
+
+def describe(action: str, params: dict[str, Any] | None = None, label: str = "") -> dict[str, Any]:
+    """Everything an approval card needs for one staged action. can_always is False for actions that must always ask."""
+    params = params or {}
+    tool, real = tool_for_action(action), params
+    if action == "agent_run_tool":
+        tool, real = str(params.get("tool") or ""), params.get("args") if isinstance(params.get("args"), dict) else {}
+    off = offer(tool, real)
+    bad = danger(real)
+    why = ("This always asks first." if is_always_ask(tool) else
+           "This looks risky, so it always asks first." if bad else "")
+    return {"action": action, "tool": tool, "title": plain(tool, real, label), "detail": _clip(label, 160) if label else "",
+            "can_always": bool(off), "always_label": off["label"] if off else "", "scope": off["scope"] if off else "",
+            "always_asks": is_always_ask(tool) or bool(bad), "why": why, "timeout_s": APPROVAL_TIMEOUT_S}
+
+
+def effective(tool: str, d: dict[str, Any] | None = None) -> str:
+    """What happens when the agent wants `tool` with no special scope: 'allow', 'ask' or 'never'."""
+    d = d or load()
+    if d["mode"] == "chat" or d["levels"].get(tool) == "never":
+        return "never"
+    if is_always_ask(tool):
+        return "ask"
+    lv = d["levels"].get(tool, "")
+    if lv == "always":
+        return "allow"
+    if lv == "ask":
+        return "ask"
+    return "allow" if d["mode"] == "auto" else "ask"
+
+
+def screen_state() -> dict[str, Any]:
+    """state() plus plain titles, the effective result per tool and labelled always-allow scopes, for the settings page."""
+    st = state()
+    d = {k: st[k] for k in ("mode", "levels", "scopes")}
+    for t in st["tools"]:
+        t["title"] = title_for(t["name"])
+        t["effective"] = effective(t["name"], d)
+        t["reads"] = bool(_READS.match(t["name"]))
+    scopes = []
+    for tool, lst in d["scopes"].items():
+        for sc in lst:
+            kind, _, what = sc.partition(":")
+            nice = {"app": f"Open {what}", "site": f"Links on {what}", "folder": f"Files in {what}"}.get(kind, sc)
+            scopes.append({"tool": tool, "scope": sc, "label": nice, "title": title_for(tool)})
+    st["scope_list"] = scopes
+    st["approval_timeout_s"] = APPROVAL_TIMEOUT_S
+    return st
