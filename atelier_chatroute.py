@@ -860,6 +860,37 @@ except Exception as _exc:  # pragma: no cover - keep everyday routing alive if t
 # --- end df-math ---
 
 
+# --- df-view: graph asks ("plot sin(x)/x", "slope field for y' = x - y") -> plot skill; data rides in meta.ui_actions ---
+def sk_plot(conn, text, low, m):
+    import atelier_plot
+
+    res = atelier_plot.plot(text)
+    if not res.get("ok"):
+        sure = re.search(r"\b(?:slope|direction|vector)\s+field|phase\s+(?:portrait|plane)|\bsurface\b|=", low)
+        if not sure and _ac()._brain_online():
+            return None  # "plot my week" and friends: let the brain take it
+        return _out("plot", f"{res.get('error') or 'I could not plot that.'} Try: plot sin(x)/x, or slope field for y' = x - y.")
+    line = res["text"]
+    if res["kind"] in ("slope", "phase"):
+        line += " Click the graph to add a solution through that point."
+    elif res["kind"] == "surface" and res.get("view") != "contour":
+        line += " Drag to turn it."
+    return _out("plot", line, speak=res["text"].split(":")[0] + " is on screen.",
+                ui_actions=[{"type": "plot", "plot": res}],
+                tool_events=[{"tool": "plot", "status": "ok", "summary": res["kind"]}])
+
+
+def _df_view_install() -> None:
+    import atelier_plot
+
+    if not any(n == "plot" for n, _p, _f in DEFS):
+        DEFS.insert(0, ("plot", atelier_plot.ASK_RX, sk_plot))
+
+
+_df_view_install()
+# --- end df-view ---
+
+
 def _wrap(rx: str) -> str:
     # every alternative in a DEFS pattern starts with ^; anchor the end once for all of them
     return r"(?:" + rx + r")" + _E
