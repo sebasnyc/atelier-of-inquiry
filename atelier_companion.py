@@ -708,14 +708,86 @@ def sk_open_paper(conn, text, low, m):
     return Out("open_paper", f"Opening #{pid} — {row['title']}.", ui_actions=[act])
 
 
+# --- df-study: vault-note retrieval: topic-only query, notes filtered by real relevance, papers ranked first ---
+_GENERIC_NOTE = re.compile(r"^(?:home|index|readme|start here|inbox|dashboard|todo|to-?do|tasks|research log|reading log|log|"
+                           r"journal|daily|scratch|moc|map of content|papers to read|courses)$", re.I)
+_ASKED_WORKS = re.compile(r"\b(?:papers?|books?|textbooks?|sources|readings?|references|articles|literature)\b")
+
+
+def _note_is_generic(n: dict[str, Any]) -> bool:
+    title = (n.get("title") or "").strip()
+    path = (n.get("rel_path") or "").replace("\\", "/")
+    return bool(_GENERIC_NOTE.match(title) or re.search(r"(?:^|/)(?:daily|journal)/|\d{4}-\d{2}-\d{2}", path + " " + title, re.I))
+
+
+def relevant_notes(notes: list[dict[str, Any]], query: str, *, works_asked: bool = False, keep: int = 4,
+                   loose: bool = False, notes_asked: bool = False) -> list[dict[str, Any]]:
+    """Notes that are about the query: most of its content words in the note (all of them for a 1-2 word topic).
+    loose (a whole chat question, not a bare topic): 40% of the words and at least two.
+    Hub notes (Home, Research Log, daily notes) only count when their title is the topic, never when the ask was for papers,
+    except when the ask was for notes (then they come after the topical ones)."""
+    import atelier_honest as hon
+
+    n_terms = len(hon.terms(query))
+    if not n_terms:
+        return []
+    need = 1.0 if n_terms <= 2 else (max(0.4, 2 / n_terms) if loose else 0.6)
+    out = []
+    for n in notes:
+        cov = hon.coverage(query, n.get("text") or "", f"{n.get('title') or ''} {n.get('heading') or ''}")
+        gen = _note_is_generic(n)
+        if cov < need or (gen and not notes_asked and (works_asked or hon.coverage(query, "", n.get("title") or "") < 1.0)):
+            continue  # a hub note (Home, Research Log, a daily note) only when its title is the topic
+        out.append(n | {"_cov": cov, "_gen": gen})
+    out.sort(key=lambda n: (n["_gen"], -n["_cov"], -float(n.get("score") or 0)))
+    return out[: (2 if works_asked else keep)]
+
+
+def relevant_works(hits: list[dict[str, Any]], query: str, *, books: bool = False) -> list[dict[str, Any]]:
+    """Passages / abstracts that hold the topic (stem match), best first; textbook and paper passages before abstracts.
+    When two or more works hold every word, works holding only some are dropped ("inertial confinement fusion" is not
+    "visual-inertial sensor fusion"). books: textbooks first."""
+    import math
+
+    import atelier_honest as hon
+
+    n_terms = len(hon.terms(query))
+    need = 1.0 if n_terms <= 2 else 0.6
+    keep = [h | {"_cov": hon.coverage(query, h.get("text") or "", h.get("title") or "")} for h in hits]
+    keep = [h for h in keep if h["_cov"] >= need]
+    if sum(h["_cov"] >= 1.0 for h in keep) >= 2:
+        keep = [h for h in keep if h["_cov"] >= 1.0]
+    # among partial matches, holding the rarer words counts more ("tokamak" over "learning" in "RL for tokamak control")
+    qt = hon.terms(query)
+    has = [{t for t in qt if hon.coverage(t, h.get("text") or "", h.get("title") or "") >= 1.0} for h in keep]
+    w = {t: math.log(1 + (len(keep) + 1) / (1 + sum(t in x for x in has))) for t in qt}
+    tot = sum(w.values()) or 1.0
+    for h, x in zip(keep, has):
+        h["_wcov"] = round(sum(w[t] for t in x) / tot, 3)
+    keep.sort(key=lambda h: (-h["_wcov"], books and h.get("resource_type") != "textbook", h.get("source") == "abstract",
+                             -float(h.get("relevance") or h.get("score") or 0)))
+    return keep
+# --- end df-study ---
+
+
 def sk_search(conn, text, low, m):
     q = m.group("x").strip(" ?.")
+    try:  # df-study: "my library", "papers", "newest" etc. aren't the topic
+        import atelier_query
+
+        q = atelier_query.strip_command_words(q) or q
+    except Exception:
+        pass
+    q = re.sub(r"^(?:the|a|an)\s+(?=\S{2})", "", q, flags=re.I)  # df-study: "on the tokamak" -> "tokamak"
     if len(q) < 2:
         return Out("search", "Search for what?")
     query = " ".join(je._content_terms(q)) or q
     res = je.companion_search(conn, query, top_k=6)
-    papers = je._relevant(res.get("paper_hits") or [], query, keep=6, min_overlap=1)
-    notes = res.get("note_hits") or []
+    papers = je._relevant(res.get("paper_hits") or [], query, keep=12, min_overlap=1)
+    papers = relevant_works(papers, query, books=bool(re.search(r"\b(?:books?|textbooks?)\b", low)))[:6]  # df-study
+    notes_asked = bool(re.search(r"\b(?:notes?|vault|notebook)\b", low))  # df-study
+    notes = relevant_notes(res.get("note_hits") or [], query, works_asked=bool(_ASKED_WORKS.search(low)) and not notes_asked,
+                           notes_asked=notes_asked)
     if not papers and not notes:
         return Out("search", f"Nothing in the database on {q}.")
     lines = []
@@ -724,14 +796,16 @@ def sk_search(conn, text, low, m):
         if p["paper_id"] in seen:
             continue
         seen.add(p["paper_id"])
-        lines.append(f"- **#{p['paper_id']} {p['title']}**, p. {p['page_number']} — {je._clip(p['text'], 160)}")
-    for n in notes[:4]:
-        lines.append(f"- *{n.get('title') or n.get('rel_path', 'note')}* — {je._clip(n.get('text', ''), 140)}")
-    top = papers[0]["title"] if papers else (notes[0].get("title") or "a note")
+        where = "abstract" if p.get("source") == "abstract" else f"p. {p['page_number']}"  # df-study
+        lines.append(f"- **#{p['paper_id']} {p['title']}**, {where} — {je._clip(p['text'], 160)}")
+    nlines = [f"- *{n.get('title') or n.get('rel_path', 'note')}* — {je._clip(n.get('text', ''), 140)}" for n in notes[:4]]
+    lines = nlines + lines if notes_asked else lines + nlines  # df-study: asked for notes -> notes first
+    top = papers[0]["title"] if papers and not (notes_asked and notes) else (notes[0].get("title") or "a note")
     body = "\n".join(lines)
     count = len(seen) + min(4, len(notes))
-    return Out("search", f"{count} matches on {q}; the strongest is {top}.\n\n---\n\n{body}", card=body,
-               speak=f"{count} matches on {q}. The strongest is {_clean_md(top)}.",
+    hits = f"{count} match{'es' * (count != 1)}"  # df-study
+    return Out("search", f"{hits} on {q}; the strongest is {top}.\n\n---\n\n{body}", card=body,
+               speak=f"{hits} on {q}. The strongest is {_clean_md(top)}.",
                paper_sources=papers, vault_sources=[n for n in notes if n.get("source_type") == "vault"])
 
 
@@ -1139,7 +1213,8 @@ def _chat(conn: sqlite3.Connection, text: str, prior: list[dict[str, Any]]) -> I
     notes: list[dict[str, Any]] = []
     if query:
         papers = je._relevant(rag_engine.hybrid_search(conn, query, top_k=12), query, keep=4)
-        notes = je._relevant(je.hybrid_search_vault(conn, query, top_k=8), query, keep=3, min_overlap=1)
+        notes = je._relevant(je.hybrid_search_vault(conn, query, top_k=8), query, keep=6, min_overlap=1)
+        notes = relevant_notes(notes, query, works_asked=bool(_ASKED_WORKS.search(text.lower())), keep=3, loose=True)  # df-study
         try:
             margins = je._search_margin_notes(conn, query, top_k=3)
         except Exception:

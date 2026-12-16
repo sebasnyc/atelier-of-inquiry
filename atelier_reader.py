@@ -244,13 +244,25 @@ def log_read(conn: sqlite3.Connection, paper_id: int, page: int | None = None, s
     return {"id": cur.lastrowid, "extended": False}
 
 
+def last_page(conn: sqlite3.Connection, paper_id: int) -> int | None:
+    """The last page you were on in this work: the newest trail row that knows its page (a later row may not)."""
+    ensure(conn)
+    r = conn.execute("SELECT page FROM reading_trail WHERE paper_id = ? AND page IS NOT NULL AND page > 0 ORDER BY ts DESC, id DESC LIMIT 1",
+                     (paper_id,)).fetchone()
+    return int(r[0]) if r else None
+
+
 def resume(conn: sqlite3.Connection, limit: int = 5) -> list[dict[str, Any]]:
-    """Where you left off: latest page per work, most recent first."""
+    """Where you left off: per work, its last known page, most recently read work first."""
     ensure(conn)
     rows = conn.execute(
-        "SELECT t.paper_id, t.page, t.ts, p.title, p.resource_type FROM reading_trail t JOIN papers p ON p.id = t.paper_id "
-        "WHERE t.id IN (SELECT MAX(id) FROM reading_trail GROUP BY paper_id) ORDER BY t.id DESC LIMIT ?", (limit,)).fetchall()
-    return [dict(r) for r in rows]
+        "SELECT t.paper_id, MAX(t.ts) AS ts, MAX(t.id) AS last_id, p.title, p.resource_type FROM reading_trail t "
+        "JOIN papers p ON p.id = t.paper_id GROUP BY t.paper_id ORDER BY ts DESC, last_id DESC LIMIT ?", (limit,)).fetchall()
+    out = []
+    for r in rows:
+        out.append({"paper_id": r["paper_id"], "page": last_page(conn, r["paper_id"]), "ts": r["ts"], "title": r["title"],
+                    "resource_type": r["resource_type"]})
+    return out
 
 
 def week(conn: sqlite3.Connection, today: dt.date | None = None, days: int = 7) -> dict[str, Any]:

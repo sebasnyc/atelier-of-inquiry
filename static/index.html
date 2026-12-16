@@ -6508,7 +6508,11 @@
         }),
       });
       const data = await res.json();
-      const modeBadge = data.mode === "ollama" ? `Answer via local Ollama (${escapeHtml(data.model)})` : "Grounded Excerpts (no local LLM)";
+      // df-study: badge per answer mode
+      const modeBadge = data.mode === "brain" ? `Answer from the brain${data.model ? ` (${escapeHtml(data.model)})` : ""}, from your passages`
+        : data.mode === "ollama" ? `Answer via local Ollama (${escapeHtml(data.model || "")})`
+        : data.mode === "empty" || data.mode === "none" ? "Nothing in your library on this"
+        : "Excerpts from your passages (brain offline)";
       area.innerHTML = `
         <div class="notes-label" style="margin-top:0;">${modeBadge}</div>
         ${(data.sources || []).length && Math.max(...data.sources.map(x => x.relevance ?? 1)) < 0.34 ? `<div class="notes-label" style="color:var(--violet);">Not in your library: these are the closest passages, and they're weak matches.</div>` : ""}
@@ -6518,7 +6522,7 @@
           ${(data.sources || []).map((s, idx) => `
             <div class="rag-source-chip" data-paper-id="${s.paper_id}" data-page="${s.page_number}">
               <div class="plate-top" style="margin-bottom:4px;">
-                <span class="plate-ref">[${idx + 1}] PAGE ${s.page_number} · ${s.match_pct != null ? `MATCH ${s.match_pct}%` : `SCORE ${Number(s.score).toFixed(3)}`}</span>
+                <span class="plate-ref">[${idx + 1}] ${s.source === "abstract" ? "ABSTRACT" : `PAGE ${s.page_number}`} · ${s.match_pct != null ? `MATCH ${s.match_pct}%` : `SCORE ${Number(s.score).toFixed(3)}`}</span>
                 <span>${escapeHtml(s.domain)} · ${escapeHtml(s.year || "")}</span>
               </div>
               <div style="font-weight:600;margin-bottom:4px;">${escapeHtml(s.title)}</div>

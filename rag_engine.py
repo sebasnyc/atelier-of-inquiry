@@ -729,7 +729,7 @@ def _results(conn, q: str, fused: dict[int, float], sim: dict[int, float], top_k
         for r in conn.execute(
             f"""
             SELECT c.id, c.paper_id, c.page_number, c.text,
-                   p.title, p.domain, p.subtopic, p.year, p.arxiv_id
+                   p.title, p.domain, p.subtopic, p.year, p.arxiv_id, p.resource_type
             FROM paper_chunks c JOIN papers p ON p.id = c.paper_id
             WHERE c.id IN ({ph})
             """,
@@ -756,6 +756,7 @@ def _results(conn, q: str, fused: dict[int, float], sim: dict[int, float], top_k
             "subtopic": r["subtopic"],
             "year": r["year"],
             "arxiv_id": r["arxiv_id"],
+            "resource_type": r["resource_type"],  # df-study
             "page_number": r["page_number"],
             "score": round(fused[cid], 4),
             "cosine_sim": round(sim.get(cid, 0.0), 4),
@@ -819,15 +820,73 @@ def hybrid_search(
         strategy, mode = mode, "auto"
     st = search_strategy(conn, strategy)
     if st != "classic" and _sem is not None:
-        return dual_search(conn, q, top_k=top_k, domain=domain, mode=mode, dual="dual" in st, expand="expand" in st)
+        res = dual_search(conn, q, top_k=top_k, domain=domain, mode=mode, dual="dual" in st, expand="expand" in st)
+        return with_abstracts(conn, q, res, top_k, domain)
     pool = max(top_k * 5, 60)
     pids = _domain_pids(conn, domain)
     used, sim, lists = _base_lists(conn, q, pool, pids, domain, mode)
     fused = fuse(*lists)
     if not fused:
-        return []
+        return with_abstracts(conn, q, [], top_k, domain)
     _add_sims(conn, q, used, fused, sim)
-    return _results(conn, q, fused, sim, top_k)
+    return with_abstracts(conn, q, _results(conn, q, fused, sim, top_k), top_k, domain)
+
+
+# --- df-study: works with no indexed text (metadata / abstract only) are still findable by title and abstract ---
+ABSTRACT_MIN = 0.6  # share of a three-word query's content words the title + abstract must hold (half for longer ones)
+
+
+def abstract_hits(conn: sqlite3.Connection, q: str, n: int = 10, domain: str = "", only_unindexed: bool = True) -> list[dict[str, Any]]:
+    """Title/abstract matches as hit dicts (chunk_id None, page 1, source 'abstract'), best first."""
+    try:
+        import atelier_honest as hon
+    except Exception:
+        return []
+    terms = hon.terms(q)
+    if not terms:
+        return []
+    expr = " OR ".join(f'"{t}"*' for t in terms[:8])
+    dom = " AND p.domain = ?" if domain else ""
+    unidx = " AND NOT EXISTS (SELECT 1 FROM paper_chunks c WHERE c.paper_id = p.id)" if only_unindexed else ""
+    try:
+        rows = conn.execute(
+            f"SELECT p.id, p.title, p.domain, p.subtopic, p.year, p.arxiv_id, p.abstract, p.key_takeaway, p.resource_type "
+            f"FROM papers_fts f JOIN papers p ON p.id = f.rowid WHERE papers_fts MATCH ?{dom}{unidx} "
+            f"ORDER BY bm25(papers_fts, 6.0, 1.0, 2.0, 2.0, 1.0, 0.5) LIMIT ?",
+            (expr, *((domain,) if domain else ()), max(n * 4, 40))).fetchall()
+    except Exception:  # noqa: BLE001 - no papers table / no connection: passages only
+        return []
+    out = []
+    for r in rows:
+        text = ". ".join(x for x in (r["title"], r["abstract"] or "", r["key_takeaway"] or "") if x).strip()
+        cov = hon.coverage(q, text)
+        if cov < (1.0 if len(terms) <= 2 else ABSTRACT_MIN if len(terms) == 3 else 0.5):  # a one- or two-word topic must be there whole
+            continue
+        in_title = hon.coverage(q, r["title"] or "")
+        concise = (len(terms) / max(len(terms), len(hon.terms(r["title"] or "")))) ** 0.5  # "Linear Algebra" over "Lectures on ... linear algebra"
+        rel = round(min(1.0, 0.55 * cov + 0.3 * in_title + 0.1 * in_title * concise + 0.05), 3)
+        out.append({"chunk_id": None, "paper_id": r["id"], "title": r["title"], "domain": r["domain"], "subtopic": r["subtopic"],
+                    "year": r["year"], "arxiv_id": r["arxiv_id"], "resource_type": r["resource_type"], "page_number": 1, "score": 0.0, "cosine_sim": 0.0,
+                    "text": text[:1800], "source": "abstract", "relevance": rel, "match_pct": int(round(rel * 100))})
+    out.sort(key=lambda h: -h["relevance"])
+    return out[:n]
+
+
+def with_abstracts(conn: sqlite3.Connection, q: str, res: list[dict[str, Any]], top_k: int, domain: str = "") -> list[dict[str, Any]]:
+    """Slot abstract-only works into passage results by relevance, keeping the passages' own order."""
+    extra = abstract_hits(conn, q, top_k, domain)
+    have = {h["paper_id"] for h in res}
+    extra = [h for h in extra if h["paper_id"] not in have]
+    if not extra:
+        return res
+    out, i = [], 0
+    for h in res:
+        while i < len(extra) and extra[i]["relevance"] > float(h.get("relevance") or 0):
+            out.append(extra[i])
+            i += 1
+        out.append(h)
+    out += extra[i:]
+    return out[:top_k]
 
 
 # ---------------------------------------------------------------------------

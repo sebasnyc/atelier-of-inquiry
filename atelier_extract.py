@@ -136,6 +136,11 @@ def _hkey(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", s).strip()
 
 
+_TOC_TAIL = re.compile(r"(?:\.\s?){3,}|(?<!example)(?<!problem)(?<!exercise)(?<!part)(?<!case)(?<!step)(?<!lecture)(?<!figure)"
+                       r"(?<!table)(?<!theorem)(?<!lemma)(?<!method)(?<!model)(?<!type)(?<!phase)(?<!stage)(?<!level)"
+                       r"\s(?:\d{1,4}|[xivl]{1,5})$", re.I)
+
+
 def guess_heading(line: str, typical: float) -> tuple[int, str] | None:
     """(level, title) when a bare text line looks like a heading. Conservative: no font information here."""
     s = _ws(line)
@@ -153,6 +158,8 @@ def guess_heading(line: str, typical: float) -> tuple[int, str] | None:
         if not title[:1].isupper() or title[-1] in ".:" or len(title.split()) > 12 or _alpha(title) < 0.7:
             return None
         if typical and len(s) > 0.75 * typical and not kw:
+            return None
+        if _TOC_TAIL.search(title):  # df-study: a contents line ("2.1 The Electric Field 59"), not a heading
             return None
         lvl = 1 if kw and kw.lower() in ("chapter", "part") else num.count(".") + 1
         return lvl, s
