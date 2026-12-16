@@ -855,9 +855,9 @@ def _think(c: dict[str, Any], prof: dict[str, Any], caps: list[str] | None) -> b
     t = prof.get("think")
     if c["kind"] != "ollama" or t is None:
         return None
-    if caps is not None and "thinking" not in caps:
+    if t is True and caps is not None and "thinking" not in caps:
         return None
-    return t
+    return t  # "off" is always sent: older reports can leave "thinking" out for models that still think
 
 
 def _ollama_opts(prof: dict[str, Any], temperature: float, max_tokens: int) -> dict[str, Any]:
@@ -919,13 +919,37 @@ def _tail(s: str, marks: tuple[str, ...]) -> int:
     return best
 
 
+_REASON_START = re.compile(r"^\s*(?:okay|ok|alright|hmm+|so[, ]|the user|user (?:is|wants|asks|said|says)|let me|let'?s (?:see|think)|"
+                           r"i (?:need|should|have) to|we need|first,|thinking process|wait[, ])", re.I)
+_PRE_MAX = 2400
+
+
 class _Think:
+    """Hides reasoning. Handles <think>...</think>, and models that skip the opening tag and only send
+    "reasoning...</think>answer": the start of a reply that reads like reasoning is held until that is clear."""
+
     def __init__(self) -> None:
         self.buf = ""
         self.inside = False
         self.text = ""
+        self.pre: str | None = ""
 
     def feed(self, d: str) -> str:
+        if self.pre is None:
+            return self._feed(d)
+        self.pre += d or ""
+        p = self.pre
+        o, c = p.find("<think>"), p.find("</think>")
+        if c >= 0 and (o < 0 or c < o):
+            self.text += p[:c] + "\n"
+            self.pre = None
+            return self._feed(p[c + len("</think>"):].lstrip())
+        if o >= 0 or len(p) >= _PRE_MAX or (len(p.strip()) >= 24 and not _REASON_START.match(p)):
+            self.pre = None
+            return self._feed(p)
+        return ""
+
+    def _feed(self, d: str) -> str:
         s, self.buf, out = self.buf + (d or ""), "", []
         while s:
             mark = "</think>" if self.inside else "<think>"
@@ -943,14 +967,18 @@ class _Think:
             else:
                 out.append(s[:i])
             s, self.inside = s[i + len(mark):], not self.inside
-        return "".join(out)
+        return "".join(out).replace("</think>", "")
 
     def flush(self) -> str:
+        head = ""
+        if self.pre is not None:
+            p, self.pre = self.pre, None
+            head = self._feed(p)
         rest, self.buf = self.buf, ""
         if self.inside:
             self.text += rest
-            return ""
-        return rest
+            return head
+        return head + rest
 
 
 _HOLD = ("{", "[{", "<tool", "[TOOL", "```json", "```\n{", "<function=", "<|tool_call", "<tool_call")

@@ -218,8 +218,14 @@ def tidy(text: str) -> str:
 
 def clean_reply(text: str, names: Iterable[str] = ()) -> tuple[str, list[dict[str, Any]]]:
     """(text safe to show and speak, tool calls that were written as text)."""
+    text = text or ""
+    lo = text.lower()
+    for op, cl in (("<think>", "</think>"), ("<thinking>", "</thinking>"), ("<reasoning>", "</reasoning>")):
+        i = lo.find(cl)
+        if i >= 0 and op not in lo[:i]:  # reasoning sent without its opening tag
+            text, lo = text[i + len(cl):], lo[i + len(cl):]
     c = StreamCleaner(names)
-    shown = c.feed(text or "") + c.flush()
+    shown = c.feed(text) + c.flush()
     return tidy(shown), c.calls()
 
 
