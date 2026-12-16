@@ -332,3 +332,92 @@ def test_game_matching(proc, title, want):
     import atelier_buddy as B
 
     assert B.is_game({"process": proc, "title": title}) == want
+
+
+# ---- 5. math helper: LaTeX parsing, numeric checks with negatives, plain-language answer() ----
+HAS_SYMPY = __import__("importlib").util.find_spec("sympy") is not None
+needs_sympy = pytest.mark.skipif(not HAS_SYMPY, reason="sympy not installed")
+
+
+@needs_sympy
+@pytest.mark.parametrize("src,want", [
+    (r"\frac{x}{2}", "x/2"), (r"\frac12", "1/2"), (r"\sqrt x", "sqrt(x)"), (r"\sqrt[3]{x}", "x**(1/3)"),
+    (r"\sin x\cos x", "sin(x)*cos(x)"), (r"2\sin x \cos x", "2*sin(x)*cos(x)"), (r"x\sin x", "x*sin(x)"), ("xsin(x)", "x*sin(x)"),
+    (r"\cos^{2}(x)", "cos(x)**2"), (r"\sin^2 x", "sin(x)**2"), (r"\tan^{-1} x", "atan(x)"), (r"2\cdot x", "2*x"),
+    (r"x^{n+1}", "x**(n + 1)"), (r"e^{-x^2}", "exp(-x**2)"), ("x e^x", "x*exp(x)"), ("e^x(x-1)", "(x - 1)*exp(x)"),
+    ("(x+1)(x-1)", "(x - 1)*(x + 1)"), (r"\frac{1}{2}x^2", "x**2/2"), ("ln|x|", "log(Abs(x))"), (r"\left(x+1\right)^2", "(x + 1)**2"),
+    (r"\alpha x", "alpha*x"), ("sin 2x", "sin(2*x)"), ("y(x)", "y(x)"),
+])
+def test_latex_and_implicit_parsing(src, want):
+    import atelier_mathcheck as M
+
+    assert str(M.parse(src)) == want
+
+
+@needs_sympy
+@pytest.mark.parametrize("a,b,ok", [
+    ("ln(x^2)", "2ln(x)", True),  # equal wherever both are real
+    ("sqrt(x^2)", "x", False),    # only a negative sample shows this
+    ("|x|", "x", False),
+    (r"\frac{x^2-1}{x-1}", "x+1", True),
+    (r"2\sin x\cos x", r"\sin 2x", True),
+    ("x^2+2x+1", "(x+1)^2+1", False),
+    ("x^3 - x", "x(x-1)(x+1)", True),
+])
+def test_step_equivalence_uses_negatives(a, b, ok):
+    import atelier_mathcheck as M
+
+    assert M.check_step(a, b)["ok"] is ok
+
+
+@needs_sympy
+def test_numeric_checker_samples_negatives_and_fractions():
+    import sympy as sp
+
+    import atelier_mathcheck as M
+
+    x = sp.Symbol("x")
+    pts = [p[x] for p in M._points([x], 12)]
+    assert any(v < 0 for v in pts) and any(0 < abs(v) < 1 for v in pts)
+    assert M._numeric_equal(sp.sqrt(x ** 2), x) is False
+    assert M._numeric_equal(sp.log(x ** 2), 2 * sp.log(x)) is True  # negative points skipped as domain errors
+
+
+@needs_sympy
+@pytest.mark.parametrize("ask,expect", [
+    ("solve y'' + 4y = 0", "y = C1 sin(2x) + C2 cos(2x)"),
+    ("eigenvalues of [[2,1],[1,2]]", "λ = 1"),
+    ("integrate x^2 sin(x)", "-x^2 cos(x) + 2x sin(x) + 2cos(x) + C"),
+    ("derivative of x^3", "= 3x^2"),
+    ("check my answer: derivative of x^3 is 3x^2", "Yes"),
+    ("check my answer: derivative of x^3 is 3x", "Not quite"),
+    ("is the integral of x e^x equal to e^x(x-1)", "Yes"),
+    ("is the integral of x e^x equal to e^x(x+1)", "Not quite"),
+    ("row reduce [[1,2],[3,4]]", "[[1, 0], [0, 1]]"),
+    ("limit of sin(x)/x as x->0", "The limit is 1."),
+    ("solve x^2 - 4 = 0", "x = -2 or x = 2"),
+    ("solve y' = y, y(0) = 2", "y = 2e^x"),
+    ("integrate x^2 from 0 to 1", "1/3"),
+    ("second derivative of sin(x)", "-sin(x)"),
+])
+def test_answer_plain_language(ask, expect):
+    import atelier_mathcheck as M
+
+    out = M.answer(ask)
+    assert expect in out
+    assert len(out) < 200
+
+
+@needs_sympy
+def test_answer_ignores_non_math_and_bad_input():
+    import atelier_mathcheck as M
+
+    assert M.answer("what is the weather tomorrow") == ""
+    assert M.answer("derivative of sin(") .startswith("I couldn't")
+
+
+def test_answer_without_sympy(monkeypatch):
+    import atelier_mathcheck as M
+
+    monkeypatch.setattr(M, "available", lambda: False)
+    assert "SymPy" in M.answer("integrate x^2") and "pip install sympy" in M.answer("integrate x^2")
