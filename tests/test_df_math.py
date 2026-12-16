@@ -411,3 +411,12 @@ class TestMistakes(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMathNotChained(unittest.TestCase):
+    def test_ivp_with_commas_is_one_ask(self):
+        import atelier_commands as ac
+        calls = []
+        r = ac.dispatch(None, "give me a hint on y'' + 4y = 0, y(0)=1, y'(0)=0", lambda p: calls.append(p) or {"skill": "x", "reply": p}, lambda p: True)
+        self.assertTrue(r is None or calls in ([], ["give me a hint on y'' + 4y = 0, y(0)=1, y'(0)=0"]))
+        self.assertEqual(ac.split_chain("set a timer for 5 minutes and play music"), ["set a timer for 5 minutes", "play music"])

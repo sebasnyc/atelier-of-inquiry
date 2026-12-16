@@ -1294,6 +1294,7 @@ def run_template(conn: sqlite3.Connection, text: str) -> dict[str, Any] | None:
 # ---------------------------------------------------------------------------
 _SPLIT = re.compile(r"\s*,?\s+(?:and then|and also|and|then|also|plus)\s+|\s*[;,]\s*(?:then\s+)?", re.I)
 _HALF = re.compile(r"\band a half\b", re.I)
+_MATHY = re.compile(r"[=^\\]|\b[xyzuv]'+|\bd[a-z]/d[a-z]\b")
 
 
 def split_chain(text: str) -> list[str]:
@@ -1318,6 +1319,8 @@ def dispatch(conn: sqlite3.Connection, text: str, single: Callable[[str], dict[s
     if t.startswith("/"):
         return run_template(conn, t)
     parts = split_chain(t)
+    if _MATHY.search(t):  # "hint on y'' + 4y = 0, y(0)=1" is one maths problem, not a chain
+        parts = [t]
     try:  # df-chat: "nice, thanks" is one thought, not two commands
         import atelier_chatroute
 
