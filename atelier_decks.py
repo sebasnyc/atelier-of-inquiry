@@ -83,15 +83,16 @@ def card_for(block: dict[str, Any], title: str, page: int) -> tuple[str, str] | 
     return f"Work it: {_clip(prob, 360)}\n({label}, {src})", f"{_clip(sol, 700)}\n\n— {src}"
 
 
-def scan(conn: sqlite3.Connection, *, paper_ids: list[int] | None = None, kinds: tuple[str, ...] = ("definition", "theorem", "example"),
-         limit: int = 400) -> list[dict[str, Any]]:
+def iter_blocks(conn: sqlite3.Connection, *, paper_ids: list[int] | None = None,
+                kinds: tuple[str, ...] = ("definition", "theorem", "example"), skip: set[str] | None = None):
+    """Labelled blocks in scope, in reading order; keys in skip (already carded) are passed over."""
     where, args = "", []
     if paper_ids:
         where = f"WHERE c.paper_id IN ({','.join('?' * len(paper_ids))})"
         args = list(paper_ids)
     rows = conn.execute(f"SELECT c.id, c.paper_id, c.page_number, c.text, p.title FROM paper_chunks c JOIN papers p ON p.id = c.paper_id "
                         f"{where} ORDER BY c.paper_id, c.page_number, c.chunk_index", args).fetchall()
-    out, seen = [], set()
+    seen = set(skip or ())
     for r in rows:
         for b in find_blocks(r["text"]):
             if b["kind"] not in kinds:
@@ -100,9 +101,16 @@ def scan(conn: sqlite3.Connection, *, paper_ids: list[int] | None = None, kinds:
             if key in seen:
                 continue
             seen.add(key)
-            out.append(b | {"paper_id": r["paper_id"], "chunk_id": r["id"], "page": r["page_number"], "title": r["title"], "key": key})
-            if len(out) >= limit:
-                return out
+            yield b | {"paper_id": r["paper_id"], "chunk_id": r["id"], "page": r["page_number"], "title": r["title"], "key": key}
+
+
+def scan(conn: sqlite3.Connection, *, paper_ids: list[int] | None = None, kinds: tuple[str, ...] = ("definition", "theorem", "example"),
+         limit: int = 400) -> list[dict[str, Any]]:
+    out = []
+    for b in iter_blocks(conn, paper_ids=paper_ids, kinds=kinds):
+        out.append(b)
+        if len(out) >= limit:
+            break
     return out
 
 
@@ -119,9 +127,11 @@ def build_deck(conn: sqlite3.Connection, *, paper_id: int = 0, course: str = "",
         ids = sorted(atelier_courses.pids(conn, course))
         if not ids:
             return {"made": 0, "found": 0, "by_kind": {}, "why": "That course shelf has no works yet."}
-    blocks = scan(conn, paper_ids=ids, kinds=kinds, limit=limit * 4)
-    made, by = 0, {}
-    for b in blocks:
+    # The cap is on NEW cards per batch: blocks already carded are skipped, so the next batch picks up where this one stopped.
+    have = {r[0] for r in conn.execute("SELECT source_key FROM study_cards WHERE source_key LIKE 'deck:%'")}
+    made, by, found = 0, {}, 0
+    for b in iter_blocks(conn, paper_ids=ids, kinds=kinds, skip=have):
+        found += 1
         if made >= limit:
             break
         fb = card_for(b, b["title"], b["page"])
@@ -134,4 +144,4 @@ def build_deck(conn: sqlite3.Connection, *, paper_id: int = 0, course: str = "",
         st.log(conn, "cards", st.XP_CARD * made, "deck", {"made": made})
         st.check_quests(conn)
     conn.commit()
-    return {"made": made, "found": len(blocks), "by_kind": by}
+    return {"made": made, "found": found, "already": len(have), "by_kind": by}

@@ -273,3 +273,17 @@ def test_read_endpoint_returns_resume_page(conn, monkeypatch):
     monkeypatch.setattr(r, "ensure_pdf", lambda c, pid, background=True: {"state": "ready"})
     out, code = atelier_lib2.api_post(conn, "/api/lib2/read", {"paper_id": 1})
     assert code == 200 and out["resume_page"] == 88 and out["state"] == "ready"
+
+
+# ---- 3. decks: the cap is on new cards per batch ----
+def test_deck_batches_keep_making_cards(conn):
+    import atelier_decks as K
+
+    for i in range(25):
+        body = (f"Definition {i + 1}.1 A plasma is called mode{i} stable if every small perturbation of the equilibrium number {i} "
+                f"decays in time, so the energy principle gives a positive change in potential energy.")
+        conn.execute("INSERT INTO paper_chunks (paper_id, page_number, chunk_index, text, vec) VALUES (1, ?, ?, ?, x'00')", (i + 1, i, body))
+    conn.commit()
+    made = [K.build_deck(conn, paper_id=1, limit=10)["made"] for _ in range(4)]
+    assert made == [10, 10, 5, 0]
+    assert conn.execute("SELECT COUNT(*) FROM study_cards").fetchone()[0] == 25
