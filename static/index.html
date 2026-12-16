@@ -3434,6 +3434,21 @@
               <p class="set-hint">Choose what I may do without asking, see what I did and undo it, and check the hearing log.</p>
             </div>
             <!-- end df-screens -->
+            <!-- df-sync: laptop and desktop (logic in /atelier_sync.js) -->
+            <div class="set-sec" id="dfSyncSec">
+              <h4>Laptop and desktop</h4>
+              <div class="set-row"><span>Sync</span><label class="atelier-toggle"><input type="checkbox" id="dfSyncOn" /><span>keep my two PCs in step on the home network</span></label></div>
+              <div class="set-row"><span>This PC</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><input type="text" id="dfSyncName" maxlength="40" placeholder="Desktop" style="width:150px;" aria-label="Device name" /><div class="seg"><label><input type="radio" name="dfSyncRole" value="hub" />Home hub</label><label><input type="radio" name="dfSyncRole" value="client" />Joins the hub</label></div></div></div>
+              <div class="set-row" id="dfSyncHubRow"><span>Pair</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><button type="button" class="btn" id="dfSyncOpen">Pair a device</button><span id="dfSyncCode" style="font-family:var(--font-mono);color:var(--violet-light);letter-spacing:2px;"></span></div></div>
+              <div class="set-row" id="dfSyncClientRow"><span>Hub</span><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><input type="text" id="dfSyncHub" placeholder="192.168.1.20" style="width:140px;" aria-label="Hub address" /><button type="button" class="btn" id="dfSyncFind">Find</button><input type="text" id="dfSyncPin" inputmode="numeric" maxlength="7" placeholder="code" style="width:72px;" aria-label="Pairing code" /><button type="button" class="btn" id="dfSyncPair">Pair</button></div></div>
+              <div class="set-row"><span>What syncs</span><div id="dfSyncKinds" style="display:flex;gap:6px 12px;flex-wrap:wrap;"></div></div>
+              <div class="set-row"><span>Status</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span id="dfSyncLast" class="set-hint"></span><button type="button" class="btn" id="dfSyncNow">Sync now</button></div></div>
+              <div id="dfSyncPeers" class="set-hint" style="font-family:var(--font-mono);"></div>
+              <p class="set-hint" id="dfSyncMsg" style="color:var(--rose);"></p>
+              <p class="set-hint">Your desktop is the hub; the laptop pairs with the code it shows. Nothing goes to the cloud, and API keys never leave a PC. Mic, speakers, hotkeys and the brain model stay per PC. A reminder rings only on the PC you used last.</p>
+            </div>
+            <script src="/atelier_sync.js" defer></script>
+            <!-- end df-sync -->
 
             <div class="set-sec">
               <details class="set-adv">

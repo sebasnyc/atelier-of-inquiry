@@ -45,3 +45,10 @@ desk_local.sqlite
 desk_local.sqlite-wal
 desk_local.sqlite-shm
 mcp_servers.json
+
+# df-sync: per-PC sync state (may hold pairing keys when there is no keychain)
+sync_settings.json
+sync_settings.json.tmp
+sync_peers.json
+sync_peers.json.tmp
+sync_trash/
