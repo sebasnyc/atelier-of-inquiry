@@ -1306,6 +1306,14 @@ def stream_turn(conn: sqlite3.Connection, session_id: int | None, message: str) 
     sid = je.ensure_session(conn, session_id, title=strip_wake(message)[0][:60] or "Conversation")
     prior = je.get_session_messages(conn, sid)[-12:]
     je.append_message(conn, sid, "user", message)
+    # --- df-math: the hint ladder / mistake quiz keep state per chat session ---
+    try:
+        import atelier_tutor
+
+        atelier_tutor.set_session(sid)
+    except Exception:
+        pass
+    # --- end df-math ---
 
     try:
         res = route(conn, message)
@@ -1326,6 +1334,7 @@ def stream_turn(conn: sqlite3.Connection, session_id: int | None, message: str) 
             "session_id": sid, "skill": res["skill"], "retrieval_query": "",
             "paper_sources": res["paper_sources"], "vault_sources": res["vault_sources"],
             "tool_events": res["tool_events"], "pending_actions": res["pending_actions"], "ui_actions": res["ui_actions"],
+            **({"math": res["math"]} if res.get("math") else {}),  # df-math: worked steps / hint card for the UI
         })
         reply = res["reply"]
         disp = _display(reply)
@@ -1338,7 +1347,8 @@ def stream_turn(conn: sqlite3.Connection, session_id: int | None, message: str) 
             card = res["card"]
         saved = je.append_message(conn, sid, "assistant", disp, {"mode": f"skill:{res['skill']}", "tool_events": res["tool_events"]})
         yield ("done", {"session_id": sid, "message_id": saved["id"], "mode": f"skill:{res['skill']}", "reply": disp,
-                        "speak": _clean_md(speak), "card": card, "ui_actions": []})
+                        "speak": _clean_md(speak), "card": card, "ui_actions": [],
+                        **({"math": res["math"]} if res.get("math") else {})})  # df-math
         return
 
     text, _ = strip_wake(message)

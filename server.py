@@ -547,6 +547,16 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json(data)
             return
 
+        # --- df-math: GET /api/math/mistakes, /api/math/hint (atelier_tutor) ---
+        if path.startswith("/api/math/"):
+            import atelier_tutor
+
+            with db.get_connection() as conn:
+                res, code = atelier_tutor.api_get(conn, path, qs)
+            self._send_json(res, status=code)
+            return
+        # --- end df-math ---
+
         if path.startswith("/api/study/"):
             with db.get_connection() as conn:
                 res, code = atelier_study.api_get(conn, path, qs)
@@ -1274,6 +1284,16 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                 r = atelier_tools.run(conn, "add_reminder", body if isinstance(body, dict) else {})
             self._send_json({"ok": r["ok"], "summary": r["summary"], "result": r["result"]}, status=201 if r["ok"] else 400)
             return
+
+        # --- df-math: POST /api/math/solve {"text", "steps"}, /api/math/hint {"session_id", "text", "action"} ---
+        if self.path.startswith("/api/math/"):
+            import atelier_tutor
+
+            with db.get_connection() as conn:
+                res, code = atelier_tutor.api_post(conn, self.path, body if isinstance(body, dict) else {})
+            self._send_json(res, status=code)
+            return
+        # --- end df-math ---
 
         if self.path.startswith("/api/study/"):
             with db.get_connection() as conn:

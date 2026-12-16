@@ -850,6 +850,15 @@ DEFS: list[tuple[str, str, Callable[..., Any]]] = [
 ]
 REPLACES = {"reminder_done", "checkin"}
 
+# --- df-math: show the steps, hint ladder, mistake journal (atelier_tutor); wraps the maths route above ---
+try:
+    import atelier_tutor as _tutor
+
+    DEFS = _tutor.install(DEFS)
+except Exception as _exc:  # pragma: no cover - keep everyday routing alive if the tutor module breaks
+    print(f"[chatroute] math tutor off: {_exc}")
+# --- end df-math ---
+
 
 def _wrap(rx: str) -> str:
     # every alternative in a DEFS pattern starts with ^; anchor the end once for all of them
