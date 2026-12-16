@@ -1135,6 +1135,23 @@ def checkin(op: str, now: float | None = None) -> dict[str, Any]:
     return {"ok": True, "level": bo.level, "until": bo.until, "days": days, "message": msg}
 
 
+# --- df-chat: one place that says whether scheduled check-ins should stay silent ---
+def checkins_paused(now: float | None = None) -> bool:
+    """True while a wave-off backoff is running (state checkin_until), quiet mode is on, or an old
+    settings-stored checkin_until is still in the future."""
+    now = now or time.time()
+    st = _state()
+    if float(st.get("checkin_until") or 0) > now or float(st.get("quiet_until") or 0) > now:
+        return True
+    with _LOCK:
+        legacy = (_read().get("settings") or {}).get("checkin_until")
+    try:
+        return float(legacy or 0) > now
+    except (TypeError, ValueError):
+        return False
+# --- end df-chat ---
+
+
 def recently_checked_in(now: float | None = None, within: float = 300) -> bool:
     now = now or time.time()
     return now - float(_state().get("last_checkin") or MON.last_checkin or 0) < within

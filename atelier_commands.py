@@ -558,7 +558,18 @@ def _screen(conn, s, text):
 def _quiz(conn, s, text):
     topic = (s.get("topic") or "").strip()
     topic = re.sub(r"^(?:the|my|some)\s+", "", topic)
-    r = _run_tool(conn, "start_quiz", {"topic": topic} if topic else {})
+    args: dict[str, Any] = {"topic": topic} if topic else {}
+    try:  # df-chat: "quiz me on calc III" / "test me on orgo" quizzes that course's shelf
+        import atelier_courses
+
+        slug = atelier_courses.alias_slug(topic) if topic else None
+        c = atelier_courses.get(conn, slug) if slug else None
+        if c:
+            args = {"course": c["name"]}
+            topic = c["name"]
+    except Exception:
+        pass
+    r = _run_tool(conn, "start_quiz", args)
     ev = [{"tool": "start_quiz", "status": "ok" if r["ok"] else "error", "summary": r.get("summary", "")}]
     if not r["ok"]:
         return _out("quiz", _err(r), tool_events=ev)
@@ -1307,6 +1318,13 @@ def dispatch(conn: sqlite3.Connection, text: str, single: Callable[[str], dict[s
     if t.startswith("/"):
         return run_template(conn, t)
     parts = split_chain(t)
+    try:  # df-chat: "nice, thanks" is one thought, not two commands
+        import atelier_chatroute
+
+        if atelier_chatroute.whole_only(t):
+            return None
+    except Exception:
+        pass
     if 2 <= len(parts) <= 4 and all(known(p) for p in parts):
         outs = []
         for p in parts:

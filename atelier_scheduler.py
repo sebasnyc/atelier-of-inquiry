@@ -227,6 +227,7 @@ def parse_when(text: str, now: dt.datetime | None = None) -> dict[str, Any]:
     elif re.search(r"\btoday\b", low):
         take(re.search(r"\btoday\b", low))
         day = now.date()
+    from_wd = False
     if day is None and not repeat:
         m = re.search(rf"\b(?:(?:on|this|next|coming)\s+)?({_WDF})\b|\b(?:on|this|next|coming)\s+({_WDP})\b", low)
         if m:
@@ -236,17 +237,9 @@ def parse_when(text: str, now: dt.datetime | None = None) -> dict[str, Any]:
             if ahead == 0 or "next" in m.group(0):
                 ahead = ahead or 7
             day = now.date() + dt.timedelta(days=ahead)
+            from_wd = True
         else:
-            m = re.search(r"\b(?:on\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s*(\d{4}))?", low)
-            if m:
-                take(m)
-                y = int(m.group(3) or now.year)
-                try:
-                    day = dt.date(y, _MON[m.group(1)], int(m.group(2)))
-                    if day < now.date() and not m.group(3):
-                        day = day.replace(year=y + 1)
-                except ValueError:
-                    day = None
+            day = _date_phrase(low, now, take)  # df-chat: "dec 31", "the 20th", "1/5", "3rd of march"
     m = _CLOCK.search(low)
     if m and not (repeat.startswith("interval:")):
         g = m.groups()
@@ -273,25 +266,80 @@ def parse_when(text: str, now: dt.datetime | None = None) -> dict[str, Any]:
         return {"due": None, "repeat": "", "text": (text or "").strip()}
     if repeat:
         hh, mm = hm or (9, 0)
+        if hm is not None and not explicit and 1 <= hh <= 6:  # df-chat: "every monday at 3" means 3 PM
+            hh += 12
         if repeat.startswith("interval:"):
             due = day if isinstance(day, dt.datetime) else now + dt.timedelta(seconds=int(repeat[9:]))
         else:
             due = next_occurrence(repeat, now, hh, mm)
         return {"due": due, "repeat": repeat, "text": _clean(src, cut)}
+    # --- df-chat: bare hours read the way people mean them (1-6 → PM, 7-11 → AM unless already gone today) ---
+    date_only = hm is None
     if hm is None:
         hm, explicit = (9, 0), True
     hh, mm = hm
-    if day is not None:
-        due = dt.datetime.combine(day, dt.time(hh, mm))
-        if not explicit and hh < 12 and day == now.date() and due <= now:
+    if not explicit and 1 <= hh <= 6:
+        hh += 12
+    due = dt.datetime.combine(day or now.date(), dt.time(hh, mm))
+    if due <= now and due.date() == now.date():
+        if not explicit and hh < 12 and due + dt.timedelta(hours=12) > now:
             due += dt.timedelta(hours=12)
-        if due <= now and day == now.date():
-            due += dt.timedelta(days=1)
-    else:
-        cands = [dt.datetime.combine(now.date() + dt.timedelta(days=d), dt.time(h, mm))
-                 for d in (0, 1) for h in ((hh,) if explicit or hh >= 12 else (hh, hh + 12))]
-        due = min(c for c in cands if c > now)
+        elif date_only and day is not None:
+            due = now.replace(second=0) + dt.timedelta(hours=1) - dt.timedelta(minutes=now.minute)
+        else:
+            due += dt.timedelta(days=7 if from_wd else 1)
+    # --- end df-chat ---
     return {"due": due, "repeat": "", "text": _clean(src, cut)}
+
+
+# --- df-chat: calendar dates in reminders ---
+_MONP = r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
+
+
+def _date_phrase(low: str, now: dt.datetime, take: Callable[[re.Match], None]) -> dt.date | None:
+    """A calendar date in `low`, rolled forward to the next one that hasn't passed: 'dec 31', 'march 3rd, 2027',
+    '3rd of march', 'on the 20th', 'on 1/5' (month/day). Spans found are passed to `take`."""
+    def mk(y: int, mo: int, d: int, year_given: bool) -> dt.date | None:
+        try:
+            day = dt.date(y, mo, d)
+        except ValueError:
+            return None
+        if day < now.date() and not year_given:
+            try:
+                day = day.replace(year=y + 1)
+            except ValueError:
+                return None
+        return day
+
+    m = re.search(rf"\b(?:on\s+|by\s+)?{_MONP}\s+(\d{{1,2}})(?:st|nd|rd|th)?\b(?:,?\s*(\d{{4}}))?", low)
+    if m:
+        take(m)
+        return mk(int(m.group(3) or now.year), _MON[m.group(1)], int(m.group(2)), bool(m.group(3)))
+    m = re.search(rf"\b(?:on\s+|by\s+)?(?:the\s+)?(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?{_MONP}(?:,?\s*(\d{{4}}))?(?![a-z])", low)
+    if m:
+        take(m)
+        return mk(int(m.group(3) or now.year), _MON[m.group(2)], int(m.group(1)), bool(m.group(3)))
+    m = re.search(r"(?:\b(?:on|by|due)\s+|^\s*)(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?\b", low)
+    if m and 1 <= int(m.group(1)) <= 12:
+        take(m)
+        y = int(m.group(3)) if m.group(3) else now.year
+        y = y + 2000 if y < 100 else y
+        return mk(y, int(m.group(1)), int(m.group(2)), bool(m.group(3)))
+    m = re.search(r"\b(?:on\s+|by\s+)?the\s+(\d{1,2})(?:st|nd|rd|th)\b", low)
+    if m:
+        take(m)
+        d = int(m.group(1))
+        y, mo = now.year, now.month
+        for _ in range(3):
+            try:
+                cand = dt.date(y, mo, d)
+                if cand >= now.date():
+                    return cand
+            except ValueError:
+                pass
+            y, mo = (y + 1, 1) if mo == 12 else (y, mo + 1)
+    return None
+# --- end df-chat ---
 
 
 def _clean(src: str, cut: list[tuple[int, int]]) -> str:
@@ -803,10 +851,10 @@ class Scheduler:
         s = _settings()
         if not s.get("checkin_enabled", True):
             return
-        try:
+        try:  # df-chat: waving off a check-in is kept in presence *state*; honour it (and quiet mode) here
             import atelier_presence
-            ps = atelier_presence.load_settings()
-            if float(ps.get("checkin_until") or 0) > now:
+
+            if atelier_presence.checkins_paused(now):
                 return
         except Exception:
             pass
@@ -940,7 +988,7 @@ class Scheduler:
 
 def trigger_checkin(kind: str = "", idx: int = 0, emit: bool = True) -> dict[str, Any]:
     """Send a periodic, dryly caring wellness prompt (water break, eye rest, posture, stretch)."""
-    hour = dt.datetime.now().hour
+    late = is_late_night(dt.datetime.now())
     late_msg = (
         "Past midnight check-in: coffee isn't a substitute for sleep or water. "
         "Grab a glass of water — or say “wrap up” when you're ready to call it a night."
@@ -954,13 +1002,25 @@ def trigger_checkin(kind: str = "", idx: int = 0, emit: bool = True) -> dict[str
     if kind:
         hit = next(((k, m) for k, m in day_prompts if k == kind), None)
         chosen_kind, msg = hit or ("water", day_prompts[0][1])
-    elif hour >= 23 or hour < 4:
+    elif late:
         chosen_kind, msg = "late", late_msg
     else:
         chosen_kind, msg = day_prompts[idx % len(day_prompts)]
     if not emit:
         return {"type": "bubble", "text": msg, "speak": True, "kind": "checkin", "focus": chosen_kind, "emote": "care"}
     return publish("bubble", msg, speak=True, kind="checkin", focus=chosen_kind, emote="care")
+
+
+# --- df-chat: late night follows the user's own hours (Settings → late night start/end) ---
+def is_late_night(now: dt.datetime, settings: dict[str, Any] | None = None) -> bool:
+    s = _settings() if settings is None else settings
+    a = _hhmm(s.get("late_night_start"), "23:00")
+    b = _hhmm(s.get("late_night_end"), "07:00")
+    cur, st, en = now.hour * 60 + now.minute, a[0] * 60 + a[1], b[0] * 60 + b[1]
+    if st == en:
+        return False
+    return (cur >= st or cur < en) if st > en else (st <= cur < en)
+# --- end df-chat ---
 
 
 def brief(push: bool = False) -> dict[str, Any]:

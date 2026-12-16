@@ -213,3 +213,50 @@ def search(conn: sqlite3.Connection, course: str | int, q: str, top_k: int = 8) 
         raise CourseError(f"No course '{course}'.")
     res = atelier_honest.search(conn, q, top_k=top_k, pids=pids(conn, c["id"]))
     return res | {"course": c["name"], "slug": c["slug"]}
+
+
+# --- df-chat: everyday names for the spring shelves ("calc 3", "calc III", "lin alg", "diffeq", "orgo") ---
+_N3 = r"(?:3|iii|three)"
+_N2 = r"(?:2|ii|two)"
+ALIASES: list[tuple[str, str]] = [
+    ("calc3", rf"calc(?:ulus)?\s*-?\s*{_N3}|multi\s*-?\s*var(?:iable)?(?:\s+calc(?:ulus)?)?|vector\s+calc(?:ulus)?"),
+    ("ode", r"odes?|diff\s*-?\s*eqs?|diffeqs?|differential\s+equations?|diffy\s*q'?s"),
+    ("phys2", rf"(?:university\s+)?phys(?:ics)?\s*-?\s*{_N2}|e\s*(?:&|and)\s*m|electricity\s+(?:and|&)\s+magnetism"),
+    ("linalg", r"lin(?:ear)?\s*\.?\s*alg(?:ebra)?\.?|linalg"),
+    ("orgo", r"orgo|o-?chem|organic(?:\s+chem(?:istry)?)?"),
+]
+COURSE_RX = re.compile(r"(?<![\w-])(?:" + "|".join(f"(?P<{s}>{p})" for s, p in ALIASES) + r")(?![\w-])", re.I)
+_LEAD = re.compile(r"^(?:my|the|our|for|in)\s+|\s+(?:class|course|shelf|lecture)$", re.I)
+
+
+def alias_slug(text: str) -> str | None:
+    """Slug when `text` (alone, give or take 'my'/'class') names a spring course."""
+    t = (text or "").strip(" ?.!,")
+    for _ in range(3):
+        t = _LEAD.sub("", t).strip()
+    m = COURSE_RX.fullmatch(t)
+    return next((k for k, v in m.groupdict().items() if v), None) if m else None
+
+
+def find_alias(text: str) -> tuple[str, re.Match[str]] | None:
+    """First course alias inside a longer sentence: ('calc3', match)."""
+    m = COURSE_RX.search(text or "")
+    if not m:
+        return None
+    return next(k for k, v in m.groupdict().items() if v), m
+
+
+def resolve(conn: sqlite3.Connection, text: str) -> dict[str, Any] | None:
+    """A course shelf from how people say it: alias, slug, name, code, or a unique part of the name."""
+    t = (text or "").strip(" ?.!,")
+    if not t:
+        return None
+    slug = alias_slug(t)
+    if slug:
+        return get(conn, slug)
+    for _ in range(3):
+        t = _LEAD.sub("", t).strip()
+    if len(t) < 3:
+        return None
+    return get(conn, t)
+# --- end df-chat ---

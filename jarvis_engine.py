@@ -616,13 +616,30 @@ def _content_terms(text: str) -> list[str]:
     return [w for w in words if w not in _Q_STOP and len(w) > 1]
 
 
+# --- df-chat: only real follow-ups borrow the previous question's words ---
+_FU_LEAD = re.compile(r"^\s*(?:and|also|plus|what about|how about|same (?:for|with))\b", re.I)
+_FU_BARE = re.compile(
+    r"^\s*(?:(?:can you |could you |please )?(?:explain(?: (?:that|it|this|more))?|elaborate|go on|continue|more|tell me more|expand(?: on (?:that|it))?|"
+    r"simplify(?: (?:that|it))?|in simpler terms|eli5|why|how so|how come|really|example|give (?:me )?an example|another example|"
+    r"the (?:first|second|third|last|other) one|keep going)(?:\s+(?:please|again|more simply|simply|in simple terms|in simpler terms|for me))*)\W*$", re.I)
+_FU_VERB = re.compile(r"^\s*(?:explain|elaborate|expand|simplify|why|how|what|more|tell me|summari[sz]e|define|clarify|example|give|show|so)\b", re.I)
+_FU_PRON = re.compile(r"\b(?:it|its|that|this|those|these|them|they|there|the (?:first|second|third|last|other) one)\b", re.I)
+
+
+def _is_followup(message: str, terms: list[str]) -> bool:
+    if not terms or _FU_LEAD.match(message) or _FU_BARE.match(message):
+        return True
+    return bool(_FU_VERB.match(message) and _FU_PRON.search(message))
+# --- end df-chat ---
+
+
 def _build_retrieval_query(message: str, history: list[dict[str, Any]]) -> str:
     import atelier_query  # r2-agent: "search for", "find me", "look up", "Atelier," never reach retrieval
 
     message = atelier_query.strip_command_words(message)
     terms = _content_terms(message)
     prev_user = [h["content"] for h in history if h["role"] == "user"]
-    is_followup = bool(_FOLLOWUP_RE.match(message)) or not terms
+    is_followup = _is_followup(message, terms)  # df-chat: "explain the bootstrap current" is a new question
     if is_followup and prev_user:
         terms = _content_terms(prev_user[-1])[:10] + terms
     seen: set[str] = set()

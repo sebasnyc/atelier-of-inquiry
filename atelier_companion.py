@@ -678,8 +678,10 @@ _ROOMS = [
     ("notes", r"notes?(?: studio)?|notebook|vault|note studio"),
     ("website", r"website|web ?site|site|public site|live site"),
     ("library", r"library|archive|research archive|database|stacks|collection|atelier"),
+    ("study", r"study(?: room| hall| desk| mode| space)?|nova|quests?|flash ?cards|review cards"),  # df-chat: the Study room
 ]
-_ROOM_LABEL = {"library": "the library", "graph": "the concept map", "notes": "your notes", "daily": "today's note", "website": "the website"}
+_ROOM_LABEL = {"library": "the library", "graph": "the concept map", "notes": "your notes", "daily": "today's note", "website": "the website",
+               "study": "Study"}
 
 
 def sk_room(conn, text, low, m):
@@ -1011,7 +1013,7 @@ _SKILL_DEFS: list[tuple[str, re.Pattern[str], Callable[..., Any]]] = [
     ("mail", re.compile(r"^(?:(?:do i have |any )?(?:new |unread )?(?:e-?mails?|mail)(?: today)?|check (?:my )?(?:e-?mail|mail|inbox)|(?:how many )?unread (?:e-?mails?|mail|messages)|what'?s in my inbox|(?:any|do i have) (?:new |unread )?(?:e-?mails?|mail))" + _E), sk_mail),
     ("reminder_list", re.compile(r"^(?:(?:what are|show(?: me)?|list|read(?: me)?|tell me)(?: my| the)? reminders|my reminders|reminders|what(?:'?s| is) on my (?:list|plate|to-?do(?: list)?)|do i have (?:any )?reminders|what do i (?:need|have) to do(?: today)?)" + _E), sk_reminders),
     ("reminder_done", re.compile(r"^(?:mark|tick|check)(?: off)? (?:the )?(?:reminder )?(?:to |about )?(?P<x>.+?)(?: as)?(?: done| complete| completed| finished| off)?" + _E + r"|^(?:(?:clear|remove|delete|complete|finish|cross off|cross out)(?: the)? reminder(?: to| about)? (?P<x2>.+?))" + _E), sk_done),
-    ("reminder_add", re.compile(r"^(?:remind me (?:to |that |about (?=.*\b(?:at|on|by|tomorrow|tonight|later|today|this|next|every|in \d|after|before)\b)|(?=(?:tomorrow|tonight|later|today|every|each|next|at noon|on \w+day|in (?:an?|half|one|two|three|four|five|six|ten|fifteen|twenty|thirty|forty|forty-five|ninety|a few|a couple))\b|at \d|in \d|(?:after|before|when) ))|add (?:a )?reminder[:\s]+(?:to |that )?|set (?:a )?reminder (?:to |for |that )|don'?t let me forget (?:to |that |about )?|note to self[:,]?\s+)(?P<x>.+?)" + _E), sk_remind),
+    ("reminder_add", re.compile(r"^(?:remind me (?:to |that |about (?=.*\b(?:at|on|by|tomorrow|tonight|later|today|this|next|every|in \d|after|before)\b)|(?=(?:tomorrow|tonight|later|today|every|each|next|this|at noon|at midnight|on \w+day|in (?:an?|half|one|two|three|four|five|six|ten|fifteen|twenty|thirty|forty|forty-five|ninety|a few|a couple))\b|at \d|in \d|(?:after|before|when) |(?:on |by )?(?:the \d{1,2}(?:st|nd|rd|th)|\d{1,2}/\d{1,2}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d)))|add (?:a )?reminder[:\s]+(?:to |that )?|set (?:a )?reminder (?:to |for |that )|don'?t let me forget (?:to |that |about )?|note to self[:,]?\s+)(?P<x>.+?)" + _E), sk_remind),
     ("remember", re.compile(r"^(?:remember|note|keep in mind|don'?t forget|save (?:this|that)(?: to memory)?|memorize|commit to memory)(?: that)?[:,]?\s+(?P<x>(?!(?:when|what|how|why|where|who|if)\b).{3,})" + _E), sk_remember),
     ("recall", re.compile(r"^(?:what do you (?:remember|recall)(?: about (?P<x>.+?))?|do you remember (?P<x3>.+?)|what do you know about (?P<x2>me|myself|us)|what have i told you(?: about (?P<x4>.+?))?|what did i (?:say|tell you) about (?P<x5>.+?)|what are you keeping|show(?: me)? (?:my )?memor(?:y|ies))" + _E), sk_recall),
     ("private", re.compile(r"^(?:(?:let'?s )?(?:go|keep (?:this|it)|this is|this'?s|stay) (?:off|on) the record|off the record|on the record|don'?t remember (?:this|any of this)(?: conversation)?|you can remember (?:this|again))" + _E), sk_private),
@@ -1028,13 +1030,22 @@ _SKILL_DEFS: list[tuple[str, re.Pattern[str], Callable[..., Any]]] = [
     ("plan", re.compile(r"^(?:let'?s )?(?:plan (?:out )?(?:today|my day|the day|tomorrow)|(?:my |today'?s )?(?:plan|priorities|top (?:three|3))(?: (?:for )?today)?(?: is| are)?(?=[:,-])|what(?:'?s| is) (?:my |the |today'?s )?plan(?: for today)?|read(?: me)? (?:my |today'?s )?plan)(?:\s*[:,-]\s*(?P<x>.+?))?" + _E), sk_plan),
     ("wrap_up", re.compile(r"^(?:let'?s )?(?:wrap (?:it |things |the day )?up|wrap-?up|end of (?:the )?day|close (?:out )?(?:the|my) day|(?:that'?s|it'?s) a wrap|i'?m done for (?:the day|today|tonight)|evening (?:review|wrap)|day'?s done)(?:\s*[:,-]\s*(?P<x>.+?))?" + _E), sk_wrap),
     ("theme", re.compile(r"^(?:switch|change|set|go|turn|use)(?: (?:to|on|the theme to))? (?:the )?(?:light|dark|ivory|plum|solarcore|solar|daylight ivory|deep plum)(?: mode| theme)?(?: on)?|(?:light|dark) (?:mode|theme)(?: (?:on|please))?|(?:daylight ivory|deep plum|solarcore)" + _E), sk_theme),
-    ("checkin", re.compile(r"^(?:check on me|wellness check(?:-?in)?|hydration check|water break(?: check)?|give me a (?:wellness )?check-?in|how am i doing)" + _E), sk_checkin),
+    ("checkin", re.compile(r"^(?:check on me|wellness check(?:-?in)?|hydration check|water break(?: check)?|give me a (?:wellness )?check-?in)" + _E), sk_checkin),
     ("arxiv_news", re.compile(r"^(?:what(?:'?s| is| has been) new (?:on|from) arxiv|(?:any )?new (?:arxiv )?papers(?: on arxiv| today)?|arxiv (?:updates|news|digest)|check arxiv)" + _E), sk_arxiv_news),
     ("arxiv", re.compile(r"^(?:add|ingest|fetch|import|grab|get)(?: the)?(?: arxiv)?(?: paper)?:?\s*(?:arxiv:?\s*)?(?P<id>[a-z-]+/\d{7}|\d{4}\.\d{4,5})(?:v\d+)?(?: (?:to|into) (?:the |my |our )?(?:library|collection|atelier))?" + _E), sk_arxiv),
     ("index_folder", re.compile(r"^(?:index|scan|ingest)\s+(?:the\s+|my\s+)?(?:folder|vault|notes|markdowns?)\s+(?:at\s+|in\s+)?(?P<x>[\"']?(?:[A-Za-z]:\\|/).+)$"), sk_index_folder),
     ("rebuild_site", re.compile(r"^(?:rebuild|regenerate|re-?export)(?: the)? (?:static|public)(?: site| website)?" + _E), sk_rebuild),
 ]
 SKILLS = [(n, re.compile(p.pattern, re.I), f) for n, p, f in _SKILL_DEFS]
+
+# --- df-chat: everyday routing (exams, notes, due lists, crossing off, maths, study) runs ahead of the table ---
+try:
+    import atelier_chatroute as _chatroute
+
+    SKILLS = _chatroute.install(SKILLS)
+except Exception as _exc:  # pragma: no cover - keep the companion alive if the module breaks
+    print(f"[companion] chat routes off: {_exc}")
+# --- end df-chat ---
 
 
 class _M:
