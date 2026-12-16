@@ -21,6 +21,8 @@
     const wrapped = async function (id, page = null, mode = null) {
       let st = null;
       try { st = await api("/api/lib2/read", { paper_id: id, page }); } catch {}
+      if (!page && st && st.resume_page) page = Number(st.resume_page);  // reopen where you left off
+      L.readPid = id; L.readPage = page || null;
       if (st && ["queued", "downloading", "indexing"].includes(st.state)) {
         toast("Fetching the open-access PDF…");
         for (let i = 0; i < 80; i++) {
@@ -53,7 +55,10 @@
       const open = document.querySelector(".reader-backdrop.open");
       const p = (typeof state !== "undefined" && state.readerPaper) || null;
       if (!open || !p || document.hidden || p._isCaseStudy) return;
-      api("/api/lib2/trail", { paper_id: p.id, page: currentReaderPage(), seconds: 30 }).catch(() => {});
+      // Text view tells us the page on screen; the PDF view can't, so keep the page it was opened at.
+      let pg = currentReaderPage();
+      if (pg) { L.readPid = p.id; L.readPage = pg; } else if (L.readPid === p.id) pg = L.readPage;
+      api("/api/lib2/trail", { paper_id: p.id, page: pg, seconds: 30 }).catch(() => {});
     }, 30000);
   }
   function openFromUrl() {

@@ -221,3 +221,55 @@ def test_toc_lines_are_not_headings():
     assert ex.guess_heading("1.2 Definition of Plasma . . . . 3", 70) is None
     assert ex.guess_heading("1.4 Debye Shielding", 70)
     assert ex.guess_heading("7.3 Example 1", 70)
+
+
+# ---- shared db fixture ----
+@pytest.fixture
+def conn(tmp_path, monkeypatch):
+    import db
+    import jarvis_engine as je
+
+    monkeypatch.setattr(db, "ROOT_DIR", tmp_path)
+    monkeypatch.setattr(db, "PAPERS_DIR", tmp_path / "papers")
+    monkeypatch.setattr(je, "VAULT_DIR", tmp_path / "vault")
+    monkeypatch.setenv("ATELIER_ARXIV_AUTO", "0")
+    path = tmp_path / "t.db"
+    db.init_db(path)
+    c = db.get_connection(path)
+    now = db._now_iso()
+    c.execute("INSERT INTO papers (id, title, domain, resource_type, created_at, updated_at) VALUES (1, 'Chen Plasma Physics', 'Plasma Physics', 'textbook', ?, ?)", (now, now))
+    c.execute("INSERT INTO papers (id, title, domain, created_at, updated_at) VALUES (2, 'Tokamak Disruptions Review', 'Plasma Physics', ?, ?)", (now, now))
+    c.commit()
+    yield c
+    c.close()
+
+
+# ---- 2. reading trail keeps the page per work ----
+def test_resume_keeps_page_when_newest_row_has_none(conn):
+    import datetime as dt
+
+    import atelier_reader as r
+
+    t0 = dt.datetime(2026, 12, 10, 9, 0)
+    r.log_read(conn, 1, 42, 600, now=t0)
+    r.log_read(conn, 2, 7, 300, now=t0 + dt.timedelta(minutes=15))
+    r.log_read(conn, 1, None, 0, now=t0 + dt.timedelta(hours=3))  # reopened from the list: no page known yet
+    res = r.resume(conn)
+    assert [x["paper_id"] for x in res] == [1, 2]
+    assert res[0]["page"] == 42 and res[1]["page"] == 7
+    assert r.last_page(conn, 1) == 42 and r.last_page(conn, 2) == 7
+    r.log_read(conn, 1, 55, 30, now=t0 + dt.timedelta(hours=3, minutes=1))
+    assert r.resume(conn)[0]["page"] == 55
+    assert "p. 55" in r.brief_line(conn)
+
+
+def test_read_endpoint_returns_resume_page(conn, monkeypatch):
+    import datetime as dt
+
+    import atelier_lib2
+    import atelier_reader as r
+
+    r.log_read(conn, 1, 88, 60, now=dt.datetime(2026, 12, 1, 9, 0))
+    monkeypatch.setattr(r, "ensure_pdf", lambda c, pid, background=True: {"state": "ready"})
+    out, code = atelier_lib2.api_post(conn, "/api/lib2/read", {"paper_id": 1})
+    assert code == 200 and out["resume_page"] == 88 and out["state"] == "ready"

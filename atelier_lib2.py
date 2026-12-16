@@ -130,9 +130,10 @@ def api_post(conn: sqlite3.Connection, path: str, b: dict[str, Any]) -> tuple[di
             import atelier_reader
 
             pid = _int(b.get("paper_id"))
+            back = atelier_reader.last_page(conn, pid)  # df-study: reopen a work where you left it
             if b.get("log", True):
                 atelier_reader.log_read(conn, pid, _int(b.get("page")) or None, 0, source=s("source", "reader"))
-            return atelier_reader.ensure_pdf(conn, pid, background=True), 200
+            return atelier_reader.ensure_pdf(conn, pid, background=True) | {"resume_page": back}, 200
         if path == "/api/lib2/trail":
             import atelier_reader
 
