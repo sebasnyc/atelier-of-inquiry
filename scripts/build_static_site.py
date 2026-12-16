@@ -32,7 +32,7 @@ BUNDLE_RELEASE_TAG = "knowledge-bundle"
 VOID_TAGS = frozenset(
     {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 )
-SKIP_PUBLIC_ART = frozenset({"atelier_icon.ico", "atelier_logo.png"})
+SKIP_PUBLIC_ART = frozenset({"atelier_icon.ico", "atelier_logo.png", "atelier_brand_source.jpg"})
 _META_DESC_RE = re.compile(r'<meta\s+name="description"\s+content="[^"]*"\s*/?>', re.IGNORECASE)
 _OG_DESC_RE = re.compile(r'<meta\s+property="og:description"\s+content="[^"]*"\s*/?>', re.IGNORECASE)
 _RSS_DESC_RE = re.compile(r"<description>[^<]*</description>")
