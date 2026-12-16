@@ -212,7 +212,7 @@ class TestWakeBrain(unittest.TestCase):
 
     def test_kick_rate_limited(self):
         with mock.patch.object(wake, "ensure_brain_async", return_value=True) as ea:
-            wake._STATE["kicked"] = 0.0
+            wake._STATE["kicked"] = -1e9
             self.assertTrue(wake.kick())
             self.assertFalse(wake.kick())
         self.assertEqual(ea.call_count, 1)
