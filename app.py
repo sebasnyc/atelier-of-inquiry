@@ -232,16 +232,104 @@ def _notify_running_instance(url_hash: str) -> bool:
         return False
 
 
-def _set_dark_titlebar(hwnd: int) -> None:
+_THEME_PALETTES = {
+    "dark": {
+        "dark_mode": 1,
+        "caption": 0x0014070B,  # BGR for #0B0714
+        "border": 0x005BC0EA,   # BGR for #EAC05B
+        "bg": "#0b0714",
+        "menu_bg": "#120b20",
+        "menu_border": "rgba(234, 192, 91, 0.58)",
+        "menu_fg": "#f7f0df",
+        "menu_muted": "#a89ab8",
+        "menu_hover_bg": "rgba(201, 164, 245, 0.16)",
+        "menu_hover_fg": "#f6d98a",
+        "menu_sep": "rgba(234, 192, 91, 0.24)",
+    },
+    "ivory": {
+        "dark_mode": 0,
+        "caption": 0x00DFECF2,  # BGR for #F2ECDF
+        "border": 0x0014648C,   # BGR for #8C6414
+        "bg": "#f2ecdf",
+        "menu_bg": "#faf6ee",
+        "menu_border": "rgba(140, 100, 20, 0.45)",
+        "menu_fg": "#1b1528",
+        "menu_muted": "#5d4f72",
+        "menu_hover_bg": "rgba(74, 46, 120, 0.11)",
+        "menu_hover_fg": "#331d59",
+        "menu_sep": "rgba(114, 82, 16, 0.24)",
+    },
+    "solarcore": {
+        "dark_mode": 1,
+        "caption": 0x0022101E,  # BGR for #1E1022
+        "border": 0x0052C1F4,   # BGR for #F4C152
+        "bg": "#1e1022",
+        "menu_bg": "#241229",
+        "menu_border": "rgba(244, 193, 82, 0.58)",
+        "menu_fg": "#fdf2dc",
+        "menu_muted": "#c2a59c",
+        "menu_hover_bg": "rgba(244, 193, 82, 0.16)",
+        "menu_hover_fg": "#ffe094",
+        "menu_sep": "rgba(244, 193, 82, 0.28)",
+    },
+}
+
+
+def _norm_theme(raw: str | None) -> str:
+    t = str(raw or "dark").strip().strip('"').lower()
+    if t in ("ivory", "light", "linen", "gesso"):
+        return "ivory"
+    if t in ("solarcore", "dusk", "amber", "solar"):
+        return "solarcore"
+    return "dark"
+
+
+def _menu_qss(theme: str) -> str:
+    p = _THEME_PALETTES[_norm_theme(theme)]
+    return f"""
+    QMenu {{
+        background-color: {p['menu_bg']};
+        color: {p['menu_fg']};
+        border: 1px solid {p['menu_border']};
+        border-radius: 8px;
+        padding: 6px;
+        font-family: "Hanken Grotesk", "Segoe UI Variable Text", "Segoe UI", sans-serif;
+        font-size: 13px;
+    }}
+    QMenu::item {{
+        padding: 7px 24px 7px 14px;
+        border-radius: 5px;
+        color: {p['menu_fg']};
+    }}
+    QMenu::item:selected {{
+        background-color: {p['menu_hover_bg']};
+        color: {p['menu_hover_fg']};
+    }}
+    QMenu::item:disabled {{
+        color: {p['menu_muted']};
+    }}
+    QMenu::separator {{
+        height: 1px;
+        background: {p['menu_sep']};
+        margin: 5px 10px;
+    }}
+    """
+
+
+def _set_dark_titlebar(hwnd: int, theme: str = "dark") -> None:
     if os.name != "nt" or not hwnd:
         return
     try:
         from ctypes import wintypes
 
-        val = ctypes.c_int(1)
-        ctypes.windll.dwmapi.DwmSetWindowAttribute(
-            wintypes.HWND(hwnd), 20, ctypes.byref(val), ctypes.sizeof(val)
-        )
+        p = _THEME_PALETTES[_norm_theme(theme)]
+        dm = ctypes.c_int(p["dark_mode"])
+        dwm = ctypes.windll.dwmapi
+        dwm.DwmSetWindowAttribute(wintypes.HWND(hwnd), 20, ctypes.byref(dm), ctypes.sizeof(dm))
+        cap = ctypes.c_int(p["caption"])
+        dwm.DwmSetWindowAttribute(wintypes.HWND(hwnd), 35, ctypes.byref(cap), ctypes.sizeof(cap))
+        brd = ctypes.c_int(p["border"])
+        dwm.DwmSetWindowAttribute(wintypes.HWND(hwnd), 34, ctypes.byref(brd), ctypes.sizeof(brd))
     except Exception:
         pass
 
@@ -482,12 +570,12 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
 
             self.view = QWebEngineView(self)
             self.view.setPage(_AtelierPage(web_profile, self.view))
-            self.view.page().setBackgroundColor(QColor("#0a0810"))
+            self.view.page().setBackgroundColor(QColor(_THEME_PALETTES[active_theme[0]]["bg"]))
             self.setCentralWidget(self.view)
 
         def showEvent(self, event) -> None:
             super().showEvent(event)
-            _set_dark_titlebar(int(self.winId()))
+            _set_dark_titlebar(int(self.winId()), active_theme[0])
 
         def closeEvent(self, event) -> None:
             if not self._force_quit and orb is not None:
@@ -543,7 +631,7 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
             self._always_on_top = checked
             self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, checked)
             self.show()
-            _set_dark_titlebar(int(self.winId()))
+            _set_dark_titlebar(int(self.winId()), active_theme[0])
 
     def _work(pt: QPoint | None = None) -> tuple[int, int, int, int]:
         scr = (QGuiApplication.screenAt(pt) if pt is not None else None) or qapp.primaryScreen()
@@ -772,10 +860,39 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
         qapp.quit()
 
     tray: QSystemTrayIcon | None = None
+    active_theme = [_norm_theme(QSettings("AtelierOfInquiry", "ATELIER").value("ui/theme", "dark"))]
+    wheel = None
+    tray_menu_ref: list[QMenu] = []
+
+    def _apply_qt_theme(raw_theme: str) -> None:
+        t = _norm_theme(raw_theme)
+        active_theme[0] = t
+        try:
+            QSettings("AtelierOfInquiry", "ATELIER").setValue("ui/theme", t)
+        except Exception:
+            pass
+        qss = _menu_qss(t)
+        orb_menu.setStyleSheet(qss)
+        for m in tray_menu_ref:
+            m.setStyleSheet(qss)
+        if main_win is not None:
+            try:
+                main_win.view.page().setBackgroundColor(QColor(_THEME_PALETTES[t]["bg"]))
+                _set_dark_titlebar(int(main_win.winId()), t)
+            except Exception:
+                pass
+        if wheel is not None and hasattr(wheel, "set_theme"):
+            try:
+                wheel.set_theme(t)
+            except Exception:
+                pass
+
     orb = OrbWindow()
     orb_menu = QMenu()
+    orb_menu.setStyleSheet(_menu_qss(active_theme[0]))
     for label, fn in (
         ("Open Atelier", lambda: open_main("#archive")),
+        ("3D Nebula Second Brain", lambda: open_main("#graph")),
         ("Settings", lambda: open_main("#companion/settings")),
         ("Hide companion", orb.hide),
         ("Quit A.T.E.L.I.E.R.", quit_app),
@@ -793,6 +910,7 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
         hide=_queued(orb.hide),
         focus=_queued(orb.focus_input),
         move=_queued(orb.move_to),
+        theme=_queued(_apply_qt_theme),
     )
     qapp.screenAdded.connect(lambda *_: QTimer.singleShot(0, orb.clamp))
     qapp.screenRemoved.connect(lambda *_: QTimer.singleShot(0, orb.clamp))
@@ -900,6 +1018,8 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
             q_spec = str(_pset.get("quick_hotkey") or "Alt+Q")
             wheel = atelier_quick.make_wheel(qctx, lambda vk: bool(ctypes.windll.user32.GetAsyncKeyState(vk) & 0x8000),
                                              atelier_quick.vk_for(q_spec))
+            if hasattr(wheel, "set_theme"):
+                wheel.set_theme(active_theme[0])
             quick_hotkey = GlobalHotkey(q_spec, lambda: bridge.call.emit(wheel.open))
             if quick_hotkey.start():
                 qapp.aboutToQuit.connect(quick_hotkey.stop)
@@ -943,6 +1063,8 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
         tray = QSystemTrayIcon(app_icon, qapp)
         tray.setToolTip(f"A.T.E.L.I.E.R. v{version.__version__} — click to show or hide the orb")
         menu = QMenu()
+        menu.setStyleSheet(_menu_qss(active_theme[0]))
+        tray_menu_ref.append(menu)
 
         def _capture_clipboard() -> None:
             txt = qapp.clipboard().text().strip()
@@ -997,9 +1119,11 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
         menu.addAction(a_orb)
         menu.addSeparator()
         more = QMenu("More", menu)
+        more.setStyleSheet(_menu_qss(active_theme[0]))
+        tray_menu_ref.append(more)
         for target, label, h in (
             (menu, "Open Atelier (Library)", "#archive"),
-            (menu, "Concept Map", "#graph"),
+            (menu, "3D Nebula Second Brain", "#graph"),
             (menu, "Notes", "#notes"),
             (menu, "Today's Note", "#daily"),
             (more, "Website", "#room/website"),

@@ -1,0 +1,265 @@
+/* ============================================================================
+   ATELIER OF INQUIRY — M2 "Starry Impasto" Unified Design System (v1.8.0)
+   Single source of truth for Main App, Companion, Palette, Presence,
+   Public Notebook, and Static Website.
+   Palette: Deep Aubergine-Obsidian · Royal Plum-Amethyst · Antique Gold Trim
+   Typography: Fraunces · Kaisei Tokumin · Literata · Hanken Grotesk · Azeret Mono
+   ============================================================================ */
+
+:root {
+  /* Typography Roles */
+  --font-display: "Fraunces", "Kaisei Tokumin", "Palatino Linotype", Georgia, serif;
+  --font-kanji: "Kaisei Tokumin", "Noto Serif JP", "Yu Mincho", Georgia, serif;
+  --font-body: "Literata", "Lora", "Constantia", "Palatino Linotype", Georgia, serif;
+  --font-ui: "Hanken Grotesk", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Azeret Mono", "IBM Plex Mono", "Cascadia Mono", ui-monospace, monospace;
+
+  /* Asymmetric Woodblock Folio Radii */
+  --r-folio: 14px 4px 14px 4px;
+  --r-card: 12px 3px 12px 3px;
+  --r-btn: 9px 3px 9px 3px;
+  --r-input: 8px 3px 8px 3px;
+  --r-pill: 999px;
+
+  /* Motion */
+  --ease-brush: cubic-bezier(0.22, 0.9, 0.32, 1);
+  --dur-fast: 150ms;
+  --dur-med: 240ms;
+
+  /* --- M2 NIGHT PRIMARY: Aubergine Oil Night (default) --- */
+  --ground: #0b0714;
+  --ground-deep: #07040e;
+  --surface: rgba(21, 15, 36, 0.93);
+  --surface-solid: #150f24;
+  --surface-lift: #211638;
+  --surface-glass: rgba(16, 11, 28, 0.86);
+  --bg-panel: #150f24;
+  --bg-elev: #211638;
+  --bg-hover: #2b1e48;
+
+  /* Gold Trim + Painterly Amethyst */
+  --gold: #eac05b;
+  --gold-lt: #f6d98a;
+  --gold-dim: #b48a34;
+  --gold-soft: rgba(234, 192, 91, 0.13);
+  --gold-line: rgba(234, 192, 91, 0.36);
+  --gold-line-soft: rgba(234, 192, 91, 0.18);
+
+  --violet: #c9a4f5;
+  --violet-light: #e4cefb;
+  --violet-dim: #8a64bc;
+  --violet-soft: rgba(201, 164, 245, 0.14);
+
+  /* Ink */
+  --ink: #f7f0df;
+  --ink-soft: #cfc1dc;
+  --ink-dim: #a89ab8;
+
+  /* Structural Rules (subtle gilt & plum harmony) */
+  --rule: rgba(234, 192, 91, 0.16);
+  --rule-strong: rgba(234, 192, 91, 0.36);
+  --hairline-top: rgba(246, 217, 138, 0.12);
+
+  /* Semantic Mineral Accents */
+  --sage: #8bc9b0;
+  --rose: #e3827a;
+  --amber: #eac05b;
+  --cobalt: #9bb7f0;
+  --data: #9bb7f0;
+
+  /* Contrast-safe primary button (gold plaque) */
+  --btn-pri-bg: #eac05b;
+  --btn-pri-ink: #140e05;
+  --on-accent: #140e05;
+
+  /* Companion glass aliases (backward-compatible with orb.html / palette.html) */
+  --paper: rgba(19, 13, 33, 0.88);
+  --paper-2: rgba(31, 21, 52, 0.82);
+  --paper-lift: rgba(33, 22, 56, 0.96);
+  --menu: #120b20;
+  --sheen: rgba(246, 217, 138, 0.11);
+  --shadow: 0 18px 46px -14px rgba(0, 0, 0, 0.72), 0 4px 14px rgba(0, 0, 0, 0.42);
+  --serif: var(--font-display);
+  --body: var(--font-body);
+  --mono: var(--font-mono);
+
+  /* Texture layer opacity */
+  --tex-opacity: 0.24;
+  --tex-url: url("./art/urushi_plum_kintsugi.jpg");
+  --tex-blend: soft-light;
+}
+
+/* --- M2 DAYLIGHT: Gesso Linen & Brass --- */
+body.ivory-theme,
+body.ivory {
+  --ground: #f2ecdf;
+  --ground-deep: #e8e0cd;
+  --surface: rgba(250, 246, 238, 0.95);
+  --surface-solid: #faf6ee;
+  --surface-lift: #e9e0cc;
+  --surface-glass: rgba(250, 246, 238, 0.90);
+  --bg-panel: #faf6ee;
+  --bg-elev: #ebe2cf;
+  --bg-hover: #e1d6be;
+
+  --gold: #8c6414;
+  --gold-lt: #6b4a0c;
+  --gold-dim: #a67c2a;
+  --gold-soft: rgba(140, 100, 20, 0.10);
+  --gold-line: rgba(140, 100, 20, 0.36);
+  --gold-line-soft: rgba(140, 100, 20, 0.18);
+
+  --violet: #4a2e78;
+  --violet-light: #331d59;
+  --violet-dim: #6f52a0;
+  --violet-soft: rgba(74, 46, 120, 0.10);
+
+  --ink: #1b1528;
+  --ink-soft: #433754;
+  --ink-dim: #5d4f72;
+
+  --rule: rgba(114, 82, 16, 0.18);
+  --rule-strong: rgba(114, 82, 16, 0.38);
+  --hairline-top: rgba(255, 255, 255, 0.80);
+
+  --sage: #256450;
+  --rose: #9a3846;
+  --amber: #8c6414;
+  --cobalt: #2f4b8a;
+  --data: #275875;
+
+  --btn-pri-bg: #33246e;
+  --btn-pri-ink: #faf6ee;
+  --on-accent: #faf6ee;
+
+  --paper: rgba(250, 246, 238, 0.93);
+  --paper-2: rgba(235, 226, 207, 0.90);
+  --paper-lift: rgba(250, 246, 238, 0.98);
+  --menu: #faf6ee;
+  --sheen: rgba(255, 255, 255, 0.72);
+  --shadow: 0 14px 36px -12px rgba(42, 30, 18, 0.18), 0 3px 10px rgba(42, 30, 18, 0.08);
+
+  --tex-opacity: 0.34;
+  --tex-url: url("./art/ivory_rag_grain.jpg");
+  --tex-blend: multiply;
+}
+
+/* --- M2 SOLARCORE: Wheatfield Dusk & Plum (zero cyan hue-rotate hacks!) --- */
+body.solarcore-theme,
+body.solarcore {
+  --ground: #1e1022;
+  --ground-deep: #150b18;
+  --surface: rgba(43, 22, 48, 0.93);
+  --surface-solid: #2b1630;
+  --surface-lift: #3a1e40;
+  --surface-glass: rgba(34, 17, 38, 0.88);
+  --bg-panel: #2b1630;
+  --bg-elev: #3a1e40;
+  --bg-hover: #47254e;
+
+  --gold: #f4c152;
+  --gold-lt: #ffe094;
+  --gold-dim: #c28e2b;
+  --gold-soft: rgba(244, 193, 82, 0.15);
+  --gold-line: rgba(244, 193, 82, 0.42);
+  --gold-line-soft: rgba(244, 193, 82, 0.22);
+
+  --violet: #d7aef7;
+  --violet-light: #edd7fc;
+  --violet-dim: #9c6ec4;
+  --violet-soft: rgba(215, 174, 247, 0.15);
+
+  --ink: #fdf2dc;
+  --ink-soft: #dec3b8;
+  --ink-dim: #c2a59c;
+
+  --rule: rgba(244, 193, 82, 0.20);
+  --rule-strong: rgba(244, 193, 82, 0.42);
+  --hairline-top: rgba(255, 224, 148, 0.14);
+
+  --sage: #8cc7bd;
+  --rose: #e87c64;
+  --amber: #f4c152;
+  --cobalt: #afc4f5;
+  --data: #f4c152;
+
+  --btn-pri-bg: #f4c152;
+  --btn-pri-ink: #1b1105;
+  --on-accent: #1b1105;
+
+  --paper: rgba(38, 19, 43, 0.90);
+  --paper-2: rgba(54, 27, 60, 0.84);
+  --paper-lift: rgba(58, 30, 64, 0.97);
+  --menu: #241229;
+  --sheen: rgba(255, 224, 148, 0.12);
+  --shadow: 0 18px 46px -14px rgba(10, 4, 14, 0.72), 0 4px 14px rgba(10, 4, 14, 0.42);
+
+  --tex-opacity: 0.22;
+  --tex-url: url("./art/urushi_plum_kintsugi.jpg");
+  --tex-blend: soft-light;
+}
+
+/* Tactile lacquer / cotton-rag surface helper (applied to non-transparent pages) */
+.atelier-textured::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image: var(--tex-url);
+  background-size: 560px 560px;
+  background-repeat: repeat;
+  opacity: var(--tex-opacity);
+  mix-blend-mode: var(--tex-blend);
+}
+
+/* Shared artistic helpers */
+.atelier-tanzaku {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-family: var(--font-kanji);
+  letter-spacing: 0.28em;
+  padding: 10px 6px;
+  border: 1px solid var(--gold-line);
+  background: var(--surface-glass);
+  color: var(--gold);
+}
+
+.atelier-ornament {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.atelier-ornament::before,
+.atelier-ornament::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-line), transparent);
+}
+
+/* Shared deckle scrollbar polish */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--ground-deep);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--gold-line);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--gold);
+}
+
+::selection {
+  background: var(--gold-soft);
+  color: var(--ink);
+}

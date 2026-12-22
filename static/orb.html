@@ -3,34 +3,39 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500&family=Fraunces:ital,opsz,SOFT,WONK,wght@0,9..144,30..100,0..1,400..700;1,9..144,30..100,0..1,400..600&family=Hanken+Grotesk:wght@400;500;600&family=Kaisei+Tokumin:wght@400;500;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="./atelier_theme.css" />
+<script src="./atelier_theme.js"></script>
 <title>A.T.E.L.I.E.R.</title>
 <style>
   :root {
-    --violet: #b08ae6; --violet-light: #d8c3f7; --violet-dim: #7b62a6;
-    --ink: #e4ddf2; --ink-soft: #c5badc; --ink-dim: #a89cc4;
-    --paper: rgba(17, 13, 26, 0.86); --paper-2: rgba(27, 21, 40, 0.78); --paper-lift: rgba(27, 21, 40, 0.96); --menu: #120e1b;
-    --rule: rgba(176, 138, 230, 0.22); --rule-strong: rgba(176, 138, 230, 0.42); --sheen: rgba(255, 255, 255, 0.07);
-    --sage: #8bc9b0; --rose: #d98ba2; --amber: #f0b45c; --data: #7fe6ff; --on-accent: #140f1f;
-    --shadow: 0 10px 28px rgba(4, 2, 10, 0.42);
-    --serif: "Instrument Serif", "Cormorant Garamond", "Noto Serif JP", Georgia, "Times New Roman", serif;
-    --body: "Lora", "Cormorant Garamond", Georgia, serif;
-    --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --violet: #c9a4f5; --violet-light: #e4cefb; --violet-dim: #8a64bc;
+    --ink: #f7f0df; --ink-soft: #cfc1dc; --ink-dim: #a89ab8;
+    --paper: rgba(19, 13, 33, 0.88); --paper-2: rgba(31, 21, 52, 0.82); --paper-lift: rgba(33, 22, 56, 0.96); --menu: #120b20;
+    --rule: rgba(234, 192, 91, 0.18); --rule-strong: rgba(234, 192, 91, 0.42); --sheen: rgba(246, 217, 138, 0.12);
+    --sage: #8bc9b0; --rose: #e3827a; --amber: #eac05b; --data: #9bb7f0; --on-accent: #140e05;
+    --shadow: 0 14px 36px -10px rgba(4, 2, 10, 0.62);
+    --serif: var(--font-display);
+    --body: var(--font-body);
+    --mono: var(--font-mono);
   }
   body.ivory {
-    --violet: #6d4aa3; --violet-light: #4b2d7d; --violet-dim: #7f60ad;
-    --ink: #241d17; --ink-soft: #4e4236; --ink-dim: #635548;
-    --paper: rgba(252, 249, 242, 0.9); --paper-2: rgba(243, 236, 221, 0.86); --paper-lift: rgba(243, 236, 221, 0.98); --menu: #fcf9f2;
-    --rule: rgba(109, 74, 163, 0.22); --rule-strong: rgba(109, 74, 163, 0.42); --sheen: rgba(255, 255, 255, 0.6);
-    --sage: #256f58; --rose: #9b3d5c; --amber: #a8650a; --data: #00768f; --on-accent: #fcf9f2;
-    --shadow: 0 8px 22px rgba(46, 34, 18, 0.16);
+    --violet: #4a2e78; --violet-light: #331d59; --violet-dim: #6f52a0;
+    --ink: #1b1528; --ink-soft: #433754; --ink-dim: #5d4f72;
+    --paper: rgba(250, 246, 238, 0.93); --paper-2: rgba(235, 226, 207, 0.90); --paper-lift: rgba(250, 246, 238, 0.98); --menu: #faf6ee;
+    --rule: rgba(114, 82, 16, 0.20); --rule-strong: rgba(114, 82, 16, 0.42); --sheen: rgba(255, 255, 255, 0.72);
+    --sage: #256450; --rose: #9a3846; --amber: #8c6414; --data: #275875; --on-accent: #faf6ee;
+    --shadow: 0 10px 26px -8px rgba(42, 30, 18, 0.20);
   }
   body.solarcore {
-    --violet: #5fdcff; --violet-light: #c6f5ff; --violet-dim: #2f8fae;
-    --ink: #e2f3f8; --ink-soft: #b4d3dd; --ink-dim: #7fa3b0;
-    --paper: rgba(5, 14, 20, 0.84); --paper-2: rgba(9, 24, 33, 0.76); --paper-lift: rgba(10, 26, 36, 0.96); --menu: #06121a;
-    --rule: rgba(95, 220, 255, 0.2); --rule-strong: rgba(95, 220, 255, 0.4); --sheen: rgba(200, 245, 255, 0.08);
-    --sage: #ffb347; --rose: #ff8a6b; --amber: #ffb347; --data: #78ecff; --on-accent: #03121a;
-    --shadow: 0 10px 28px rgba(0, 6, 12, 0.5), 0 0 0 1px rgba(95, 220, 255, 0.04);
+    --violet: #d7aef7; --violet-light: #edd7fc; --violet-dim: #9c6ec4;
+    --ink: #fdf2dc; --ink-soft: #dec3b8; --ink-dim: #c2a59c;
+    --paper: rgba(38, 19, 43, 0.90); --paper-2: rgba(54, 27, 60, 0.84); --paper-lift: rgba(58, 30, 64, 0.97); --menu: #241229;
+    --rule: rgba(244, 193, 82, 0.22); --rule-strong: rgba(244, 193, 82, 0.46); --sheen: rgba(255, 224, 148, 0.12);
+    --sage: #8cc7bd; --rose: #e87c64; --amber: #f4c152; --data: #f4c152; --on-accent: #1b1105;
+    --shadow: 0 14px 36px -10px rgba(10, 4, 14, 0.65);
   }
   html, body { margin: 0; height: 100%; background: transparent !important; overflow: hidden; touch-action: pan-x pan-y; overscroll-behavior: none; }
   :focus { outline: none; }

@@ -32,7 +32,12 @@ BUNDLE_RELEASE_TAG = "knowledge-bundle"
 VOID_TAGS = frozenset(
     {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 )
-SKIP_PUBLIC_ART = frozenset({"atelier_icon.ico", "atelier_logo.png", "atelier_brand_source.jpg"})
+SKIP_PUBLIC_ART = frozenset({
+    "atelier_icon.ico", "atelier_logo.png", "atelier_brand_source.jpg",
+    "atelier_girl.png", "atelier_girl_cafe.png", "atelier_girl_koi.png",
+    "atelier_girl_lounge.png", "atelier_girl_nocturne.png",
+    "atelier_girl_scholar.png", "atelier_girl_solarcore.png", "atelier_girl_trench.png",
+})
 _META_DESC_RE = re.compile(r'<meta\s+name="description"\s+content="[^"]*"\s*/?>', re.IGNORECASE)
 _OG_DESC_RE = re.compile(r'<meta\s+property="og:description"\s+content="[^"]*"\s*/?>', re.IGNORECASE)
 _RSS_DESC_RE = re.compile(r"<description>[^<]*</description>")
@@ -255,6 +260,10 @@ def main() -> None:
     site_dir.mkdir(parents=True, exist_ok=True)
     _sync_art_dir(ROOT_DIR / "static" / "art", site_dir / "art")
     shutil.copytree(ROOT_DIR / "static" / "vendor", site_dir / "vendor", dirs_exist_ok=True)
+    for shared_asset in ("atelier_theme.css", "atelier_theme.js", "atelier_nebula.js"):
+        src_asset = ROOT_DIR / "static" / shared_asset
+        if src_asset.is_file():
+            shutil.copy2(src_asset, site_dir / shared_asset)
 
     manifest_src = ROOT_DIR / "static" / "manifest.json"
     if manifest_src.is_file():

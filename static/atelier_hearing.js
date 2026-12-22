@@ -51,9 +51,10 @@
       if (T.el) return;
       const el = document.createElement("div");
       el.id = "atelierTrust"; el.setAttribute("role", "status");
-      el.style.cssText = `position:fixed;${pos};z-index:2147483000;display:none;align-items:center;gap:5px;padding:2px 7px 2px 5px;` +
-        "border-radius:9px;background:rgba(20,14,30,.78);color:#ffd28a;font:600 10px/1.4 system-ui,sans-serif;pointer-events:none";
-      el.innerHTML = '<i style="width:7px;height:7px;border-radius:50%;background:#ffb347;box-shadow:0 0 6px #ffb347;display:inline-block"></i><span></span>';
+      el.style.cssText = `position:fixed;${pos};z-index:2147483000;display:none;align-items:center;gap:6px;padding:3px 9px 3px 7px;` +
+        'border-radius:8px 2px 8px 2px;background:var(--paper,rgba(19,13,33,.86));border:1px solid var(--gold-line,rgba(234,192,91,.42));' +
+        'color:var(--gold,#eac05b);font:500 10px/1.35 var(--font-mono,"Azeret Mono",Consolas,monospace);pointer-events:none;letter-spacing:.04em;';
+      el.innerHTML = '<i style="width:6px;height:6px;border-radius:50%;background:var(--gold,#eac05b);display:inline-block"></i><span></span>';
       document.body.appendChild(el); T.el = el;
     };
     if (document.body) mk(); else document.addEventListener("DOMContentLoaded", mk);

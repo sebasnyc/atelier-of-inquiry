@@ -468,13 +468,13 @@
   function css() {
     const st = document.createElement("style");
     st.textContent = `
-      #presCap { position:absolute; left:50%; top:-6px; transform:translate(-50%,-100%); max-width:236px; padding:5px 10px; font-size:11.5px;
-        line-height:1.35; border-radius:10px; opacity:0; pointer-events:none; transition:opacity .25s; z-index:5; text-align:center; }
+      #presCap { position:absolute; left:50%; top:-6px; transform:translate(-50%,-100%); max-width:244px; padding:7px 12px; font-family:var(--font-body,"Literata",Georgia,serif); font-size:12px;
+        line-height:1.4; border-radius:12px 3px 12px 3px; opacity:0; pointer-events:none; transition:opacity .25s; z-index:5; text-align:center; border:1px solid var(--gold-line,rgba(234,192,91,.4)); }
       #presCap.on { opacity:1; pointer-events:auto; }
-      #presCap.alert { box-shadow:0 0 0 1px rgba(240,180,92,.6), 0 0 14px rgba(240,180,92,.35); }
-      #presCap .row { display:flex; gap:6px; justify-content:center; margin-top:5px; }
-      #presCap button { all:unset; cursor:pointer; font-size:11px; padding:2px 8px; border-radius:8px; background:rgba(176,138,230,.22); }
-      #presCap button:hover, #presCap button:focus-visible { background:rgba(176,138,230,.42); }`;
+      #presCap.alert { border-color:var(--gold,#eac05b); box-shadow:0 0 0 1px var(--gold-soft,rgba(234,192,91,.22)), var(--shadow,0 10px 26px rgba(0,0,0,.45)); }
+      #presCap .row { display:flex; gap:6px; justify-content:center; margin-top:6px; }
+      #presCap button { all:unset; cursor:pointer; font-family:var(--font-mono,monospace); font-size:10.5px; padding:2px 9px; border-radius:7px 2px 7px 2px; border:1px solid var(--gold-line,rgba(234,192,91,.36)); background:var(--gold-soft,rgba(234,192,91,.13)); color:var(--ink,#f7f0df); }
+      #presCap button:hover, #presCap button:focus-visible { background:var(--gold,#eac05b); color:var(--on-accent,#140e05); }`;
     document.head.appendChild(st);
   }
   function capEl() {
@@ -660,11 +660,12 @@
     const rem = R.st && R.st.next_reminder;
     const remLeft = rem ? rem.due_ts * 1000 - nowMs : Infinity;
     if (!timer && !(remLeft < 12 * 3600e3)) return;
-    const gold = o.theme === "solarcore" ? "255,190,82" : o.theme === "ivory" ? "162,116,42" : "238,208,148";
-    const sage = o.theme === "solarcore" ? "120,236,255" : o.theme === "ivory" ? "37,111,88" : "139,201,176";
-    const ink = o.theme === "ivory" ? "40,28,60" : "241,232,247";
+    const gold = o.theme === "solarcore" ? "244,193,82" : o.theme === "ivory" ? "140,100,20" : "234,192,91";
+    const sage = o.theme === "solarcore" ? "140,199,189" : o.theme === "ivory" ? "37,100,80" : "139,201,176";
+    const ink = o.theme === "ivory" ? "27,21,40" : o.theme === "solarcore" ? "253,242,220" : "247,240,223";
+    const pillBg = o.theme === "ivory" ? "rgba(250,246,238,0.88)" : o.theme === "solarcore" ? "rgba(38,19,43,0.80)" : "rgba(19,13,33,0.78)";
     ctx.save(); ctx.setTransform(o.dpr, 0, 0, o.dpr, 0, 0);
-    ctx.font = "500 10px system-ui, 'Segoe UI', sans-serif"; ctx.textBaseline = "middle";
+    ctx.font = '500 10px "Azeret Mono", "IBM Plex Mono", Consolas, monospace'; ctx.textBaseline = "middle";
     if (o.avatar === "orb") {
       const cx = W / 2, cy = H / 2, r = Math.min(W, H) * 0.47;
       if (remLeft < 3 * 3600e3) {
@@ -695,8 +696,9 @@
       if (rem && remLeft < 12 * 3600e3) {
         const txt = clip(`${rem.when ? rem.when + " · " : ""}${rem.text}`, 30);
         const w = ctx.measureText(txt).width + 16;
-        ctx.fillStyle = o.theme === "ivory" ? "rgba(255,250,240,0.78)" : "rgba(20,14,32,0.62)";
-        roundRect(ctx, x, y - 8, w, 16, 8); ctx.fill();
+        ctx.fillStyle = pillBg;
+        roundRect(ctx, x, y - 8, w, 16, 6); ctx.fill();
+        ctx.strokeStyle = `rgba(${gold},0.42)`; ctx.lineWidth = 0.8; ctx.stroke();
         ctx.fillStyle = `rgba(${sage},0.95)`; ctx.beginPath(); ctx.arc(x + 7, y, 2.4, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = `rgba(${ink},0.88)`; ctx.textAlign = "left"; ctx.fillText(txt, x + 12, y + 0.5);
       }

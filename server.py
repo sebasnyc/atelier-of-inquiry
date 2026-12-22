@@ -44,7 +44,7 @@ PORTFOLIO_PATH = db.PORTFOLIO_PATH
 LOOPBACK = {"127.0.0.1", "localhost", "::1", "[::1]"}
 EXTRA_HOSTS = {h.strip().lower() for h in os.environ.get("ATELIER_ALLOW_HOSTS", "").split(",") if h.strip()}
 DESKTOP_HOOKS: dict[str, Any] = {}
-DESKTOP_ACTIONS = ("size", "mask", "drag_zone", "open", "hide", "focus", "move")
+DESKTOP_ACTIONS = ("size", "mask", "drag_zone", "open", "hide", "focus", "move", "theme")
 _TOKRE = re.compile(r"token=[^&\s]+")
 
 
@@ -437,7 +437,11 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_file(STATIC_DIR / "index.html", "text/html; charset=utf-8")
             return
 
-        if path in ("/atelier_orb.js", "/atelier_ferro.js", "/atelier_girl.js", "/atelier_wake.js", "/atelier_voicefx.js", "/atelier_speech.js", "/atelier_library2.js"):
+        if path == "/atelier_theme.css":
+            self._send_file(STATIC_DIR / "atelier_theme.css", "text/css; charset=utf-8")
+            return
+
+        if path in ("/atelier_orb.js", "/atelier_ferro.js", "/atelier_girl.js", "/atelier_wake.js", "/atelier_voicefx.js", "/atelier_speech.js", "/atelier_library2.js", "/atelier_theme.js", "/atelier_nebula.js"):
             self._send_file(STATIC_DIR / path.lstrip("/"), "application/javascript; charset=utf-8")
             return
 

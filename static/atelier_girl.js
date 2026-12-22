@@ -615,22 +615,22 @@ void main() {
 
   const THEMES = {
     plum: {
-      rim: [0.69, 0.54, 0.90], accent: [0.92, 0.86, 1.0], glow: "176,138,230",
-      gold: "238,208,148", sage: "139,201,176", rose: "228,145,172",
-      paper: "#f1e8f7", paperEdge: "#8d6fc4", craneA: "#a987e8", craneB: "#6e4da8",
-      cupBody: "#271b3e", cupRim: "#eed094", bookCover: "#3b2761", iv: false
+      rim: [0.79, 0.64, 0.96], accent: [0.95, 0.85, 0.56], glow: "201,164,245",
+      gold: "234,192,91", sage: "139,201,176", rose: "227,130,122",
+      paper: "#f7f0df", paperEdge: "#8a64bc", craneA: "#c9a4f5", craneB: "#6f4ca0",
+      cupBody: "#211638", cupRim: "#eac05b", bookCover: "#36205c", iv: false
     },
     ivory: {
-      rim: [0.43, 0.29, 0.64], accent: [0.96, 0.88, 0.72], glow: "109,74,163",
-      gold: "162,116,42", sage: "37,111,88", rose: "165,68,98",
-      paper: "#fbf6ec", paperEdge: "#7a5ea8", craneA: "#8a68cc", craneB: "#543a86",
-      cupBody: "#f7efe0", cupRim: "#a2742a", bookCover: "#5b418c", iv: true
+      rim: [0.29, 0.18, 0.47], accent: [0.96, 0.88, 0.72], glow: "74,46,120",
+      gold: "140,100,20", sage: "37,100,80", rose: "154,56,70",
+      paper: "#faf6ee", paperEdge: "#6f52a0", craneA: "#6f52a0", craneB: "#331d59",
+      cupBody: "#f2ecdf", cupRim: "#8c6414", bookCover: "#4a2e78", iv: true
     },
     solarcore: {
-      rim: [0.35, 0.86, 0.96], accent: [1.0, 0.82, 0.45], glow: "110,232,255",
-      gold: "255,190,82", sage: "120,236,255", rose: "255,152,64",
-      paper: "#eef9ff", paperEdge: "#44bcd8", craneA: "#68d8f5", craneB: "#3a78b8",
-      cupBody: "#162d42", cupRim: "#ffbe52", bookCover: "#1e4466", iv: false
+      rim: [0.84, 0.68, 0.97], accent: [0.96, 0.76, 0.32], glow: "244,193,82",
+      gold: "244,193,82", sage: "140,199,189", rose: "232,124,100",
+      paper: "#fdf2dc", paperEdge: "#c28e2b", craneA: "#f4c152", craneB: "#9c6ec4",
+      cupBody: "#2b1630", cupRim: "#f4c152", bookCover: "#3a1e40", iv: false
     },
   };
 

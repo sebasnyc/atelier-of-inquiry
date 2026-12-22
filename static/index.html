@@ -9,13 +9,16 @@
   <meta property="og:description" content="Systems portfolio &amp; 433-title research library (84 open textbooks, 349 papers) with hybrid search, concept map, and in-browser reader." />
   <meta property="og:image" content="./art/wave_glitch.jpg" />
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#0a0810" />
+  <meta name="theme-color" content="#0b0714" />
   <link rel="apple-touch-icon" href="./art/icon-192.png" />
   <link rel="icon" type="image/png" href="./art/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet" /></noscript>
+  <link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Fraunces:ital,opsz,SOFT,WONK,wght@0,9..144,30..100,0..1,400..700;1,9..144,30..100,0..1,400..600&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Kaisei+Tokumin:wght@400;500;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500&family=Fraunces:ital,opsz,SOFT,WONK,wght@0,9..144,30..100,0..1,400..700;1,9..144,30..100,0..1,400..600&family=Hanken+Grotesk:wght@400;500;600&family=Kaisei+Tokumin:wght@400;500;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&display=swap" rel="stylesheet" /></noscript>
+  <link rel="stylesheet" href="./atelier_theme.css" />
+  <script src="./atelier_theme.js"></script>
+  <script src="./atelier_nebula.js"></script>
   <style>
     :root {
       /* Restful deep plum-charcoal ground (reduces dark-mode halation/glare) */
@@ -2621,6 +2624,238 @@
     .study-q.miss { border-left-color: var(--rose); }
     .study-cite { font-family: var(--font-mono); font-size: 10.5px; color: var(--violet); cursor: pointer; }
     .study-cite:hover { text-decoration: underline; }
+
+    /* ========================================================================
+       M2 "STARRY IMPASTO" UNIFIED EXHIBITION LAYER (v1.8.0)
+       Deep Aubergine-Obsidian · Royal Amethyst · Burnished Antique Gold Trim
+       Ferrofluid × Van Gogh × Japanese Ukiyo-e / Kintsugi
+       ======================================================================== */
+    body {
+      background-color: var(--ground);
+      color: var(--ink);
+      font-family: var(--font-body);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image: var(--tex-url);
+      background-size: 560px 560px;
+      background-repeat: repeat;
+      opacity: var(--tex-opacity);
+      mix-blend-mode: var(--tex-blend);
+    }
+    body.solarcore-theme #oilCanvas,
+    body.solarcore-theme .sky-woodcut-backdrop,
+    body.solarcore-theme .poster-sakura-art,
+    body.solarcore-theme .specimen-art {
+      filter: none !important;
+    }
+    body.solarcore-theme .sky-vignette {
+      background: radial-gradient(ellipse 76% 72% at 50% 44%, rgba(30, 16, 34, 0.24) 0%, rgba(16, 8, 20, 0.88) 100%);
+    }
+
+    /* Full-width Van Gogh × Ferrofluid × Hokusai Hero Folio */
+    .poster-sheet {
+      border-radius: var(--r-folio) !important;
+      border: 1px solid var(--gold-line) !important;
+      background: var(--surface) !important;
+      box-shadow: var(--shadow), inset 0 1px 0 var(--hairline-top) !important;
+      overflow: hidden;
+    }
+    .poster-sheet::after {
+      border-color: var(--gold-line-soft) !important;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent) top / 100% 1px no-repeat !important;
+    }
+    .poster-body {
+      background:
+        linear-gradient(180deg, rgba(11, 7, 20, 0.30) 0%, rgba(21, 15, 36, 0.88) 62%, rgba(21, 15, 36, 0.96) 100%),
+        url("./art/ferro_vangogh_ukiyoe.jpg") center 46% / cover no-repeat !important;
+    }
+    body.ivory-theme .poster-body {
+      background:
+        linear-gradient(180deg, rgba(242, 236, 223, 0.42) 0%, rgba(250, 246, 238, 0.92) 60%, rgba(250, 246, 238, 0.98) 100%),
+        url("./art/ferro_vangogh_ukiyoe.jpg") center 46% / cover no-repeat !important;
+    }
+    body.solarcore-theme .poster-body {
+      background:
+        linear-gradient(180deg, rgba(30, 16, 34, 0.34) 0%, rgba(43, 22, 48, 0.88) 62%, rgba(43, 22, 48, 0.96) 100%),
+        url("./art/ferro_vangogh_ukiyoe.jpg") center 46% / cover no-repeat !important;
+    }
+    .poster-sakura-art { opacity: 0.14 !important; }
+    .poster-woodcut path { stroke: var(--gold) !important; opacity: 0.34; }
+    .poster-woodcut circle { fill: var(--gold-lt) !important; opacity: 0.55; }
+    .spine-col {
+      background: var(--ground-deep) !important;
+      border-right: 1px solid var(--gold-line) !important;
+    }
+    .spine-num { color: var(--gold) !important; font-family: var(--font-kanji) !important; }
+    .monumental-kanji {
+      color: var(--gold-lt) !important;
+      font-family: var(--font-kanji) !important;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.65);
+    }
+    body.ivory-theme .monumental-kanji { text-shadow: none; color: var(--violet) !important; }
+
+    .hero-brand-lockup { display: flex; align-items: center; gap: 16px; }
+    .hero-owl-crest {
+      width: 56px;
+      height: 56px;
+      border-radius: 13px 4px 13px 4px;
+      border: 1.5px solid var(--gold);
+      padding: 2px;
+      background: var(--ground-deep);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+      flex-shrink: 0;
+    }
+    .hero-owl-crest img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 10px 2px 10px 2px;
+      display: block;
+    }
+    .poster-title {
+      font-family: var(--font-display) !important;
+      font-weight: 400 !important;
+      letter-spacing: -0.015em !important;
+      color: var(--ink) !important;
+    }
+    .poster-edition { color: var(--gold) !important; }
+    .specimen-plate { border-color: var(--gold-line) !important; }
+    .specimen-plate::after { border-color: var(--gold-line-soft) !important; }
+    .specimen-label {
+      border-color: var(--gold-line) !important;
+      color: var(--gold-lt) !important;
+      background: rgba(11, 7, 20, 0.80) !important;
+      border-radius: 6px 2px 6px 2px !important;
+    }
+    body.ivory-theme .specimen-label {
+      background: rgba(250, 246, 238, 0.88) !important;
+      color: var(--gold) !important;
+    }
+
+    /* Unified Deckle Folio Containers & Gold Plaques */
+    .top-nav,
+    .broadsheet,
+    .graph-shell,
+    .notes-studio,
+    .jarvis-shell,
+    .reader-shell,
+    .editor-shell,
+    .atelier-drawer {
+      border-radius: var(--r-folio) !important;
+      border-color: var(--gold-line) !important;
+      box-shadow: var(--shadow), inset 0 1px 0 var(--hairline-top) !important;
+    }
+    .top-nav {
+      background: var(--surface-glass) !important;
+      backdrop-filter: blur(20px) saturate(112%);
+      -webkit-backdrop-filter: blur(20px) saturate(112%);
+    }
+    .primary-tab {
+      font-family: var(--font-ui) !important;
+      letter-spacing: 0.01em !important;
+    }
+    .primary-tab.active {
+      color: var(--gold) !important;
+      border-bottom-color: var(--gold) !important;
+    }
+    .btn,
+    .text-btn {
+      font-family: var(--font-ui) !important;
+      border-radius: var(--r-btn) !important;
+      border-color: var(--gold-line) !important;
+      transition: background var(--dur-fast) var(--ease-brush), border-color var(--dur-fast) var(--ease-brush), color var(--dur-fast) var(--ease-brush);
+    }
+    .btn:hover,
+    .text-btn:hover {
+      border-color: var(--gold) !important;
+      background: var(--gold-soft) !important;
+    }
+    .btn-primary {
+      background: var(--btn-pri-bg) !important;
+      color: var(--btn-pri-ink) !important;
+      border-color: var(--btn-pri-bg) !important;
+      font-weight: 600 !important;
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+    input[type="text"],
+    input[type="search"],
+    select,
+    textarea {
+      border-radius: var(--r-input) !important;
+      border-color: var(--rule-strong) !important;
+      background: var(--surface-solid) !important;
+      color: var(--ink) !important;
+    }
+    .archive-grid .plate-item,
+    .graph-inspector,
+    .neighbor-item,
+    .dossier-stat-box {
+      border-radius: var(--r-card) !important;
+      border-color: var(--gold-line-soft) !important;
+    }
+    .disc-tab.active,
+    .jump-chip.active,
+    .type-pill.active,
+    .galaxy-warp-pill.active,
+    .mode-btn.active {
+      background: var(--gold-soft) !important;
+      border-color: var(--gold) !important;
+      color: var(--gold) !important;
+    }
+
+    /* 3D Volumetric Nebula Stage */
+    .graph-canvas-wrap {
+      border-radius: var(--r-card) !important;
+      border: 1px solid var(--gold-line) !important;
+      background: #080510 !important;
+      min-height: 600px !important;
+      position: relative !important;
+    }
+    body.ivory-theme .graph-canvas-wrap { background: #f2ecdf !important; }
+    body.solarcore-theme .graph-canvas-wrap { background: #180b1d !important; }
+    .graph-telemetry-pill,
+    .graph-hint-pill,
+    .graph-zoom-hud {
+      background: var(--surface-glass) !important;
+      border: 1px solid var(--gold-line) !important;
+      color: var(--ink-soft) !important;
+      font-family: var(--font-mono) !important;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .nebula-mode-switch {
+      display: inline-flex;
+      border: 1px solid var(--gold-line);
+      border-radius: var(--r-btn);
+      overflow: hidden;
+      background: var(--surface-solid);
+    }
+    .nebula-mode-switch button {
+      all: unset;
+      cursor: pointer;
+      padding: 5px 11px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-dim);
+    }
+    .nebula-mode-switch button.active {
+      background: var(--gold);
+      color: var(--btn-pri-ink);
+      font-weight: 600;
+    }
+    .atelier-drawer {
+      background: var(--surface-solid) !important;
+    }
+    #atelierFishAgent {
+      --fish-accent: #eac05b !important;
+      --fish-orb-color-1: #f6d98a !important;
+      --fish-orb-color-2: #3a1d4a !important;
+    }
   </style>
 </head>
 <body>
@@ -2686,24 +2921,27 @@
 
         <div class="poster-title-area">
           <div class="poster-edition" id="heroRole"></div>
-          <h1 class="poster-title" id="heroName">Atelier of Inquiry</h1>
+          <div class="hero-brand-lockup">
+            <div class="hero-owl-crest" title="Atelier of Inquiry — Embroidered Silk Owl"><img src="./art/icon-192.png" alt="Atelier Owl Crest" /></div>
+            <h1 class="poster-title" id="heroName">Atelier of Inquiry</h1>
+          </div>
           <p class="poster-lead" id="heroLead"></p>
           <div class="metrics-line" id="statsBar"><span>Indexing library…</span></div>
         </div>
       </div>
 
       <div class="triptych-col">
-        <div class="specimen-plate" title="Sakura Boughs &amp; Moonlit Foam">
-          <img class="specimen-art" src="./art/sakura_wave.jpg" alt="" style="object-position: 78% 22%;" />
+        <div class="specimen-plate" title="Ferrofluid × Van Gogh × Ukiyo-e Impasto">
+          <img class="specimen-art" src="./art/ferro_vangogh_ukiyoe.jpg" alt="" style="object-position: 50% 45%;" />
           <div class="specimen-goo-wrap"><canvas id="symbioteSpec1"></canvas></div>
           <canvas id="symbioteSheen1"></canvas>
-          <span class="specimen-label">I · 月が綺麗</span>
+          <span class="specimen-label">I · 星夜 ferrofluid</span>
         </div>
-        <div class="specimen-plate" title="Etched Storm Wave &amp; Glitch Scan">
-          <img class="specimen-art" src="./art/wave_glitch.jpg" alt="" style="object-position: 40% 45%;" />
+        <div class="specimen-plate" title="Amethyst &amp; Molten Gold Ferrofluid Crown">
+          <img class="specimen-art" src="./art/ferro_gold_sculpture.jpg" alt="" style="object-position: 50% 55%;" />
           <div class="specimen-goo-wrap"><canvas id="symbioteSpec2"></canvas></div>
           <canvas id="symbioteSheen2"></canvas>
-          <span class="specimen-label">II · WAVE // GLITCH</span>
+          <span class="specimen-label">II · CROWN // 鉄</span>
         </div>
         <div class="specimen-plate" title="Violet Iris Optical Plate">
           <img class="specimen-art" src="./art/poster_koi.jpg" alt="" style="object-position: 92% 24%;" />
@@ -2718,15 +2956,16 @@
       <div class="primary-switch" id="primarySwitch">
         <button type="button" class="primary-tab active" data-section="portfolio">I. Portfolio</button>
         <button type="button" class="primary-tab" data-section="archive">II. Research Archive</button>
-        <button type="button" class="primary-tab" data-section="graph">III. Concept Map</button>
+        <button type="button" class="primary-tab" data-section="graph">III. 3D Nebula</button>
         <button type="button" class="primary-tab studio-mutation" data-section="notes" title="Obsidian-Style Markdown Studio">IV. Notes Vault</button>
         <button type="button" class="primary-tab studio-mutation" data-section="jarvis" title="A.T.E.L.I.E.R. Console (Ctrl+J)">V. A.T.E.L.I.E.R.</button>
         <button type="button" class="primary-tab studio-mutation" data-section="study" title="NOVA study mode: quizzes, review cards, quests">VI. Study</button>
       </div>
       <div class="nav-actions">
+        <a class="text-btn" href="./notebook.html" title="Public Reading Log &amp; Monograph Notebook">Notebook</a>
         <a class="text-btn" href="https://github.com/sebasnyc/atelier-of-inquiry/releases/latest" target="_blank" rel="noopener noreferrer" title="Download ATELIER-Setup.exe Windows Desktop Companion Installer">Install App ↗</a>
         <a class="text-btn" href="https://github.com/sebasnyc/atelier-of-inquiry" target="_blank" rel="noopener noreferrer" title="Source code &amp; Windows Desktop Companion on GitHub">GitHub ↗</a>
-        <button type="button" class="text-btn" id="ivoryThemeBtn" title="Cycle Deep Plum · Daylight Ivory · Solarcore">Daylight Ivory</button>
+        <button type="button" class="text-btn" id="ivoryThemeBtn" title="Cycle Starry Impasto · Gesso Linen · Wheatfield Dusk">Gesso Linen</button>
         <button type="button" class="text-btn" id="calmToggleBtn" title="Dim background motion for long reading">Calm Sky</button>
       </div>
     </nav>
@@ -2891,6 +3130,14 @@
             <input type="checkbox" id="nebulaeOrbitsToggle" checked />
             <span>Nebulae &amp; Orbits</span>
           </label>
+          <div class="nebula-mode-switch" id="nebulaModeSwitch" role="group" aria-label="Second Brain view mode">
+            <button type="button" class="active" data-nbmode="3d" title="Interactive 3D Volumetric Nebula">3D Nebula</button>
+            <button type="button" data-nbmode="2d" title="Classic 2D Constellation Map">2D Classic</button>
+          </div>
+          <label class="check-row" style="margin:0;">
+            <input type="checkbox" id="nebulaDriftToggle" checked />
+            <span>Auto-Drift</span>
+          </label>
           <button type="button" class="btn" id="recenterGraphBtn">Reset Orbit</button>
         </div>
       </div>
@@ -2902,7 +3149,7 @@
             <span class="graph-telemetry-pill" id="graphTelemetryPill">Charting cosmic bodies…</span>
           </div>
           <div class="graph-hud-bottom">
-            <span class="graph-hint-pill">Drag to pan · Scroll to zoom · Click to inspect · Double-click galaxy to warp or star to open</span>
+            <span class="graph-hint-pill" id="graphHintPill">Drag to orbit 3D nebula · Shift-drag to pan · Scroll to fly in · Click star to inspect · Double-click to open</span>
             <div class="graph-zoom-hud">
               <button type="button" id="graphZoomOutBtn" title="Zoom out">−</button>
               <span class="graph-zoom-readout" id="graphZoomReadout">100%</span>
@@ -5917,19 +6164,23 @@
       }
     });
 
-    // themes: dark (Deep Plum) → ivory (Daylight Ivory) → solarcore; persisted in localStorage "atelier.theme" (shared with the orb window)
-    const THEME_SEQ = ["dark", "ivory", "solarcore"], THEME_LABEL = { dark: "Deep Plum", ivory: "Daylight Ivory", solarcore: "Solarcore" };
-    const normTheme = v => { v = String(v || "").toLowerCase(); return /solar|sun|cyan|amber|core|reactor/.test(v) ? "solarcore" : /ivory|light|day|cream/.test(v) ? "ivory" : /dark|plum|night|violet|purple/.test(v) ? "dark" : null; };
+    // themes: dark (Starry Impasto) → ivory (Gesso Linen) → solarcore (Wheatfield Dusk); synced via AtelierTheme across app, companion, Qt & website
+    const THEME_SEQ = ["dark", "ivory", "solarcore"], THEME_LABEL = { dark: "Starry Impasto", ivory: "Gesso Linen", solarcore: "Wheatfield Dusk" };
+    const normTheme = v => { v = String(v || "").toLowerCase(); return /solar|sun|amber|core|dusk|wheat/.test(v) ? "solarcore" : /ivory|light|day|cream|linen|gesso/.test(v) ? "ivory" : /dark|plum|night|violet|purple|impasto/.test(v) ? "dark" : null; };
     window.applyAtelierTheme = function (name, persist = true) {
       const cur = document.body.classList.contains("solarcore-theme") ? "solarcore" : document.body.classList.contains("ivory-theme") ? "ivory" : "dark";
       name = name === "next" || name === "toggle" ? THEME_SEQ[(THEME_SEQ.indexOf(cur) + 1) % 3] : normTheme(name) || "dark";
-      document.body.classList.toggle("ivory-theme", name === "ivory");
-      document.body.classList.toggle("solarcore-theme", name === "solarcore");
+      if (window.AtelierTheme && window.AtelierTheme.setTheme) {
+        window.AtelierTheme.setTheme(name, { persist, notifyHost: true });
+      } else {
+        document.body.classList.toggle("ivory-theme", name === "ivory");
+        document.body.classList.toggle("solarcore-theme", name === "solarcore");
+        document.querySelector('meta[name="theme-color"]')?.setAttribute("content", name === "ivory" ? "#f2ecdf" : name === "solarcore" ? "#1e1022" : "#0b0714");
+        if (persist) { try { localStorage.setItem("atelier.theme", JSON.stringify(name)); } catch {} }
+      }
       const btn = document.getElementById("ivoryThemeBtn"), next = THEME_SEQ[(THEME_SEQ.indexOf(name) + 1) % 3];
       if (btn) { btn.textContent = THEME_LABEL[next]; btn.classList.toggle("active", name !== "dark"); btn.title = `Theme: ${THEME_LABEL[name]} — switch to ${THEME_LABEL[next]}`; }
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", name === "ivory" ? "#f5f0e4" : name === "solarcore" ? "#04090d" : "#0a0810");
       state.nightPdf = name !== "ivory";
-      if (persist) { try { localStorage.setItem("atelier.theme", JSON.stringify(name)); } catch {} }
       try { if (name !== cur && graphInitialized && document.getElementById("graphView").style.display !== "none") initConceptGraph(true); } catch {}
       return name;
     };
@@ -6638,6 +6889,175 @@
       const canvas = document.getElementById("conceptGraphCanvas");
       if (!canvas) return;
       const wrap = canvas.parentElement;
+
+      // Wire 3D Nebula / 2D Classic mode switch (default: 3D Volumetric Nebula)
+      const modeSwitch = document.getElementById("nebulaModeSwitch");
+      const modeHint = document.getElementById("graphHintPill");
+      if (modeSwitch && !modeSwitch.__wired) {
+        modeSwitch.__wired = true;
+        modeSwitch.querySelectorAll("button[data-nbmode]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const nextMode = btn.getAttribute("data-nbmode") || "3d";
+            if (window.__NEBULA_MODE__ === nextMode) return;
+            window.__NEBULA_MODE__ = nextMode;
+            try { localStorage.setItem("atelier.nebulaMode", nextMode); } catch {}
+            modeSwitch.querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+            initConceptGraph(true);
+          });
+        });
+      }
+      if (!window.__NEBULA_MODE__) {
+        try { window.__NEBULA_MODE__ = localStorage.getItem("atelier.nebulaMode") || "3d"; } catch { window.__NEBULA_MODE__ = "3d"; }
+      }
+      if (modeSwitch) {
+        modeSwitch.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.getAttribute("data-nbmode") === window.__NEBULA_MODE__));
+      }
+
+      if (window.__NEBULA_MODE__ === "3d" && window.AtelierNebula && window.AtelierNebula.createNebulaViewer) {
+        canvas.style.display = "none";
+        if (modeHint) modeHint.textContent = "Drag to orbit 3D nebula · Shift-drag to pan · Scroll to fly in · Click star to inspect · Double-click to open";
+        const telEl = document.getElementById("graphTelemetryPill");
+        const zoomOutReadout = document.getElementById("graphZoomReadout");
+        const panel = document.getElementById("graphInspector");
+        const galaxyStripEl = document.getElementById("graphGalaxyStrip");
+        const legendEl = document.getElementById("graphLegend");
+
+        const render3DOverview = (doms, totalNodes, totalEdges) => {
+          if (!panel) return;
+          const topList = [...(graph.nodes || [])]
+            .sort((a, b) => (b.degree || 0) - (a.degree || 0))
+            .slice(0, 8);
+          panel.innerHTML = `
+            <div class="notes-label" style="margin-top:0;">3D Nebula · Celestial Dossier</div>
+            <h3 style="margin:4px 0 6px;font-family:var(--font-display);font-style:italic;font-size:23px;line-height:1.15;color:var(--gold);">Volumetric Second Brain</h3>
+            <p style="font-size:13px;color:var(--ink-soft);margin:0 0 10px;">Orbit freely through your living constellation of papers, textbooks, and notes. Gold diamonds mark your own vault links.</p>
+            <div class="dossier-stats-row">
+              <div class="dossier-stat-box"><div class="dossier-stat-val">${totalNodes}</div><div class="dossier-stat-lbl">Stars</div></div>
+              <div class="dossier-stat-box"><div class="dossier-stat-val">${totalEdges}</div><div class="dossier-stat-lbl">Filaments</div></div>
+              <div class="dossier-stat-box"><div class="dossier-stat-val">${doms.length}</div><div class="dossier-stat-lbl">Nebulae</div></div>
+            </div>
+            <div class="notes-label" style="margin-top:8px;">Landmark Stars</div>
+            <div class="inspector-neighbors">${topList.map(n => `
+              <button type="button" class="neighbor-item" data-neb-jump="${escapeHtml(String(n.id))}">
+                <div class="neighbor-meta"><span>${n.type === "note" || n.type === "vault" ? "◆" : "✦"} ${escapeHtml(n.domain || "Research")}</span><span>${escapeHtml(String(n.year || ""))}</span></div>
+                <div class="neighbor-title">${escapeHtml(n.title || n.label || "")}</div>
+              </button>`).join("")}
+            </div>`;
+          panel.querySelectorAll("[data-neb-jump]").forEach(b => {
+            b.addEventListener("click", () => nb.flyToNode(b.getAttribute("data-neb-jump")));
+          });
+        };
+
+        const openNodeTarget = (n) => {
+          if (!n) return;
+          if (n.type === "note" || n.type === "vault" || n.kind === "note") {
+            const rel = n.rel_path || n.path || "";
+            if (rel && typeof window.openVaultNote === "function") { switchSection("notes"); window.openVaultNote(rel); return; }
+          }
+          const pid = n.paper_id != null ? n.paper_id : n.id;
+          const paperObj = (state.papers || []).find(p => String(p.id) === String(pid));
+          if (paperObj && typeof openReader === "function") openReader(paperObj);
+          else if (n.url) window.open(n.url, "_blank", "noopener,noreferrer");
+        };
+
+        const nb = window.AtelierNebula.createNebulaViewer(wrap, {
+          onSelect: (n) => {
+            if (!n) { render3DOverview(doms, u.nodes.length, u.edges.length); return; }
+            if (!panel) return;
+            const nbs = Array.from(u.adj.get(n.id) || []).slice(0, 10).map(id => u.byId.get(id)).filter(Boolean);
+            panel.innerHTML = `
+              <div class="notes-label" style="margin-top:0;">${escapeHtml(n.domain || "Constellation")}</div>
+              <h3 style="margin:4px 0 8px;font-family:var(--font-display);font-size:21px;line-height:1.2;color:var(--ink);">${escapeHtml(n.title || n.label || "")}</h3>
+              <div style="font-family:var(--font-mono);font-size:11px;color:var(--gold);margin-bottom:10px;">${escapeHtml([n.authors, n.year, n.kind].filter(Boolean).join(" · "))}</div>
+              ${n.abstract ? `<p style="font-size:12.5px;color:var(--ink-soft);line-height:1.55;margin:0 0 12px;">${escapeHtml(String(n.abstract).slice(0, 260))}${String(n.abstract).length > 260 ? "…" : ""}</p>` : ""}
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+                <button type="button" class="btn btn-primary" id="nebOpenNodeBtn">Open ${n.kind === "note" || n.kind === "vault" ? "Note" : "Reader"}</button>
+                <button type="button" class="btn" id="nebAllBtn">All Nebulae</button>
+              </div>
+              <div class="notes-label">Connected Filaments (${nbs.length})</div>
+              <div class="inspector-neighbors">${nbs.map(x => `
+                <button type="button" class="neighbor-item" data-neb-nb="${escapeHtml(String(x.id))}">
+                  <div class="neighbor-meta"><span>${x.kind === "note" || x.kind === "vault" ? "◆" : "✦"} ${escapeHtml(x.domain || "")}</span></div>
+                  <div class="neighbor-title">${escapeHtml(x.label || x.title || "")}</div>
+                </button>`).join("") || '<p style="font-size:12px;color:var(--ink-dim);">No direct filaments.</p>'}
+              </div>`;
+            panel.querySelector("#nebOpenNodeBtn")?.addEventListener("click", () => openNodeTarget(n));
+            panel.querySelector("#nebAllBtn")?.addEventListener("click", () => { nb.reset(); render3DOverview(doms, u.nodes.length, u.edges.length); });
+            panel.querySelectorAll("[data-neb-nb]").forEach(b => b.addEventListener("click", () => nb.flyToNode(b.getAttribute("data-neb-nb"))));
+          },
+          onOpen: openNodeTarget,
+          onDomain: (m) => {
+            if (!m) { render3DOverview(doms, u.nodes.length, u.edges.length); return; }
+            if (panel) {
+              panel.innerHTML = `
+                <div class="notes-label" style="margin-top:0;">Nebula Sector</div>
+                <h3 style="margin:4px 0 8px;font-family:var(--font-display);font-style:italic;font-size:24px;color:var(--gold);">${escapeHtml(m.name)}</h3>
+                <p style="font-size:13px;color:var(--ink-soft);margin:0 0 12px;">${m.count} stars orbiting inside this constellation.</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-primary" id="nebJumpArch">Open in Archive</button>
+                  <button type="button" class="btn" id="nebBackAll">All Nebulae</button>
+                </div>`;
+              panel.querySelector("#nebJumpArch")?.addEventListener("click", () => window.jumpToArchiveDomain && window.jumpToArchiveDomain(m.name));
+              panel.querySelector("#nebBackAll")?.addEventListener("click", () => nb.reset());
+            }
+          },
+          onStats: (st) => {
+            if (telEl) telEl.textContent = `✦ ${st.stars} stars · ${st.links} filaments · ${st.domains} nebulae · ${st.fps} fps`;
+            if (zoomOutReadout) zoomOutReadout.textContent = `${st.zoomPct}%`;
+          },
+        });
+
+        const u = nb.setGraph(graph, includeVault);
+        const doms = nb.getDomains();
+        if (legendEl) {
+          legendEl.innerHTML = doms.slice(0, 8).map(d => `<span><i class="legend-dot" style="background:${d.color};"></i>${escapeHtml(d.name)}</span>`).join("");
+        }
+        if (galaxyStripEl) {
+          galaxyStripEl.innerHTML = `<button type="button" class="galaxy-warp-pill active" data-galaxy="">✦ All Nebulae <span class="galaxy-warp-count">${u.nodes.length}</span></button>` +
+            doms.map(d => `<button type="button" class="galaxy-warp-pill" data-galaxy="${escapeHtml(d.name)}"><span style="color:${d.color}">●</span> ${escapeHtml(d.name)} <span class="galaxy-warp-count">${d.count}</span></button>`).join("");
+          galaxyStripEl.querySelectorAll(".galaxy-warp-pill").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const g = btn.getAttribute("data-galaxy") || "";
+              galaxyStripEl.querySelectorAll(".galaxy-warp-pill").forEach(x => x.classList.toggle("active", x === btn));
+              nb.flyToDomain(g);
+            });
+          });
+        }
+        render3DOverview(doms, u.nodes.length, u.edges.length);
+
+        const nebT = document.getElementById("nebulaeOrbitsToggle");
+        const brT = document.getElementById("bridgeOnlyToggle");
+        const drT = document.getElementById("nebulaDriftToggle");
+        const gSr = document.getElementById("graphSearchInput");
+        const gCnt = document.getElementById("graphSearchCount");
+        const gNext = document.getElementById("graphSearchNextBtn");
+        if (nebT) { nb.setShowNebulae(nebT.checked); nebT.onchange = () => nb.setShowNebulae(nebT.checked); }
+        if (brT) { nb.setBridgesOnly(brT.checked); brT.onchange = () => nb.setBridgesOnly(brT.checked); }
+        if (drT) { nb.setAutoDrift(drT.checked); drT.onchange = () => nb.setAutoDrift(drT.checked); }
+        if (gSr) {
+          gSr.oninput = () => { const c = nb.setSearch(gSr.value); if (gCnt) gCnt.textContent = gSr.value.trim() ? `${c} hit${c === 1 ? "" : "s"}` : ""; };
+          gSr.onkeydown = (ev) => { if (ev.key === "Enter") { ev.preventDefault(); const r = nb.nextMatch(); if (r && gCnt) gCnt.textContent = `${r.idx}/${r.total}`; } };
+        }
+        if (gNext) gNext.onclick = () => { const r = nb.nextMatch(); if (r && gCnt) gCnt.textContent = `${r.idx}/${r.total}`; };
+        const zIn = document.getElementById("graphZoomInBtn");
+        const zOut = document.getElementById("graphZoomOutBtn");
+        const zFit = document.getElementById("graphZoomResetBtn");
+        const zRec = document.getElementById("recenterGraphBtn");
+        if (zIn) zIn.onclick = () => nb.zoomBy(1.32);
+        if (zOut) zOut.onclick = () => nb.zoomBy(1 / 1.32);
+        if (zFit) zFit.onclick = () => nb.reset();
+        if (zRec) zRec.onclick = () => nb.reset();
+
+        activeGraphEngine = {
+          wake: () => nb.setVisible(true),
+          pause: () => nb.setVisible(false),
+          destroy: () => { nb.destroy(); canvas.style.display = "block"; },
+        };
+        return;
+      }
+
+      canvas.style.display = "block";
+      if (modeHint) modeHint.textContent = "Drag to pan · Scroll to zoom · Click to inspect · Double-click galaxy to warp or star to open";
       const ctx = canvas.getContext("2d", { alpha: true });
 
       const WORLD_W = 2400;
@@ -9417,12 +9837,12 @@
       window.addEventListener("hashchange", () => routeHash(window.location.hash));
     })();
   </script>
-  <script src="/atelier_wake.js"></script>
-  <script src="/atelier_voicefx.js"></script>
-  <script src="/atelier_speech.js"></script>
-  <script src="/atelier_hearing.js"></script>
-  <script src="/atelier_setup.js"></script><!-- r2-health -->
-  <script src="/atelier_library2.js" defer></script>
+  <script class="studio-mutation" src="/atelier_wake.js"></script>
+  <script class="studio-mutation" src="/atelier_voicefx.js"></script>
+  <script class="studio-mutation" src="/atelier_speech.js"></script>
+  <script class="studio-mutation" src="/atelier_hearing.js"></script>
+  <script class="studio-mutation" src="/atelier_setup.js"></script><!-- r2-health -->
+  <script class="studio-mutation" src="/atelier_library2.js" defer></script>
   <script>
     /* ============================================================
        A.T.E.L.I.E.R. COMPANION — orb, voice loop, rooms, settings
