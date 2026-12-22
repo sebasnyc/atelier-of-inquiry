@@ -193,14 +193,11 @@
       background-image: url("./art/wave_glitch.jpg");
       background-size: cover;
       background-position: 82% 36%;
-      opacity: 0.15;
-      mix-blend-mode: screen;
-      -webkit-mask-image: radial-gradient(ellipse 80% 78% at 78% 42%, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.18) 58%, transparent 92%);
-      mask-image: radial-gradient(ellipse 80% 78% at 78% 42%, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.18) 58%, transparent 92%);
-      transition: opacity 0.35s ease, filter 0.35s ease;
+      opacity: 0.10;
+      transition: opacity 0.35s ease;
     }
-    body.calm-motion .sky-woodcut-backdrop { opacity: 0.06; }
-    body.ivory-theme .sky-woodcut-backdrop { opacity: 0.05; filter: invert(0.86) hue-rotate(180deg); mix-blend-mode: multiply; }
+    body.calm-motion .sky-woodcut-backdrop { opacity: 0.05; }
+    body.ivory-theme .sky-woodcut-backdrop { opacity: 0.08; }
 
     /* Layer 2: Fluid Ferrofluid Flowing Through the Van Gogh Eddies */
     .symbiote-stage {
@@ -336,7 +333,6 @@
       max-width: 80%;
       pointer-events: none;
       opacity: 0.24;
-      filter: url(#hand-ink);
     }
 
     .poster-header-row {
@@ -370,7 +366,6 @@
       color: var(--violet);
       letter-spacing: 0.04em;
       user-select: none;
-      filter: url(#hand-ink);
     }
 
     .poster-title-area {
@@ -542,7 +537,6 @@
       height: 10px;
       display: block;
       margin: 6px 0 18px;
-      filter: url(#hand-ink);
       opacity: 0.72;
     }
 
@@ -575,7 +569,7 @@
     .broadsheet-aside { position: sticky; top: 24px; }
     @media (max-width: 940px) { .broadsheet-aside { position: static; } }
 
-    .aside-sketch { margin-bottom: 14px; filter: url(#hand-ink); opacity: 0.85; }
+    .aside-sketch { margin-bottom: 14px; opacity: 0.85; }
 
     .dropcap-prose {
       font-family: var(--font-body);
@@ -1877,7 +1871,6 @@
       width: 190px;
       opacity: 0.28;
       pointer-events: none;
-      filter: url(#hand-ink);
     }
     .division-meta { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--violet); }
     .division-title { font-family: var(--font-display); font-size: 32px; font-weight: 400; margin: 2px 0 4px; color: var(--ink); }
@@ -2393,11 +2386,10 @@
       font-size: 10.5px;
       letter-spacing: 0.03em;
       color: var(--ink-soft);
-      background: rgba(10, 8, 16, 0.76);
+      background: rgba(14, 9, 24, 0.88);
       border: 1px solid var(--rule);
       padding: 4px 11px;
       border-radius: 999px;
-      backdrop-filter: blur(6px);
     }
     body.ivory-theme .graph-telemetry-pill {
       background: rgba(252, 249, 242, 0.90);
@@ -2419,11 +2411,10 @@
       font-size: 10px;
       letter-spacing: 0.03em;
       color: var(--ink-dim);
-      background: rgba(10, 8, 16, 0.76);
+      background: rgba(14, 9, 24, 0.88);
       border: 1px solid var(--rule);
       padding: 4px 10px;
       border-radius: 999px;
-      backdrop-filter: blur(6px);
     }
     @media (max-width: 680px) {
       .graph-hint-pill { display: none; }
@@ -2435,11 +2426,10 @@
       display: inline-flex;
       align-items: center;
       gap: 2px;
-      background: rgba(10, 8, 16, 0.86);
+      background: rgba(14, 9, 24, 0.88);
       border: 1px solid var(--rule-strong);
       border-radius: 999px;
       padding: 2px 5px;
-      backdrop-filter: blur(6px);
     }
     body.ivory-theme .graph-zoom-hud { background: rgba(252, 249, 242, 0.94); }
     .graph-zoom-hud button {
@@ -2644,9 +2634,10 @@
       background-image: var(--tex-url);
       background-size: 560px 560px;
       background-repeat: repeat;
-      opacity: var(--tex-opacity);
-      mix-blend-mode: var(--tex-blend);
+      opacity: 0.08;
     }
+    body.ivory-theme::before { opacity: 0.09; }
+    body.solarcore-theme::before { opacity: 0.08; }
     body.solarcore-theme #oilCanvas,
     body.solarcore-theme .sky-woodcut-backdrop,
     body.solarcore-theme .poster-sakura-art,
@@ -2751,10 +2742,11 @@
       box-shadow: var(--shadow), inset 0 1px 0 var(--hairline-top) !important;
     }
     .top-nav {
-      background: var(--surface-glass) !important;
-      backdrop-filter: blur(20px) saturate(112%);
-      -webkit-backdrop-filter: blur(20px) saturate(112%);
+      background: rgba(15, 10, 26, 0.94) !important;
+      border-bottom: 1px solid var(--gold-line) !important;
     }
+    body.ivory-theme .top-nav { background: rgba(242, 236, 223, 0.95) !important; }
+    body.solarcore-theme .top-nav { background: rgba(28, 14, 34, 0.94) !important; }
     .primary-tab {
       font-family: var(--font-ui) !important;
       letter-spacing: 0.01em !important;
@@ -2821,12 +2813,21 @@
     .graph-telemetry-pill,
     .graph-hint-pill,
     .graph-zoom-hud {
-      background: var(--surface-glass) !important;
+      background: rgba(14, 9, 24, 0.88) !important;
       border: 1px solid var(--gold-line) !important;
       color: var(--ink-soft) !important;
       font-family: var(--font-mono) !important;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+    }
+    body.ivory-theme .graph-telemetry-pill,
+    body.ivory-theme .graph-hint-pill,
+    body.ivory-theme .graph-zoom-hud {
+      background: rgba(248, 243, 233, 0.92) !important;
+      color: var(--ink) !important;
+    }
+    body.solarcore-theme .graph-telemetry-pill,
+    body.solarcore-theme .graph-hint-pill,
+    body.solarcore-theme .graph-zoom-hud {
+      background: rgba(28, 14, 34, 0.90) !important;
     }
     .nebula-mode-switch {
       display: inline-flex;
@@ -2864,15 +2865,6 @@
       <filter id="hand-ink" x="-5%" y="-5%" width="110%" height="110%">
         <feTurbulence type="fractalNoise" baseFrequency="0.032" numOctaves="3" seed="11" result="noise" />
         <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.8" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-      <filter id="venom-goo">
-        <feGaussianBlur in="SourceGraphic" stdDeviation="7.5" result="blur" />
-        <feColorMatrix in="blur" mode="matrix" values="
-          1 0 0 0 0
-          0 1 0 0 0
-          0 0 1 0 0
-          0 0 0 26 -10.5" result="goo" />
-        <feComposite in="SourceGraphic" in2="goo" operator="atop" />
       </filter>
     </defs>
   </svg>
@@ -3378,7 +3370,7 @@
             </div>
           </div>
 
-          <details open class="hud-rail-block" style="display:grid;gap:6px;">
+          <details class="hud-rail-block" style="display:grid;gap:6px;">
             <summary class="notes-label" style="margin-top:0;">Notes in the Database ▾</summary>
             <div class="vault-dropzone" id="vaultDropzone">
               Drop <code>.md</code> / <code>.txt</code> files here or click to upload
@@ -3391,7 +3383,7 @@
             <div class="jarvis-list-box" id="vaultDocsList"></div>
           </details>
 
-          <details open class="hud-rail-block" style="display:grid;gap:6px;">
+          <details class="hud-rail-block" style="display:grid;gap:6px;">
             <summary class="notes-label" style="margin-top:0;">Memory &amp; Reminders ▾</summary>
             <div style="display:flex;gap:6px;">
               <input id="memContentInput" type="text" placeholder="Save fact or reminder..." style="font-size:12.5px;padding:5px 8px;" />
@@ -3404,7 +3396,7 @@
             <div class="jarvis-list-box" id="jarvisMemoryList"></div>
           </details>
 
-          <details open class="hud-rail-block" id="episodicMemoryBlock" style="display:grid;gap:6px;">
+          <details class="hud-rail-block" id="episodicMemoryBlock" style="display:grid;gap:6px;">
             <summary class="notes-label" style="margin-top:0;">Conversation Memory ▾</summary>
             <div style="font-size:11.5px;color:var(--ink-dim);">When a conversation goes quiet, or you say “wrap up”, Atelier suggests what to keep. Nothing is saved until you approve.</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -6066,7 +6058,7 @@
         if (capInp) { capInp.focus(); capInp.select(); }
         return;
       }
-      if (e.key === "o" && (e.ctrlKey || e.metaKey) && !state.staticMode) {
+      if (e.key.toLowerCase() === "o" && (e.ctrlKey || e.metaKey) && !state.staticMode) {
         e.preventDefault();
         openQuickSwitcher();
         return;
@@ -6081,7 +6073,7 @@
         openCommandPalette();
         return;
       }
-      if (e.key === "j" && (e.ctrlKey || e.metaKey) && !state.staticMode) {
+      if (e.key.toLowerCase() === "j" && (e.ctrlKey || e.metaKey) && !state.staticMode) {
         e.preventDefault();
         const isJarvis = document.getElementById("jarvisView")?.style.display !== "none";
         switchSection(isJarvis ? "portfolio" : "jarvis");
@@ -6171,7 +6163,7 @@
       const cur = document.body.classList.contains("solarcore-theme") ? "solarcore" : document.body.classList.contains("ivory-theme") ? "ivory" : "dark";
       name = name === "next" || name === "toggle" ? THEME_SEQ[(THEME_SEQ.indexOf(cur) + 1) % 3] : normTheme(name) || "dark";
       if (window.AtelierTheme && window.AtelierTheme.setTheme) {
-        window.AtelierTheme.setTheme(name, { persist, notifyHost: true });
+        window.AtelierTheme.setTheme(name, { persist, notifyHost: persist });
       } else {
         document.body.classList.toggle("ivory-theme", name === "ivory");
         document.body.classList.toggle("solarcore-theme", name === "solarcore");
@@ -6181,7 +6173,7 @@
       const btn = document.getElementById("ivoryThemeBtn"), next = THEME_SEQ[(THEME_SEQ.indexOf(name) + 1) % 3];
       if (btn) { btn.textContent = THEME_LABEL[next]; btn.classList.toggle("active", name !== "dark"); btn.title = `Theme: ${THEME_LABEL[name]} — switch to ${THEME_LABEL[next]}`; }
       state.nightPdf = name !== "ivory";
-      try { if (name !== cur && graphInitialized && document.getElementById("graphView").style.display !== "none") initConceptGraph(true); } catch {}
+      try { if (name !== cur && graphInitialized && document.getElementById("graphView").style.display !== "none") activeGraphEngine?.wake?.(); } catch {}
       return name;
     };
     document.getElementById("ivoryThemeBtn").addEventListener("click", () => window.applyAtelierTheme("next"));
@@ -6313,10 +6305,11 @@
       if (wantDaily) section = "notes";
       document.body.classList.toggle("companion-hud-mode", isCompanion);
       document.body.classList.toggle("obsidian-compact-chrome", section === "notes" || section === "jarvis" || isCompanion);
-      document.querySelectorAll(".hud-rail-block").forEach(d => { d.open = !isCompanion; });
+      document.querySelectorAll(".hud-rail-block").forEach(d => { d.open = false; });
       document.getElementById("portfolioView").style.display = section === "portfolio" ? "block" : "none";
       document.getElementById("archiveView").style.display = section === "archive" ? "block" : "none";
       document.getElementById("graphView").style.display = section === "graph" ? "block" : "none";
+      if (section !== "graph") activeGraphEngine?.pause?.();
       const notesEl = document.getElementById("notesView");
       if (notesEl) notesEl.style.display = section === "notes" ? "flex" : "none";
       const jarvisEl = document.getElementById("jarvisView");
@@ -6334,6 +6327,7 @@
       if (section === "jarvis" || isCompanion) {
         initJarvisConsole();
         window.__UPDATE_JARVIS_ORB_SIZE__?.();
+        window.__WAKE_JARVIS_ORB__?.();
       }
       window.__WAKE_SYMBIOTE__?.();
       if (window.location.hash !== `#${section}` && !wantDaily) {
@@ -7002,8 +6996,14 @@
             }
           },
           onStats: (st) => {
-            if (telEl) telEl.textContent = `✦ ${st.stars} stars · ${st.links} filaments · ${st.domains} nebulae · ${st.fps} fps`;
-            if (zoomOutReadout) zoomOutReadout.textContent = `${st.zoomPct}%`;
+            if (telEl) {
+              const nextTel = `✦ ${st.stars} stars · ${st.links} filaments · ${st.domains} nebulae · ${st.fps} fps`;
+              if (telEl.textContent !== nextTel) telEl.textContent = nextTel;
+            }
+            if (zoomOutReadout) {
+              const nextZoom = `${st.zoomPct}%`;
+              if (zoomOutReadout.textContent !== nextZoom) zoomOutReadout.textContent = nextZoom;
+            }
           },
         });
 
@@ -9090,9 +9090,9 @@
       ["A.T.E.L.I.E.R.: Focus Daily Quick Capture (Ctrl+Shift+D)", () => { switchSection("companion"); document.getElementById("hudCaptureInput")?.focus(); }, true],
       ["Archive: Focus Library Search (/)", () => { switchSection("archive"); els.searchInput?.focus(); }, false],
       ["Archive: Open Research Library", () => switchSection("archive"), false],
-      ["Graph: Open Knowledge Constellation", () => switchSection("graph"), false],
+      ["Graph: Open 3D Nebula Second Brain", () => switchSection("graph"), false],
       ["Portfolio: Open Full Broadsheet", () => switchSection("portfolio"), false],
-      ["Theme: Cycle Deep Plum / Daylight Ivory / Solarcore", () => document.getElementById("ivoryThemeBtn")?.click(), false],
+      ["Theme: Cycle Starry Impasto / Gesso Linen / Wheatfield Dusk", () => document.getElementById("ivoryThemeBtn")?.click(), false],
       ["View: Toggle Calm Sky Background", () => document.getElementById("calmToggleBtn")?.click(), false],
     ];
     window.openCommandPalette = function() {
@@ -10669,6 +10669,7 @@
 
       /* ---------- ambient marginalia ---------- */
       function tickClock() {
+        if (document.hidden || !visible()) return;
         const d = new Date();
         let h = d.getHours(); const ap = h >= 12 ? "pm" : "am"; h = h % 12 || 12;
         const t = $("mTime"); if (t) t.innerHTML = `${h}:${String(d.getMinutes()).padStart(2, "0")}<small>${ap}</small>`;
@@ -11008,7 +11009,10 @@
       }
       function draw(now) {
         S.rafOn = false;
-        if (!visible() || document.hidden) { setTimeout(wakeLoop, 600); return; }
+        if (!visible() || document.hidden) {
+          if (!document.hidden) setTimeout(wakeLoop, 1500);
+          return;
+        }
         const mode0 = S.forced ? S.forced.mode : S.mode, gap = frameGap(mode0);
         if (gap && now - S.lastFrame < gap - 2) { S.rafOn = true; setTimeout(() => requestAnimationFrame(draw), Math.max(4, gap - (now - S.lastFrame) - 2)); return; }
         S.lastFrame = now;
@@ -11145,7 +11149,11 @@
         requestLoop();
       }
       function requestLoop() { if (!S.rafOn) { S.rafOn = true; requestAnimationFrame(draw); } }
-      function wakeLoop() { if (S.inited) requestLoop(); }
+      function wakeLoop() {
+        if (!S.inited || document.hidden) return;
+        if (visible()) requestLoop();
+      }
+      window.__WAKE_JARVIS_ORB__ = wakeLoop;
       window.__ATELIER_DEBUG_STATE__ = function (mode, energy = 0.6) {
         if (mode === "tool") { S.forced = { mode: "thinking", energy }; S.toolAmp = 1; S.toolAt = performance.now() + 1e7; paintWord(); requestLoop(); return; }
         if (mode === "alert") { S.forced = null; raiseAlert(1e7, "reminder"); return; }
@@ -11188,7 +11196,7 @@
         $("roomsFullBtn").addEventListener("click", () => {
           const room = S.room || "library"; closeRooms();
           if (room === "website") window.open(roomUrl("website"), "_blank", "noopener");
-          else if (typeof switchSection === "function") switchSection({ library: "archive", graph: "graph", notes: "notes", daily: "daily" }[room]);
+          else if (typeof switchSection === "function") switchSection({ library: "archive", graph: "graph", notes: "notes", daily: "daily", study: "study" }[room]);
         });
         document.querySelectorAll("#atelierRooms .room-tab").forEach(b => b.addEventListener("click", () => openRoom(b.dataset.room)));
         $("atelierSettingsBtn").addEventListener("click", openSettings);
@@ -11378,7 +11386,11 @@
       });
       let ft; $("memFilterInput").addEventListener("input", () => { clearTimeout(ft); ft = setTimeout(refresh, 300); });
       refresh();
-      setInterval(() => { if (!document.hidden) refresh(); }, 30000);
+      setInterval(() => {
+        const jv = document.getElementById("jarvisView");
+        if (document.hidden || !jv || jv.style.display === "none") return;
+        refresh();
+      }, 30000);
     })();
 
     /* ============================================================
@@ -11566,7 +11578,7 @@
       el.sessionTokenProvider = async () => {
         const r = await fetch("/api/fish/agent/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
         const d = await r.json().catch(() => ({}));
-        if (!r.ok || d.error) { if (typeof toast === "function") toast(d.error || "Couldn't start the voice agent."); throw new Error(d.error || ("HTTP " + r.status)); }
+        if (!r.ok || d.error) { if (typeof showToast === "function") showToast(d.error || "Couldn't start the voice agent."); throw new Error(d.error || ("HTTP " + r.status)); }
         return d;
       };
       el.hidden = false; load();

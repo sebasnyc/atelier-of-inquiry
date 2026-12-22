@@ -90,10 +90,17 @@
     return [v[0] * c + x[0] * s + a[0] * d * (1 - c), v[1] * c + x[1] * s + a[1] * d * (1 - c), v[2] * c + x[2] * s + a[2] * d * (1 - c)];
   }
 
-  let cB = null, cF = null, xB, xF, ferro = null, fq = 0.75, fSlow = 0, fFast = 0, fAvg = 0, revives = 0;
+  let cB = null, cF = null, cG = null, xB, xF, xG, ferro = null, fq = 0.75, fSlow = 0, fFast = 0, fAvg = 0, revives = 0;
+  // Reusable stroke buckets & pad coords (zero Path2D / Float32Array allocations per frame)
+  const _backB = [[], [], []], _frB = [[], [], []], _hotB = [], _padXY = [];
   function layers(w, h) {
-    if (!cB) { cB = document.createElement("canvas"); cF = document.createElement("canvas"); xB = cB.getContext("2d"); xF = cF.getContext("2d"); }
+    if (!cB) {
+      cB = document.createElement("canvas"); cF = document.createElement("canvas"); cG = document.createElement("canvas");
+      xB = cB.getContext("2d"); xF = cF.getContext("2d"); xG = cG.getContext("2d");
+    }
+    const gw = Math.max(1, Math.round(w / 4)), gh = Math.max(1, Math.round(h / 4));
     if (cB.width !== w || cB.height !== h) { cB.width = cF.width = w; cB.height = cF.height = h; }
+    if (cG.width !== gw || cG.height !== gh) { cG.width = gw; cG.height = gh; }
     for (const x of [xB, xF]) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, w, h); }
   }
   function getFerro() {
@@ -135,7 +142,7 @@
   const themeOf = s => THEMES[s.theme] ? s.theme : s.ivory ? "ivory" : "plum";
   // smoothed state weights + integrated clocks: modes blend, nothing snaps
   const MX = { think: 0, listen: 0, speak: 0, sleep: 0 }, CL = { o: 0, s: 1.3, a: 0.6, b: 0, sp: 0, p: 0 };
-  let lastT = null;
+  const lastTMap = new WeakMap();
   const PL = Array.from({ length: 84 }, (_, k) => ({ k, o: (k * 0.618) % 1, sz: 0.7 + ((k * 37) % 10) / 14 }));
 
   function render(ctx, W, H, t, s) {
@@ -143,7 +150,10 @@
     const fx = s.fx || {}, fTool = Math.max(0, Math.min(1, fx.tool || 0)), fAlert = Math.max(0, Math.min(1, fx.alert || 0));
     const pw = Math.max(1, Math.round(W * dpr)), ph = Math.max(1, Math.round(H * dpr));
     layers(pw, ph);
-    const dt = lastT == null ? 0.016 : Math.max(0, Math.min(0.1, t - lastT)); lastT = t;
+    const cvKey = ctx.canvas || ctx;
+    const prevT = lastTMap.has(cvKey) ? lastTMap.get(cvKey) : null;
+    const dt = typeof s.dt === "number" ? Math.max(0, Math.min(0.1, s.dt)) : (prevT == null ? 0.016 : Math.max(0, Math.min(0.1, t - prevT)));
+    lastTMap.set(cvKey, t);
     const k = Math.min(1, dt * 3);
     MX.think += ((mode === "thinking" ? 1 : 0) - MX.think) * k;
     MX.listen += ((mode === "listening" ? 1 : 0) - MX.listen) * k;
@@ -165,23 +175,55 @@
     const P = (M, x, y, z, k) => [cx + (M[0] * x + M[1] * y + M[2] * z) * k * Rs, cy - (M[3] * x + M[4] * y + M[5] * z) * k * Rs, (M[6] * x + M[7] * y + M[8] * z) * k];
 
     function strokeSet(set, front, M, flareAmp, mul, width, padR) {
-      const back = [new Path2D(), new Path2D(), new Path2D()], fr = [new Path2D(), new Path2D(), new Path2D()], pads = new Path2D(), hot = new Path2D();
-      for (const tr of set) {
-        const p = tr.p, n = p.length / 3, xy = new Float32Array(n * 2), k = 1 + flareAmp * (B[tr.b[n >> 1]] || 0);
+      for (let l = 0; l < 3; l++) { _backB[l].length = 0; _frB[l].length = 0; }
+      _hotB.length = 0; _padXY.length = 0;
+      const m0 = M[0], m1 = M[1], m2 = M[2], m3 = M[3], m4 = M[4], m5 = M[5], m6 = M[6], m7 = M[7], m8 = M[8];
+      for (let ti = 0; ti < set.length; ti++) {
+        const tr = set[ti], p = tr.p, n = p.length / 3, k = 1 + flareAmp * (B[tr.b[n >> 1]] || 0);
         let zs = 0;
-        for (let i = 0; i < n; i++) { const r = P(M, p[i * 3], p[i * 3 + 1], p[i * 3 + 2], k); xy[i * 2] = r[0]; xy[i * 2 + 1] = r[1]; zs += r[2]; }
-        const z = zs / n, isF = z > front, lvl = isF ? (z > 0.75 ? 2 : z > 0.45 ? 1 : 0) : (z > -0.2 ? 2 : z > -0.6 ? 1 : 0);
-        const path = isF && lvl > 0 && tr.a > 0.93 ? hot : (isF ? fr : back)[lvl];
-        path.moveTo(xy[0], xy[1]); for (let i = 1; i < n; i++) path.lineTo(xy[i * 2], xy[i * 2 + 1]);
-        if (padR && tr.pad && isF) { const j = (n - 1) * 2; pads.moveTo(xy[j] + padR, xy[j + 1]); pads.arc(xy[j], xy[j + 1], padR, 0, TAU); }
+        for (let i = 0; i < n; i++) {
+          const o = i * 3;
+          zs += m6 * p[o] + m7 * p[o + 1] + m8 * p[o + 2];
+        }
+        const z = (zs / n) * k, isF = z > front, lvl = isF ? (z > 0.75 ? 2 : z > 0.45 ? 1 : 0) : (z > -0.2 ? 2 : z > -0.6 ? 1 : 0);
+        const bucket = isF && lvl > 0 && tr.a > 0.93 ? _hotB : (isF ? _frB : _backB)[lvl];
+        bucket.push(tr, k);
+        if (padR && tr.pad && isF) {
+          const o = (n - 1) * 3, kRs = k * Rs;
+          _padXY.push(cx + (m0 * p[o] + m1 * p[o + 1] + m2 * p[o + 2]) * kRs, cy - (m3 * p[o] + m4 * p[o + 1] + m5 * p[o + 2]) * kRs);
+        }
       }
+      const strokeBucket = (target, bucket) => {
+        if (!bucket.length) return;
+        target.beginPath();
+        for (let j = 0; j < bucket.length; j += 2) {
+          const tr = bucket[j], kRs = bucket[j + 1] * Rs, p = tr.p, n = p.length / 3;
+          target.moveTo(cx + (m0 * p[0] + m1 * p[1] + m2 * p[2]) * kRs, cy - (m3 * p[0] + m4 * p[1] + m5 * p[2]) * kRs);
+          for (let i = 1; i < n; i++) {
+            const o = i * 3, x = p[o], y = p[o + 1], zz = p[o + 2];
+            target.lineTo(cx + (m0 * x + m1 * y + m2 * zz) * kRs, cy - (m3 * x + m4 * y + m5 * zz) * kRs);
+          }
+        }
+        target.stroke();
+      };
       const aB = [0.06, 0.1, 0.16], aF = [0.26, 0.42, 0.62];
+      xB.lineWidth = width * dpr * 0.8;
+      xF.lineWidth = width * dpr;
       for (let l = 0; l < 3; l++) {
-        xB.strokeStyle = `rgba(${C.back},${aB[l] * mul})`; xB.lineWidth = width * dpr * 0.8; xB.stroke(back[l]);
-        xF.strokeStyle = `rgba(${C.front},${Math.min(1, aF[l] * mul)})`; xF.lineWidth = width * dpr; xF.stroke(fr[l]);
+        xB.strokeStyle = `rgba(${C.back},${aB[l] * mul})`; strokeBucket(xB, _backB[l]);
+        xF.strokeStyle = `rgba(${C.front},${Math.min(1, aF[l] * mul)})`; strokeBucket(xF, _frB[l]);
       }
-      xF.strokeStyle = `rgba(${C.hot},${Math.min(1, 0.8 * mul)})`; xF.lineWidth = width * dpr * 1.05; xF.stroke(hot);
-      if (padR) { xF.fillStyle = `rgba(${C.front},${0.6 * mul})`; xF.fill(pads); }
+      xF.strokeStyle = `rgba(${C.hot},${Math.min(1, 0.8 * mul)})`; xF.lineWidth = width * dpr * 1.05; strokeBucket(xF, _hotB);
+      if (padR && _padXY.length) {
+        xF.fillStyle = `rgba(${C.front},${0.6 * mul})`;
+        xF.beginPath();
+        for (let j = 0; j < _padXY.length; j += 2) {
+          const px = _padXY[j], py = _padXY[j + 1];
+          xF.moveTo(px + padR, py);
+          xF.arc(px, py, padR, 0, TAU);
+        }
+        xF.fill();
+      }
     }
 
     const glow = (iv ? 1 : 0.62 + E * 0.33) * (1 - 0.6 * MX.sleep);
@@ -244,7 +286,29 @@
       ag.addColorStop(0, `rgba(${C.amber},${0.26 * fAlert * pulse})`); ag.addColorStop(1, `rgba(${C.amber},0)`);
       ctx.save(); if (add) ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(cx, cy, Rs * 1.3, 0, TAU); ctx.fill(); ctx.restore();
     }
-    const lay = (c, blur, a) => { ctx.save(); if (add) ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = a; if (blur) ctx.filter = `blur(${blur}px)`; ctx.drawImage(c, 0, 0); ctx.restore(); };
+    const lay = (c, glowPx, a) => {
+      ctx.save();
+      if (add) ctx.globalCompositeOperation = "lighter";
+      if (!glowPx) {
+        ctx.globalAlpha = a;
+        ctx.drawImage(c, 0, 0);
+      } else {
+        // Soft bloom via 1/4-res downsampled bilinear passes — zero software ctx.filter blur stalls
+        const gw = cG.width, gh = cG.height, off = glowPx * 0.35;
+        xG.clearRect(0, 0, gw, gh);
+        xG.imageSmoothingEnabled = true;
+        xG.drawImage(c, 0, 0, gw, gh);
+        ctx.imageSmoothingEnabled = true;
+        ctx.globalAlpha = a * 0.44;
+        ctx.drawImage(cG, 0, 0, pw, ph);
+        ctx.globalAlpha = a * 0.14;
+        ctx.drawImage(cG, -off, 0, pw, ph);
+        ctx.drawImage(cG, off, 0, pw, ph);
+        ctx.drawImage(cG, 0, -off, pw, ph);
+        ctx.drawImage(cG, 0, off, pw, ph);
+      }
+      ctx.restore();
+    };
     if (add) lay(cB, 3 * dpr, 0.6);
     lay(cB, 0, 1);
     if (MX.think > 0.02) plasma(ctx, t, -1);

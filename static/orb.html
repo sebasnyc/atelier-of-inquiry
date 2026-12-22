@@ -13,7 +13,7 @@
   :root {
     --violet: #c9a4f5; --violet-light: #e4cefb; --violet-dim: #8a64bc;
     --ink: #f7f0df; --ink-soft: #cfc1dc; --ink-dim: #a89ab8;
-    --paper: rgba(19, 13, 33, 0.88); --paper-2: rgba(31, 21, 52, 0.82); --paper-lift: rgba(33, 22, 56, 0.96); --menu: #120b20;
+    --paper: rgba(19, 13, 33, 0.94); --paper-2: rgba(31, 21, 52, 0.91); --paper-lift: rgba(33, 22, 56, 0.98); --menu: #120b20;
     --rule: rgba(234, 192, 91, 0.18); --rule-strong: rgba(234, 192, 91, 0.42); --sheen: rgba(246, 217, 138, 0.12);
     --sage: #8bc9b0; --rose: #e3827a; --amber: #eac05b; --data: #9bb7f0; --on-accent: #140e05;
     --shadow: 0 14px 36px -10px rgba(4, 2, 10, 0.62);
@@ -24,7 +24,7 @@
   body.ivory {
     --violet: #4a2e78; --violet-light: #331d59; --violet-dim: #6f52a0;
     --ink: #1b1528; --ink-soft: #433754; --ink-dim: #5d4f72;
-    --paper: rgba(250, 246, 238, 0.93); --paper-2: rgba(235, 226, 207, 0.90); --paper-lift: rgba(250, 246, 238, 0.98); --menu: #faf6ee;
+    --paper: rgba(250, 246, 238, 0.96); --paper-2: rgba(238, 230, 214, 0.94); --paper-lift: rgba(250, 246, 238, 0.99); --menu: #faf6ee;
     --rule: rgba(114, 82, 16, 0.20); --rule-strong: rgba(114, 82, 16, 0.42); --sheen: rgba(255, 255, 255, 0.72);
     --sage: #256450; --rose: #9a3846; --amber: #8c6414; --data: #275875; --on-accent: #faf6ee;
     --shadow: 0 10px 26px -8px rgba(42, 30, 18, 0.20);
@@ -32,7 +32,7 @@
   body.solarcore {
     --violet: #d7aef7; --violet-light: #edd7fc; --violet-dim: #9c6ec4;
     --ink: #fdf2dc; --ink-soft: #dec3b8; --ink-dim: #c2a59c;
-    --paper: rgba(38, 19, 43, 0.90); --paper-2: rgba(54, 27, 60, 0.84); --paper-lift: rgba(58, 30, 64, 0.97); --menu: #241229;
+    --paper: rgba(38, 19, 43, 0.95); --paper-2: rgba(54, 27, 60, 0.92); --paper-lift: rgba(58, 30, 64, 0.98); --menu: #241229;
     --rule: rgba(244, 193, 82, 0.22); --rule-strong: rgba(244, 193, 82, 0.46); --sheen: rgba(255, 224, 148, 0.12);
     --sage: #8cc7bd; --rose: #e87c64; --amber: #f4c152; --data: #f4c152; --on-accent: #1b1105;
     --shadow: 0 14px 36px -10px rgba(10, 4, 14, 0.65);
@@ -48,7 +48,6 @@
   .glass {
     background: linear-gradient(160deg, var(--paper-2), var(--paper) 55%);
     border: 1px solid var(--rule-strong); box-shadow: inset 0 1px 0 var(--sheen), var(--shadow);
-    backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
   }
   /* bubbles */
   #bubbles {
@@ -205,18 +204,56 @@
   #micBtn.live { background: var(--violet); color: var(--on-accent); border-color: var(--violet); }
   .pill.dot { padding: 6px 10px; letter-spacing: 0; }
   #menu {
-    position: absolute; bottom: calc(100% + 8px); right: -6px; min-width: 220px; display: none; z-index: 5;
-    background: var(--menu); border: 1px solid var(--rule-strong); border-radius: 12px; padding: 6px; box-shadow: var(--shadow);
+    position: absolute; bottom: calc(100% + 8px); right: -6px; min-width: 232px; max-width: calc(100vw - 16px);
+    max-height: calc(100vh - 64px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent;
+    display: none; z-index: 5;
+    background: var(--menu); border: 1px solid var(--rule-strong); border-radius: 12px; padding: 6px;
+    box-shadow: inset 0 1px 0 var(--sheen), var(--shadow);
   }
   #menu.on { display: block; animation: rise .18s ease-out; }
-  #menu button {
-    all: unset; box-sizing: border-box; display: flex; justify-content: space-between; gap: 10px; width: 100%;
-    padding: 5px 9px; border-radius: 7px; font-family: var(--body); font-size: 13.5px; color: var(--ink); cursor: pointer;
+  #menu .menu-tabs {
+    display: flex; gap: 4px; padding: 2px; margin-bottom: 5px;
+    border-radius: 8px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--rule);
   }
-  #menu button:hover, #menu button:focus-visible { background: var(--rule); color: var(--violet-light); }
-  #menu button small { font-family: var(--mono); font-size: 10.5px; color: var(--ink-dim); }
+  body.ivory #menu .menu-tabs { background: rgba(42, 30, 18, 0.05); }
+  #menu .menu-tab {
+    all: unset; box-sizing: border-box; flex: 1; text-align: center; cursor: pointer;
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase;
+    padding: 4px 6px; border-radius: 6px; color: var(--ink-dim);
+    border: 1px solid transparent; transition: color .15s, background .15s, border-color .15s;
+  }
+  #menu .menu-tab:hover, #menu .menu-tab:focus-visible { color: var(--ink); background: var(--rule); }
+  #menu .menu-tab.on {
+    color: var(--amber); background: rgba(234, 192, 91, 0.12); border-color: var(--rule-strong);
+  }
+  #menu .menu-panel { display: none; }
+  #menu .menu-panel.on { display: block; }
+  #menu button[role="menuitem"] {
+    all: unset; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%;
+    padding: 4px 9px; border-radius: 7px; font-family: var(--body); font-size: 13px; color: var(--ink); cursor: pointer;
+  }
+  #menu button[role="menuitem"]:hover, #menu button[role="menuitem"]:focus-visible { background: var(--rule); color: var(--violet-light); }
+  #menu button[role="menuitem"] small { font-family: var(--mono); font-size: 10px; color: var(--ink-dim); }
   #menu hr { border: 0; border-top: 1px solid var(--rule); margin: 4px 6px; }
-  #menu .hd { font-family: var(--mono); font-size: 9.5px; letter-spacing: .16em; color: var(--violet); padding: 6px 9px 2px; }
+  #menu .hd { font-family: var(--mono); font-size: 9px; letter-spacing: .16em; color: var(--violet); padding: 4px 9px 2px; }
+  #presCap.whisper {
+    opacity: 0; max-width: 212px; padding: 5px 10px; font-size: 11px; font-style: italic; line-height: 1.38;
+    color: var(--ink-soft); border: 1px solid var(--rule); border-radius: 10px 3px 10px 3px;
+    box-shadow: 0 6px 18px -6px rgba(4, 2, 10, 0.42);
+    transition: opacity .55s ease, transform .55s ease;
+  }
+  #presCap.whisper.on { opacity: 0.84; pointer-events: none; animation: whisperIn .6s ease-out; }
+  #presCap.whisper.on:has(button) { pointer-events: auto; }
+  #presCap.whisper:not(.on) { transform: translate(-50%, calc(-100% + 4px)); }
+  #presCap.whisper::after {
+    content: ""; position: absolute; left: 50%; bottom: -4px; width: 6px; height: 6px;
+    transform: translateX(-50%) rotate(45deg);
+    background: var(--paper); border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  }
+  @keyframes whisperIn {
+    from { opacity: 0; transform: translate(-50%, calc(-100% + 6px)); }
+    to { opacity: 0.84; transform: translate(-50%, -100%); }
+  }
   #toast {
     position: fixed; top: 8px; left: 50%; transform: translateX(-50%); max-width: 330px; text-align: center;
     font-family: var(--mono); font-size: 11px; color: var(--ink); border-color: var(--rose);
@@ -224,7 +261,7 @@
   }
   #toast.on { opacity: 1; }
   @media (prefers-reduced-motion: reduce) {
-    .b, .chip, #menu.on, #inputBar.on, .pill.rec, #ring .arc.hot, .chip i, .typing span, .b.streaming .body > :last-child::after { animation: none !important; }
+    .b, .chip, #menu.on, #inputBar.on, .pill.rec, #ring .arc.hot, .chip i, .typing span, #presCap.whisper.on, .b.streaming .body > :last-child::after { animation: none !important; }
   }
 </style>
 </head>
@@ -251,29 +288,40 @@
     <button class="pill glass" id="micBtn" type="button" title="Click to turn the mic on or off (Space)" aria-pressed="false">Mic off</button>
     <button class="pill glass dot" id="moreBtn" type="button" title="More (or right-click the orb)" aria-label="More" aria-haspopup="menu" aria-expanded="false">⋯</button>
     <div id="menu" role="menu" aria-label="A.T.E.L.I.E.R. menu">
-      <div class="hd">THE ATELIER</div>
-      <button role="menuitem" data-open="#archive">Library <small>archive</small></button>
-      <button role="menuitem" data-open="#graph">Concept map <small>graph</small></button>
-      <button role="menuitem" data-open="#notes">Notes <small>database</small></button>
-      <button role="menuitem" data-open="#daily">Today <small>daily note</small></button>
-      <button role="menuitem" data-open="#room/website">Website <small>in-app</small></button>
-      <hr />
-      <div class="hd">COMPANION</div>
-      <button role="menuitem" id="mAvatar">Companion <small id="mAvatarV">archivist</small></button>
-      <button role="menuitem" id="mOutfit">Outfit <small id="mOutfitV">starry nocturne</small></button>
-      <button role="menuitem" id="mRoam">Roam screen <small id="mRoamV">on</small></button>
-      <button role="menuitem" id="mCheckin">Check-ins <small id="mCheckinV">55m</small></button>
-      <button role="menuitem" id="mPeek">Peek <small id="mPeekV">off</small></button><!-- r2-presence -->
-      <button role="menuitem" data-open="#presence">Presence <small>games · perch · avatar</small></button><!-- r2-presence -->
-      <button role="menuitem" id="mReply">Replies <small id="mReplyV">both</small></button>
-      <button role="menuitem" id="mVoice">Voice <small id="mVoiceV">on · M</small></button>
-      <button role="menuitem" id="mMic">Mic mode <small id="mMicV">click on/off</small></button>
-      <button role="menuitem" id="mHands">Hands-free <small id="mHandsV">off</small></button>
-      <button role="menuitem" id="mTheme">Theme <small id="mThemeV">deep plum</small></button>
-      <button role="menuitem" id="mHistory">History <small id="mHistoryV">hidden</small></button>
-      <button role="menuitem" id="mNew">New conversation <small>clear</small></button>
-      <button role="menuitem" id="mSleep">Sleep <small>Z · any key wakes</small></button>
-      <button role="menuitem" data-open="#companion/settings">Settings <small>brain · ears · voice</small></button>
+      <div class="menu-tabs" role="tablist" aria-label="Menu sections">
+        <button class="menu-tab on" type="button" role="tab" aria-selected="true" data-tab="atelier">Atelier</button>
+        <button class="menu-tab" type="button" role="tab" aria-selected="false" data-tab="system">Voice &amp; Sys</button>
+      </div>
+      <div class="menu-panel on" id="mpAtelier" data-panel="atelier">
+        <div class="hd">THE ATELIER</div>
+        <button role="menuitem" data-open="#archive">Library <small>archive</small></button>
+        <button role="menuitem" data-open="#graph">3D Nebula <small>graph</small></button>
+        <button role="menuitem" data-open="#notes">Notes <small>database</small></button>
+        <button role="menuitem" data-open="#daily">Today <small>daily note</small></button>
+        <button role="menuitem" data-open="#room/website">Website <small>in-app</small></button>
+        <hr />
+        <div class="hd">COMPANION</div>
+        <button role="menuitem" id="mAvatar">Companion <small id="mAvatarV">archivist</small></button>
+        <button role="menuitem" id="mOutfit">Outfit <small id="mOutfitV">starry nocturne</small></button>
+        <button role="menuitem" id="mRoam">Roam screen <small id="mRoamV">on</small></button>
+        <button role="menuitem" id="mCheckin">Check-ins <small id="mCheckinV">55m</small></button>
+        <button role="menuitem" id="mPeek">Peek <small id="mPeekV">off</small></button><!-- r2-presence -->
+        <button role="menuitem" data-open="#presence">Presence <small>games · perch · avatar</small></button><!-- r2-presence -->
+      </div>
+      <div class="menu-panel" id="mpSystem" data-panel="system">
+        <div class="hd">VOICE &amp; AUDIO</div>
+        <button role="menuitem" id="mReply">Replies <small id="mReplyV">both</small></button>
+        <button role="menuitem" id="mVoice">Voice <small id="mVoiceV">on · M</small></button>
+        <button role="menuitem" id="mMic">Mic mode <small id="mMicV">click on/off</small></button>
+        <button role="menuitem" id="mHands">Hands-free <small id="mHandsV">off</small></button>
+        <hr />
+        <div class="hd">SYSTEM</div>
+        <button role="menuitem" id="mTheme">Theme <small id="mThemeV">deep plum</small></button>
+        <button role="menuitem" id="mHistory">History <small id="mHistoryV">hidden</small></button>
+        <button role="menuitem" id="mNew">New conversation <small>clear</small></button>
+        <button role="menuitem" id="mSleep">Sleep <small>Z · any key wakes</small></button>
+        <button role="menuitem" data-open="#companion/settings">Settings <small>brain · ears · voice</small></button>
+      </div>
       <hr />
       <button role="menuitem" id="mHide">Hide companion <small>tray brings it back</small></button>
     </div>
@@ -299,6 +347,7 @@
     desktop: null, lastSize: "", lastZone: "", expH: 0, pendingWake: false, typing: false,
     micMode: "toggle", live: false, liveStarting: false,
     avatar: "girl", outfit: "nocturne", roam: true, lookX: 0, lookY: 0,
+    lastEmotePop: 0, lastWarp: 0, emoteUntil: 0, outBins: null,
     toolAt: -1e9, toolAmp: 0, alertUntil: 0, alert: 0, lastActive: performance.now(), hover: false, pushQ: [], turnTools: 0,
     turn: 0, chatAbort: null, bargeOn: true, bargeBusy: false, pendingConfirm: null, nowSaying: "",
   };
@@ -581,8 +630,23 @@
     return String(t || "").replace(/\bA\s*\.\s*T\s*\.\s*E\s*\.\s*L\s*\.\s*I\s*\.\s*E\s*\.\s*R\b\.(?=\s+[A-Z])/g, "Atelier.")
       .replace(/\bA\s*\.\s*T\s*\.\s*E\s*\.\s*L\s*\.\s*I\s*\.\s*E\s*\.\s*R\b\.?/g, "Atelier");
   }
+  function stripMood(raw, apply = false) {
+    const PR = window.AtelierPresence;
+    if (PR && typeof PR.parseMood === "function") {
+      const res = PR.parseMood(raw);
+      if (apply && res.mood && typeof PR.setMood === "function") PR.setMood(res.mood);
+      return res;
+    }
+    return { mood: null, text: String(raw || "") };
+  }
+  function noteInteraction(kind) {
+    const PR = window.AtelierPresence;
+    if (PR && typeof PR.noteInteraction === "function") {
+      try { PR.noteInteraction(kind); } catch {}
+    }
+  }
   function speechText(t) {
-    let s = spokenName(String(t || "").split("|||")[0].split(/\n\s*-{3,}\s*\n/)[0]);
+    let s = spokenName(stripMood(String(t || "").split("|||")[0].split(/\n\s*-{3,}\s*\n/)[0], false).text);
     s = s.replace(/```[\s\S]*?```/g, " ").replace(/`[^`]*`/g, " ").replace(/\[(?:Paper|Vault)[^\]]*\]/gi, "")
       .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/https?:\/\/\S+/g, "").replace(/^#+\s*/gm, "").replace(/[*_#>|]/g, "")
       .replace(/\be\.g\./gi, "for example").replace(/\bi\.e\./gi, "that is").replace(/\s+/g, " ").trim();
@@ -1096,7 +1160,7 @@
     S.win = null; clearTimeout(S.winTimer);
     text = String(text || "").trim();
     if (!text) { setMode("rest"); return; }
-    S.inputs++; if (AFT) AFT.drop(); // r2-voice
+    S.inputs++; noteInteraction("chat"); if (AFT) AFT.drop(); // r2-voice
     if (answerPending(text, spoken)) return;
     if (answerResume(text, spoken)) return; // r2-voice
     if (spoken && conversationEnd(text)) return; // r2-voice
@@ -1109,24 +1173,35 @@
     if (bubblesOn()) bubble("you", esc(text), { done: true });
     else caption((spoken ? "“" : "") + text + (spoken ? "”" : ""));
     setMode("thinking");
-    let ai = null, full = "", meta = null, done = null, paintT = 0;
+    let ai = null, full = "", meta = null, done = null, paintT = 0, lastStreamMood = null;
     // speak as it thinks: chat and agent replies are voiced sentence by sentence while they stream
     const fd = SP && Q ? SP.feeder(speechText, 14, { fast: true }) : null;
     let stream = !!fd;
     const voiceOk = () => speakOn() && S.silenced !== turn && turn === S.turn;
     const feed = (final, lim) => { if (!stream || !voiceOk() || S.pendingWake) return; for (const c of fd.take(full, final, lim)) Q.push(c); };
+    const cleanChunk = raw => {
+      const stripped = raw.replace(/\|\|\|[\s\S]*$/, "").replace(/\n\s*-{3,}\s*\n[\s\S]*$/, "");
+      const pm = stripMood(stripped, false);
+      if (pm.mood && pm.mood !== lastStreamMood) {
+        lastStreamMood = pm.mood;
+        if (window.AtelierPresence && typeof AtelierPresence.setMood === "function") AtelierPresence.setMood(pm.mood);
+      }
+      return pm.text;
+    };
     const paint = () => {
       paintT = 0;
-      if (!bubblesOn()) { const t = speechText(full); if (t) caption(t.length > 140 ? "…" + t.slice(-140) : t); return; }
+      const shown = cleanChunk(full);
+      if (!bubblesOn()) { const t = speechText(shown); if (t) caption(t.length > 140 ? "…" + t.slice(-140) : t); return; }
       if (!ai) ai = bubble("ai", "");
       ai.classList.add("streaming");
-      ai.querySelector(".body").innerHTML = md(full.replace(/\|\|\|[\s\S]*$/, "").replace(/\n\s*-{3,}\s*\n[\s\S]*$/, "")) || TYPING;
+      ai.querySelector(".body").innerHTML = md(shown) || TYPING;
       $("bubbles").scrollTop = $("bubbles").scrollHeight; relayout();
     };
     const abandon = () => { // talked over: keep what was written, end quietly
       clearTimeout(paintT);
-      if (ai) { ai.querySelector(".body").innerHTML = md(full.replace(/\|\|\|[\s\S]*$/, "").replace(/\n\s*-{3,}\s*\n[\s\S]*$/, "")) || "<p>…</p>"; finishBubble(ai); relayout(); }
-      if (full) S.history.push({ kind: "ai", text: full });
+      const shown = cleanChunk(full);
+      if (ai) { ai.querySelector(".body").innerHTML = md(shown) || "<p>…</p>"; finishBubble(ai); relayout(); }
+      if (shown) S.history.push({ kind: "ai", text: shown });
     };
     if (bubblesOn()) ai = bubble("ai", TYPING);
     try {
@@ -1177,12 +1252,13 @@
     if (meta && !S.turnTools) for (const te of meta.tool_events || []) chip({ name: te.tool || te.name, status: te.status === "error" ? "error" : "done", summary: te.summary, args: te.args });
     if (S.pendingWake) { S.pendingWake = false; stopSpeaking(); if (ai) ai.remove(); relayout(); chime("wake"); replyYes(); return; }
     const split = SP && SP.splitAfter ? SP.splitAfter((done && done.reply) || full || "") : { main: (done && done.reply) || full || "", after: "" };
-    const reply = split.main; // r2-voice: the afterthought after ||| is held, not shown or said now
-    const finish = () => { afterReply(); if (AFT && split.after) AFT.hold(split.after); };
+    const parsedReply = stripMood(split.main, true);
+    const reply = parsedReply.text; // r2-voice: afterthought after ||| held; [mood:X] stripped and applied
+    const finish = () => { afterReply(); if (AFT && split.after) AFT.hold(stripMood(split.after, false).text); };
     const card = done && done.card ? (typeof done.card === "string" ? done.card : done.card.body_md || "") : null;
     const acts = (meta && meta.pending_actions) || [];
     const ask = acts.length ? (acts.length > 1 ? " Say yes to run them, or no to cancel." : " Say yes to go ahead, or no to cancel.") : "";
-    let spokenText = (done && done.speak) || (reply.length > 320 ? firstSentences(reply) : speechText(reply));
+    let spokenText = (done && done.speak) ? stripMood(done.speak, false).text : (reply.length > 320 ? firstSentences(reply) : speechText(reply));
     S.history.push({ kind: "ai", text: reply });
     if (bubblesOn()) {
       if (!ai) ai = bubble("ai", "");
@@ -1409,14 +1485,16 @@
     }
     renderTimers();
   }
+  let lastTimerKey = "";
   function renderTimers() {
     const now = Date.now(), list = TM.list.slice().sort((a, b) => a.end - b.end);
+    const key = list.map(t => t.id).join(",");
     $("timers").innerHTML = list.map(t => `<div class="tchip glass" data-id="${esc(t.id)}" aria-label="${esc(t.label)} timer, ${fmtClock((t.end - now) / 1000)} left">${esc(clip(t.label, 16))} <b>${fmtClock((t.end - now) / 1000)}</b><button type="button" title="Cancel" aria-label="Cancel ${esc(t.label)} timer">×</button></div>`).join("");
     $("ring").innerHTML = list.slice(0, 3).map((t, i) => {
       const r = 117 + i * 5.5, C = 2 * Math.PI * r, f = Math.max(0, Math.min(1, (t.end - now) / Math.max(1000, t.end - t.start)));
       return `<circle class="track" cx="125" cy="125" r="${r}"></circle><circle class="arc${t.end - now < 10000 ? " hot" : ""}" cx="125" cy="125" r="${r}" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - f)).toFixed(1)}" transform="rotate(-90 125 125)"></circle>`;
     }).join("");
-    relayout();
+    if (key !== lastTimerKey) { lastTimerKey = key; relayout(); }
   }
   $("timers").addEventListener("click", e => {
     const c = e.target.closest(".tchip"); if (!c || e.target.tagName !== "BUTTON") return;
@@ -1479,7 +1557,8 @@
   }
   // show now; speak when the stage is free (never over the user or another reply)
   function deliver(m) {
-    const text = String(m.text || "").trim(); if (!text) return;
+    const parsed = stripMood(String(m.text || "").trim(), true);
+    const text = parsed.text; if (!text) return;
     if (girlActor && (m.emote || m.kind === "checkin")) girlActor.triggerEmote(m.emote || "care", 4.2);
     S.history.push({ kind: "ai", text, label: m.label });
     // pushed messages can carry pending actions (e.g. apply_update) → same Confirm/Cancel row as chat replies
@@ -1516,9 +1595,11 @@
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); cw = r.width; ch = r.height; return true;
   }
+  let lastOutBins = null;
   function bands(an, gain) {
     if (!an) return 0;
     an.getByteFrequencyData(fbuf);
+    if (an === S.out) lastOutBins = fbuf.subarray(0, an.frequencyBinCount);
     const n = an.frequencyBinCount, lo = 2, hi = Math.min(n - 1, Math.floor(n * 0.62)); let tot = 0;
     for (let i = 0; i < 48; i++) {
       const a = Math.floor(lo * Math.pow(hi / lo, i / 48)), b = Math.max(a + 1, Math.floor(lo * Math.pow(hi / lo, (i + 1) / 48)));
@@ -1528,6 +1609,7 @@
     return tot / 48;
   }
   function audio(t) {
+    lastOutBins = null;
     const m = S.forced ? S.forced.mode : S.mode;
     let target = 0.05 + Math.sin(t * 1.3) * 0.015, src = null;
     if (S.forced) { target = S.forced.energy; for (let i = 0; i < 48; i++) S.bands[i] = target * (0.45 + 0.55 * Math.abs(Math.sin(t * 2.1 + i * 1.7) * Math.cos(t * 1.3 + i * 0.6))); }
@@ -1555,15 +1637,17 @@
     S.alert += ((S.alertUntil > now ? 1 : 0) - S.alert) * 0.08;
     return { tool, alert: S.alert < 0.005 ? 0 : S.alert };
   }
-  // frame budget: 60 fps when active, 30 at rest / reduced motion, 12 asleep; nothing while hidden
+  // frame budget: 60 fps for warp/emote/speaking, 30 for hover/thinking/listening, 20 calm idle, 8 asleep
   function frameGap() {
     const m = S.forced ? S.forced.mode : S.mode, now = performance.now();
-    if (m === "sleep") return 1000 / 12;
-    const moving = S.avatar === "girl" && girlActor && girlActor.isMoving();
-    const busy = m !== "rest" || moving || S.hover || now - S.toolAt < 1700 || S.alert > 0.01 || S.alertUntil > now;
-    return calm() ? 1000 / 30 : busy ? 0 : 1000 / 30;
+    if (m === "sleep") return 125;
+    const warping = S.avatar === "girl" && girlActor && ((girlActor.isWarping && girlActor.isWarping()) || (girlActor.isMoving && girlActor.isMoving()) || S.lastWarp > 0.001);
+    const activeEmote = S.avatar === "girl" && (S.lastEmotePop > 0.01 || S.emoteUntil > now);
+    if (warping || activeEmote || m === "speaking") return calm() ? 33 : 16;
+    if (S.hover || m === "thinking" || m === "listening" || now - S.toolAt < 1700 || S.alert > 0.01 || S.alertUntil > now) return 33;
+    return 50;
   }
-  let lastDrawMs = 0, lastMoveSent = 0, lastToolTrigger = -1e9;
+  let lastDrawMs = 0, lastMoveSent = 0, lastMoveX = null, lastMoveY = null, lastToolTrigger = -1e9;
   function draw(now) {
     raf = 0;
     if (document.hidden) return;
@@ -1574,6 +1658,8 @@
     const dt = Math.min(0.05, Math.max(0.008, (now - (lastDrawMs || now)) * 0.001));
     lastDrawMs = now;
     const t = now * 0.001 * (calm() ? 0.35 : 1), mode = S.forced ? S.forced.mode : S.mode, src = audio(t);
+    S.outBins = lastOutBins;
+    const specArg = lastOutBins ? { spectrum: lastOutBins, sampleRate: S.ac ? S.ac.sampleRate : 0, fftSize: S.out ? S.out.fftSize : 0 } : undefined;
     if (performance.now() - S.toolAt > 1600 && $("word").classList.contains("tool")) paintWord();
     if (S.alertUntil && S.alertUntil < performance.now() && $("word").classList.contains("alert")) { S.alertUntil = 0; paintWord(); }
     ctx.clearRect(0, 0, cw, ch);
@@ -1597,23 +1683,45 @@
         w: window.outerWidth || 380,
         h: window.outerHeight || 680,
       };
+      const PR = window.AtelierPresence && !qs.get("demo") ? AtelierPresence : null; // r2-presence
       const actOpts = {
         mode, energy: S.energy, bands: S.smooth, lookX: S.lookX, lookY: S.lookY,
         roam: S.roam && !qs.get("demo"), canRoam: S.desktop === true,
         hovered: S.hover, dragging: false, busy, typing: S.typing, screen: scr, winPos,
         onMove: (nx, ny, force) => {
-          if (force || now - lastMoveSent > 24) { lastMoveSent = now; winOp({ action: "move", x: nx, y: ny }); }
+          const rx = Math.round(nx), ry = Math.round(ny);
+          if (rx === lastMoveX && ry === lastMoveY) return;
+          if (force || now - lastMoveSent >= 48) { lastMoveSent = now; lastMoveX = rx; lastMoveY = ry; winOp({ action: "move", x: rx, y: ry }); }
         }
       };
-      const PR = window.AtelierPresence && AtelierPresence.actorOpts && !qs.get("demo") ? AtelierPresence : null; // r2-presence
-      const pose = girlActor.step(dt, t, PR ? Object.assign(actOpts, PR.actorOpts(actOpts)) : actOpts);
-      AtelierGirl.render(ctx, cw, ch, t, activeGirlImg, Object.assign({ theme: S.theme, outfit: S.outfit, mode, energy: S.energy, bands: S.smooth, dpr }, pose, PR ? PR.renderOpts() : null));
-      if (PR) PR.overlay(ctx, cw, ch, t, { avatar: "girl", theme: S.theme, dpr });
+      if (PR) {
+        const gaze = typeof PR.getGaze === "function" ? PR.getGaze() : null;
+        if (gaze && typeof gaze === "object") {
+          if (typeof gaze.x === "number") actOpts.peerLookX = gaze.x;
+          else if (typeof gaze.peerLookX === "number") actOpts.peerLookX = gaze.peerLookX;
+          if (typeof gaze.y === "number") actOpts.peerLookY = gaze.y;
+          else if (typeof gaze.peerLookY === "number") actOpts.peerLookY = gaze.peerLookY;
+        }
+        const cState = typeof PR.getCompanionState === "function" ? PR.getCompanionState() : null;
+        if (cState && typeof cState === "object") {
+          actOpts.companionState = cState;
+          if (typeof cState.boredom === "number") actOpts.boredom = cState.boredom;
+          if (typeof cState.engagement === "string") actOpts.engagement = cState.engagement;
+        }
+      }
+      const prActor = PR && typeof PR.actorOpts === "function" ? PR.actorOpts(actOpts) : null;
+      const pose = girlActor.step(dt, t, prActor ? Object.assign(actOpts, prActor) : actOpts);
+      S.lastEmotePop = pose.emotePop || 0;
+      S.lastWarp = pose.ferroWarp || 0;
+      const prRender = PR && typeof PR.renderOpts === "function" ? PR.renderOpts(specArg) : null;
+      AtelierGirl.render(ctx, cw, ch, t, activeGirlImg, Object.assign({ theme: S.theme, outfit: S.outfit, mode, energy: S.energy, bands: S.smooth, dpr }, pose, prRender));
+      if (PR && typeof PR.overlay === "function") PR.overlay(ctx, cw, ch, t, { avatar: "girl", theme: S.theme, dpr });
     } else if (window.AtelierOrb) {
       let td = null; if (src) { src.getByteTimeDomainData(tbuf); td = tbuf; }
-      const PR = window.AtelierPresence && AtelierPresence.renderOpts && !qs.get("demo") ? AtelierPresence : null; // r2-presence
-      AtelierOrb.render(ctx, cw, ch, t, Object.assign({ mode, energy: S.energy, bands: S.smooth, td, theme: S.theme, ivory: S.theme === "ivory", dpr, cy: 0.5, scale: 0.39, fx: fx() }, PR ? PR.renderOpts() : null));
-      if (PR) PR.overlay(ctx, cw, ch, t, { avatar: "orb", theme: S.theme, dpr });
+      const PR = window.AtelierPresence && !qs.get("demo") ? AtelierPresence : null; // r2-presence
+      const prRender = PR && typeof PR.renderOpts === "function" ? PR.renderOpts(specArg) : null;
+      AtelierOrb.render(ctx, cw, ch, t, Object.assign({ mode, energy: S.energy, bands: S.smooth, td, theme: S.theme, ivory: S.theme === "ivory", dpr, cy: 0.5, scale: 0.39, fx: fx() }, prRender));
+      if (PR && typeof PR.overlay === "function") PR.overlay(ctx, cw, ch, t, { avatar: "orb", theme: S.theme, dpr });
     }
     loop();
   }
@@ -1635,7 +1743,7 @@
         const dx = Math.abs(e.clientX - lastPatX);
         if (dx > 5 && dx < 90) patStroke += dx;
         lastPatX = e.clientX; lastPatMs = now;
-        if (patStroke > 125) { patStroke = 0; girlActor.pet(); }
+        if (patStroke > 125) { patStroke = 0; S.emoteUntil = performance.now() + 2600; girlActor.pet(); noteInteraction("pat"); }
       }
     }
   });
@@ -1742,7 +1850,7 @@
     if (act === "listen" && S.capture) return;
     toggleTalk();
   });
-  cv.addEventListener("click", toggleTalk);
+  cv.addEventListener("click", () => { noteInteraction("chat"); toggleTalk(); });
   cv.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); toggleTalk(); } });
   const el = e => (e.target instanceof Element ? e.target : document.body);
   document.addEventListener("contextmenu", e => {
@@ -1771,9 +1879,27 @@
   document.addEventListener("keyup", e => { if (e.code === "Space" && !typingIn(e)) { e.preventDefault(); micUp(); } });
   window.addEventListener("blur", () => { if (S.capture && S.capture.ptt) finishCapture(); });
 
+  function setMenuTab(tab) {
+    const t = tab === "system" ? "system" : "atelier";
+    for (const b of $("menu").querySelectorAll(".menu-tab")) {
+      const on = b.dataset.tab === t;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-selected", String(on));
+    }
+    for (const p of $("menu").querySelectorAll(".menu-panel")) {
+      p.classList.toggle("on", p.dataset.panel === t);
+    }
+    relayout();
+  }
   function toggleMenu(on) {
     $("menu").classList.toggle("on", on); $("moreBtn").classList.toggle("on", on); $("moreBtn").setAttribute("aria-expanded", String(on));
-    if (on) { wake(); setTimeout(() => { const f = $("menu").querySelector("button"); f && f.focus({ preventScroll: true }); }, 20); }
+    if (on) {
+      wake();
+      setTimeout(() => {
+        const f = $("menu").querySelector('.menu-panel.on button[role="menuitem"]');
+        f && f.focus({ preventScroll: true });
+      }, 20);
+    }
     relayout();
   }
   $("moreBtn").onclick = e => { e.stopPropagation(); toggleMenu(!$("menu").classList.contains("on")); };
@@ -1781,11 +1907,14 @@
   $("menu").addEventListener("keydown", e => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     e.preventDefault();
-    const items = [...$("menu").querySelectorAll("button")], i = items.indexOf(document.activeElement);
+    const items = [...$("menu").querySelectorAll('button[role="menuitem"]')].filter(el => el.offsetParent !== null);
+    if (!items.length) return;
+    const i = items.indexOf(document.activeElement);
     items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
   });
   $("menu").addEventListener("click", async e => {
     const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.tab) { e.stopPropagation(); setMenuTab(b.dataset.tab); return; }
     if (b.dataset.open) { toggleMenu(false); openMain(b.dataset.open); return; }
     if (b.id === "mAvatar") {
       applyAvatar(S.avatar === "girl" ? "orb" : "girl", true);

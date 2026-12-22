@@ -98,15 +98,36 @@
   async function wakeTest(out) {
     if (!window.AtelierWake) { out.textContent = "Wake test isn't available in this window."; return; }
     out.textContent = "Say “Atelier” now…";
+    let stream = null, ctx = null, src = null, proc = null, mute = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
-      const ctx = new AudioContext({ sampleRate: 16000 }), src = ctx.createMediaStreamSource(stream);
-      const proc = ctx.createScriptProcessor(4096, 1, 1), chunks = []; let n = 0;
-      proc.onaudioprocess = e => { const f = e.inputBuffer.getChannelData(0), c = new Int16Array(f.length);
-        for (let i = 0; i < f.length; i++) c[i] = Math.max(-32768, Math.min(32767, f[i] * 32767)); chunks.push(c); n += c.length; };
-      src.connect(proc); proc.connect(ctx.destination);
-      await new Promise(r => setTimeout(r, 2300));
-      proc.disconnect(); stream.getTracks().forEach(t => t.stop()); ctx.close();
+      const chunks = []; let n = 0;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        src = ctx.createMediaStreamSource(stream);
+        proc = ctx.createScriptProcessor(4096, 1, 1);
+        mute = ctx.createGain(); mute.gain.value = 0;
+        const ratio = ctx.sampleRate / 16000;
+        proc.onaudioprocess = e => {
+          const f = e.inputBuffer.getChannelData(0), len = Math.floor(f.length / ratio), c = new Int16Array(len);
+          for (let i = 0; i < len; i++) {
+            const a = Math.floor(i * ratio), b = Math.min(f.length, Math.floor((i + 1) * ratio));
+            let s = 0;
+            if (b > a) { for (let j = a; j < b; j++) s += f[j]; s /= (b - a); }
+            else s = f[Math.min(f.length - 1, a)];
+            c[i] = Math.max(-32768, Math.min(32767, s * 32767));
+          }
+          chunks.push(c); n += c.length;
+        };
+        src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+        await new Promise(r => setTimeout(r, 2300));
+      } finally {
+        if (proc) { proc.onaudioprocess = null; try { proc.disconnect(); } catch {} }
+        if (src) { try { src.disconnect(); } catch {} }
+        if (mute) { try { mute.disconnect(); } catch {} }
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        if (ctx) ctx.close().catch(() => {});
+      }
       const blob = window.AtelierWake.wav(chunks, n);
       const audio_base64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onloadend = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(blob); });
       const d = await api("/api/jarvis/wake", { body: { audio_base64 } });
@@ -237,17 +258,18 @@
         <div class="r2-bar"><button type="button" class="btn btn-primary" data-r2="save">Save</button><span class="r2-note" data-r2="saved"></span></div>
         <h4>What the brain reads</h4><div class="r2-mono">${(d.brain || []).map(esc).join("\n") || "Nothing yet."}</div>`;
       const reload = async () => render(await api("/api/me"));
+      const showErr = e => { const n = body.querySelector('[data-r2="saved"]'); if (n) n.textContent = e.message; };
       if (q) {
-        body.querySelector('[data-r2="answer"]').onclick = async () => { await api("/api/me/answer", { body: { id: q.id, text: body.querySelector('[data-r2="ans"]').value } }); reload(); };
-        body.querySelector('[data-r2="skip"]').onclick = async () => { await api("/api/me/skip", { body: { id: q.id } }); reload(); };
+        body.querySelector('[data-r2="answer"]').onclick = async () => { try { await api("/api/me/answer", { body: { id: q.id, text: body.querySelector('[data-r2="ans"]').value } }); await reload(); } catch (e) { showErr(e); } };
+        body.querySelector('[data-r2="skip"]').onclick = async () => { try { await api("/api/me/skip", { body: { id: q.id } }); await reload(); } catch (e) { showErr(e); } };
       }
       body.querySelectorAll("[data-sid]").forEach(row => {
         const id = row.dataset.sid, inp = row.querySelector("input");
-        row.querySelector("[data-keep]").onclick = async () => { await api(`/api/me/suggestion/${id}`, { body: { approve: true, text: inp.value } }); reload(); };
-        row.querySelector("[data-drop]").onclick = async () => { await api(`/api/me/suggestion/${id}`, { body: { approve: false } }); reload(); };
+        row.querySelector("[data-keep]").onclick = async () => { try { await api(`/api/me/suggestion/${id}`, { body: { approve: true, text: inp.value } }); await reload(); } catch (e) { showErr(e); } };
+        row.querySelector("[data-drop]").onclick = async () => { try { await api(`/api/me/suggestion/${id}`, { body: { approve: false } }); await reload(); } catch (e) { showErr(e); } };
       });
-      body.querySelector('[data-r2="save"]').onclick = async () => { const n = body.querySelector('[data-r2="saved"]');
-        try { await api("/api/me", { body: { text: body.querySelector('[data-r2="me"]').value } }); n.textContent = "Saved."; reload(); } catch (e) { n.textContent = e.message; } };
+      body.querySelector('[data-r2="save"]').onclick = async () => {
+        try { await api("/api/me", { body: { text: body.querySelector('[data-r2="me"]').value } }); await reload(); const n = body.querySelector('[data-r2="saved"]'); if (n) n.textContent = "Saved."; } catch (e) { showErr(e); } };
     };
     try { render(await api("/api/me")); } catch (e) { fail(body, e); }
   }
@@ -258,7 +280,8 @@
     try {
       const d = await api("/api/report");
       body.innerHTML = `<div class="r2-mono">${esc(d.text)}</div><div class="r2-bar"><button type="button" class="btn" data-r2="save">Save to Notes</button><span class="r2-note" data-r2="n"></span></div>`;
-      body.querySelector('[data-r2="save"]').onclick = async () => { const r = await api("/api/report?save=1"); body.querySelector('[data-r2="n"]').textContent = `Saved as ${r.note}`; };
+      body.querySelector('[data-r2="save"]').onclick = async () => { const n = body.querySelector('[data-r2="n"]');
+        try { const r = await api("/api/report?save=1"); if (n) n.textContent = `Saved as ${r.note}`; } catch (e) { if (n) n.textContent = e.message; } };
     } catch (e) { fail(body, e); }
   }
 

@@ -371,7 +371,8 @@ def _ago(secs: float) -> str:
 
 
 def recap(events: list[dict[str, Any]], away_s: float, now: dt.datetime | None = None,
-          claude: list[dict[str, Any]] | None = None, held: int = 0) -> str | None:
+          claude: list[dict[str, Any]] | None = None, held: int = 0,
+          late_start: str = "23:30", late_end: str = "06:00") -> str | None:
     """A short 'while you were away' line, or None when there's nothing worth saying."""
     now = now or dt.datetime.now()
     rem = [e for e in events if e.get("type") == "reminder"]
@@ -398,7 +399,7 @@ def recap(events: list[dict[str, Any]], away_s: float, now: dt.datetime | None =
         parts.append(bit)
     if held:
         parts.append(f"{held} note{'s' if held > 1 else ''} saved for you")
-    late = is_late(now)
+    late = is_late(now, late_start, late_end)
     if not parts:
         if away_s < 3600:
             return None
@@ -944,11 +945,14 @@ class Monitor:
         self.lock = threading.Lock()
         self.snap: dict[str, Any] = {}
         self.snap_at = 0.0
+        self.windows_cache: list[dict[str, Any]] | None = None
+        self.windows_at = 0.0
         self.fg: dict[str, Any] = {"kind": "none", "exe": ""}
         self.bat: dict[str, Any] = {"percent": None, "plugged": None, "state": "unknown"}
         self.bat_at = 0.0
         self.bat_warned = False
         self.unloaded: list[str] = []
+        self._game_gen = 0
         self.thread: threading.Thread | None = None
         self.stop = threading.Event()
         self.own_pid = os.getpid()
@@ -960,14 +964,36 @@ class Monitor:
         self.thread = threading.Thread(target=self._loop, daemon=True, name="atelier-presence")
         self.thread.start()
 
-    # one Win32 sample, cached briefly (the orb polls it while she roams)
+    # one Win32 sample, split TTL: cheap fg/cursor/locked cached 0.4s, expensive EnumWindows+DWM cached 1.8s
     def sample(self, with_windows: bool = False) -> dict[str, Any]:
         now = time.time()
         with self.lock:
-            if now - self.snap_at < 0.35 and (self.snap.get("windows") is not None or not with_windows):
+            snap_fresh = bool(self.snap) and (now - self.snap_at < 0.4)
+            wins_fresh = self.windows_cache is not None and (now - self.windows_at < 1.8)
+            if snap_fresh and (not with_windows or wins_fresh):
+                if with_windows and self.snap.get("windows") is None:
+                    return {**self.snap, "windows": self.windows_cache}
                 return self.snap
+            cached_snap = self.snap
+            cached_wins = self.windows_cache if wins_fresh else None
         w = w32()
-        snap: dict[str, Any] = {"ok": bool(w), "fg": None, "monitors": [], "windows": None, "cursor": None, "locked": None}
+        if snap_fresh and w and with_windows and cached_wins is None:
+            snap = dict(cached_snap)
+            try:
+                mons = snap.get("monitors_native") or w.monitors()
+                wins = w.windows()
+                for x in wins:
+                    x["rect"] = rect_logical(x["rect"], mons)
+                snap["windows"] = wins
+                with self.lock:
+                    self.windows_cache, self.windows_at = wins, now
+                    self.snap = snap
+                return snap
+            except Exception as exc:
+                snap["error"] = str(exc)[:120]
+                return snap
+        snap = {"ok": bool(w), "fg": None, "monitors": [], "windows": None, "cursor": None, "locked": None}
+        new_wins: list[dict[str, Any]] | None = None
         if w:
             try:
                 mons = w.monitors()
@@ -978,14 +1004,22 @@ class Monitor:
                 snap["cursor"] = [round(v) for v in to_logical(c[0], c[1], mons)] if c else None
                 snap["locked"] = w.locked()
                 if with_windows:
-                    wins = w.windows()
-                    for x in wins:
-                        x["rect"] = rect_logical(x["rect"], mons)
-                    snap["windows"] = wins
+                    if cached_wins is not None:
+                        snap["windows"] = cached_wins
+                    else:
+                        wins = w.windows()
+                        for x in wins:
+                            x["rect"] = rect_logical(x["rect"], mons)
+                        snap["windows"] = wins
+                        new_wins = wins
+                elif cached_wins is not None:
+                    snap["windows"] = cached_wins
             except Exception as exc:
                 snap["error"] = str(exc)[:120]
         with self.lock:
             self.snap, self.snap_at = snap, now
+            if new_wins is not None:
+                self.windows_cache, self.windows_at = new_wins, now
         return snap
 
     def _loop(self) -> None:
@@ -999,18 +1033,48 @@ class Monitor:
         s = load_settings()
         snap = self.sample()
         fg = snap.get("fg")
-        cls = classify(fg, s, self.own_pid) if s["game_aware"] else {"kind": "app", "exe": ""}
-        self.fg = cls
-        ev = self.game.update(now, cls["kind"], cls["exe"], (fg or {}).get("pid"), pid_alive)
-        if ev == "start":
-            _publish("presence", "", kind="game", on=True, exe=cls["exe"])
-            if s["unload_gpu_in_games"]:
-                threading.Thread(target=self._unload, daemon=True).start()
-        elif ev == "end":
-            _publish("presence", "", kind="game", on=False)
-            if self.unloaded:
-                models, self.unloaded = self.unloaded, []
-                threading.Thread(target=rewarm_brain, args=(models,), daemon=True).start()
+        if not s["game_aware"]:
+            self.fg = {"kind": "app", "exe": ""}
+            models: list[str] = []
+            was_active = False
+            with self.lock:
+                if self.game.active:
+                    self.game.active = False
+                    self.game.exe = ""
+                    self.game.pid = None
+                    self.game.since = 0.0
+                    self.game.seen = 0.0
+                    self.game._cand = None
+                    self._game_gen += 1
+                    models, self.unloaded = self.unloaded, []
+                    was_active = True
+                else:
+                    self.game._cand = None
+            if was_active:
+                _publish("presence", "", kind="game", on=False)
+                if models:
+                    threading.Thread(target=rewarm_brain, args=(models,), daemon=True).start()
+        else:
+            cls = classify(fg, s, self.own_pid)
+            self.fg = cls
+            gen: int | None = None
+            models = []
+            with self.lock:
+                ev = self.game.update(now, cls["kind"], cls["exe"], (fg or {}).get("pid"), pid_alive)
+                if ev == "start":
+                    self._game_gen += 1
+                    gen = self._game_gen
+                elif ev == "end":
+                    self._game_gen += 1
+                    models, self.unloaded = self.unloaded, []
+            if ev == "start":
+                _publish("presence", "", kind="game", on=True, exe=cls["exe"])
+                if s["unload_gpu_in_games"]:
+                    threading.Thread(target=self._unload, args=(gen,), daemon=True).start()
+            elif ev == "end":
+                _publish("presence", "", kind="game", on=False)
+                if models:
+                    threading.Thread(target=rewarm_brain, args=(models,), daemon=True).start()
         if now - self.bat_at > 30:
             self.bat_at = now
             b = battery()
@@ -1025,8 +1089,18 @@ class Monitor:
         if a and a["event"] == "back":
             self._welcome(now, a, s)
 
-    def _unload(self) -> None:
-        self.unloaded = unload_brain()
+    def _unload(self, gen: int | None = None) -> None:
+        models = unload_brain()
+        if not models:
+            return
+        with self.lock:
+            stale = (gen is not None and gen != self._game_gen) or not self.game.active
+            if not stale:
+                for m in models:
+                    if m not in self.unloaded:
+                        self.unloaded.append(m)
+                return
+        rewarm_brain(models)
 
     def _welcome(self, now: float, a: dict[str, Any], s: dict[str, Any]) -> None:
         if not s["welcome_back"] or a["away_s"] < s["away_minutes"] * 60 or self.game.active:
@@ -1049,7 +1123,8 @@ class Monitor:
             cc = atelier_claudecode.since(a["since"])
         except Exception:
             pass
-        line = recap(events, a["away_s"], dt.datetime.now(), cc)
+        line = recap(events, a["away_s"], dt.datetime.now(), cc,
+                     late_start=s["late_start"], late_end=s["late_end"])
         if not line:
             return
         self.last_checkin = now
@@ -1250,16 +1325,31 @@ def _png_size(data: bytes) -> tuple[int, int] | None:
         if data[12:16] == b"VP8L" and len(data) >= 25:
             b = data[21:25]
             return 1 + (((b[1] & 0x3F) << 8) | b[0]), 1 + (((b[3] & 0xF) << 10) | (b[2] << 2) | ((b[1] & 0xC0) >> 6))
+        if data[12:16] == b"VP8 " and data[23:26] == b"\x9d\x01\x2a":
+            return int.from_bytes(data[26:28], "little") & 0x3FFF, int.from_bytes(data[28:30], "little") & 0x3FFF
     if data[:2] == b"\xff\xd8":
         i = 2
-        while i + 9 < len(data):
+        while i + 1 < len(data):
             if data[i] != 0xFF:
                 i += 1
                 continue
             mk = data[i + 1]
+            if mk == 0xFF:
+                i += 1
+                continue
+            if mk == 0x01 or 0xD0 <= mk <= 0xD9:
+                i += 2
+                continue
             if mk in (0xC0, 0xC1, 0xC2):
+                if i + 9 > len(data):
+                    return None
                 return int.from_bytes(data[i + 7:i + 9], "big"), int.from_bytes(data[i + 5:i + 7], "big")
-            i += 2 + int.from_bytes(data[i + 2:i + 4], "big")
+            if i + 4 > len(data):
+                return None
+            seg_len = int.from_bytes(data[i + 2:i + 4], "big")
+            if seg_len < 2:
+                return None
+            i += 2 + seg_len
     return None
 
 

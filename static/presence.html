@@ -237,6 +237,7 @@
     img = new Image(); img.onload = () => { sizeCal(); drawCal(); applyPreview(); }; img.src = cur.url;
     $("calib").classList.add("on"); renderPts();
     $("calib").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    startPrev();
   }
   function renderPts() {
     const box = $("pts"); box.innerHTML = "";
@@ -248,6 +249,7 @@
     });
   }
   function sizeCal() {
+    if (!img || !(img.naturalWidth > 0 && img.naturalHeight > 0)) return;
     const c = $("calCanvas"), maxW = 320, maxH = 480;
     scale = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight, 4);
     c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
@@ -289,18 +291,25 @@
 
   /* live preview with the real renderer */
   const prev = $("prevCanvas"), pctx = prev.getContext("2d"), actor = window.AtelierGirl ? AtelierGirl.createActor() : null;
-  let ptPrev = 0, moodI = 0;
+  let ptPrev = 0, moodI = 0, prevRaf = 0;
   const MOODS = ["calm", "happy", "thinking", "excited", "sad"];
   function applyPreview() {
     if (!window.AtelierGirl || !img || !img.complete) return;
     if (!REQ.every(k => pts[k])) return;
     AtelierGirl.setSprite(AtelierGirl.spriteFromPack(packNow(), img));
   }
+  function startPrev() {
+    if (prevRaf) return;
+    ptPrev = 0;
+    prevRaf = requestAnimationFrame(frame);
+  }
   function frame(now) {
-    requestAnimationFrame(frame);
-    if (!actor || !img || !img.complete || !$("calib").classList.contains("on") || !REQ.every(k => pts[k])) return;
+    prevRaf = 0;
+    if (!$("calib").classList.contains("on")) return;
+    prevRaf = requestAnimationFrame(frame);
+    if (!actor || !img || !img.complete || !(img.naturalWidth > 0 && img.naturalHeight > 0) || !REQ.every(k => pts[k])) return;
     const dpr = window.devicePixelRatio || 1, w = 200, h = 300;
-    if (prev.width !== w * dpr) { prev.width = w * dpr; prev.height = h * dpr; }
+    if (prev.width !== Math.round(w * dpr) || prev.height !== Math.round(h * dpr)) { prev.width = Math.round(w * dpr); prev.height = Math.round(h * dpr); }
     const t = now / 1000, dt = Math.min(0.05, (now - (ptPrev || now)) / 1000); ptPrev = now;
     moodI = Math.floor(t / 3) % MOODS.length;
     const speaking = Math.floor(t / 1.5) % 4 === 1, mood = MOODS[moodI];
@@ -309,7 +318,6 @@
     const thGirl = thRaw === "ivory" ? "ivory" : thRaw === "solarcore" ? "solarcore" : "plum";
     AtelierGirl.render(pctx, w, h, t, img, Object.assign({ theme: thGirl, dpr, mode: speaking ? "speaking" : "rest" }, pose, { mood }));
   }
-  requestAnimationFrame(frame);
 
   fetch("/api/presence/settings").then(r => r.json()).then(fill).catch(() => toast("Couldn't load settings."));
   status(); claude(); loadPacks().catch(() => {});

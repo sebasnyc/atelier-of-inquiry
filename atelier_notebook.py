@@ -124,7 +124,7 @@ def render(entries: list[dict[str, Any]], title: str = "Reading log", built: str
     for e in entries:
         meta = []
         if e["kind"] == "annotation":
-            meta.append(html.escape(e.get("authors") or "")[:120])
+            meta.append(html.escape((e.get("authors") or "")[:120]))
             if e.get("year"):
                 meta.append(str(e["year"]))
             if e.get("page"):

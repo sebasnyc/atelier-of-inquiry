@@ -131,14 +131,22 @@
   };
   const BUILTIN = JSON.parse(JSON.stringify(SPRITE));
 
-  // Skin colour for lids / mouth covers, sampled from a custom pack image at its "skin" point
+  // Skin colour for lids / mouth covers, sampled from a custom pack image at its "skin" point (cached per image)
+  const _skinCache = new WeakMap();
   function skinAt(img, p) {
     if (!img || !p || !img.complete || !img.naturalWidth) return null;
+    const rx = Math.round(p.x), ry = Math.round(p.y);
+    const ck = rx + "," + ry;
+    let map = _skinCache.get(img);
+    if (map && ck in map) return map[ck];
     try {
       const c = document.createElement("canvas"); c.width = c.height = 1;
-      const g = c.getContext("2d"); g.drawImage(img, Math.round(p.x), Math.round(p.y), 1, 1, 0, 0, 1, 1);
+      const g = c.getContext("2d"); g.drawImage(img, rx, ry, 1, 1, 0, 0, 1, 1);
       const d = g.getImageData(0, 0, 1, 1).data;
-      return d[3] > 200 ? "#" + [d[0], d[1], d[2]].map(n => n.toString(16).padStart(2, "0")).join("") : null;
+      const res = d[3] > 200 ? "#" + [d[0], d[1], d[2]].map(n => n.toString(16).padStart(2, "0")).join("") : null;
+      if (!map) { map = {}; _skinCache.set(img, map); }
+      map[ck] = res;
+      return res;
     } catch { return null; }
   }
 
@@ -236,9 +244,11 @@ uniform sampler2D uTex;
 uniform vec2 uSize;
 uniform float uSeed, uBoil, uHair, uHead, uMane, uCoatSway;
 uniform float uHeadTurn, uHeadNod, uBreath, uShrug, uBreeze, uTime;
+uniform float uPelvisX, uRibTilt, uShoulderRoll, uTorsoTwist;
 uniform float uArmL, uArmR, uLongL, uLongR, uArmEnable;
 uniform float uSit, uBend, uKickL, uKickR, uWalkL, uWalkR, uKneeL, uKneeR;
 uniform vec2 uSmear, uEcho, uMisreg;
+uniform float uMisregLen;
 uniform float uGlitch, uGlitchSeed, uSplit, uCollapse, uDissolve;
 uniform float uFerroWarp, uWarpDir;
 uniform float uSparkle, uGrade, uAlpha, uPx;
@@ -379,12 +389,43 @@ vec2 hips(vec2 q) {
   vec2 chestC = vec2(uAxis, uNeck.y + 44.0 * uRk);
   float chestW = smoothstep(82.0 * uRk, 12.0 * uRk, length((q - chestC) * vec2(0.85, 1.0)));
   if (abs(uBreath) > 0.0005) {
-    q.y += uBreath * 2.4 * uRk * chestW;
-    q.x = uAxis + (q.x - uAxis) / (1.0 + uBreath * 0.016 * chestW);
+    q.y += uBreath * 2.5 * uRk * chestW;
+    q.x = uAxis + (q.x - uAxis) / (1.0 + uBreath * 0.017 * chestW);
   }
   if (abs(uShrug) > 0.0005) {
     float shW = smoothstep(uNeck.y + 67.0 * uRk, uNeck.y + 10.0 * uRk, q.y) * smoothstep(22.0 * uRk, 56.0 * uRk, abs(q.x - uAxis));
     q.y += uShrug * 5.2 * uRk * shW;
+  }
+  // Organic contrapposto: decoupled pelvis shift, ribcage counter-tilt, shoulder roll & torso twist
+  if (abs(uPelvisX) > 0.001) {
+    float pelvW = smoothstep(uKneeY + 18.0 * uRk, uHipY + 8.0 * uRk, q.y) * smoothstep(uNeck.y + 14.0 * uRk, uHipY - 12.0 * uRk, q.y);
+    q.x -= uPelvisX * uRk * pelvW;
+  }
+  if (abs(uRibTilt) > 0.0005) {
+    float ribW = smoothstep(uHipY + 26.0 * uRk, uNeck.y + 40.0 * uRk, q.y) * smoothstep(uNeck.y - 24.0 * uRk, uNeck.y + 22.0 * uRk, q.y);
+    q = rot(q, vec2(uAxis, mix(uHipY, uNeck.y, 0.35)), -uRibTilt * ribW);
+  }
+  if (abs(uShoulderRoll) > 0.0005) {
+    float srY = smoothstep(uNeck.y + 82.0 * uRk, uNeck.y + 20.0 * uRk, q.y) * smoothstep(uNeck.y - 12.0 * uRk, uNeck.y + 20.0 * uRk, q.y);
+    float side = clamp((q.x - uAxis) / (46.0 * uRk), -1.2, 1.2);
+    q.y += uShoulderRoll * 5.4 * uRk * side * srY;
+  }
+  if (abs(uTorsoTwist) > 0.0005) {
+    float twW = smoothstep(uHipY + 28.0 * uRk, uNeck.y + 18.0 * uRk, q.y) * smoothstep(uNeck.y - 16.0 * uRk, uNeck.y + 24.0 * uRk, q.y);
+    q.x -= uTorsoTwist * 5.0 * uRk * twW;
+  }
+  // Soft seamless Gaussian sleeve-drift weights for armEnable: 0 outfits (zero cutout seams!)
+  if (uArmEnable < 0.5 && (abs(uArmL) > 0.001 || abs(uArmR) > 0.001 || abs(uBreath) > 0.001)) {
+    vec2 slC = vec2(uShL.x - 10.0 * uRk, uShL.y + 68.0 * uRk);
+    vec2 srC = vec2(uShR.x + 10.0 * uRk, uShR.y + 68.0 * uRk);
+    vec2 dl = (q - slC) / vec2(34.0 * uRk, 78.0 * uRk);
+    vec2 dr = (q - srC) / vec2(34.0 * uRk, 78.0 * uRk);
+    float wL = exp(-dot(dl, dl)) * smoothstep(uAxis - 8.0 * uRk, uShL.x - 2.0 * uRk, q.x);
+    float wR = exp(-dot(dr, dr)) * smoothstep(uAxis + 8.0 * uRk, uShR.x + 2.0 * uRk, q.x);
+    float armSwayL = uArmL * 14.0 + uBreath * 2.2;
+    float armSwayR = uArmR * 14.0 + uBreath * 2.2;
+    q.y += (wL * armSwayL + wR * armSwayR) * uRk * 0.65;
+    q.x += (wL * (uArmL * 9.0 + uBreath * 1.4) - wR * (uArmR * 9.0 + uBreath * 1.4)) * uRk * 0.55;
   }
   if (abs(uBend) > 0.0005) {
     q = rot(q, vec2(uAxis, uHipY), -uBend * smoothstep(uHipY - 18.0 * uRk, uHipY + 14.0 * uRk, q.y));
@@ -528,9 +569,11 @@ void main() {
     col += vec3(0.851, 0.545, 0.635) * e2 * 0.85;
     a = max(a, e2 * 0.85);
   }
-  float rim = rigAlpha(q - uMisreg) * (1.0 - a);
-  col += uRim * rim * 0.78;
-  a += rim * 0.78;
+  if (uMisregLen > 0.01) {
+    float rim = rigAlpha(q - uMisreg) * (1.0 - a);
+    col += uRim * rim * 0.78;
+    a += rim * 0.78;
+  }
   if (uFerroWarp > 0.001 && a > 0.001) {
     float w = clamp(uFerroWarp, 0.0, 1.0);
     float dir = uWarpDir < 0.0 ? -1.0 : 1.0;
@@ -603,11 +646,12 @@ void main() {
   const UNIFORMS = [
     "uView", "uPad", "uTex", "uSize", "uSeed", "uBoil", "uHair", "uHead", "uMane", "uCoatSway",
     "uHeadTurn", "uHeadNod", "uBreath", "uShrug", "uBreeze", "uTime",
+    "uPelvisX", "uRibTilt", "uShoulderRoll", "uTorsoTwist",
     "uArmL", "uArmR", "uLongL", "uLongR", "uArmEnable",
     "uSit", "uBend", "uKickL", "uKickR", "uWalkL", "uWalkR", "uKneeL", "uKneeR",
     "uSmear", "uEcho", "uGlitch", "uGlitchSeed", "uSplit", "uCollapse", "uDissolve",
     "uFerroWarp", "uWarpDir",
-    "uSparkle", "uGrade", "uSil", "uMisreg", "uRim", "uAccent", "uAlpha", "uPx",
+    "uSparkle", "uGrade", "uSil", "uMisreg", "uMisregLen", "uRim", "uAccent", "uAlpha", "uPx",
     "uNeck", "uFace", "uShL", "uShR", "uArmDirL", "uArmDirR",
     "uAxis", "uHipY", "uSitHip", "uKneeY", "uLegSplit", "uKneeLx", "uKneeRx", "uLegMinY", "uLegSpanX", "uRk", "uRig",
     "uArmLBox1", "uArmRBox1", "uArmBox2", "uArmBox3"
@@ -649,7 +693,7 @@ void main() {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(prog, "aPos"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const u = {}; UNIFORMS.forEach(k => u[k] = gl.getUniformLocation(prog, k));
-    return { glc, gl, u, textures: new WeakMap(), texKeys: new WeakMap() };
+    return { glc, gl, u, textures: new WeakMap(), texKeys: new WeakMap(), lastRigKey: "", lastTex: null };
   }
 
   let glState = null;
@@ -677,6 +721,35 @@ void main() {
     return tex;
   }
 
+  /* ---------- Pre-baked zero-blur glow sprites (replaces expensive CPU shadowBlur) ---------- */
+  const _glowSprites = new Map();
+  function getGlowSprite(rgb) {
+    let sp = _glowSprites.get(rgb);
+    if (sp) return sp;
+    if (typeof document === "undefined") return null;
+    const c = document.createElement("canvas");
+    c.width = c.height = 64;
+    const g = c.getContext && c.getContext("2d");
+    if (!g) return null;
+    const rg = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    rg.addColorStop(0, `rgba(${rgb},0.85)`);
+    rg.addColorStop(0.45, `rgba(${rgb},0.35)`);
+    rg.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = rg;
+    g.fillRect(0, 0, 64, 64);
+    _glowSprites.set(rgb, c);
+    return c;
+  }
+  function drawGlowHalo(ctx, x, y, r, rgb, alpha) {
+    if (alpha <= 0.01 || r <= 0.5) return;
+    const sp = getGlowSprite(rgb);
+    if (!sp) return;
+    const prev = ctx.globalAlpha;
+    ctx.globalAlpha = prev * alpha;
+    ctx.drawImage(sp, x - r, y - r, r * 2, r * 2);
+    ctx.globalAlpha = prev;
+  }
+
   /* ---------- Interactive 2D Studio Props & Micro-Scenes ---------- */
   function drawOrigamiCrane(ctx, x, y, sc, t, phase, th, alpha) {
     if (alpha <= 0.03) return;
@@ -686,8 +759,7 @@ void main() {
     ctx.rotate(-0.18 + Math.sin(t * 1.4 + phase) * 0.12);
     ctx.scale(sc, sc);
     ctx.globalAlpha = alpha;
-    ctx.shadowColor = `rgba(${th.glow},0.65)`;
-    ctx.shadowBlur = 9 * sc;
+    drawGlowHalo(ctx, 1, -2, 22, th.glow, 0.52);
     ctx.fillStyle = th.craneB;
     ctx.beginPath(); ctx.moveTo(-2, -1); ctx.lineTo(-14, -12 + flap * 0.7); ctx.lineTo(5, -2); ctx.closePath(); ctx.fill();
     ctx.fillStyle = th.craneA;
@@ -706,7 +778,7 @@ void main() {
     ctx.rotate(-0.22 + Math.sin(t * 1.3 + phase) * 0.14);
     ctx.scale(sc, sc);
     ctx.globalAlpha = alpha;
-    ctx.shadowColor = `rgba(${th.glow},0.35)`; ctx.shadowBlur = 5 * sc;
+    drawGlowHalo(ctx, 0, 0, 17, th.glow, 0.30);
     ctx.fillStyle = th.paper;
     ctx.strokeStyle = th.paperEdge; ctx.lineWidth = 0.85;
     ctx.beginPath();
@@ -728,7 +800,7 @@ void main() {
     ctx.rotate(-0.08 + Math.sin(t * 1.3) * 0.05);
     ctx.scale(sc, sc);
     ctx.globalAlpha = alpha;
-    ctx.shadowColor = `rgba(${th.gold},0.45)`; ctx.shadowBlur = 8 * sc;
+    drawGlowHalo(ctx, 0, 1, 24, th.gold, 0.38);
     // Saucer
     ctx.fillStyle = th.cupBody; ctx.strokeStyle = th.cupRim; ctx.lineWidth = 1.1;
     ctx.beginPath(); ctx.ellipse(0, 8, 15, 4.2, 0, 0, TAU); ctx.fill(); ctx.stroke();
@@ -744,7 +816,6 @@ void main() {
     ctx.beginPath(); ctx.ellipse(0, -5, 10, 3.0, 0, 0, TAU); ctx.fill();
     ctx.strokeStyle = th.cupRim; ctx.stroke();
     // Rising delicate steam wisps
-    ctx.shadowBlur = 0;
     for (let i = 0; i < 3; i++) {
       const p = ((t * 0.65 + i * 0.33) % 1);
       const sx = (i - 1) * 4.5 + Math.sin(t * 3.0 + i * 2.1) * 2.4;
@@ -766,7 +837,7 @@ void main() {
     ctx.rotate(-0.14 + Math.sin(t * 1.1) * 0.05);
     ctx.scale(sc, sc);
     ctx.globalAlpha = alpha;
-    ctx.shadowColor = `rgba(${th.glow},0.55)`; ctx.shadowBlur = 10 * sc;
+    drawGlowHalo(ctx, 0, 1, 29, th.glow, 0.44);
     // Open leather cover
     ctx.fillStyle = th.bookCover; ctx.strokeStyle = th.cupRim; ctx.lineWidth = 1.0;
     ctx.beginPath();
@@ -1286,8 +1357,8 @@ void main() {
       }
       ctx.closePath();
 
-      ctx.shadowColor = `rgba(${th.glow},0.78)`;
-      ctx.shadowBlur = 14 * s.dpr * coreEnv;
+      // Soft concentric translucent glow layers behind the orb (zero CPU shadowBlur!)
+      drawGlowHalo(ctx, coreX, coreY, baseR * 1.95, th.glow, 0.42 * coreEnv);
       const og = ctx.createRadialGradient(coreX - baseR * 0.34, coreY - baseR * 0.36, baseR * 0.08, coreX, coreY, baseR * 1.48);
       og.addColorStop(0.0, pal.orbStops[0]);
       og.addColorStop(0.32, pal.orbStops[1]);
@@ -1296,7 +1367,6 @@ void main() {
       ctx.fillStyle = og;
       ctx.fill();
 
-      ctx.shadowBlur = 0;
       ctx.strokeStyle = `rgba(${th.glow},${0.88 * coreEnv})`;
       ctx.lineWidth = Math.max(1.0, 1.35 * s.dpr);
       ctx.stroke();
@@ -1465,7 +1535,7 @@ void main() {
       }
     }
 
-    // 3. Expressive eyebrow accents
+    // 3. Expressive eyebrow accents + calm-face living micro-life
     if (expr === "curious" || expr === "smug" || expr === "alert" || expr === "pout" || expr === "shy" || expr === "focused") {
       ctx.strokeStyle = "#221832"; ctx.lineWidth = 1.35 * K; ctx.lineCap = "round";
       ctx.beginPath();
@@ -1483,6 +1553,18 @@ void main() {
         }
       }
       ctx.stroke();
+    } else if (expr === "calm" && Math.abs(s.microBrow || 0) > 0.04) {
+      const mLift = clamp(s.microBrow || 0, -0.5, 1.0) * -1.4 * K;
+      ctx.save();
+      ctx.globalAlpha *= clamp(0.18 + Math.abs(s.microBrow) * 0.34, 0, 0.52);
+      ctx.strokeStyle = "#221832"; ctx.lineWidth = 1.05 * K; ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(F.browL[0] - 5.0 * K, F.browL[1] + mLift * 0.6);
+      ctx.quadraticCurveTo(F.browL[0], F.browL[1] + mLift - 0.7 * K, F.browL[0] + 5.0 * K, F.browL[1] + mLift * 0.4);
+      ctx.moveTo(F.browR[0] - 5.0 * K, F.browR[1] + mLift * 0.4);
+      ctx.quadraticCurveTo(F.browR[0], F.browR[1] + mLift - 0.7 * K, F.browR[0] + 5.0 * K, F.browR[1] + mLift * 0.6);
+      ctx.stroke();
+      ctx.restore();
     }
 
     // 4. Viseme & vowel-shaped lip-sync mouth + nuanced closed expressions
@@ -1544,6 +1626,25 @@ void main() {
         ctx.moveTo(mx - 4.8 * K, my - 0.7 * K); ctx.quadraticCurveTo(mx, my + 2.3 * K, mx + 4.8 * K, my - 0.7 * K);
       }
       ctx.stroke();
+    } else if (expr === "calm" && s.sleepy !== true) {
+      // Barely-there living calm micro-expression driven softly by valence & boredom
+      const val = s.valence != null ? clamp(s.valence, 0, 1) : 0.55;
+      const bor = clamp(s.boredom || 0, 0, 1);
+      const smile = (val - 0.48) * 1.9 - bor * 0.9; // faint warm serene smile vs neutral thoughtful curve
+      if (Math.abs(smile) > 0.14) {
+        const curveA = clamp(Math.abs(smile) * 0.52, 0, 0.56);
+        ctx.save();
+        ctx.globalAlpha *= curveA;
+        ctx.fillStyle = skin;
+        ctx.beginPath(); ctx.ellipse(mx, my, 5.2 * K, 2.0 * K, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = "#22162e"; ctx.lineWidth = 1.05 * K; ctx.lineCap = "round";
+        ctx.beginPath();
+        const bendY = smile * 1.5 * K;
+        ctx.moveTo(mx - 3.6 * K, my - bendY * 0.25);
+        ctx.quadraticCurveTo(mx, my + bendY, mx + 3.6 * K, my - bendY * 0.25);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
 
     // 5. Crisp temple emote pops (starbursts, water drops, tiny hearts)
@@ -1571,12 +1672,13 @@ void main() {
       theme: "plum", outfit: "nocturne", mode: "rest", energy: 0, lookX: 0, lookY: 0, blink: 0, mouthOpen: 0, vowelWide: 0,
       expr: "calm", blush: 0, emotePop: 0, prop: "", propAlpha: 0, craneSwoop: 0,
       head: 0, headTurn: 0, headNod: 0, breath: 0, shrug: 0, breeze: 0,
+      pelvisX: 0, ribTilt: 0, shoulderRoll: 0, torsoTwist: 0, microBrow: 0, valence: 0.55, boredom: 0,
       hair: 0, mane: 0, coatSway: 0,
       armL: 0, armR: 0, longL: 1, longR: 1,
       sit: 0, bend: 0, kickL: 0, kickR: 0, walkL: 0, walkR: 0, kneeL: 0, kneeR: 0,
       bob: 0, sx: 1, sy: 1, tilt: 0,
       smear: [0, 0], echo: [0, 0], glitch: 0, glitchSeed: 1, split: 0, collapse: 0, dissolve: 0,
-      sparkle: 1.0, grade: 0.72, boil: 0.42, misreg: [2.0, 1.0], alpha: 1.0, dpr: 2, bands: [],
+      sparkle: 1.0, grade: 0.72, boil: 0.22, misreg: null, alpha: 1.0, dpr: 2, bands: [],
       mood: "calm", viseme: null, sleepy: false,
       ferroWarp: 0, warpDir: -1, warpPhase: "idle", warpSeed: 1
     }, state || {});
@@ -1667,40 +1769,48 @@ void main() {
       const gw = Math.max(64, Math.ceil(drawW)), gh = Math.max(64, Math.ceil(drawH));
       if (glc.width !== gw || glc.height !== gh) { glc.width = gw; glc.height = gh; }
       gl.viewport(0, 0, gw, gh);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.uniform1i(u.uTex, 0);
-      gl.uniform2f(u.uSize, rig.width, rig.height);
-      gl.uniform1f(u.uPad, rig.pad);
-      gl.uniform2f(u.uView, viewW, viewH);
+      if (glState.lastTex !== tex) {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.uniform1i(u.uTex, 0);
+        glState.lastTex = tex;
+      }
 
-      gl.uniform2fv(u.uNeck, rig.neck);
-      gl.uniform2fv(u.uFace, rig.face);
-      gl.uniform2fv(u.uShL, rig.shL);
-      gl.uniform2fv(u.uShR, rig.shR);
-      gl.uniform2fv(u.uArmDirL, rig.armDirL);
-      gl.uniform2fv(u.uArmDirR, rig.armDirR);
-      gl.uniform1f(u.uAxis, rig.axis);
-      gl.uniform1f(u.uHipY, rig.hipY);
-      gl.uniform1f(u.uSitHip, rig.sitHip);
-      gl.uniform1f(u.uKneeY, rig.kneeY);
-      gl.uniform1f(u.uLegSplit, rig.legSplitX);
-      gl.uniform1f(u.uKneeLx, rig.kneeLx);
-      gl.uniform1f(u.uKneeRx, rig.kneeRx);
-      gl.uniform1f(u.uLegMinY, rig.legMinY);
-      gl.uniform1f(u.uLegSpanX, rig.legSpanX || 100);
-      gl.uniform1f(u.uRk, rig.rk || 1.0);
-      const rf = rig.rigFlags || [rig.armEnable, 1, 1];
-      gl.uniform3f(u.uRig, rf[0], rf[1], rf[2]);
-      gl.uniform4f(u.uArmLBox1, rig.armLRect[0], rig.armLRect[1], rig.armLRect[2], rig.armLRect[3]);
-      gl.uniform4f(u.uArmRBox1, rig.armRRect[0], rig.armRRect[1], rig.armRRect[2], rig.armRRect[3]);
-      gl.uniform2f(u.uArmBox2, rig.armLRect[4], rig.armLRect[5]);
-      gl.uniform2f(u.uArmBox3, rig.armRRect[4], rig.armRRect[5]);
-      gl.uniform1f(u.uArmEnable, rig.armEnable);
+      // Cache static rig geometry uniforms per outfit / sprite version
+      const rigKey = (rig.label || "") + "|" + SPRITE.version + "|" + rig.width + "x" + rig.height + "|" + rig.pad + "|" + rig.axis + "|" + rig.armEnable;
+      if (glState.lastRigKey !== rigKey) {
+        gl.uniform2f(u.uSize, rig.width, rig.height);
+        gl.uniform1f(u.uPad, rig.pad);
+        gl.uniform2f(u.uView, viewW, viewH);
+        gl.uniform2fv(u.uNeck, rig.neck);
+        gl.uniform2fv(u.uFace, rig.face);
+        gl.uniform2fv(u.uShL, rig.shL);
+        gl.uniform2fv(u.uShR, rig.shR);
+        gl.uniform2fv(u.uArmDirL, rig.armDirL);
+        gl.uniform2fv(u.uArmDirR, rig.armDirR);
+        gl.uniform1f(u.uAxis, rig.axis);
+        gl.uniform1f(u.uHipY, rig.hipY);
+        gl.uniform1f(u.uSitHip, rig.sitHip);
+        gl.uniform1f(u.uKneeY, rig.kneeY);
+        gl.uniform1f(u.uLegSplit, rig.legSplitX);
+        gl.uniform1f(u.uKneeLx, rig.kneeLx);
+        gl.uniform1f(u.uKneeRx, rig.kneeRx);
+        gl.uniform1f(u.uLegMinY, rig.legMinY);
+        gl.uniform1f(u.uLegSpanX, rig.legSpanX || 100);
+        gl.uniform1f(u.uRk, rig.rk || 1.0);
+        const rf = rig.rigFlags || [rig.armEnable, 1, 1];
+        gl.uniform3f(u.uRig, rf[0], rf[1], rf[2]);
+        gl.uniform4f(u.uArmLBox1, rig.armLRect[0], rig.armLRect[1], rig.armLRect[2], rig.armLRect[3]);
+        gl.uniform4f(u.uArmRBox1, rig.armRRect[0], rig.armRRect[1], rig.armRRect[2], rig.armRRect[3]);
+        gl.uniform2f(u.uArmBox2, rig.armLRect[4], rig.armLRect[5]);
+        gl.uniform2f(u.uArmBox3, rig.armRRect[4], rig.armRRect[5]);
+        gl.uniform1f(u.uArmEnable, rig.armEnable);
+        glState.lastRigKey = rigKey;
+      }
 
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform1f(u.uPx, 1 / fitScale);
-      gl.uniform1f(u.uSeed, Math.floor(t * 12) % 100);
+      gl.uniform1f(u.uSeed, Math.floor(t * 4) % 100);
       gl.uniform1f(u.uTime, t);
       gl.uniform1f(u.uBoil, s.boil);
       gl.uniform1f(u.uHair, s.hair);
@@ -1710,6 +1820,10 @@ void main() {
       gl.uniform1f(u.uBreath, s.breath);
       gl.uniform1f(u.uShrug, s.shrug);
       gl.uniform1f(u.uBreeze, s.breeze);
+      gl.uniform1f(u.uPelvisX, s.pelvisX);
+      gl.uniform1f(u.uRibTilt, s.ribTilt);
+      gl.uniform1f(u.uShoulderRoll, s.shoulderRoll);
+      gl.uniform1f(u.uTorsoTwist, s.torsoTwist);
       gl.uniform1f(u.uMane, s.mane);
       gl.uniform1f(u.uCoatSway, s.coatSway);
       gl.uniform1f(u.uArmL, s.armL);
@@ -1736,7 +1850,21 @@ void main() {
       gl.uniform1f(u.uSparkle, s.sparkle);
       gl.uniform1f(u.uGrade, s.grade);
       gl.uniform4f(u.uSil, 0, 0, 0, 0);
-      gl.uniform2f(u.uMisreg, s.misreg[0], s.misreg[1]);
+      // Gate misregistration rim pass: zero at rest (~50% shader cost saved!), active on speaking/emote/glitch/warp
+      let mrx = 0, mry = 0;
+      if (Array.isArray(s.misreg)) {
+        mrx = s.misreg[0]; mry = s.misreg[1];
+      } else if (s.glitch > 0.01) {
+        const k = Math.min(1, s.glitch * 2); mrx = 2.2 * k; mry = 1.0 * k;
+      } else if (fw > 0.01) {
+        const k = Math.sin(fw * Math.PI); mrx = 1.8 * k; mry = 0.8 * k;
+      } else if (s.emotePop > 0.05) {
+        mrx = 1.5 * s.emotePop; mry = 0.7 * s.emotePop;
+      } else if (s.mode === "speaking") {
+        const k = Math.min(1, s.energy + 0.3); mrx = 1.0 * k; mry = 0.45 * k;
+      }
+      gl.uniform2f(u.uMisreg, mrx, mry);
+      gl.uniform1f(u.uMisregLen, Math.hypot(mrx, mry));
       gl.uniform3fv(u.uRim, th.rim);
       gl.uniform3fv(u.uAccent, th.accent);
       gl.uniform1f(u.uAlpha, s.alpha);
@@ -1805,8 +1933,13 @@ void main() {
      LIVE2D-CLASS ACTING, SPRING PHYSICS, 16 IDLE LIFE CYCLES & ROAM DIRECTOR
      ============================================================================ */
   function createActor() {
-    let blinkTimer = 2.0, blinkDur = 0, blinkQueued = false, winkTimer = 8.5, glitchPulse = 0;
+    let blinkTimer = 2.0, blinkDur = 0, blinkMax = 0.155, blinkPeak = 1.0, blinkQueued = false, winkTimer = 8.5, glitchPulse = 0;
     let sacTimer = 1.6, sacX = 0, sacY = 0; // natural eye micro-saccades!
+    let eyeLookX = 0, eyeLookY = 0, headLookX = 0, headLookY = 0, shLookX = 0, shLookY = 0; // layered gaze lag
+    let hoverHold = 0; // hysteresis so brief fly-bys (< 0.45s) don't abort active idle acts
+    let sighTimer = 35 + Math.random() * 25, sighT = -1; // occasional subtle deep sigh every 35-60s
+    const companion = { tier: "quiet_company", boredom: 0, valence: 0.55, energy: 0.5, peerLookX: 0, peerLookY: 0 };
+    let prevPelvisX = 0;
     let roamTimer = 3.2;
     let moveKind = "idle"; // "idle" | "walk" | "hop" | "prowl"
     let movePhase = 0, moveDur = 0, moveFrom = null, moveTo = null;
@@ -1819,23 +1952,49 @@ void main() {
     // Spring-damped secondary physics state (hair & coat inertia!)
     let hairPos = 0, hairVel = 0, coatPos = 0, coatVel = 0, prevHead = 0;
 
-    // 16 distinct idle life cycles!
+    // 20+ distinct organic idle life cycles!
     let idleAct = "breathe";
     let idleActTimer = 3.2, idleActDur = 0, idlePoolIdx = 0;
     let quietTime = 0;
     const IDLE_ACTS = [
       "tea_sip", "origami_play", "stretch", "reading", "sway_hum", "perch",
       "stargaze", "breeze_flutter", "peek_l", "curtsy", "smug_glance",
-      "weight_shift", "peek_r", "drowsy_yawn", "pout_wait"
+      "weight_shift", "peek_r", "drowsy_yawn", "pout_wait",
+      "soft_sigh", "daydream_chin", "clock_glance", "hair_tuck_sway", "stretch_gentle"
     ];
+    const BORED_ACTS = ["pout_wait", "peek_l", "peek_r", "origami_play", "clock_glance", "daydream_chin", "soft_sigh"];
 
     // Event-triggered emotes ("care", "happy", "twirl", "alert", "wave", "giggle", "pet", "startle")
     let emoteName = "", emoteTimer = 0, emoteDur = 0;
     let speakBeat = "open", speakBeatTimer = 0, twirlAngle = 0;
     let propName = "", propAlpha = 0, craneSwoop = 0;
 
+    // Asymmetric organic breath curve: 38% inhale, 10% crest hold, 44% relaxed slow exhale, 8% rest
+    function organicBreath(ph) {
+      const p = ((ph % 1) + 1) % 1;
+      if (p < 0.38) return Math.sin((p / 0.38) * Math.PI * 0.5);
+      if (p < 0.48) return 1.0 - 0.04 * ((p - 0.38) / 0.10);
+      if (p < 0.92) {
+        const u = (p - 0.48) / 0.44;
+        return 0.96 * (0.5 + 0.5 * Math.cos(u * Math.PI));
+      }
+      return 0.0;
+    }
+
+    function setCompanionState(st) {
+      if (!st || typeof st !== "object") return companion;
+      if (typeof st.tier === "string") companion.tier = st.tier;
+      if (typeof st.boredom === "number" && isFinite(st.boredom)) companion.boredom = clamp(st.boredom, 0, 1);
+      if (typeof st.valence === "number" && isFinite(st.valence)) companion.valence = clamp(st.valence, 0, 1);
+      if (typeof st.energy === "number" && isFinite(st.energy)) companion.energy = clamp(st.energy, 0, 1);
+      if (typeof st.peerLookX === "number" && isFinite(st.peerLookX)) companion.peerLookX = clamp(st.peerLookX, -1, 1);
+      if (typeof st.peerLookY === "number" && isFinite(st.peerLookY)) companion.peerLookY = clamp(st.peerLookY, -1, 1);
+      return companion;
+    }
+
     const pose = {
       head: 0, headTurn: 0, headNod: 0, breath: 0, shrug: 0, breeze: 0,
+      pelvisX: 0, ribTilt: 0, shoulderRoll: 0, torsoTwist: 0, microBrow: 0,
       hair: 0, mane: 0, coatSway: 0,
       armL: 0, armR: 0, sit: 0, bend: 0,
       kickL: 0, kickR: 0, walkL: 0, walkR: 0, kneeL: 0, kneeR: 0,
@@ -1892,20 +2051,54 @@ void main() {
       }, opts || {});
       const wdt = (typeof dt === "number" && isFinite(dt) && dt > 0) ? Math.min(dt, 0.1) : 0;
       let rWalking = 0;
+      if (o.companionState) setCompanionState(o.companionState);
+      const effPeerX = typeof o.peerLookX === "number" && isFinite(o.peerLookX) ? clamp(o.peerLookX, -1, 1) : companion.peerLookX;
+      const effPeerY = typeof o.peerLookY === "number" && isFinite(o.peerLookY) ? clamp(o.peerLookY, -1, 1) : companion.peerLookY;
+      const tier = companion.tier || "quiet_company";
+      const boredom = companion.boredom || 0;
+      const valence = companion.valence != null ? companion.valence : 0.55;
 
-      // Natural blinking with occasional realistic double-blinks!
+      // Hover hysteresis: brief fly-bys (< 0.45s) shouldn't interrupt active idle life cycles
+      if (o.hovered) hoverHold += wdt;
+      else hoverHold = Math.max(0, hoverHold - wdt * 2.5);
+      const hoverSustained = o.hovered && hoverHold >= 0.45;
+
+      // Natural blinking with occasional double-blinks & slow relaxed half-blinks!
       blinkTimer -= dt;
       if (blinkTimer <= 0) {
-        blinkDur = 0.155;
-        if (!blinkQueued && Math.random() < 0.22) {
+        const relaxedHalf = o.mode === "rest" && !o.hovered && Math.random() < 0.24;
+        blinkMax = relaxedHalf ? 0.34 : 0.155;
+        blinkPeak = relaxedHalf ? 0.72 : 1.0;
+        blinkDur = blinkMax;
+        if (!relaxedHalf && !blinkQueued && Math.random() < 0.20) {
           blinkQueued = true;
           blinkTimer = 0.26;
         } else {
           blinkQueued = false;
-          blinkTimer = 2.1 + Math.random() * 3.8;
+          blinkTimer = 2.2 + Math.random() * 4.2;
         }
       }
       if (blinkDur > 0) blinkDur = Math.max(0, blinkDur - dt);
+      const blinkWave = blinkDur > 0 ? Math.sin((blinkDur / Math.max(0.05, blinkMax)) * Math.PI) * blinkPeak : 0;
+
+      // Occasional subtle deep sigh every 35–60s when calm/drifting/mildly bored
+      let sighLift = 0, sighDrop = 0, sighBlink = 0;
+      if (o.mode === "rest" && !o.hovered && !emoteName) {
+        if (sighT >= 0) {
+          sighT += wdt;
+          if (sighT < 1.1) { sighLift = Math.sin((sighT / 1.1) * Math.PI * 0.5); }
+          else if (sighT < 1.4) { sighLift = 1.0; }
+          else if (sighT < 3.2) {
+            const u = (sighT - 1.4) / 1.8;
+            sighLift = 1.0 - u * 1.15;
+            sighDrop = Math.sin(u * Math.PI);
+            sighBlink = Math.sin(u * Math.PI) * 0.78;
+          } else { sighT = -1; sighTimer = 35 + Math.random() * 25; }
+        } else {
+          sighTimer -= wdt;
+          if (sighTimer <= 0) sighT = 0;
+        }
+      } else { sighT = -1; }
 
       // Realistic eye micro-saccades when not locked onto pointer
       sacTimer -= dt;
@@ -1939,31 +2132,37 @@ void main() {
         else quietTime = 0;
       }
 
-      // Idle life director (16 distinct organic behaviors, paused while warping!)
-      if (moveKind === "idle" && !isWarping() && o.mode === "rest" && !o.hovered && !o.dragging && !o.typing && !emoteName) {
+      // Idle life director (20 distinct organic behaviors, paused while warping; respects hover hysteresis!)
+      if (moveKind === "idle" && !isWarping() && o.mode === "rest" && !hoverSustained && !o.dragging && !o.typing && !emoteName) {
         idleActTimer -= dt;
         if (idleActTimer <= 0) {
           if (idleAct !== "breathe") {
             idleAct = "breathe";
             sitGoal = 0;
-            idleActTimer = 2.4 + Math.random() * 3.4;
+            idleActTimer = 2.6 + Math.random() * 3.6;
           } else {
-            // Cycle smoothly with light shuffle so she feels varied and never repetitive
-            const stepBy = 1 + Math.floor(Math.random() * 3);
-            idlePoolIdx = (idlePoolIdx + stepBy) % IDLE_ACTS.length;
-            let pick = IDLE_ACTS[idlePoolIdx];
-            if (pick === "pout_wait" && quietTime < 40) pick = "tea_sip";
+            let pick;
+            if (tier === "mild_bored" && Math.random() < 0.72) {
+              pick = BORED_ACTS[Math.floor(Math.random() * BORED_ACTS.length)];
+            } else {
+              const stepBy = 1 + Math.floor(Math.random() * 3);
+              idlePoolIdx = (idlePoolIdx + stepBy) % IDLE_ACTS.length;
+              pick = IDLE_ACTS[idlePoolIdx];
+              if (pick === "pout_wait" && quietTime < 40 && boredom < 0.25) pick = "tea_sip";
+            }
             idleAct = pick;
+            if (pick === "soft_sigh" && sighT < 0) sighT = 0;
             idleActDur =
               pick === "perch" ? 5.6 + Math.random() * 3.2 :
-              pick === "tea_sip" || pick === "reading" || pick === "stargaze" ? 4.8 + Math.random() * 2.6 :
-              pick === "sway_hum" || pick === "origami_play" ? 4.0 + Math.random() * 2.2 :
-              2.2 + Math.random() * 1.5;
+              pick === "tea_sip" || pick === "reading" || pick === "stargaze" || pick === "daydream_chin" ? 4.8 + Math.random() * 2.6 :
+              pick === "sway_hum" || pick === "origami_play" || pick === "stretch_gentle" ? 4.0 + Math.random() * 2.2 :
+              pick === "soft_sigh" ? 3.2 :
+              2.4 + Math.random() * 1.6;
             idleActTimer = idleActDur;
             sitGoal = pick === "perch" ? 1 : 0;
           }
         }
-      } else if (o.mode !== "rest" || o.hovered || o.typing || isWarping()) {
+      } else if (o.mode !== "rest" || hoverSustained || o.typing || isWarping()) {
         idleAct = "breathe";
         if (o.mode !== "rest") sitGoal = 0;
       }
@@ -1991,30 +2190,42 @@ void main() {
         else if (speakBeat === "warm") { expr = "care"; tBlush = 0.55; }
         else if (speakBeat === "tease") { expr = "tease"; tBlush = 0.36; }
         else if (speakBeat === "curious") { expr = "curious"; }
-        pose.blink = lerp(pose.blink, blinkDur > 0 ? Math.sin((blinkDur / 0.155) * Math.PI) : 0, Math.min(1, dt * 22));
+        pose.blink = lerp(pose.blink, blinkWave, Math.min(1, dt * 22));
       } else if (o.mode === "thinking") {
         expr = "focused";
-        pose.blink = lerp(pose.blink, blinkDur > 0 ? Math.sin((blinkDur / 0.155) * Math.PI) : 0, Math.min(1, dt * 22));
+        pose.blink = lerp(pose.blink, blinkWave, Math.min(1, dt * 22));
       } else if (o.typing) {
         expr = "curious";
-        pose.blink = lerp(pose.blink, blinkDur > 0 ? Math.sin((blinkDur / 0.155) * Math.PI) : 0, Math.min(1, dt * 22));
+        pose.blink = lerp(pose.blink, blinkWave, Math.min(1, dt * 22));
       } else if (moveKind === "prowl") {
         expr = "curious";
-        pose.blink = lerp(pose.blink, blinkDur > 0 ? Math.sin((blinkDur / 0.155) * Math.PI) : 0, Math.min(1, dt * 22));
-      } else if (idleAct === "stretch" || idleAct === "tea_sip") {
+        pose.blink = lerp(pose.blink, blinkWave, Math.min(1, dt * 22));
+      } else if (idleAct === "stretch" || idleAct === "tea_sip" || idleAct === "stretch_gentle") {
         expr = idleAct === "tea_sip" ? "care" : "happy"; tBlush = 0.42; pose.blink = 0;
       } else if (idleAct === "sway_hum") {
         expr = "happy"; tBlush = 0.35; pose.blink = 0;
       } else if (idleAct === "origami_play" || idleAct === "stargaze") {
         expr = "delighted"; tBlush = 0.36;
-        pose.blink = lerp(pose.blink, blinkDur > 0 ? Math.sin((blinkDur / 0.155) * Math.PI) : 0, Math.min(1, dt * 22));
+        pose.blink = lerp(pose.blink, blinkWave, Math.min(1, dt * 22));
       } else if (idleAct === "reading") {
         expr = "focused";
-        pose.blink = lerp(pose.blink, blinkDur > 0 ? Math.sin((blinkDur / 0.155) * Math.PI) : 0, Math.min(1, dt * 22));
+        pose.blink = lerp(pose.blink, blinkWave, Math.min(1, dt * 22));
       } else if (idleAct === "smug_glance") {
         expr = "smug"; tBlush = 0.28; pose.blink = 0;
       } else if (idleAct === "pout_wait") {
         expr = "pout"; tBlush = 0.58; pose.blink = 0;
+      } else if (idleAct === "soft_sigh") {
+        expr = "calm";
+        pose.blink = lerp(pose.blink, Math.max(blinkWave, sighBlink), Math.min(1, dt * 10));
+      } else if (idleAct === "daydream_chin") {
+        expr = "calm"; tBlush = 0.16;
+        pose.blink = lerp(pose.blink, blinkWave, Math.min(1, dt * 18));
+      } else if (idleAct === "clock_glance") {
+        expr = "curious";
+        pose.blink = lerp(pose.blink, blinkWave, Math.min(1, dt * 22));
+      } else if (idleAct === "hair_tuck_sway") {
+        expr = "calm"; tBlush = 0.26;
+        pose.blink = lerp(pose.blink, blinkWave, Math.min(1, dt * 18));
       } else if (idleAct === "drowsy_yawn") {
         expr = "sleepy";
         pose.blink = lerp(pose.blink, 0.82, Math.min(1, dt * 7));
@@ -2022,8 +2233,7 @@ void main() {
         if (winkTimer > -0.9) { expr = "tease"; pose.blink = 0; }
         else { winkTimer = 9 + Math.random() * 13; pose.blink = 0; }
       } else {
-        const bWave = blinkDur > 0 ? Math.sin((blinkDur / 0.155) * Math.PI) : 0;
-        pose.blink = lerp(pose.blink, bWave, Math.min(1, dt * 22));
+        pose.blink = lerp(pose.blink, Math.max(blinkWave, sighBlink), Math.min(1, dt * 22));
       }
 
       // Locomotion & Ferrofluid Desktop Teleportation (window-aware presence roamer takes precedence when attached)
@@ -2047,7 +2257,7 @@ void main() {
           if (r.glitch) glitchPulse = Math.max(glitchPulse, r.glitch);
           if (r.parked) sitGoal = 0.6;
           else if (r.sit) sitGoal = 1;
-          else if (o.roam) sitGoal = 0;
+          else if (o.roam && idleAct !== "perch") sitGoal = 0;
           if ((r.warp && r.warp > 0) || (r.warpPhase && r.warpPhase !== "idle")) {
             warpActive = true;
             warpVal = clamp(r.warp || 0, 0, 1);
@@ -2166,25 +2376,64 @@ void main() {
       else { propAlpha = lerp(propAlpha, 0, Math.min(1, dt * 6.0)); if (propAlpha < 0.02) propName = ""; }
       craneSwoop = lerp(craneSwoop, wantCrane, Math.min(1, dt * 4.0));
 
-      // Decoupled organic breathing cycle (smooth chest lift + subtle body scale)
-      const breathWave = Math.sin(t * 1.55) * (o.mode === "sleep" ? 0.65 : 1.0);
-      const effLookX = o.hovered ? o.lookX : (idleAct === "reading" || o.mode === "thinking") ? Math.sin(t * 2.6) * 0.72 : idleAct === "origami_play" ? -0.75 : idleAct === "tea_sip" ? 0.55 : sacX;
-      const effLookY = o.hovered ? o.lookY : idleAct === "stargaze" ? -0.8 : o.typing ? 0.45 : (idleAct === "reading" ? 0.5 : sacY);
+      // Asymmetric organic breathing cycle (38% inhale, 10% crest hold, 44% relaxed exhale, 8% rest) + subtle sigh
+      const breathPeriod = o.mode === "sleep" ? 5.4 : o.mode === "speaking" ? 3.4 : tier === "drifting" ? 4.8 : 4.2;
+      const breathRaw = organicBreath(t / breathPeriod); // 0..1
+      const breathWave = (breathRaw * 1.8 - 0.8) * (o.mode === "sleep" ? 0.68 : 1.0) + sighLift * 0.55;
 
-      let tHead = effLookX * 0.075 + Math.sin(t * 0.72) * 0.024;
-      let tHeadTurn = clamp(effLookX * 0.85, -1, 1);
-      let tHeadNod = clamp(effLookY * 0.75 + breathWave * 0.12, -1, 1);
+      // Dual-octave drifting organic sway noise (never locked single sine waves!)
+      const swayOctA = Math.sin(t * 0.53) + 0.5 * Math.sin(t * 1.19 + 1.3);
+      const swayOctB = Math.sin(t * 0.47 + 0.8) + 0.5 * Math.sin(t * 1.07 + 2.4);
+
+      // Layered Eye → Head → Shoulder gaze lag + peripheral global cursor tracking
+      const hasPeer = Math.abs(effPeerX) > 0.02 || Math.abs(effPeerY) > 0.02;
+      const rawLookX = o.hovered ? o.lookX
+        : (idleAct === "reading" || o.mode === "thinking") ? Math.sin(t * 2.6) * 0.72
+        : idleAct === "origami_play" ? -0.75
+        : idleAct === "tea_sip" ? 0.55
+        : idleAct === "clock_glance" ? 0.82
+        : idleAct === "daydream_chin" ? -0.45
+        : hasPeer ? effPeerX + sacX * 0.25
+        : sacX;
+      const rawLookY = o.hovered ? o.lookY
+        : idleAct === "stargaze" ? -0.8
+        : idleAct === "clock_glance" ? -0.58
+        : idleAct === "daydream_chin" ? -0.36
+        : o.typing ? 0.45
+        : idleAct === "reading" ? 0.5
+        : hasPeer ? effPeerY + sacY * 0.25
+        : sacY;
+      const gxT = clamp(rawLookX, -1, 1), gyT = clamp(rawLookY, -1, 1);
+      eyeLookX = lerp(eyeLookX, gxT, Math.min(1, wdt / 0.14));
+      eyeLookY = lerp(eyeLookY, gyT, Math.min(1, wdt / 0.14));
+      headLookX = lerp(headLookX, gxT, Math.min(1, wdt / 0.22));
+      headLookY = lerp(headLookY, gyT, Math.min(1, wdt / 0.22));
+      shLookX = lerp(shLookX, gxT, Math.min(1, wdt / 0.42));
+      shLookY = lerp(shLookY, gyT, Math.min(1, wdt / 0.42));
+      const effLookX = eyeLookX, effLookY = eyeLookY;
+
+      // Decoupled contrapposto base motion (continuous living weight shift even at quiet rest!)
+      let tPelvisX = swayOctB * 2.8 + shLookX * 2.2;
+      let tRibTilt = -swayOctB * 0.018 + shLookX * 0.022;
+      let tShoulderRoll = swayOctB * 0.18 + breathRaw * 0.08 + shLookX * 0.16;
+      let tTorsoTwist = shLookX * 0.42 + swayOctA * 0.14;
+      let tMicroBrow = breathRaw * 0.32 + (hasPeer ? 0.18 : 0) + (valence - 0.5) * 0.35 - boredom * 0.28;
+
+      let tHead = headLookX * 0.068 + swayOctB * 0.018;
+      let tHeadTurn = clamp(headLookX * 0.85, -1, 1);
+      let tHeadNod = clamp(headLookY * 0.72 + breathWave * 0.11 + sighDrop * 0.26, -1, 1);
       let tBreath = breathWave;
-      let tShrug = 0, tBreeze = 0.08 + Math.max(0, Math.sin(t * 0.42)) * 0.18;
-      let tHair = Math.sin(t * 1.35) * 3.4 + Math.cos(t * 0.65) * 1.2;
-      let tMane = Math.max(0, Math.sin(t * 0.55) * 0.18);
-      let tCoat = Math.sin(t * 1.05) * 2.5;
-      let tArmL = Math.sin(t * 1.1) * 0.045;
-      let tArmR = Math.cos(t * 0.9) * 0.035;
-      let tBend = Math.sin(t * 0.8) * 0.024;
-      let tBob = Math.sin(t * 1.55) * 2.0;
+      let tShrug = sighLift * 0.42 - sighDrop * 0.28;
+      let tBreeze = 0.08 + Math.max(0, swayOctA * 0.14);
+      let tHair = swayOctA * 2.8 + Math.sin(t * 1.41 + 0.4) * 1.1;
+      let tMane = Math.max(0, swayOctB * 0.12);
+      let tCoat = swayOctB * 2.2 + Math.sin(t * 0.91 + 1.1) * 0.9;
+      let tArmL = swayOctA * 0.048 + breathRaw * 0.022;
+      let tArmR = swayOctB * 0.042 + breathRaw * 0.022;
+      let tBend = swayOctB * 0.020;
+      let tBob = breathRaw * -1.8 + sighDrop * 2.2;
       let tWalkL = 0, tWalkR = 0, tKneeL = 0, tKneeR = 0;
-      let tScaleY = 1.0 + breathWave * 0.005, tScaleX = 1.0, tTilt = 0;
+      let tScaleY = 1.0 + breathWave * 0.0045, tScaleX = 1.0, tTilt = 0;
       let tSmearX = 0, tSmearY = 0;
       let tEcho = 0, tMouth = 0, tVowel = 0;
 
@@ -2253,7 +2502,29 @@ void main() {
           tHead = 0.07 * yp; tHeadNod = -0.35 * yp; tScaleY = 1.0 + yp * 0.024;
           tBob = -yp * 2.6; tMouth = yp * 0.38; tVowel = -0.75; tShrug = yp * 0.5;
         } else if (idleAct === "weight_shift") {
-          tTilt = 2.4; tBend = -0.042; tHead = 0.05; tHeadTurn = -0.32; tCoat = 4.5; tHair = 3.8;
+          tPelvisX = 6.2; tRibTilt = -0.045; tShoulderRoll = 0.48; tTorsoTwist = -0.32;
+          tTilt = 2.0; tBend = -0.038; tHead = 0.05; tHeadTurn = -0.32; tCoat = 4.5; tHair = 3.8;
+        } else if (idleAct === "soft_sigh") {
+          tHead = 0.04; tHeadNod = 0.16 + sighDrop * 0.25; tShoulderRoll = sighLift * 0.18 - sighDrop * 0.22;
+          tRibTilt = sighDrop * 0.018; tBob += sighDrop * 2.8;
+        } else if (idleAct === "daydream_chin") {
+          tHead = -0.07 + Math.sin(t * 0.7) * 0.02; tHeadTurn = -0.45; tHeadNod = -0.32;
+          tPelvisX = -4.2; tRibTilt = 0.032; tShoulderRoll = -0.28; tArmL = 0.18;
+          tTilt = -1.6; tBreeze = 0.24;
+        } else if (idleAct === "clock_glance") {
+          tHead = -0.06; tHeadTurn = 0.78; tHeadNod = -0.46; tTorsoTwist = 0.55;
+          tShoulderRoll = 0.22; tTilt = 1.4;
+        } else if (idleAct === "hair_tuck_sway") {
+          const sw = Math.sin(t * 1.6);
+          tHead = 0.07 + sw * 0.03; tHeadTurn = 0.36; tHeadNod = 0.14;
+          tShoulderRoll = -0.38; tRibTilt = 0.026; tHair = 7.4 + sw * 2.8; tBreeze = 0.62;
+          tArmR = 0.18;
+        } else if (idleAct === "stretch_gentle") {
+          const sp = idleActDur > 0 ? Math.sin((idleActTimer / idleActDur) * Math.PI) : 0;
+          tScaleY = 1.0 + sp * 0.028; tScaleX = 1.0 - sp * 0.018; tBob = -sp * 4.2;
+          tHead = -0.05 * sp; tHeadNod = -0.42 * sp; tShrug = sp * 0.72;
+          tBreath = Math.max(tBreath, sp * 1.15); tArmL = sp * 0.20; tArmR = sp * 0.18;
+          tShoulderRoll = Math.sin(t * 1.9) * 0.28 * sp;
         }
       }
 
@@ -2376,14 +2647,19 @@ void main() {
         pose.kickR = lerp(pose.kickR, 0, Math.min(1, dt * 8));
       }
 
-      // Spring-damped secondary physics for hair & skirt/capelet follow-through!
+      // Keep flat-card ctx.rotate gentler (~45%) because decoupled shader contrapposto carries the life!
+      tTilt *= 0.45;
+
+      // Spring-damped secondary physics for hair & skirt/capelet follow-through (+ pelvis-shift impulse!)
       const headImpulse = (tHead - prevHead) * 165;
       prevHead = tHead;
-      const hairTarget = tHair - headImpulse - clamp(moveVx * 0.06, -8, 8);
+      const pelvisImpulse = (tPelvisX - prevPelvisX) * 4.5;
+      prevPelvisX = tPelvisX;
+      const hairTarget = tHair - headImpulse - pelvisImpulse * 0.5 - clamp(moveVx * 0.06, -8, 8);
       hairVel += ((hairTarget - hairPos) * 58 - hairVel * 8.5) * dt;
       hairPos += hairVel * dt;
 
-      const coatTarget = tCoat - clamp(moveVx * 0.09, -11, 11);
+      const coatTarget = tCoat - pelvisImpulse - clamp(moveVx * 0.09, -11, 11);
       coatVel += ((coatTarget - coatPos) * 44 - coatVel * 7.2) * dt;
       coatPos += coatVel * dt;
 
@@ -2394,6 +2670,11 @@ void main() {
       pose.breath = lerp(pose.breath, tBreath, Math.min(1, dt * 8));
       pose.shrug = lerp(pose.shrug, tShrug, Math.min(1, dt * 10));
       pose.breeze = lerp(pose.breeze, tBreeze, Math.min(1, dt * 5));
+      pose.pelvisX = lerp(pose.pelvisX, tPelvisX, Math.min(1, dt * 4.5));
+      pose.ribTilt = lerp(pose.ribTilt, tRibTilt, Math.min(1, dt * 5.2));
+      pose.shoulderRoll = lerp(pose.shoulderRoll, tShoulderRoll, Math.min(1, dt * 5.5));
+      pose.torsoTwist = lerp(pose.torsoTwist, tTorsoTwist, Math.min(1, dt * 4.2));
+      pose.microBrow = lerp(pose.microBrow, tMicroBrow, Math.min(1, dt * 3.8));
       pose.hair = clamp(hairPos, -18, 18);
       pose.mane = lerp(pose.mane, tMane, sm);
       pose.coatSway = clamp(coatPos, -20, 20);
@@ -2421,6 +2702,8 @@ void main() {
       return {
         head: pose.head, headTurn: pose.headTurn, headNod: pose.headNod,
         breath: pose.breath, shrug: pose.shrug, breeze: pose.breeze,
+        pelvisX: pose.pelvisX, ribTilt: pose.ribTilt, shoulderRoll: pose.shoulderRoll, torsoTwist: pose.torsoTwist,
+        microBrow: pose.microBrow, valence, boredom, engagementTier: tier,
         hair: pose.hair, mane: pose.mane, coatSway: pose.coatSway,
         armL: pose.armL, armR: pose.armR, longL: 1, longR: 1,
         sit: pose.sit, bend: pose.bend, kickL: pose.kickL, kickR: pose.kickR,
@@ -2437,7 +2720,7 @@ void main() {
       };
     }
 
-    return { step, triggerGlitch, triggerEmote, pet, isMoving, isWarping };
+    return { step, triggerGlitch, triggerEmote, pet, isMoving, isWarping, setCompanionState };
   }
 
   window.AtelierGirl = { render, createActor, SPRITE, OUTFITS, getOutfit, normOutfit, setSprite, spriteFromPack, layout, BUILTIN };

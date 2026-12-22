@@ -232,7 +232,7 @@
   async function clipList() {
     const r = await api("/api/desk/clipboard?q=" + encodeURIComponent($("q").value) + "&n=60").catch(() => null);
     const d = (r && r.data) || { items: [] };
-    renderList(d.items.map((c) => ({ title: c.text.replace(/\s+/g, " ").slice(0, 120), subtitle: `${c.ago}${c.app ? " · " + c.app : ""}`,
+    renderList((d.items || []).map((c) => ({ title: c.text.replace(/\s+/g, " ").slice(0, 120), subtitle: `${c.ago}${c.app ? " · " + c.app : ""}`,
       kind: "clip", action: "clip:" + c.id, id: c.id })));
     $("hint").textContent = d.on ? "Enter copies · Del removes · Esc closes" : "Clipboard history is off (Desk settings).";
     buttons(["Clear all", twice(async () => { await api("/api/desk/clipboard/clear", {}); clipList(); }), "warn"]);
@@ -242,7 +242,7 @@
   async function focusView() {
     const r = await api("/api/desk/focus/today").catch(() => null), d = (r && r.data) || null;
     const f = $("form"); f.replaceChildren(); show("form");
-    if (!d) { f.append(el("p", { className: "err", textContent: "Couldn't read the focus ledger." })); return; }
+    if (!r || !r.ok || !d || !d.seconds) { f.append(el("p", { className: "err", textContent: "Couldn't read the focus ledger." })); return; }
     const s = d.seconds, max = Math.max(1, ...Object.values(s));
     const col = { course: "var(--sage)", game: "var(--rose)", browser: "var(--data)", other: "var(--violet)", away: "var(--ink-dim)" };
     f.append(el("h3", { textContent: "Today, " + d.date }));

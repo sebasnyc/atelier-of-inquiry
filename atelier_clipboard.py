@@ -159,7 +159,10 @@ def copy_back(cid: int) -> dict[str, Any]:
         return {"ok": False, "error": "that clip is gone"}
     if not pc.win():
         return {"ok": False, "error": "copying needs Windows", "text": t}
-    pc.W.clip_set(t)
+    try:
+        pc.W.clip_set(t)
+    except OSError:
+        return {"ok": False, "error": "Clipboard busy"}
     return {"ok": True, "close": True, "copied": len(t)}
 
 
@@ -284,7 +287,10 @@ def capture_now(cl: Any = None) -> str:
     if not cl or not pc.win() or time.time() < _SUPPRESS["until"]:
         return "unavailable"
     fm = cl.formats()
-    text = pc.W.clip_get() or ""
+    try:
+        text = pc.W.clip_get() or ""
+    except OSError:
+        text = ""
     app = cl.owner_app()
     fg = pc.active_info()
     ok, why = should_store(text, fm, app, title=fg.get("title", "") if fg else "")
@@ -336,7 +342,10 @@ def grab_selection() -> tuple[str, str]:
     cl = _clip()
     if not cl or not pc.win():
         return "", app
-    old = pc.W.clip_get() if pc.W else ""
+    try:
+        old = pc.W.clip_get() if pc.W else ""
+    except OSError:
+        old = ""
     _SUPPRESS["until"] = time.time() + 2.0
     before = cl.seq()
     cl.keys_up()
@@ -347,7 +356,10 @@ def grab_selection() -> tuple[str, str]:
     if cl.seq() == before:
         return "", app
     time.sleep(0.05)
-    text = pc.W.clip_get() or ""
+    try:
+        text = pc.W.clip_get() or ""
+    except OSError:
+        text = ""
     if old:
         try:
             pc.W.clip_set(old)

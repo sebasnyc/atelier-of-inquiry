@@ -182,6 +182,8 @@ def _desktop_window(body: dict[str, Any]) -> dict[str, Any]:
         if not re.fullmatch(r"#[A-Za-z0-9_/\-]{1,64}", h):
             return {"ok": False, "error": "bad hash"}
         args = (h,)
+    elif act == "theme":
+        args = (str(body.get("theme") or "dark"),)
     else:
         args = ()
     try:
@@ -435,6 +437,17 @@ class PaperDBHandler(BaseHTTPRequestHandler):
 
         if path == "/" or path == "/index.html":
             self._send_file(STATIC_DIR / "index.html", "text/html; charset=utf-8")
+            return
+
+        if path == "/notebook.html":
+            try:
+                import atelier_notebook
+
+                with db.get_connection() as conn:
+                    page = atelier_notebook.render(atelier_notebook.collect(conn))
+                self._send_text(page, "text/html; charset=utf-8")
+            except Exception:
+                self._send_file(db.BUNDLE_DIR / "site" / "notebook.html", "text/html; charset=utf-8")
             return
 
         if path == "/atelier_theme.css":
@@ -912,9 +925,10 @@ class PaperDBHandler(BaseHTTPRequestHandler):
     def do_PATCH(self) -> None:
         if not self._guard():
             return
+        path = urllib.parse.urlsplit(self.path).path
         if self._memory_api("PATCH"):
             return
-        m_mem = re.match(r"^/api/jarvis/memory/(\d+)$", self.path)
+        m_mem = re.match(r"^/api/jarvis/memory/(\d+)$", path)
         if m_mem:
             try:
                 body = self._read_json_body()
@@ -930,7 +944,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json(updated)
             return
 
-        m = re.match(r"^/api/papers/(\d+)$", self.path)
+        m = re.match(r"^/api/papers/(\d+)$", path)
         if not m:
             self._send_json({"error": "Not found"}, status=404)
             return
@@ -974,17 +988,18 @@ class PaperDBHandler(BaseHTTPRequestHandler):
     def do_DELETE(self) -> None:
         if not self._guard():
             return
+        path = urllib.parse.urlsplit(self.path).path
         if self._memory_api("DELETE"):
             return
         if self._voice_api("DELETE", {}):  # r2-voice
             return
-        m_mem = re.match(r"^/api/jarvis/memory/(\d+)$", self.path)
+        m_mem = re.match(r"^/api/jarvis/memory/(\d+)$", path)
         if m_mem:
             with db.get_connection() as conn:
                 ok = jarvis_engine.delete_memory(conn, int(m_mem.group(1)))
             self._send_json({"deleted": ok}, status=200 if ok else 404)
             return
-        m_vault = re.match(r"^/api/jarvis/vault/(\d+)$", self.path)
+        m_vault = re.match(r"^/api/jarvis/vault/(\d+)$", path)
         if m_vault:
             with db.get_connection() as conn:
                 ok = jarvis_engine.delete_vault_note(conn, int(m_vault.group(1)))
@@ -995,6 +1010,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         if not self._guard():
             return
+        path = urllib.parse.urlsplit(self.path).path
         try:
             body = self._read_json_body()
         except json.JSONDecodeError:
@@ -1007,12 +1023,12 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             return
 
         # --- r2-cmds: palette picks, prompt templates, fired-reminder snooze/done/undo ---
-        if self.path in ("/api/palette/pick", "/api/palette/run", "/api/templates", "/api/companion/reminder-action"):
+        if path in ("/api/palette/pick", "/api/palette/run", "/api/templates", "/api/companion/reminder-action"):
             import atelier_commands
 
             with db.get_connection() as conn:
                 atelier_scheduler.ensure(conn)
-                res = atelier_commands.api_post(conn, self.path, body if isinstance(body, dict) else {})
+                res = atelier_commands.api_post(conn, path, body if isinstance(body, dict) else {})
             if res is not None:
                 self._send_json(res[0], status=res[1])
                 return
@@ -1023,24 +1039,23 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             return
 
         # --- r2-desk: local-only desk API ---
-        if self.path.startswith("/api/desk/"):
+        if path.startswith("/api/desk/"):
             if not self._local():
                 return
             import atelier_desk
-            res, code = atelier_desk.api_post(self.path.split("?", 1)[0], body if isinstance(body, dict) else {})
+            res, code = atelier_desk.api_post(path, body if isinstance(body, dict) else {})
             self._send_json(res, status=code)
             return
         # --- end r2-desk ---
 
-        if self.path == "/api/fish/agent/session":
+        if path == "/api/fish/agent/session":
             status, d = atelier_voice.fish_agent_session()
             self._send_json(d, status=status)
             return
 
         # --- r2-presence: Claude Code hook events (watch only) and presence API ---
-        if self.path.startswith("/api/presence/"):
-            ppath = urllib.parse.urlsplit(self.path).path
-            if ppath == "/api/presence/claude":
+        if path.startswith("/api/presence/"):
+            if path == "/api/presence/claude":
                 import atelier_claudecode
                 pset = atelier_presence.load_settings()
                 if pset.get("claude_code"):
@@ -1050,40 +1065,40 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
-            res = atelier_presence.api_post(ppath, body if isinstance(body, dict) else {}, self.server.server_address[1])
+            res = atelier_presence.api_post(path, body if isinstance(body, dict) else {}, self.server.server_address[1])
             if res is not None:
                 self._send_json(res[0], status=res[1])
                 return
         # --- end r2-presence ---
 
-        if self.path == "/api/desktop/window":
+        if path == "/api/desktop/window":
             self._send_json(_desktop_window(body if isinstance(body, dict) else {}))
             return
 
-        if self.path == "/api/companion/checkin":
+        if path == "/api/companion/checkin":
             kind = str(body.get("kind") or "") if isinstance(body, dict) else ""
             ev = atelier_scheduler.trigger_checkin(kind=kind)
             self._send_json({"ok": True, "event": ev})
             return
 
-        if self.path == "/api/app/update":
+        if path == "/api/app/update":
             apply_flag = bool(body.get("apply", True)) if isinstance(body, dict) else True
             res = updater.check_and_pull_update(apply=apply_flag)
             self._send_json(res)
             return
 
-        if self.path == "/api/update/apply":
+        if path == "/api/update/apply":
             self._send_json(atelier_hub.apply())
             return
 
-        if self.path == "/api/update/settings":
+        if path == "/api/update/settings":
             if self._local():
                 if isinstance(body, dict) and "auto_update" in body:
                     atelier_hub.save({"auto_update": bool(body["auto_update"])})
                 self._send_json({"ok": True, "auto_update": atelier_hub.load()["auto_update"]})
             return
 
-        if self.path == "/api/hub/enable":
+        if path == "/api/hub/enable":
             if not self._local():
                 return
             b = body if isinstance(body, dict) else {}
@@ -1103,20 +1118,20 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json({"ok": True, **atelier_hub.info(port, bound)})
             return
 
-        if self.path == "/api/app/sync-website":
+        if path == "/api/app/sync-website":
             force_flag = bool(body.get("force", True)) if isinstance(body, dict) else True
             source_url = (body.get("source_url") or updater.SITE_BASE_URL) if isinstance(body, dict) else updater.SITE_BASE_URL
             res = updater.sync_knowledge_from_website(source_url=str(source_url), force=force_flag)
             self._send_json(res)
             return
 
-        if self.path == "/api/vault/daily":
+        if path == "/api/vault/daily":
             with db.get_connection() as conn:
                 note = jarvis_engine.ensure_daily_note(conn)
             self._send_json(note)
             return
 
-        if self.path == "/api/vault/daily/append":
+        if path == "/api/vault/daily/append":
             txt = (body.get("text") or "").strip()
             if not txt:
                 self._send_json({"error": "text is required"}, status=400)
@@ -1126,7 +1141,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json(note)
             return
 
-        if self.path == "/api/vault/rename":
+        if path == "/api/vault/rename":
             doc_id = body.get("doc_id")
             new_rel = (body.get("rel_path") or "").strip()
             if not doc_id or not new_rel:
@@ -1140,12 +1155,23 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                 self._send_json({"error": str(exc)}, status=400)
             return
 
-        if self.path == "/api/jarvis/chat":
+        if path == "/api/jarvis/chat":
             msg = (body.get("message") or "").strip()
             if not msg:
                 self._send_json({"error": "message is required"}, status=400)
                 return
-            session_id = body.get("session_id")
+            session_id_raw = body.get("session_id")
+            session_id: int | None = None
+            if session_id_raw not in (None, ""):
+                if isinstance(session_id_raw, bool):
+                    self._send_json({"error": "session_id must be an integer"}, status=400)
+                    return
+                try:
+                    sid_int = int(session_id_raw)
+                except (TypeError, ValueError):
+                    self._send_json({"error": "session_id must be an integer"}, status=400)
+                    return
+                session_id = sid_int if sid_int else None
             ollama_model = (body.get("ollama_model") or "").strip()
             ollama_url = (body.get("ollama_url") or "http://127.0.0.1:11434").strip()
 
@@ -1159,7 +1185,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                 with db.get_connection() as conn:
                     for ev_name, payload in _presence_chat(jarvis_engine.stream_chat_events(  # r2-presence: mood tags
                         conn,
-                        session_id=int(session_id) if session_id else None,
+                        session_id=session_id,
                         message=msg,
                         ollama_model=ollama_model,
                         ollama_url=ollama_url,
@@ -1172,7 +1198,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                 pass
             return
 
-        if self.path == "/api/jarvis/memory":
+        if path == "/api/jarvis/memory":
             content = (body.get("content") or "").strip()
             if not content:
                 self._send_json({"error": "content is required"}, status=400)
@@ -1188,7 +1214,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json(item, status=201)
             return
 
-        if self.path == "/api/jarvis/vault/index":
+        if path == "/api/jarvis/vault/index":
             folder = (body.get("folder") or "").strip()
             if not folder:
                 self._send_json({"error": "folder path is required"}, status=400)
@@ -1201,7 +1227,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                 self._send_json({"error": str(exc)}, status=404)
             return
 
-        if self.path == "/api/jarvis/vault/upload":
+        if path == "/api/jarvis/vault/upload":
             files = body.get("files") or []
             if not isinstance(files, list) or not files:
                 self._send_json({"error": "files array is required"}, status=400)
@@ -1231,38 +1257,38 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json({"indexed_files": indexed, "new_chunks": total_chunks})
             return
 
-        if self.path == "/api/companion/timers":
+        if path == "/api/companion/timers":
             res, code = _timer_op(body if isinstance(body, dict) else {})
             self._send_json(res, status=code)
             return
 
-        if self.path == "/api/companion/reminders":
+        if path == "/api/companion/reminders":
             start_companion_services()
             with db.get_connection() as conn:
                 r = atelier_tools.run(conn, "add_reminder", body if isinstance(body, dict) else {})
             self._send_json({"ok": r["ok"], "summary": r["summary"], "result": r["result"]}, status=201 if r["ok"] else 400)
             return
 
-        if self.path.startswith("/api/study/"):
+        if path.startswith("/api/study/"):
             with db.get_connection() as conn:
-                res, code = atelier_study.api_post(conn, self.path, body if isinstance(body, dict) else {})
+                res, code = atelier_study.api_post(conn, path, body if isinstance(body, dict) else {})
             self._send_json(res, status=code)
             return
 
-        if self.path.startswith("/api/lib2/"):  # r2-library
+        if path.startswith("/api/lib2/"):  # r2-library
             import atelier_lib2
 
             with db.get_connection() as conn:
-                res, code = atelier_lib2.api_post(conn, self.path, body if isinstance(body, dict) else {})
+                res, code = atelier_lib2.api_post(conn, path, body if isinstance(body, dict) else {})
             self._send_json(res, status=code)
             return
 
-        if self.path == "/api/companion/wake":
+        if path == "/api/companion/wake":
             atelier_scheduler.wake()
             self._send_json({"ok": True})
             return
 
-        if self.path == "/api/companion/brief":
+        if path == "/api/companion/brief":
             start_companion_services()
             try:
                 ev = atelier_scheduler.brief(push=bool(body.get("push", True)) if isinstance(body, dict) else True)
@@ -1271,7 +1297,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": False, "error": str(exc)[:200]}, status=500)
             return
 
-        if self.path == "/api/companion/arxiv":
+        if path == "/api/companion/arxiv":
             op = str(body.get("op") or "") if isinstance(body, dict) else ""
             with db.get_connection() as conn:
                 if op == "add" and str(body.get("query") or "").strip():
@@ -1287,7 +1313,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                     self._send_json({"ok": False, "error": "op must be add, remove, seen or run"}, status=400)
             return
 
-        if self.path == "/api/jarvis/confirm-action":
+        if path == "/api/jarvis/confirm-action":
             action = (body.get("action") or "").strip()
             params = body.get("params") or {}
             try:
@@ -1308,7 +1334,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": False, "error": str(exc)}, status=400)
             return
 
-        if self.path == "/api/jarvis/transcribe":
+        if path == "/api/jarvis/transcribe":
             b64 = body.get("audio_base64") or ""
             if not b64:
                 self._send_json({"error": "audio_base64 is required"}, status=400)
@@ -1326,7 +1352,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json(atelier_voice.transcribe(raw_audio, suffix=body.get("suffix") or ".webm", mime=mime))
             return
 
-        if self.path == "/api/jarvis/wake":
+        if path == "/api/jarvis/wake":
             b64 = str(body.get("audio_base64") or "") if isinstance(body, dict) else ""
             if not b64:
                 self._send_json({"error": "audio_base64 is required"}, status=400)
@@ -1342,7 +1368,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._send_json(atelier_wake.detector().detect(raw_audio))
             return
 
-        if self.path == "/api/companion/settings":
+        if path == "/api/companion/settings":
             if isinstance(body, dict) and "wake_model_path" in body:
                 atelier_wake.reset()
             try:
@@ -1351,7 +1377,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                 self._send_json({"error": str(exc)}, status=400)
             return
 
-        if self.path == "/api/companion/tts":
+        if path == "/api/companion/tts":
             text = str(body.get("text") or "").strip()
             if not text:
                 self._send_json({"error": "text is required"}, status=400)
@@ -1373,7 +1399,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
             self._write_all(audio)
             return
 
-        if self.path == "/api/companion/test":
+        if path == "/api/companion/test":
             target = str(body.get("target") or "")
             try:
                 if target == "brain":
@@ -1417,21 +1443,21 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": False, "detail": str(exc)[:200]})
             return
 
-        if self.path == "/api/rag/ask":
+        if path == "/api/rag/ask":
             if not (body.get("question") or "").strip():
                 self._send_json({"error": "question is required"}, status=400)
                 return
             self._send_json(_rag_ask(body))
             return
 
-        if self.path == "/api/rag/index":
+        if path == "/api/rag/index":
             with db.get_connection() as conn:
                 res = rag_engine.index_all_papers(conn, force=bool(body.get("force", False)))
                 stats = rag_engine.get_index_stats(conn)
             self._send_json({**res, **stats})
             return
 
-        if self.path == "/api/papers/arxiv":
+        if path == "/api/papers/arxiv":
             raw_id = (body.get("arxiv_id") or "").strip()
             m_id = re.search(r"([a-z-]+/\d{7}|\d{4}\.\d{4,5})", raw_id)
             if not m_id:
@@ -1504,7 +1530,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                 self._send_json({"error": f"Failed to fetch arXiv paper: {exc}"}, status=502)
             return
 
-        if self.path != "/api/papers":
+        if path != "/api/papers":
             self._send_json({"error": "Not found"}, status=404)
             return
 
@@ -1522,7 +1548,8 @@ class PaperDBHandler(BaseHTTPRequestHandler):
     def do_PUT(self) -> None:
         if not self._guard():
             return
-        if self.path == "/api/vault/note":
+        path = urllib.parse.urlsplit(self.path).path
+        if path == "/api/vault/note":
             try:
                 body = self._read_json_body()
             except json.JSONDecodeError:
@@ -1541,7 +1568,7 @@ class PaperDBHandler(BaseHTTPRequestHandler):
                 self._send_json({"error": str(exc)}, status=400)
             return
 
-        if self.path != "/api/portfolio":
+        if path != "/api/portfolio":
             self._send_json({"error": "Not found"}, status=404)
             return
         try:

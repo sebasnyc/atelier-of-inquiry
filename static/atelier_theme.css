@@ -84,9 +84,9 @@
   --mono: var(--font-mono);
 
   /* Texture layer opacity */
-  --tex-opacity: 0.24;
+  --tex-opacity: 0.09;
   --tex-url: url("./art/urushi_plum_kintsugi.jpg");
-  --tex-blend: soft-light;
+  --tex-blend: normal;
 }
 
 /* --- M2 DAYLIGHT: Gesso Linen & Brass --- */
@@ -139,9 +139,9 @@ body.ivory {
   --sheen: rgba(255, 255, 255, 0.72);
   --shadow: 0 14px 36px -12px rgba(42, 30, 18, 0.18), 0 3px 10px rgba(42, 30, 18, 0.08);
 
-  --tex-opacity: 0.34;
+  --tex-opacity: 0.10;
   --tex-url: url("./art/ivory_rag_grain.jpg");
-  --tex-blend: multiply;
+  --tex-blend: normal;
 }
 
 /* --- M2 SOLARCORE: Wheatfield Dusk & Plum (zero cyan hue-rotate hacks!) --- */
@@ -194,9 +194,9 @@ body.solarcore {
   --sheen: rgba(255, 224, 148, 0.12);
   --shadow: 0 18px 46px -14px rgba(10, 4, 14, 0.72), 0 4px 14px rgba(10, 4, 14, 0.42);
 
-  --tex-opacity: 0.22;
+  --tex-opacity: 0.09;
   --tex-url: url("./art/urushi_plum_kintsugi.jpg");
-  --tex-blend: soft-light;
+  --tex-blend: normal;
 }
 
 /* Tactile lacquer / cotton-rag surface helper (applied to non-transparent pages) */
@@ -210,7 +210,6 @@ body.solarcore {
   background-size: 560px 560px;
   background-repeat: repeat;
   opacity: var(--tex-opacity);
-  mix-blend-mode: var(--tex-blend);
 }
 
 /* Shared artistic helpers */

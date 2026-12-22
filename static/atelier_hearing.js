@@ -5,7 +5,7 @@
      stock phrases, and the "teach your wake word" recorder. */
 (() => {
   "use strict";
-  const T = { cloud: {}, enabled: true, n: 0, el: null, hideT: 0 };
+  const T = { cloud: {}, enabled: true, n: 0, el: null, hideT: 0, booted: false };
   const rawFetch = window.fetch ? window.fetch.bind(window) : null;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const J = { "Content-Type": "application/json" };
@@ -17,7 +17,10 @@
   }
   // which cloud service a request may send audio to ("" = stays on this PC)
   function dest(url, init) {
-    const u = String(url || ""), post = !!(init && String(init.method || "").toUpperCase() === "POST");
+    const req = url && typeof url === "object";
+    const u = String(req ? (url.url || "") : (url || ""));
+    const method = (init && init.method) || (req && url.method) || "";
+    const post = String(method).toUpperCase() === "POST";
     if (u.includes("/api/companion/tts")) return T.cloud.voice || "";
     if (post && (u.includes("/api/jarvis/transcribe") || u.includes("/api/jarvis/wake"))) return T.cloud.ears || "";
     return "";
@@ -34,9 +37,10 @@
     window.__atelierTrust = true;
     window.fetch = function (input, init) {
       const url = typeof input === "string" ? input : (input && input.url) || "";
-      const d = dest(url, init);
+      const method = (init && init.method) || (input && typeof input === "object" && input.method) || "";
+      const d = dest(input, init);
       const p = rawFetch(input, init);
-      if (String(url).includes("/api/companion/settings") && init && String(init.method || "").toUpperCase() === "POST") p.then(() => refresh(), () => {});
+      if (String(url).includes("/api/companion/settings") && String(method).toUpperCase() === "POST") p.then(() => refresh(), () => {});
       if (!d) return p;
       T.n++; show(d);
       const done = () => { T.n = Math.max(0, T.n - 1); if (!T.n) { clearTimeout(T.hideT); T.hideT = setTimeout(() => { if (!T.n) hide(); }, 700); } };
@@ -45,7 +49,8 @@
     };
   }
   function light(opts = {}) {
-    if (T.el) return T.el;
+    if (T.el || T.booted) return T.el;
+    T.booted = true;
     const pos = opts.corner === "bl" ? "left:8px;bottom:8px" : "left:6px;top:6px";
     const mk = () => {
       if (T.el) return;
@@ -57,7 +62,7 @@
       el.innerHTML = '<i style="width:6px;height:6px;border-radius:50%;background:var(--gold,#eac05b);display:inline-block"></i><span></span>';
       document.body.appendChild(el); T.el = el;
     };
-    if (document.body) mk(); else document.addEventListener("DOMContentLoaded", mk);
+    if (document.body) mk(); else document.addEventListener("DOMContentLoaded", mk, { once: true });
     refresh(); setInterval(refresh, 60000);
     return T.el;
   }

@@ -297,7 +297,7 @@ def _menu_qss(theme: str) -> str:
         font-size: 13px;
     }}
     QMenu::item {{
-        padding: 7px 24px 7px 14px;
+        padding: 5px 22px 5px 12px;
         border-radius: 5px;
         color: {p['menu_fg']};
     }}
@@ -311,7 +311,7 @@ def _menu_qss(theme: str) -> str:
     QMenu::separator {{
         height: 1px;
         background: {p['menu_sep']};
-        margin: 5px 10px;
+        margin: 4px 10px;
     }}
     """
 
@@ -660,6 +660,8 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
             self._replaying = False
             self._drag: QPoint | None = None  # press offset inside the window while we move it
             self._filtered: set[int] = set()
+            self._last_proxy_id: int | None = None
+            self._programmatic_move = False
             self._store = QSettings("AtelierOfInquiry", "ATELIER")
             lay = QVBoxLayout(self)
             lay.setContentsMargins(0, 0, 0, 0)
@@ -670,8 +672,8 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
             self.view.page().setBackgroundColor(QColor(0, 0, 0, 0))
             self.view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             self.view.customContextMenuRequested.connect(lambda p: orb_menu.popup(self.view.mapToGlobal(p)))
-            self.view.loadFinished.connect(lambda _ok: (self._hook_input(), self._unzoom(), self._read_zone()))
-            self._zone_timer = QTimer(self, interval=1500)
+            self.view.loadFinished.connect(lambda _ok: (self._hook_input(force=True), self._unzoom(), self._read_zone()))
+            self._zone_timer = QTimer(self, interval=5000)
             self._zone_timer.timeout.connect(self._read_zone)
             self._zone_timer.start()
             # the orb never zooms: Ctrl+wheel / pinch are eaten in eventFilter, and any zoom that slips through snaps back
@@ -702,7 +704,8 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
 
         def moveEvent(self, event) -> None:
             super().moveEvent(event)
-            self._save_timer.start()
+            if not self._programmatic_move:
+                self._save_timer.start()
 
         def clamp(self) -> None:
             g = self.geometry()
@@ -717,7 +720,11 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
             w, h = self.width(), self.height()
             r = orb_rect(int(x) + w // 2, int(y) + h, w, h, _work(QPoint(int(x) + w // 2, int(y) + h - 1)))
             if r != (self.x(), self.y(), w, h):
-                self.setGeometry(*r)
+                self._programmatic_move = True
+                try:
+                    self.setGeometry(*r)
+                finally:
+                    self._programmatic_move = False
 
         def set_size(self, w: int, h: int) -> None:
             pass  # kept for older pages; the window is a fixed size now and set_mask shapes it
@@ -769,11 +776,16 @@ def _launch_native_qt_app(base_url: str, initial_hash: str, *, no_tray: bool, no
             _bring_hwnd_front(int(self.winId()))
             self.view.setFocus()
 
-        def _hook_input(self) -> None:
-            for w in [self.view.focusProxy(), *self.view.findChildren(QWidget)]:
+        def _hook_input(self, force: bool = False) -> None:
+            proxy = self.view.focusProxy()
+            pid = id(proxy) if proxy is not None else None
+            if not force and pid is not None and pid == self._last_proxy_id and pid in self._filtered:
+                return
+            for w in [proxy, *self.view.findChildren(QWidget)]:
                 if w is not None and id(w) not in self._filtered:
                     self._filtered.add(id(w))
                     w.installEventFilter(self)
+            self._last_proxy_id = pid
 
         def _replay(self, obj, ev) -> None:
             self._replaying = True

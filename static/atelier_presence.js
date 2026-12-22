@@ -28,15 +28,23 @@
   }
 
   /* ---------- visemes: vowel-ish mouth shapes from the speech spectrum ----------
-     bytes: AnalyserNode.getByteFrequencyData output. F1 (300-900 Hz) opens the jaw; strong F2 (1.6-3 kHz) over F1
-     spreads the lips (E/I); energy piled low with little F2 rounds them (O/U); hiss (4-8 kHz) shows teeth (S). */
-  function visemeFromSpectrum(bytes, sampleRate, fftSize) {
-    const n = bytes ? bytes.length : 0;
+     bytes: AnalyserNode.getByteFrequencyData output (or pre-read bins array).
+     F1 (300-900 Hz) opens the jaw; strong F2 (1.6-3 kHz) over F1 spreads the lips (E/I);
+     energy piled low with little F2 rounds them (O/U); hiss (4-8 kHz) shows teeth (S). */
+  function readSpectrum(analyser, buf) {
+    if (!analyser || !analyser.frequencyBinCount) return buf || null;
+    const out = (buf && buf.length === analyser.frequencyBinCount) ? buf : new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteFrequencyData(out);
+    return out;
+  }
+  function visemeFromSpectrum(bytes, sampleRate, fftSize, preReadBins) {
+    const src = preReadBins || bytes;
+    const n = src ? src.length : 0;
     if (!n) return { open: 0, wide: 0, round: 0, shape: "M" };
     const hz = (sampleRate || 48000) / (fftSize || n * 2);
     const band = (a, b) => {
       const i0 = Math.max(1, Math.floor(a / hz)), i1 = Math.min(n - 1, Math.max(i0, Math.ceil(b / hz)));
-      let s = 0; for (let i = i0; i <= i1; i++) s += bytes[i]; return s / ((i1 - i0 + 1) * 255);
+      let s = 0; for (let i = i0; i <= i1; i++) s += src[i]; return s / ((i1 - i0 + 1) * 255);
     };
     const low = band(250, 900), mid = band(900, 1600), high = band(1600, 3200), hiss = band(4000, 8000);
     const energy = low * 0.5 + mid * 0.3 + high * 0.2;
@@ -445,9 +453,239 @@
     return { step, cancelWarp, get ledge() { return cur; }, get sitting() { return sitting; } };
   }
 
+  /* ---------- peripheral global cursor gaze (soft, clamped ±0.75, attenuated by distance) ---------- */
+  function computeGaze(cursor, winPos, opts) {
+    if (!cursor || !winPos || !winPos.w || !winPos.h) return { peerLookX: 0, peerLookY: 0 };
+    if (opts && (opts.gameOn || opts.fullscreen || opts.sleep || opts.locked)) return { peerLookX: 0, peerLookY: 0 };
+    const cx = winPos.x + winPos.w * 0.5, cy = winPos.y + winPos.h * 0.24;
+    const dx = cursor[0] - cx, dy = cursor[1] - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 18) return { peerLookX: 0, peerLookY: 0 };
+    // Smooth near-body ramp & far-distance falloff so she quietly notices where you work without staring
+    const near = clamp((dist - 18) / 140, 0, 1);
+    const far = dist <= 1200 ? 1 : clamp(1200 / dist, 0.28, 1);
+    const mag = Math.min(0.75, (dist / 620) * 0.75) * near * far;
+    return {
+      peerLookX: clamp((dx / dist) * mag, -0.75, 0.75),
+      peerLookY: clamp((dy / dist) * mag * 0.85, -0.75, 0.75),
+    };
+  }
+
+  /* ---------- patient, quiet Companion Presence Engine (Engagement Tier FSM) ---------- */
+  const WHISPER_LINES = {
+    quiet: [
+      { text: "Still here whenever you're ready." },
+      { text: "I've been keeping watch — how's it going?" },
+      { text: "No rush at all. Just enjoying the quiet." },
+    ],
+    bored: [
+      { text: "The cranes got restless while you worked." },
+      { text: "Just tracing constellations over here if you need a break." },
+      { text: "Quiet stretch in the stacks. I'm around if you want to wander." },
+    ],
+    suggest: [
+      { text: "Want to jot a quick note before you forget the thread?", action: "note", label: "Open note" },
+      { text: "Good moment for a sip of water and a shoulder roll." },
+      { text: "If you're stuck, we could peek at your 3D Nebula together.", action: "nebula", label: "3D Nebula" },
+      { text: "Want me to open today's note so we can wrap this thought?", action: "note", label: "Open note" },
+    ],
+  };
+  const COMPANION_STORE_KEY = "atelier.companion.v1";
+  const MAX_WHISPERS_PER_DAY = 6;
+
+  function todayKey(nowMs) {
+    const d = new Date(nowMs == null ? Date.now() : nowMs);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function createCompanionEngine(opts) {
+    const o = opts || {};
+    const store = o.storage !== undefined ? o.storage : (typeof localStorage !== "undefined" ? localStorage : null);
+    const rnd = o.rand || Math.random;
+    const nowFn = o.now || (() => Date.now());
+    const startMs = nowFn();
+
+    let mem = {
+      day: todayKey(startMs),
+      countToday: 0,
+      backoffMult: 1.0,
+      lastWhisperAt: 0,
+      lastEngagedAt: startMs,
+    };
+    try {
+      const raw = store && store.getItem && store.getItem(COMPANION_STORE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          mem.day = typeof parsed.day === "string" ? parsed.day : mem.day;
+          mem.countToday = Number(parsed.countToday) || 0;
+          mem.backoffMult = clamp(Number(parsed.backoffMult) || 1.0, 1.0, 2.5);
+          mem.lastWhisperAt = Number(parsed.lastWhisperAt) || 0;
+          mem.lastEngagedAt = Number(parsed.lastEngagedAt) || startMs;
+        }
+      }
+    } catch {}
+    // Keep idle timer reasonable across reloads
+    if (!mem.lastEngagedAt || mem.lastEngagedAt > startMs || startMs - mem.lastEngagedAt > 12 * 3600e3) {
+      mem.lastEngagedAt = startMs;
+    }
+
+    let tier = "quiet_company";
+    let boredom = 0;
+    let valence = 0.58;
+    let energy = 0.55;
+    let lastWhisperKind = "";
+    let lastWhisperText = "";
+    let pendingWhisper = false;
+    let wasAwayOrGame = false;
+
+    function save() {
+      try { if (store && store.setItem) store.setItem(COMPANION_STORE_KEY, JSON.stringify(mem)); } catch {}
+    }
+    function syncDay(ms) {
+      const dk = todayKey(ms);
+      if (mem.day !== dk) { mem.day = dk; mem.countToday = 0; save(); }
+    }
+    function nextBackoff(cur) {
+      if (cur < 1.3) return 1.6;
+      return 2.5;
+    }
+    function engage(reason, ms) {
+      const t = ms == null ? nowFn() : ms;
+      syncDay(t);
+      mem.lastEngagedAt = t;
+      boredom = Math.max(0, boredom - (reason === "pet" ? 0.55 : 0.75));
+      valence = clamp(valence + (reason === "pet" || reason === "thanks" ? 0.14 : 0.08), 0.25, 0.95);
+      energy = clamp(energy + 0.12, 0.25, 0.92);
+      if (reason === "thanks" || reason === "pet" || reason === "reply") {
+        mem.backoffMult = Math.max(1.0, Math.round((mem.backoffMult / 1.35) * 100) / 100);
+        pendingWhisper = false;
+      }
+      tier = "engaged";
+      save();
+      return getState();
+    }
+    function onWhisperIgnored(ms) {
+      if (!pendingWhisper) return;
+      pendingWhisper = false;
+      mem.backoffMult = nextBackoff(mem.backoffMult);
+      valence = clamp(valence - 0.04, 0.25, 0.95);
+      if (ms != null) mem.lastWhisperAt = Math.max(mem.lastWhisperAt, ms);
+      save();
+    }
+    function onWhisperDismissed(quietReq, ms) {
+      pendingWhisper = false;
+      mem.backoffMult = 2.5;
+      if (quietReq && ms != null) mem.lastWhisperAt = ms;
+      save();
+    }
+    function pickLine(kind) {
+      const pool = WHISPER_LINES[kind] || WHISPER_LINES.quiet;
+      const choices = pool.length > 1 ? pool.filter(x => x.text !== lastWhisperText) : pool;
+      const item = choices[Math.floor(rnd() * choices.length)] || pool[0];
+      lastWhisperText = item.text;
+      lastWhisperKind = kind;
+      return item;
+    }
+    function tick(ctx, ms) {
+      const t = ms == null ? nowFn() : ms;
+      syncDay(t);
+      const c = ctx || {};
+      const activeDirect = !!(c.engaged || c.hovered || c.typing || c.speaking || c.listening);
+      const gameOn = !!c.gameOn, quiet = !!c.quiet, late = !!c.late, asleep = !!c.sleep, userAway = !!c.away;
+      const pcIdleS = Number(c.pcIdleS) || 0;
+      const returned = wasAwayOrGame && !gameOn && !userAway;
+      wasAwayOrGame = gameOn || userAway;
+
+      if (activeDirect) {
+        mem.lastEngagedAt = t;
+        boredom = Math.max(0, boredom - 0.06);
+        valence = clamp(lerp(valence, 0.72, 0.08), 0.25, 0.95);
+        energy = clamp(lerp(energy, 0.72, 0.10), 0.25, 0.95);
+        tier = "engaged";
+        return { state: getState(), whisper: null };
+      }
+
+      const idleMin = Math.max(0, (t - mem.lastEngagedAt) / 60000);
+      if (asleep || pcIdleS >= 35 * 60) {
+        tier = "sleep";
+        boredom = lerp(boredom, 0.0, 0.05);
+        energy = lerp(energy, 0.18, 0.05);
+        return { state: getState(), whisper: null };
+      }
+      if (late) {
+        tier = "drowsy";
+        boredom = lerp(boredom, 0.05, 0.05);
+        energy = lerp(energy, 0.28, 0.05);
+        return { state: getState(), whisper: null };
+      }
+
+      if (idleMin < 8) {
+        tier = "quiet_company";
+        boredom = lerp(boredom, 0.0, 0.06);
+        valence = lerp(valence, 0.58, 0.01);
+        energy = lerp(energy, 0.55, 0.02);
+      } else if (idleMin < 18) {
+        tier = "drifting";
+        boredom = lerp(boredom, 0.12, 0.04);
+        valence = lerp(valence, 0.54, 0.01);
+        energy = lerp(energy, 0.45, 0.02);
+      } else if (idleMin < 35 && !gameOn && !quiet) {
+        tier = "mild_bored";
+        const targetBored = clamp(((idleMin - 18) / 17) * 0.85, 0, 0.85);
+        boredom = lerp(boredom, targetBored, 0.08);
+        valence = lerp(valence, 0.48, 0.01);
+        energy = lerp(energy, 0.42, 0.02);
+      } else if (idleMin >= 18 && (gameOn || quiet)) {
+        tier = "quiet_company";
+        boredom = lerp(boredom, 0.15, 0.04);
+      }
+
+      // Check-in ready: patient, at most one gentle whisper, strict quiet/game/late/sleep guards & backoff memory
+      const checkinEnabled = c.checkinEnabled !== false;
+      const baseIntervalMin = Number(c.checkinIntervalMin) || 35;
+      const thresholdMin = Math.max(28, baseIntervalMin * 0.85);
+      const cooldownMs = thresholdMin * mem.backoffMult * 60000;
+      const sinceWhisperMs = mem.lastWhisperAt ? (t - mem.lastWhisperAt) : Infinity;
+      const eligible = checkinEnabled && !quiet && !gameOn && !late && !asleep && !userAway
+        && mem.countToday < MAX_WHISPERS_PER_DAY
+        && (idleMin >= thresholdMin || (returned && idleMin >= 20))
+        && sinceWhisperMs >= cooldownMs;
+
+      if (eligible) {
+        tier = "check_in_ready";
+        // Mix of quiet check-in, mild boredom cue, and gentle contextual suggestion
+        const kind = lastWhisperKind === "suggest" ? "quiet"
+          : (boredom >= 0.45 && rnd() < 0.38) ? "bored"
+          : rnd() < 0.50 ? "suggest"
+          : "quiet";
+        const line = pickLine(kind);
+        mem.countToday += 1;
+        mem.lastWhisperAt = t;
+        pendingWhisper = true;
+        save();
+        return { state: getState(), whisper: { kind, text: line.text, action: line.action || "", label: line.label || "", whisper: true } };
+      }
+
+      return { state: getState(), whisper: null };
+    }
+    function getState() {
+      return {
+        tier,
+        boredom: Math.round(boredom * 1000) / 1000,
+        valence: Math.round(valence * 1000) / 1000,
+        energy: Math.round(energy * 1000) / 1000,
+        countToday: mem.countToday,
+        backoffMult: mem.backoffMult,
+      };
+    }
+    return { tick, engage, onWhisperIgnored, onWhisperDismissed, getState, _mem: mem };
+  }
+
   const P = {
-    MOODS, MOOD_ALIASES, parseMood, visemeFromSpectrum, seatX, monitorOf, cursorThreat, parkSpot, pickWeighted, isLate, fmtLeft,
-    createRoamer,
+    MOODS, MOOD_ALIASES, parseMood, visemeFromSpectrum, readSpectrum, computeGaze,
+    seatX, monitorOf, cursorThreat, parkSpot, pickWeighted, isLate, fmtLeft,
+    createRoamer, createCompanionEngine,
   };
 
   /* =====================================================================================================
@@ -459,7 +697,10 @@
   const R = {
     api: null, st: null, settings: {}, mood: "calm", moodAt: 0, held: [], heldIds: new Set(), peek: false, peekCall: null,
     quiet: false, game: { on: false }, roamer: createRoamer(Math.random, { teleport: true }), vis: { open: 0, wide: 0, round: 0 }, fbuf: null,
-    capT: 0, pollT: 0, seen: new Set(), lastGame: false, sitDrop: 100, bodyTop: 300, feetGap: -4, ignoreHotkey: 0, pack: null,
+    capT: 0, capActive: false, capIsWhisper: false, capQueue: null, pollT: 0, seen: new Set(), lastGame: false,
+    sitDrop: 100, bodyTop: 300, feetGap: -4, ignoreHotkey: 0, pack: null,
+    gaze: { peerLookX: 0, peerLookY: 0 }, lastGazeCb: null,
+    companion: createCompanionEngine(),
   };
   const now = () => performance.now();
   const $ = id => document.getElementById(id);
@@ -469,10 +710,12 @@
     const st = document.createElement("style");
     st.textContent = `
       #presCap { position:absolute; left:50%; top:-6px; transform:translate(-50%,-100%); max-width:244px; padding:7px 12px; font-family:var(--font-body,"Literata",Georgia,serif); font-size:12px;
-        line-height:1.4; border-radius:12px 3px 12px 3px; opacity:0; pointer-events:none; transition:opacity .25s; z-index:5; text-align:center; border:1px solid var(--gold-line,rgba(234,192,91,.4)); }
+        line-height:1.4; border-radius:12px 3px 12px 3px; opacity:0; pointer-events:none; transition:opacity .35s ease; z-index:5; text-align:center; border:1px solid var(--gold-line,rgba(234,192,91,.4)); }
       #presCap.on { opacity:1; pointer-events:auto; }
+      #presCap.whisper.on { opacity:0.80; border-color:var(--gold-line,rgba(234,192,91,.24)); font-size:11.5px; }
+      #presCap.whisper.on:hover { opacity:0.98; }
       #presCap.alert { border-color:var(--gold,#eac05b); box-shadow:0 0 0 1px var(--gold-soft,rgba(234,192,91,.22)), var(--shadow,0 10px 26px rgba(0,0,0,.45)); }
-      #presCap .row { display:flex; gap:6px; justify-content:center; margin-top:6px; }
+      #presCap .row { display:flex; gap:6px; justify-content:center; margin-top:6px; flex-wrap:wrap; }
       #presCap button { all:unset; cursor:pointer; font-family:var(--font-mono,monospace); font-size:10.5px; padding:2px 9px; border-radius:7px 2px 7px 2px; border:1px solid var(--gold-line,rgba(234,192,91,.36)); background:var(--gold-soft,rgba(234,192,91,.13)); color:var(--ink,#f7f0df); }
       #presCap button:hover, #presCap button:focus-visible { background:var(--gold,#eac05b); color:var(--on-accent,#140e05); }`;
     document.head.appendChild(st);
@@ -483,19 +726,59 @@
     return el;
   }
   function showCap(text, opts = {}) {
+    const isWhisper = !!opts.whisper;
+    // 1-slot queue: whispers NEVER overwrite an active status / welcome / claude caption!
+    if (isWhisper && R.capActive && !R.capIsWhisper) {
+      R.capQueue = { text, opts, at: Date.now() };
+      return;
+    }
     const el = capEl();
     el.innerHTML = "";
     const t = document.createElement("div"); t.textContent = text; el.appendChild(t);
+    let interacted = false;
     if (opts.buttons) {
       const row = document.createElement("div"); row.className = "row";
-      for (const [label, fn] of opts.buttons) { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(); hideCap(); }; row.appendChild(b); }
+      for (const [label, fn] of opts.buttons) {
+        const b = document.createElement("button"); b.type = "button"; b.textContent = label;
+        b.onclick = e => { e.stopPropagation(); interacted = true; fn(); hideCap(true); };
+        row.appendChild(b);
+      }
       el.appendChild(row);
     }
-    el.classList.toggle("alert", !!opts.alert); el.classList.add("on");
-    clearTimeout(R.capT); R.capT = setTimeout(hideCap, opts.ms || 5000);
+    el.classList.toggle("alert", !!opts.alert && !isWhisper);
+    el.classList.toggle("whisper", isWhisper);
+    el.classList.add("on");
+    R.capActive = true;
+    R.capIsWhisper = isWhisper;
+    clearTimeout(R.capT);
+    const ms = opts.ms || (isWhisper ? 9000 : 5000);
+    R.capT = setTimeout(() => {
+      if (isWhisper && !interacted) R.companion.onWhisperIgnored(Date.now());
+      hideCap(false);
+    }, ms);
     if (R.api && R.api.relayout) R.api.relayout();
   }
-  function hideCap() { const el = $("presCap"); if (el) el.classList.remove("on"); if (R.api && R.api.relayout) R.api.relayout(); }
+  function hideCap(fromButton) {
+    clearTimeout(R.capT);
+    const wasWhisper = R.capIsWhisper;
+    R.capActive = false;
+    R.capIsWhisper = false;
+    const el = $("presCap");
+    if (el) { el.classList.remove("on"); el.classList.remove("whisper"); }
+    if (!fromButton && wasWhisper) {
+      // ignore tracking already handled by timer
+    }
+    if (R.capQueue) {
+      const q = R.capQueue;
+      R.capQueue = null;
+      const fresh = Date.now() - q.at < 90000;
+      if (fresh && !R.game.on && !R.quiet) {
+        setTimeout(() => showCap(q.text, q.opts), 400);
+        return;
+      }
+    }
+    if (R.api && R.api.relayout) R.api.relayout();
+  }
 
   function setMood(m, hold) { if (MOODS.includes(m)) { R.mood = m; R.moodAt = now() + (hold || 0); } }
   function moodNow() {
@@ -554,6 +837,7 @@
   }
   async function poll() {
     clearTimeout(R.pollT);
+    if (document.hidden) return; // paused while hidden; resumed on visibilitychange
     const S = R.api.S, wantLedges = S.avatar === "girl" && S.roam && S.desktop === true && R.settings.perch !== false;
     try {
       const r = await fetch("/api/presence/state" + (wantLedges ? "?ledges=1" : ""));
@@ -564,23 +848,26 @@
         R.quiet = !!st.quiet; R.settings = st.settings || R.settings; R.peek = !!R.settings.peek;
       }
     } catch {}
-    const fast = wantLedges && !document.hidden;
-    R.pollT = setTimeout(poll, fast ? 800 : 3000);
+    if (document.hidden) return;
+    // Slow polling gently: 2200ms while roaming, 4500ms when stationary
+    R.pollT = setTimeout(poll, wantLedges ? 2200 : 4500);
   }
 
   /* ---------- mic pause in games (hands-free listening only; push-to-talk and live mic still work) ---------- */
+  const MUTED = new WeakSet();
+  let mutedCount = 0;
   function micGate() {
+    if (!R.game.on && !mutedCount) return;
     const S = R.api.S, m = S.mic;
     if (!m || !m.stream) return;
     const pause = R.game.on && R.settings.pause_mic_in_games !== false && !S.live && !(S.capture && S.capture.ptt);
     for (const tr of m.stream.getAudioTracks()) {
-      if (pause && tr.enabled) { tr.enabled = false; MUTED.add(tr); }
-      else if (!pause && MUTED.has(tr)) { tr.enabled = true; MUTED.delete(tr); }
+      if (pause && tr.enabled) { tr.enabled = false; MUTED.add(tr); mutedCount++; }
+      else if (!pause && MUTED.has(tr)) { tr.enabled = true; MUTED.delete(tr); mutedCount = Math.max(0, mutedCount - 1); }
     }
   }
   // only ever re-enable tracks this module muted, so other code's mute stays untouched
-  const MUTED = new WeakSet();
-  function micOpen() { const m = R.api.S.mic; if (m && m.stream) for (const tr of m.stream.getAudioTracks()) if (MUTED.has(tr)) { tr.enabled = true; MUTED.delete(tr); } }
+  function micOpen() { const m = R.api.S.mic; if (m && m.stream) for (const tr of m.stream.getAudioTracks()) if (MUTED.has(tr)) { tr.enabled = true; MUTED.delete(tr); mutedCount = Math.max(0, mutedCount - 1); } }
 
   /* ---------- Peek: hidden until the talk key, hides again after answering ---------- */
   function peekHide(now_) {
@@ -617,13 +904,58 @@
     const gameMon = st.fg_center ? monitorOf(st.fg_center[0], st.fg_center[1], mons) : cur;
     return parkSpot(mons, gameMon, winPos.w, winPos.h, cur);
   }
+  function getGaze() { return { peerLookX: R.gaze.peerLookX, peerLookY: R.gaze.peerLookY }; }
+  function getCompanionState() { return Object.assign({}, R.companion.getState(), getGaze()); }
+  function engage(reason) { return R.companion.engage(reason || "reply"); }
+
+  function showWhisper(w) {
+    if (!w || !w.text || R.game.on || R.quiet) return;
+    const buttons = [];
+    if (w.action === "note") buttons.push([w.label || "Open note", () => { engage("reply"); if (R.api && R.api.openMain) R.api.openMain("#notes"); }]);
+    else if (w.action === "nebula") buttons.push([w.label || "3D Nebula", () => { engage("reply"); if (R.api && R.api.openMain) R.api.openMain("#graph"); }]);
+    buttons.push(["Thanks", () => engage("thanks")]);
+    buttons.push(["Give me quiet", () => R.companion.onWhisperDismissed(true, Date.now())]);
+    // Quiet whisper tier: NO audio chime, NO alert ring, low opacity, auto-fades after ~9s
+    showCap(w.text, { whisper: true, ms: 9000, buttons });
+  }
+
+  function companionTick() {
+    const st = R.st || {}, S = R.api ? R.api.S : {}, s = R.settings || {};
+    const late = st.late === true || (st.late == null && isLate(new Date(), s.late_start, s.late_end));
+    const res = R.companion.tick({
+      engaged: !!(S.busy || S.mode === "speaking" || S.mode === "listening" || S.mode === "thinking"),
+      hovered: !!S.hover,
+      typing: !!S.typing,
+      speaking: S.mode === "speaking",
+      listening: S.mode === "listening",
+      gameOn: !!R.game.on,
+      quiet: !!R.quiet,
+      late,
+      sleep: S.mode === "sleep",
+      away: !!st.away,
+      pcIdleS: Number(st.idle_s || st.pc_idle_s || 0),
+      checkinEnabled: s.checkin_enabled !== false,
+      checkinIntervalMin: Number(s.checkin_interval_min) || 35,
+    });
+    if (res && res.whisper) showWhisper(res.whisper);
+  }
+
   function actorOpts(base) {
     const st = R.st || {}, S = R.api.S, s = R.settings || {};
     const bat = st.battery || {}, onBattery = s.battery_aware !== false && (bat.state === "battery" || bat.state === "low" || bat.state === "critical");
     const late = st.late === true || (st.late == null && isLate(new Date(), s.late_start, s.late_end));
     const park = base.winPos ? parkTarget(base.winPos) : null;
+    const g = computeGaze(st.cursor, base.winPos, {
+      gameOn: !!R.game.on, fullscreen: !!st.fullscreen, sleep: base.mode === "sleep", locked: !!st.locked,
+    });
+    R.gaze = g;
+    if (base.onGaze) base.onGaze(g.peerLookX, g.peerLookY);
+    else if (R.lastGazeCb) R.lastGazeCb(g.peerLookX, g.peerLookY);
+    const cs = R.companion.getState();
     return {
       mood: moodNow(), sleepy: late && base.mode === "rest" && !base.hovered, parked: !!park,
+      peerLookX: g.peerLookX, peerLookY: g.peerLookY,
+      companionState: cs,
       roamer: {
         step: (dt, ctx) => R.roamer.step(dt, {
           ...ctx, monitors: st.monitors || [], ledges: st.ledges || [], cursor: st.cursor, park,
@@ -634,23 +966,27 @@
       },
     };
   }
-  function viseme() {
+  function viseme(preReadBins) {
     const S = R.api.S;
     if (R.settings.visemes === false || !(S.mode === "speaking" && S.playing && S.playing.src && S.out && S.ac)) {
       R.vis.open *= 0.6; return R.vis.open > 0.02 ? R.vis : null;
     }
     const an = S.out;
-    if (!R.fbuf || R.fbuf.length !== an.frequencyBinCount) R.fbuf = new Uint8Array(an.frequencyBinCount);
-    an.getByteFrequencyData(R.fbuf);
-    const v = visemeFromSpectrum(R.fbuf, S.ac.sampleRate, an.fftSize);
+    const bins = preReadBins || (R.fbuf = readSpectrum(an, R.fbuf));
+    const v = visemeFromSpectrum(bins, S.ac.sampleRate, an.fftSize);
     R.vis.open = lerp(R.vis.open, v.open, 0.55); R.vis.wide = lerp(R.vis.wide, v.wide, 0.4); R.vis.round = lerp(R.vis.round, v.round, 0.4);
     R.vis.shape = v.shape;
     return R.vis;
   }
-  function renderOpts() {
+  function renderOpts(preReadBins) {
     const st = R.st || {}, s = R.settings || {}, S = R.api.S;
     const late = st.late === true || (st.late == null && isLate(new Date(), s.late_start, s.late_end));
-    return { mood: moodNow(), viseme: viseme(), sleepy: late && S.mode === "rest" && !S.hover };
+    const cs = R.companion.getState();
+    return {
+      mood: moodNow(), viseme: viseme(preReadBins),
+      sleepy: late && S.mode === "rest" && !S.hover,
+      valence: cs.valence, boredom: cs.boredom,
+    };
   }
 
   /* ---------- aura: next timer / reminder ---------- */
@@ -753,22 +1089,34 @@
 
   function attach(api) {
     R.api = api;
+    R.lastGazeCb = (api && typeof api.onGaze === "function") ? api.onGaze : null;
     P.state = R;
     css(); wireMenu();
     window.addEventListener("atelier:hotkey", () => {
       micOpen();
+      engage("reply");
       if (R.peek && now() - R.ignoreHotkey > 500) R.peekCall = { at: now(), work: false, last: now() };
     });
     window.addEventListener("atelier:presence", e => { const d = e.detail || {}; if (d.type) onPush(d); });
-    const mb = $("micBtn"); if (mb) mb.addEventListener("pointerdown", micOpen, true);
+    const mb = $("micBtn"); if (mb) mb.addEventListener("pointerdown", () => { micOpen(); engage("reply"); }, true);
+    const orbEl = $("orb"); if (orbEl) orbEl.addEventListener("pointerdown", () => engage("pet"), { passive: true });
     document.addEventListener("keydown", e => { if (e.code === "Space") micOpen(); }, true);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
     window.addEventListener("resize", () => setTimeout(layout, 50));
     setTimeout(layout, 300);
     loadSettings().then(() => { if (R.peek) setTimeout(() => peekHide(false), 1500); });
     poll();
-    setInterval(() => { try { micGate(); peekTick(); } catch {} }, 250);
+    // Gentle 400ms housekeeping (skips heavy work when not gaming or peeking)
+    setInterval(() => {
+      try {
+        if (R.game.on || mutedCount) micGate();
+        if (R.peek) peekTick();
+      } catch {}
+    }, 400);
+    // Quiet companion presence FSM tick (every 15s)
+    setInterval(() => { try { if (!document.hidden) companionTick(); } catch {} }, 15000);
   }
 
-  Object.assign(P, { attach, onPush, actorOpts, renderOpts, overlay, showCap, setMood, moodNow, _R: R });
+  Object.assign(P, { attach, onPush, actorOpts, renderOpts, overlay, showCap, setMood, moodNow, getGaze, getCompanionState, engage, _R: R });
   root.AtelierPresence = P;
 })(typeof window !== "undefined" ? window : globalThis);
